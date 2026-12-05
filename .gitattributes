@@ -1,0 +1,18 @@
+# Normalize text files to LF across Windows, macOS, and Linux/CI
+* text=auto eol=lf
+
+# Force LF on POSIX shell scripts and Git hooks
+*.sh text eol=lf
+.githooks/* text eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.webp binary
+*.sqlite binary
+*.db binary
+*.obz binary
+*.apk binary
+*.onnx binary
+*.wav binary
+*.mp3 binary
