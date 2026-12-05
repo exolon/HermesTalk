@@ -1,0 +1,102 @@
+# =============================================================================
+# Android & Gradle (android/)
+# =============================================================================
+.gradle/
+**/build/
+captures/
+.cxx/
+.externalNativeBuild/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.iml
+.idea/
+!/.idea/codeStyles/
+!/.idea/runConfigurations/
+.navigation/
+output.json
+
+# =============================================================================
+# Node / Vite / TypeScript (web-editor/)
+# =============================================================================
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+.parcel-cache/
+.tsbuildinfo
+
+# =============================================================================
+# Python / Virtual Environments / Caches (lexicon-builder/)
+# =============================================================================
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# =============================================================================
+# Secrets, Keystores, OAuth & Local Configuration
+# =============================================================================
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+local.properties
+google-services.json
+client_secret*.json
+credentials*.json
+.env
+.env.*
+!.env.example
+!.env.template
+
+# =============================================================================
+# Operating Systems (Windows & macOS) & Editors
+# =============================================================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Editors / Misc
+*.swp
+*.swo
+*~
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
