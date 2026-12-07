@@ -1,0 +1,45 @@
+{
+  "format": "open-board-manifest-0.1",
+  "root": "boards/home.obf",
+  "paths": {
+    "boards": {
+      "10000000-0000-4000-8000-000000000001": "boards/core.obf",
+      "10000000-0000-4000-8000-000000000002": "boards/home.obf",
+      "10000000-0000-4000-8000-000000000003": "boards/food.obf",
+      "10000000-0000-4000-8000-000000000004": "boards/play.obf"
+    },
+    "images": {
+      "img_want": "drawable/sym_want",
+      "img_no": "drawable/sym_no",
+      "img_yes": "drawable/sym_yes",
+      "img_more": "drawable/sym_more",
+      "img_stop": "drawable/sym_stop",
+      "img_help": "drawable/sym_help",
+      "img_folder_food": "drawable/sym_folder_food",
+      "img_folder_play": "drawable/sym_folder_play",
+      "img_water": "drawable/sym_water",
+      "img_mom": "drawable/sym_person_mom",
+      "img_dad": "drawable/sym_person_dad",
+      "img_outside": "drawable/sym_outside",
+      "img_sleep": "drawable/sym_sleep",
+      "img_music": "drawable/sym_music",
+      "img_ball": "drawable/sym_ball",
+      "img_book": "drawable/sym_book",
+      "img_open": "drawable/sym_open",
+      "img_finished": "drawable/sym_finished",
+      "img_apple": "drawable/sym_apple",
+      "img_bread": "drawable/sym_bread",
+      "img_bowl": "drawable/sym_bowl",
+      "img_blocks": "drawable/sym_toy_blocks",
+      "img_car": "drawable/sym_car"
+    },
+    "sounds": {}
+  },
+  "ext_hermes_boardset": {
+    "schema_version": "0.1",
+    "revision": 1,
+    "updated_at": "2026-12-07T09:00:00Z",
+    "device_id": "bundled-dev-seed",
+    "default_locale": "el"
+  }
+}

@@ -1,0 +1,80 @@
+package org.hermestalk.aac.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import org.hermestalk.aac.data.model.BoardManifest
+import org.hermestalk.aac.data.model.ObfBoard
+import org.hermestalk.aac.data.model.ObfButton
+import org.hermestalk.aac.data.model.StyleCatalog
+import org.hermestalk.aac.ui.state.LabelPosition
+import java.io.File
+
+@Composable
+fun PinnedCorePane(
+    coreBoard: ObfBoard,
+    manifest: BoardManifest,
+    styleCatalog: StyleCatalog,
+    boardsetDir: File?,
+    globalLabelPosition: LabelPosition,
+    onTileTapped: (ObfButton) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val buttonMap = remember(coreBoard) { coreBoard.buttonMap() }
+    val imageMap = remember(coreBoard) { coreBoard.imageMap() }
+    val cellGap: Dp = (coreBoard.extHermesLayoutGeometry?.cellGapDp ?: 8).dp
+    val columns = coreBoard.grid.columns.coerceAtLeast(1)
+    val rowCount = maxOf(coreBoard.grid.rows, coreBoard.grid.order.size)
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(cellGap),
+        modifier = modifier
+            .fillMaxHeight()
+            .background(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(16.dp)
+            )
+            .padding(8.dp)
+    ) {
+        for (rowIndex in 0 until rowCount) {
+            val rowIds = coreBoard.grid.order.getOrNull(rowIndex).orEmpty()
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(cellGap),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                for (colIndex in 0 until columns) {
+                    val buttonId = rowIds.getOrNull(colIndex)
+                    val button = buttonId?.let { buttonMap[it] }
+                    val imagePath = button?.imageId?.let { imgId ->
+                        imageMap[imgId]?.path ?: manifest.paths.images[imgId]
+                    }
+                    AacTile(
+                        button = button,
+                        imagePath = imagePath,
+                        styleCatalog = styleCatalog,
+                        boardsetDir = boardsetDir,
+                        globalLabelPosition = globalLabelPosition,
+                        onTap = onTileTapped,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                    )
+                }
+            }
+        }
+    }
+}

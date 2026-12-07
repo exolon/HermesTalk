@@ -1,0 +1,253 @@
+package org.hermestalk.aac.ui.state
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.hermestalk.aac.audio.TtsSpeaker
+import org.hermestalk.aac.data.model.ObfBoard
+import org.hermestalk.aac.data.model.ObfButton
+import org.hermestalk.aac.data.repository.LoadedBoardset
+
+class CommunicatorViewModel(
+    private val loadBoardset: suspend () -> LoadedBoardset,
+    private val ttsSpeaker: TtsSpeaker
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(CommunicatorUiState())
+    val uiState: StateFlow<CommunicatorUiState> = _uiState.asStateFlow()
+
+    init {
+        observeSpeechState()
+        loadInitialBoardset()
+    }
+
+    private fun observeSpeechState() {
+        viewModelScope.launch {
+            ttsSpeaker.speechState.collect { speech ->
+                _uiState.update { state ->
+                    state.copy(
+                        isSpeaking = speech.isSpeaking,
+                        activeSpokenWordIndex = speech.activeWordIndex,
+                        voiceStatus = speech.voiceStatus
+                    )
+                }
+            }
+        }
+    }
+
+    private fun loadInitialBoardset() {
+        viewModelScope.launch {
+            runCatching { loadBoardset() }
+                .onSuccess { loaded ->
+                    val defaults = loaded.profile.defaults
+                    val rootBoard = loaded.boardsById[loaded.rootBoardId]
+                    val initialPaging = if (rootBoard?.extHermesPagingMode == "vertical_scroll") {
+                        PagingMode.VERTICAL_SCROLL
+                    } else {
+                        PagingMode.VERTICAL_SNAP
+                    }
+                    val initialLabelPosition = if (defaults.textPosition == ObfButton.TextPosition.ABOVE) {
+                        LabelPosition.ABOVE
+                    } else {
+                        LabelPosition.BELOW
+                    }
+                    _uiState.update { state ->
+                        state.copy(
+                            isLoading = false,
+                            errorMessage = null,
+                            boardset = loaded,
+                            boardStack = listOf(loaded.rootBoardId),
+                            settings = CaregiverRuntimeSettings(
+                                pagingMode = initialPaging,
+                                labelPosition = initialLabelPosition,
+                                speakOnTap = defaults.speakOnTap,
+                                autoReturnEnabled = defaults.autoReturn,
+                                darkTheme = state.settings.darkTheme
+                            )
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    _uiState.update { state ->
+                        state.copy(
+                            isLoading = false,
+                            errorMessage = err.message ?: "Failed to load boardset"
+                        )
+                    }
+                }
+        }
+    }
+
+    fun onTileTapped(button: ObfButton, sourceBoard: ObfBoard, isFromCorePane: Boolean) {
+        if (button.isHiddenSlot) return
+
+        val state = _uiState.value
+        val boardset = state.boardset ?: return
+
+        val targetBoardId = resolveTargetBoardId(button, boardset)
+        if (targetBoardId != null) {
+            navigateToBoard(targetBoardId)
+            return
+        }
+
+        val imagePath = button.imageId?.let { id ->
+            sourceBoard.images.firstOrNull { it.id == id }?.path
+                ?: boardset.manifest.paths.images[id]
+        }
+
+        val item = StripItem(
+            buttonId = button.id,
+            label = button.label,
+            vocalization = button.spokenText,
+            imageId = button.imageId,
+            imagePath = imagePath
+        )
+
+        val currentBoard = state.currentBoard
+        val shouldReturn = currentBoard != null && AutoReturnPolicy.shouldAutoReturn(
+            currentBoard = currentBoard,
+            isRootBoard = state.isAtHome,
+            isFromCorePane = isFromCorePane,
+            button = button,
+            globalAutoReturnEnabled = state.settings.autoReturnEnabled
+        )
+
+        _uiState.update { current ->
+            val nextStack = if (shouldReturn && current.boardset != null) {
+                listOf(current.boardset.rootBoardId)
+            } else {
+                current.boardStack
+            }
+            current.copy(
+                stripState = current.stripState.append(item),
+                boardStack = nextStack
+            )
+        }
+
+        val tileAllowsSpeak = button.extHermesBehavior?.speakOnTap ?: true
+        if (state.settings.speakOnTap && tileAllowsSpeak) {
+            ttsSpeaker.speakWord(button.spokenText)
+        }
+    }
+
+    fun navigateToBoard(boardId: String) {
+        _uiState.update { state ->
+            if (state.boardset?.boardsById?.containsKey(boardId) != true) return@update state
+            if (state.currentBoardId == boardId) return@update state
+            state.copy(boardStack = state.boardStack + boardId)
+        }
+    }
+
+    fun navigateBack() {
+        _uiState.update { state ->
+            if (state.boardStack.size <= 1) return@update state
+            state.copy(boardStack = state.boardStack.dropLast(1))
+        }
+    }
+
+    fun navigateHome() {
+        _uiState.update { state ->
+            val rootId = state.boardset?.rootBoardId ?: return@update state
+            state.copy(boardStack = listOf(rootId))
+        }
+    }
+
+    fun backspace() {
+        _uiState.update { it.copy(stripState = it.stripState.backspace()) }
+    }
+
+    fun clearStrip() {
+        if (_uiState.value.isSpeaking) {
+            ttsSpeaker.stop()
+        }
+        _uiState.update { it.copy(stripState = it.stripState.clear()) }
+    }
+
+    fun undoClear() {
+        _uiState.update { it.copy(stripState = it.stripState.undoClear()) }
+    }
+
+    fun speakStrip() {
+        val items = _uiState.value.stripState.items
+        if (items.isEmpty()) return
+        ttsSpeaker.speakSequence(items.map { it.vocalization })
+    }
+
+    fun stopSpeaking() {
+        ttsSpeaker.stop()
+    }
+
+    fun toggleFlipBanner() {
+        _uiState.update { it.copy(isBannerFlipped = !it.isBannerFlipped) }
+    }
+
+    fun dismissFlipBanner() {
+        _uiState.update { it.copy(isBannerFlipped = false) }
+    }
+
+    fun openCaregiverSheet() {
+        ttsSpeaker.refreshVoiceStatus()
+        _uiState.update { it.copy(isCaregiverSheetOpen = true) }
+    }
+
+    fun closeCaregiverSheet() {
+        _uiState.update { it.copy(isCaregiverSheetOpen = false) }
+    }
+
+    fun setPagingMode(mode: PagingMode) {
+        _uiState.update { it.copy(settings = it.settings.copy(pagingMode = mode)) }
+    }
+
+    fun setLabelPosition(position: LabelPosition) {
+        _uiState.update { it.copy(settings = it.settings.copy(labelPosition = position)) }
+    }
+
+    fun setSpeakOnTap(enabled: Boolean) {
+        _uiState.update { it.copy(settings = it.settings.copy(speakOnTap = enabled)) }
+    }
+
+    fun setAutoReturnEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(settings = it.settings.copy(autoReturnEnabled = enabled)) }
+    }
+
+    fun setDarkTheme(enabled: Boolean) {
+        _uiState.update { it.copy(settings = it.settings.copy(darkTheme = enabled)) }
+    }
+
+    fun testGreekVoice() {
+        ttsSpeaker.speakWord("Γεια σου! Είμαι έτοιμος να μιλήσω.")
+    }
+
+    fun refreshVoiceStatus() {
+        ttsSpeaker.refreshVoiceStatus()
+    }
+
+    private fun resolveTargetBoardId(button: ObfButton, boardset: LoadedBoardset): String? {
+        val ref = button.loadBoard ?: return null
+        if (ref.id != null && boardset.boardsById.containsKey(ref.id)) {
+            return ref.id
+        }
+        if (ref.path != null) {
+            return boardset.manifest.paths.boards.entries
+                .firstOrNull { it.value == ref.path }?.key
+        }
+        return null
+    }
+
+    companion object {
+        fun factory(
+            loadBoardset: suspend () -> LoadedBoardset,
+            ttsSpeaker: TtsSpeaker
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return CommunicatorViewModel(loadBoardset, ttsSpeaker) as T
+            }
+        }
+    }
+}

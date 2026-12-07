@@ -1,0 +1,65 @@
+package org.hermestalk.aac.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Light Theme — clean neutral canvas with high figure-ground symbol contrast
+val LightCanvasBackground = Color(0xFFF4F6F8)
+val LightSurface = Color(0xFFFFFFFF)
+val LightSurfaceVariant = Color(0xFFE9EEF2)
+val LightOnSurface = Color(0xFF15202B)
+val LightOnSurfaceMuted = Color(0xFF526273)
+val LightPrimary = Color(0xFF1B6B6D)
+val LightOnPrimary = Color(0xFFFFFFFF)
+val LightPrimaryContainer = Color(0xFFD6F0F0)
+val LightOnPrimaryContainer = Color(0xFF0A383A)
+val LightError = Color(0xFFC23B3B)
+val LightOutline = Color(0xFFD0D9E2)
+
+// Dark Theme — calm low-glare slate with crisp legibility
+val DarkCanvasBackground = Color(0xFF10161C)
+val DarkSurface = Color(0xFF1A232C)
+val DarkSurfaceVariant = Color(0xFF23303C)
+val DarkOnSurface = Color(0xFFF1F5F9)
+val DarkOnSurfaceMuted = Color(0xFF9FB0C2)
+val DarkPrimary = Color(0xFF5CC4C7)
+val DarkOnPrimary = Color(0xFF072B2C)
+val DarkPrimaryContainer = Color(0xFF14484A)
+val DarkOnPrimaryContainer = Color(0xFFD0F4F5)
+val DarkError = Color(0xFFF07B7B)
+val DarkOutline = Color(0xFF334353)
+
+data class FitzgeraldAccent(
+    val border: Color,
+    val accent: Color
+)
+
+data class FitzgeraldPalette(
+    val neutral: FitzgeraldAccent,
+    val pronoun: FitzgeraldAccent,
+    val verb: FitzgeraldAccent,
+    val noun: FitzgeraldAccent,
+    val descriptor: FitzgeraldAccent,
+    val social: FitzgeraldAccent,
+    val folder: FitzgeraldAccent
+)
+
+// Calm muted Fitzgerald Key border & top-accent tokens (F18) — no full colored fills on small grids
+val LightFitzgeraldPalette = FitzgeraldPalette(
+    neutral = FitzgeraldAccent(border = Color(0xFFCBD5E1), accent = Color(0xFF94A3B8)),
+    pronoun = FitzgeraldAccent(border = Color(0xFFE2C87A), accent = Color(0xFFD4A72C)),
+    verb = FitzgeraldAccent(border = Color(0xFF95C8A3), accent = Color(0xFF3B945E)),
+    noun = FitzgeraldAccent(border = Color(0xFFE4AF8A), accent = Color(0xFFD97736)),
+    descriptor = FitzgeraldAccent(border = Color(0xFF96BCE0), accent = Color(0xFF3B82C4)),
+    social = FitzgeraldAccent(border = Color(0xFFDDA2B8), accent = Color(0xFFC45B84)),
+    folder = FitzgeraldAccent(border = Color(0xFFA7B3DA), accent = Color(0xFF5A6FB8))
+)
+
+val DarkFitzgeraldPalette = FitzgeraldPalette(
+    neutral = FitzgeraldAccent(border = Color(0xFF425263), accent = Color(0xFF7B8FA3)),
+    pronoun = FitzgeraldAccent(border = Color(0xFF8C7330), accent = Color(0xFFE2BD54)),
+    verb = FitzgeraldAccent(border = Color(0xFF3A6E4D), accent = Color(0xFF66BA86)),
+    noun = FitzgeraldAccent(border = Color(0xFF8A5432), accent = Color(0xFFE6965E)),
+    descriptor = FitzgeraldAccent(border = Color(0xFF3A648C), accent = Color(0xFF6AAAE6)),
+    social = FitzgeraldAccent(border = Color(0xFF82455E), accent = Color(0xFFDE80A5)),
+    folder = FitzgeraldAccent(border = Color(0xFF4B5B8C), accent = Color(0xFF889CE0))
+)

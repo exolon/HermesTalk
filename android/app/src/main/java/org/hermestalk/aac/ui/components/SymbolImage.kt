@@ -1,0 +1,112 @@
+package org.hermestalk.aac.ui.components
+
+import android.graphics.BitmapFactory
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.hermestalk.aac.R
+import java.io.File
+
+@Composable
+fun SymbolImage(
+    imagePath: String?,
+    contentDescription: String?,
+    boardsetDir: File?,
+    isFolder: Boolean,
+    modifier: Modifier = Modifier,
+    fallbackTint: Color = MaterialTheme.colorScheme.onSurfaceVariant
+) {
+    if (imagePath != null && imagePath.startsWith("drawable/")) {
+        val drawableName = imagePath.removePrefix("drawable/")
+        val resId = resolveBundledDrawable(drawableName)
+        if (resId != null) {
+            Image(
+                painter = painterResource(id = resId),
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Fit,
+                modifier = modifier
+            )
+            return
+        }
+    }
+
+    var fileBitmap by remember(imagePath, boardsetDir) { mutableStateOf<ImageBitmap?>(null) }
+
+    LaunchedEffect(imagePath, boardsetDir) {
+        fileBitmap = if (imagePath != null && boardsetDir != null && !imagePath.startsWith("drawable/")) {
+            withContext(Dispatchers.IO) {
+                val file = File(boardsetDir, imagePath)
+                if (file.exists()) {
+                    BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
+                } else {
+                    null
+                }
+            }
+        } else {
+            null
+        }
+    }
+
+    val decoded = fileBitmap
+    if (decoded != null) {
+        Image(
+            bitmap = decoded,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Fit,
+            modifier = modifier
+        )
+    } else {
+        Icon(
+            imageVector = if (isFolder) Icons.Rounded.Folder else Icons.Rounded.ChatBubbleOutline,
+            contentDescription = contentDescription,
+            tint = fallbackTint,
+            modifier = modifier
+        )
+    }
+}
+
+@DrawableRes
+private fun resolveBundledDrawable(name: String): Int? = when (name) {
+    "sym_want" -> R.drawable.sym_want
+    "sym_no" -> R.drawable.sym_no
+    "sym_yes" -> R.drawable.sym_yes
+    "sym_more" -> R.drawable.sym_more
+    "sym_stop" -> R.drawable.sym_stop
+    "sym_help" -> R.drawable.sym_help
+    "sym_folder_food" -> R.drawable.sym_folder_food
+    "sym_folder_play" -> R.drawable.sym_folder_play
+    "sym_water" -> R.drawable.sym_water
+    "sym_person_mom" -> R.drawable.sym_person_mom
+    "sym_person_dad" -> R.drawable.sym_person_dad
+    "sym_outside" -> R.drawable.sym_outside
+    "sym_sleep" -> R.drawable.sym_sleep
+    "sym_music" -> R.drawable.sym_music
+    "sym_ball" -> R.drawable.sym_ball
+    "sym_book" -> R.drawable.sym_book
+    "sym_open" -> R.drawable.sym_open
+    "sym_finished" -> R.drawable.sym_finished
+    "sym_apple" -> R.drawable.sym_apple
+    "sym_bread" -> R.drawable.sym_bread
+    "sym_bowl" -> R.drawable.sym_bowl
+    "sym_toy_blocks" -> R.drawable.sym_toy_blocks
+    "sym_car" -> R.drawable.sym_car
+    else -> null
+}

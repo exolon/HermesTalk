@@ -1,0 +1,87 @@
+package org.hermestalk.aac.data.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class ObfButton(
+    val id: String,
+    val label: String = "",
+    val vocalization: String? = null,
+    @SerialName("image_id") val imageId: String? = null,
+    @SerialName("sound_id") val soundId: String? = null,
+    @SerialName("load_board") val loadBoard: LoadBoardRef? = null,
+    val action: String? = null,
+    val actions: List<String>? = null,
+    @SerialName("background_color") val backgroundColor: String? = null,
+    @SerialName("border_color") val borderColor: String? = null,
+    @SerialName("ext_hermes_style_id") val extHermesStyleId: String? = null,
+    @SerialName("ext_hermes_visibility") val extHermesVisibility: String = Visibility.VISIBLE,
+    @SerialName("ext_hermes_text_position") val extHermesTextPosition: String = TextPosition.INHERIT,
+    @SerialName("ext_hermes_grammar") val extHermesGrammar: HermesGrammar? = null,
+    @SerialName("ext_hermes_behavior") val extHermesBehavior: HermesBehavior? = null
+) {
+    val spokenText: String
+        get() = vocalization?.takeIf { it.isNotBlank() } ?: label
+
+    val isFolder: Boolean
+        get() = loadBoard != null || extHermesBehavior?.kind == BehaviorKind.FOLDER
+
+    val isHiddenSlot: Boolean
+        get() = extHermesVisibility == Visibility.HIDDEN_SLOT
+
+    object Visibility {
+        const val VISIBLE = "visible"
+        const val HIDDEN_SLOT = "hidden_slot"
+        const val TEXT_ONLY = "text_only"
+    }
+
+    object TextPosition {
+        const val INHERIT = "inherit"
+        const val ABOVE = "above"
+        const val BELOW = "below"
+        const val HIDDEN = "hidden"
+    }
+
+    object BehaviorKind {
+        // Implemented in v1
+        const val WORD = "word"
+        const val FOLDER = "folder"
+        const val CHIME = "chime"
+
+        // Reserved / pending clinical review (parsed safely, unused in v1)
+        const val GLP_STEM = "glp_stem"
+        const val GRAMMAR_MODIFIER = "grammar_modifier"
+        const val SEQUENCE_LIST = "sequence_list"
+        const val COUNTDOWN_TILE = "countdown_tile"
+        const val AUDIO_SLICE = "audio_slice"
+    }
+}
+
+@Serializable
+data class LoadBoardRef(
+    val id: String? = null,
+    val path: String? = null,
+    val name: String? = null
+)
+
+@Serializable
+data class HermesGrammar(
+    val lemma: String? = null,
+    val pos: String? = null,
+    val gender: String? = null,
+    val number: String? = null,
+    val case: String? = null,
+    val person: String? = null,
+    @SerialName("lock_form") val lockForm: Boolean = false
+)
+
+@Serializable
+data class HermesBehavior(
+    val kind: String = ObfButton.BehaviorKind.WORD,
+    @SerialName("speak_on_tap") val speakOnTap: Boolean = true,
+    @SerialName("delay_ms") val delayMs: Int = 0,
+    @SerialName("modifier_op") val modifierOp: String? = null,
+    @SerialName("sequence_items") val sequenceItems: List<String> = emptyList(),
+    @SerialName("countdown_sec") val countdownSec: Int? = null
+)

@@ -1,0 +1,53 @@
+{
+  "schema_version": "0.1",
+  "styles": {
+    "fitzgerald_verb": {
+      "label": "Verb (Calm Sage)",
+      "fitzgerald_role": "verb",
+      "light_border": "#95C8A3",
+      "light_accent": "#3B945E",
+      "dark_border": "#3A6E4D",
+      "dark_accent": "#66BA86"
+    },
+    "fitzgerald_noun": {
+      "label": "Noun (Calm Terracotta)",
+      "fitzgerald_role": "noun",
+      "light_border": "#E4AF8A",
+      "light_accent": "#D97736",
+      "dark_border": "#8A5432",
+      "dark_accent": "#E6965E"
+    },
+    "fitzgerald_pronoun": {
+      "label": "Pronoun / People (Calm Amber)",
+      "fitzgerald_role": "pronoun",
+      "light_border": "#E2C87A",
+      "light_accent": "#D4A72C",
+      "dark_border": "#8C7330",
+      "dark_accent": "#E2BD54"
+    },
+    "fitzgerald_descriptor": {
+      "label": "Descriptor (Calm Sky)",
+      "fitzgerald_role": "descriptor",
+      "light_border": "#96BCE0",
+      "light_accent": "#3B82C4",
+      "dark_border": "#3A648C",
+      "dark_accent": "#6AAAE6"
+    },
+    "fitzgerald_social": {
+      "label": "Social / Core Control (Calm Rose)",
+      "fitzgerald_role": "social",
+      "light_border": "#DDA2B8",
+      "light_accent": "#C45B84",
+      "dark_border": "#82455E",
+      "dark_accent": "#DE80A5"
+    },
+    "fitzgerald_folder": {
+      "label": "Folder (Calm Indigo)",
+      "fitzgerald_role": "folder",
+      "light_border": "#A7B3DA",
+      "light_accent": "#5A6FB8",
+      "dark_border": "#4B5B8C",
+      "dark_accent": "#889CE0"
+    }
+  }
+}

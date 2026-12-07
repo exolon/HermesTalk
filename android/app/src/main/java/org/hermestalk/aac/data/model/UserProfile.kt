@@ -1,0 +1,66 @@
+package org.hermestalk.aac.data.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class UserProfile(
+    @SerialName("schema_version") val schemaVersion: String = "0.1",
+    val id: String,
+    val name: String = "Default Profile",
+    @SerialName("caregiver_preset") val caregiverPreset: String = "beginner",
+    val lock: CaregiverLockConfig = CaregiverLockConfig(),
+    val tts: TtsConfig = TtsConfig(),
+    val touch: TouchConfig = TouchConfig(),
+    val defaults: ProfileDefaults = ProfileDefaults(),
+    @SerialName("access_flags") val accessFlags: AccessFlags = AccessFlags()
+)
+
+@Serializable
+data class CaregiverLockConfig(
+    val method: String = "hold",
+    @SerialName("pin_hash") val pinHash: String? = null,
+    @SerialName("hold_ms") val holdMs: Int = 2000
+)
+
+@Serializable
+data class TtsConfig(
+    val engine: String = "android_system",
+    @SerialName("voice_id") val voiceId: String? = "el-GR-default",
+    val rate: Float = 1.0f,
+    val pitch: Float = 1.0f
+)
+
+@Serializable
+data class TouchConfig(
+    @SerialName("activate_on_release") val activateOnRelease: Boolean = false,
+    @SerialName("hold_delay_ms") val holdDelayMs: Int = 0,
+    @SerialName("debounce_ms") val debounceMs: Int = 150
+)
+
+@Serializable
+data class ProfileDefaults(
+    @SerialName("speak_on_tap") val speakOnTap: Boolean = true,
+    @SerialName("auto_return") val autoReturn: Boolean = true,
+    @SerialName("auto_inflect") val autoInflect: Boolean = true,
+    @SerialName("text_position") val textPosition: String = "below",
+    @SerialName("orientation_lock") val orientationLock: String = "landscape",
+    @SerialName("layout_geometry") val layoutGeometry: LayoutGeometry = LayoutGeometry()
+)
+
+@Serializable
+data class LayoutGeometry(
+    @SerialName("cell_gap_dp") val cellGapDp: Int = 8,
+    @SerialName("grid_padding_dp") val gridPaddingDp: Int = 12
+)
+
+@Serializable
+data class AccessFlags(
+    @SerialName("t2l_enabled") val t2lEnabled: Boolean = false,
+    @SerialName("highlight_spoken_word") val highlightSpokenWord: Boolean = true,
+    @SerialName("cvi_theme") val cviTheme: Boolean = false,
+    @SerialName("auditory_preview") val auditoryPreview: Boolean = false,
+    @SerialName("min_volume_floor") val minVolumeFloor: Float = 0.25f,
+    @SerialName("reduced_motion") val reducedMotion: Boolean = false,
+    @SerialName("logging_opt_in") val loggingOptIn: Boolean = false
+)

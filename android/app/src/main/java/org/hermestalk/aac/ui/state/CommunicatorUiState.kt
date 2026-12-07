@@ -1,0 +1,49 @@
+package org.hermestalk.aac.ui.state
+
+import org.hermestalk.aac.audio.GreekVoiceStatus
+import org.hermestalk.aac.data.model.ObfBoard
+import org.hermestalk.aac.data.repository.LoadedBoardset
+
+enum class PagingMode {
+    VERTICAL_SNAP,
+    VERTICAL_SCROLL
+}
+
+enum class LabelPosition {
+    ABOVE,
+    BELOW
+}
+
+data class CaregiverRuntimeSettings(
+    val pagingMode: PagingMode = PagingMode.VERTICAL_SNAP,
+    val labelPosition: LabelPosition = LabelPosition.BELOW,
+    val speakOnTap: Boolean = true,
+    val autoReturnEnabled: Boolean = true,
+    val darkTheme: Boolean = false
+)
+
+data class CommunicatorUiState(
+    val isLoading: Boolean = true,
+    val errorMessage: String? = null,
+    val boardset: LoadedBoardset? = null,
+    val boardStack: List<String> = emptyList(),
+    val stripState: MessageStripState = MessageStripState(),
+    val isSpeaking: Boolean = false,
+    val activeSpokenWordIndex: Int? = null,
+    val isBannerFlipped: Boolean = false,
+    val isCaregiverSheetOpen: Boolean = false,
+    val settings: CaregiverRuntimeSettings = CaregiverRuntimeSettings(),
+    val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING
+) {
+    val currentBoardId: String?
+        get() = boardStack.lastOrNull() ?: boardset?.rootBoardId
+
+    val currentBoard: ObfBoard?
+        get() = currentBoardId?.let { boardset?.boardsById?.get(it) }
+
+    val pinnedCoreBoard: ObfBoard?
+        get() = currentBoard?.extHermesPinnedCoreBoardId?.let { boardset?.boardsById?.get(it) }
+
+    val isAtHome: Boolean
+        get() = boardStack.size <= 1
+}

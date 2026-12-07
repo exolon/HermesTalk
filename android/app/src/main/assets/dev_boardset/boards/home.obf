@@ -1,0 +1,175 @@
+{
+  "format": "open-board-0.1",
+  "id": "10000000-0000-4000-8000-000000000002",
+  "locale": "el",
+  "name": "Αρχική",
+  "ext_hermes_board_type": "grid",
+  "ext_hermes_pinned_core_board_id": "10000000-0000-4000-8000-000000000001",
+  "ext_hermes_paging_mode": "vertical_snap",
+  "ext_hermes_page_rows": 3,
+  "ext_hermes_auto_return": "never",
+  "ext_hermes_context_tags": ["home"],
+  "ext_hermes_layout_geometry": {
+    "cell_gap_dp": 8,
+    "grid_padding_dp": 12
+  },
+  "grid": {
+    "rows": 6,
+    "columns": 3,
+    "order": [
+      ["h0000001-0000-4000-8000-000000000001", "h0000001-0000-4000-8000-000000000002", "h0000001-0000-4000-8000-000000000003"],
+      ["h0000001-0000-4000-8000-000000000004", "h0000001-0000-4000-8000-000000000005", "h0000001-0000-4000-8000-000000000006"],
+      ["h0000001-0000-4000-8000-000000000007", "h0000001-0000-4000-8000-000000000008", "h0000001-0000-4000-8000-000000000009"],
+      ["h0000001-0000-4000-8000-000000000010", "h0000001-0000-4000-8000-000000000011", "h0000001-0000-4000-8000-000000000012"],
+      ["h0000001-0000-4000-8000-000000000013", "h0000001-0000-4000-8000-000000000014", null],
+      [null, null, null]
+    ]
+  },
+  "buttons": [
+    {
+      "id": "h0000001-0000-4000-8000-000000000001",
+      "label": "Φαγητό",
+      "image_id": "img_folder_food",
+      "load_board": {
+        "id": "10000000-0000-4000-8000-000000000003",
+        "path": "boards/food.obf",
+        "name": "Φαγητό"
+      },
+      "ext_hermes_style_id": "fitzgerald_folder",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_behavior": { "kind": "folder", "speak_on_tap": false }
+    },
+    {
+      "id": "h0000001-0000-4000-8000-000000000002",
+      "label": "Παιχνίδι",
+      "image_id": "img_folder_play",
+      "load_board": {
+        "id": "10000000-0000-4000-8000-000000000004",
+        "path": "boards/play.obf",
+        "name": "Παιχνίδι"
+      },
+      "ext_hermes_style_id": "fitzgerald_folder",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_behavior": { "kind": "folder", "speak_on_tap": false }
+    },
+    {
+      "id": "h0000001-0000-4000-8000-000000000003",
+      "label": "νερό",
+      "image_id": "img_water",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "νερό", "pos": "noun", "gender": "neuter", "number": "singular", "case": "accusative" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "h0000001-0000-4000-8000-000000000004",
+      "label": "μαμά",
+      "image_id": "img_mom",
+      "ext_hermes_style_id": "fitzgerald_pronoun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "μαμά", "pos": "noun", "gender": "feminine", "number": "singular", "lock_form": true },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "h0000001-0000-4000-8000-000000000005",
+      "label": "μπαμπάς",
+      "image_id": "img_dad",
+      "ext_hermes_style_id": "fitzgerald_pronoun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "μπαμπάς", "pos": "noun", "gender": "masculine", "number": "singular", "lock_form": true },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "h0000001-0000-4000-8000-000000000006",
+      "label": "τουαλέτα",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "hidden_slot",
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "h0000001-0000-4000-8000-000000000007",
+      "label": "έξω",
+      "image_id": "img_outside",
+      "ext_hermes_style_id": "fitzgerald_descriptor",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "έξω", "pos": "adverb", "lock_form": true },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "h0000001-0000-4000-8000-000000000008",
+      "label": "ύπνος",
+      "image_id": "img_sleep",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "ύπνος", "pos": "noun", "gender": "masculine", "number": "singular" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "h0000001-0000-4000-8000-000000000009",
+      "label": "μουσική",
+      "image_id": "img_music",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "μουσική", "pos": "noun", "gender": "feminine", "number": "singular" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "h0000001-0000-4000-8000-000000000010",
+      "label": "μπάλα",
+      "image_id": "img_ball",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "μπάλα", "pos": "noun", "gender": "feminine", "number": "singular" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "h0000001-0000-4000-8000-000000000011",
+      "label": "βιβλίο",
+      "image_id": "img_book",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "βιβλίο", "pos": "noun", "gender": "neuter", "number": "singular" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "h0000001-0000-4000-8000-000000000012",
+      "label": "άνοιξε",
+      "image_id": "img_open",
+      "ext_hermes_style_id": "fitzgerald_verb",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "ανοίγω", "pos": "verb", "lock_form": true },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "h0000001-0000-4000-8000-000000000013",
+      "label": "τελείωσα",
+      "image_id": "img_finished",
+      "ext_hermes_style_id": "fitzgerald_verb",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "τελειώνω", "pos": "verb", "lock_form": true },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "h0000001-0000-4000-8000-000000000014",
+      "label": "αγκαλιά",
+      "ext_hermes_style_id": "fitzgerald_social",
+      "ext_hermes_visibility": "hidden_slot",
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    }
+  ],
+  "images": [
+    { "id": "img_folder_food", "path": "drawable/sym_folder_food", "content_type": "image/xml+vector" },
+    { "id": "img_folder_play", "path": "drawable/sym_folder_play", "content_type": "image/xml+vector" },
+    { "id": "img_water", "path": "drawable/sym_water", "content_type": "image/xml+vector" },
+    { "id": "img_mom", "path": "drawable/sym_person_mom", "content_type": "image/xml+vector" },
+    { "id": "img_dad", "path": "drawable/sym_person_dad", "content_type": "image/xml+vector" },
+    { "id": "img_outside", "path": "drawable/sym_outside", "content_type": "image/xml+vector" },
+    { "id": "img_sleep", "path": "drawable/sym_sleep", "content_type": "image/xml+vector" },
+    { "id": "img_music", "path": "drawable/sym_music", "content_type": "image/xml+vector" },
+    { "id": "img_ball", "path": "drawable/sym_ball", "content_type": "image/xml+vector" },
+    { "id": "img_book", "path": "drawable/sym_book", "content_type": "image/xml+vector" },
+    { "id": "img_open", "path": "drawable/sym_open", "content_type": "image/xml+vector" },
+    { "id": "img_finished", "path": "drawable/sym_finished", "content_type": "image/xml+vector" }
+  ],
+  "sounds": []
+}

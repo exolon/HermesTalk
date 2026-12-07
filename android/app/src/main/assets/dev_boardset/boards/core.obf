@@ -1,0 +1,143 @@
+{
+  "format": "open-board-0.1",
+  "id": "10000000-0000-4000-8000-000000000001",
+  "locale": "el",
+  "name": "Βασικό Λεξιλόγιο (Core)",
+  "ext_hermes_board_type": "grid",
+  "ext_hermes_pinned_core_board_id": null,
+  "ext_hermes_paging_mode": "vertical_snap",
+  "ext_hermes_page_rows": 3,
+  "ext_hermes_auto_return": "never",
+  "ext_hermes_context_tags": ["core"],
+  "ext_hermes_layout_geometry": {
+    "cell_gap_dp": 8,
+    "grid_padding_dp": 8
+  },
+  "grid": {
+    "rows": 3,
+    "columns": 2,
+    "order": [
+      ["c0000001-0000-4000-8000-000000000001", "c0000001-0000-4000-8000-000000000002"],
+      ["c0000001-0000-4000-8000-000000000003", "c0000001-0000-4000-8000-000000000004"],
+      ["c0000001-0000-4000-8000-000000000005", "c0000001-0000-4000-8000-000000000006"]
+    ]
+  },
+  "buttons": [
+    {
+      "id": "c0000001-0000-4000-8000-000000000001",
+      "label": "θέλω",
+      "image_id": "img_want",
+      "ext_hermes_style_id": "fitzgerald_verb",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_text_position": "inherit",
+      "ext_hermes_grammar": {
+        "lemma": "θέλω",
+        "pos": "verb",
+        "person": "1sg",
+        "lock_form": false
+      },
+      "ext_hermes_behavior": {
+        "kind": "word",
+        "speak_on_tap": true
+      }
+    },
+    {
+      "id": "c0000001-0000-4000-8000-000000000002",
+      "label": "όχι",
+      "image_id": "img_no",
+      "ext_hermes_style_id": "fitzgerald_social",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_text_position": "inherit",
+      "ext_hermes_grammar": {
+        "lemma": "όχι",
+        "pos": "interjection",
+        "lock_form": true
+      },
+      "ext_hermes_behavior": {
+        "kind": "word",
+        "speak_on_tap": true
+      }
+    },
+    {
+      "id": "c0000001-0000-4000-8000-000000000003",
+      "label": "ναι",
+      "image_id": "img_yes",
+      "ext_hermes_style_id": "fitzgerald_social",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_text_position": "inherit",
+      "ext_hermes_grammar": {
+        "lemma": "ναι",
+        "pos": "interjection",
+        "lock_form": true
+      },
+      "ext_hermes_behavior": {
+        "kind": "word",
+        "speak_on_tap": true
+      }
+    },
+    {
+      "id": "c0000001-0000-4000-8000-000000000004",
+      "label": "άλλο",
+      "image_id": "img_more",
+      "ext_hermes_style_id": "fitzgerald_descriptor",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_text_position": "inherit",
+      "ext_hermes_grammar": {
+        "lemma": "άλλος",
+        "pos": "determiner",
+        "gender": "neuter",
+        "number": "singular",
+        "lock_form": false
+      },
+      "ext_hermes_behavior": {
+        "kind": "word",
+        "speak_on_tap": true
+      }
+    },
+    {
+      "id": "c0000001-0000-4000-8000-000000000005",
+      "label": "σταμάτα",
+      "image_id": "img_stop",
+      "ext_hermes_style_id": "fitzgerald_verb",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_text_position": "inherit",
+      "ext_hermes_grammar": {
+        "lemma": "σταματώ",
+        "pos": "verb",
+        "lock_form": true
+      },
+      "ext_hermes_behavior": {
+        "kind": "word",
+        "speak_on_tap": true
+      }
+    },
+    {
+      "id": "c0000001-0000-4000-8000-000000000006",
+      "label": "βοήθεια",
+      "image_id": "img_help",
+      "ext_hermes_style_id": "fitzgerald_social",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_text_position": "inherit",
+      "ext_hermes_grammar": {
+        "lemma": "βοήθεια",
+        "pos": "noun",
+        "gender": "feminine",
+        "number": "singular",
+        "lock_form": true
+      },
+      "ext_hermes_behavior": {
+        "kind": "word",
+        "speak_on_tap": true
+      }
+    }
+  ],
+  "images": [
+    { "id": "img_want", "path": "drawable/sym_want", "content_type": "image/xml+vector" },
+    { "id": "img_no", "path": "drawable/sym_no", "content_type": "image/xml+vector" },
+    { "id": "img_yes", "path": "drawable/sym_yes", "content_type": "image/xml+vector" },
+    { "id": "img_more", "path": "drawable/sym_more", "content_type": "image/xml+vector" },
+    { "id": "img_stop", "path": "drawable/sym_stop", "content_type": "image/xml+vector" },
+    { "id": "img_help", "path": "drawable/sym_help", "content_type": "image/xml+vector" }
+  ],
+  "sounds": []
+}
