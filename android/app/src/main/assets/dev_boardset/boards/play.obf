@@ -1,0 +1,108 @@
+{
+  "format": "open-board-0.1",
+  "id": "10000000-0000-4000-8000-000000000004",
+  "locale": "el",
+  "name": "Παιχνίδι",
+  "ext_hermes_board_type": "grid",
+  "ext_hermes_pinned_core_board_id": "10000000-0000-4000-8000-000000000001",
+  "ext_hermes_paging_mode": "vertical_snap",
+  "ext_hermes_page_rows": 3,
+  "ext_hermes_auto_return": "always",
+  "ext_hermes_context_tags": ["playtime"],
+  "ext_hermes_layout_geometry": {
+    "cell_gap_dp": 8,
+    "grid_padding_dp": 12
+  },
+  "grid": {
+    "rows": 3,
+    "columns": 3,
+    "order": [
+      ["p0000001-0000-4000-8000-000000000001", "p0000001-0000-4000-8000-000000000002", "p0000001-0000-4000-8000-000000000003"],
+      ["p0000001-0000-4000-8000-000000000004", "p0000001-0000-4000-8000-000000000005", "p0000001-0000-4000-8000-000000000006"],
+      ["p0000001-0000-4000-8000-000000000007", "p0000001-0000-4000-8000-000000000008", "p0000001-0000-4000-8000-000000000009"]
+    ]
+  },
+  "buttons": [
+    {
+      "id": "p0000001-0000-4000-8000-000000000001",
+      "label": "παζλ",
+      "image_id": "img_blocks",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "p0000001-0000-4000-8000-000000000002",
+      "label": "τουβλάκια",
+      "image_id": "img_blocks",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "p0000001-0000-4000-8000-000000000003",
+      "label": "ζωγραφική",
+      "image_id": "img_book",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "p0000001-0000-4000-8000-000000000004",
+      "label": "κούνια",
+      "image_id": "img_outside",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "p0000001-0000-4000-8000-000000000005",
+      "label": "τσουλήθρα",
+      "image_id": "img_outside",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "p0000001-0000-4000-8000-000000000006",
+      "label": "αυτοκίνητο",
+      "image_id": "img_car",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "p0000001-0000-4000-8000-000000000007",
+      "label": "κούκλα",
+      "image_id": "img_mom",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "p0000001-0000-4000-8000-000000000008",
+      "label": "ποδήλατο",
+      "image_id": "img_car",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "p0000001-0000-4000-8000-000000000009",
+      "label": "φούσκες",
+      "image_id": "img_ball",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    }
+  ],
+  "images": [
+    { "id": "img_blocks", "path": "drawable/sym_toy_blocks", "content_type": "image/xml+vector" },
+    { "id": "img_book", "path": "drawable/sym_book", "content_type": "image/xml+vector" },
+    { "id": "img_outside", "path": "drawable/sym_outside", "content_type": "image/xml+vector" },
+    { "id": "img_car", "path": "drawable/sym_car", "content_type": "image/xml+vector" },
+    { "id": "img_mom", "path": "drawable/sym_person_mom", "content_type": "image/xml+vector" },
+    { "id": "img_ball", "path": "drawable/sym_ball", "content_type": "image/xml+vector" }
+  ],
+  "sounds": []
+}

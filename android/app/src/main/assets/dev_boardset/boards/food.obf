@@ -1,0 +1,154 @@
+{
+  "format": "open-board-0.1",
+  "id": "10000000-0000-4000-8000-000000000003",
+  "locale": "el",
+  "name": "Φαγητό",
+  "ext_hermes_board_type": "grid",
+  "ext_hermes_pinned_core_board_id": "10000000-0000-4000-8000-000000000001",
+  "ext_hermes_paging_mode": "vertical_snap",
+  "ext_hermes_page_rows": 3,
+  "ext_hermes_auto_return": "always",
+  "ext_hermes_context_tags": ["mealtime"],
+  "ext_hermes_layout_geometry": {
+    "cell_gap_dp": 8,
+    "grid_padding_dp": 12
+  },
+  "grid": {
+    "rows": 6,
+    "columns": 3,
+    "order": [
+      ["f0000001-0000-4000-8000-000000000001", "f0000001-0000-4000-8000-000000000002", "f0000001-0000-4000-8000-000000000003"],
+      ["f0000001-0000-4000-8000-000000000004", "f0000001-0000-4000-8000-000000000005", "f0000001-0000-4000-8000-000000000006"],
+      ["f0000001-0000-4000-8000-000000000007", "f0000001-0000-4000-8000-000000000008", "f0000001-0000-4000-8000-000000000009"],
+      ["f0000001-0000-4000-8000-000000000010", "f0000001-0000-4000-8000-000000000011", "f0000001-0000-4000-8000-000000000012"],
+      ["f0000001-0000-4000-8000-000000000013", null, null],
+      [null, null, null]
+    ]
+  },
+  "buttons": [
+    {
+      "id": "f0000001-0000-4000-8000-000000000001",
+      "label": "μήλο",
+      "vocalization": "μήλο",
+      "image_id": "img_apple",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "μήλο", "pos": "noun", "gender": "neuter", "number": "singular", "case": "accusative" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "f0000001-0000-4000-8000-000000000002",
+      "label": "μπανάνα",
+      "image_id": "img_apple",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "μπανάνα", "pos": "noun", "gender": "feminine", "number": "singular", "case": "accusative" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "f0000001-0000-4000-8000-000000000003",
+      "label": "ψωμί",
+      "image_id": "img_bread",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "ψωμί", "pos": "noun", "gender": "neuter", "number": "singular", "case": "accusative" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "f0000001-0000-4000-8000-000000000004",
+      "label": "γάλα",
+      "image_id": "img_water",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "γάλα", "pos": "noun", "gender": "neuter", "number": "singular", "case": "accusative" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "f0000001-0000-4000-8000-000000000005",
+      "label": "χυμός",
+      "vocalization": "χυμό",
+      "image_id": "img_water",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "χυμός", "pos": "noun", "gender": "masculine", "number": "singular", "case": "nominative" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "f0000001-0000-4000-8000-000000000006",
+      "label": "τυρί",
+      "image_id": "img_bread",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "τυρί", "pos": "noun", "gender": "neuter", "number": "singular", "case": "accusative" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "f0000001-0000-4000-8000-000000000007",
+      "label": "γιαούρτι",
+      "image_id": "img_bowl",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "γιαούρτι", "pos": "noun", "gender": "neuter", "number": "singular" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "f0000001-0000-4000-8000-000000000008",
+      "label": "μπισκότο",
+      "image_id": "img_bread",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "μπισκότο", "pos": "noun", "gender": "neuter", "number": "singular" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "f0000001-0000-4000-8000-000000000009",
+      "label": "παγωτό",
+      "image_id": "img_bowl",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "παγωτό", "pos": "noun", "gender": "neuter", "number": "singular" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "f0000001-0000-4000-8000-000000000010",
+      "label": "μακαρόνια",
+      "image_id": "img_bowl",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "μακαρόνι", "pos": "noun", "gender": "neuter", "number": "plural" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "f0000001-0000-4000-8000-000000000011",
+      "label": "σούπα",
+      "image_id": "img_bowl",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "σούπα", "pos": "noun", "gender": "feminine", "number": "singular" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "f0000001-0000-4000-8000-000000000012",
+      "label": "αυγό",
+      "image_id": "img_bowl",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "visible",
+      "ext_hermes_grammar": { "lemma": "αυγό", "pos": "noun", "gender": "neuter", "number": "singular" },
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    },
+    {
+      "id": "f0000001-0000-4000-8000-000000000013",
+      "label": "φράουλα",
+      "ext_hermes_style_id": "fitzgerald_noun",
+      "ext_hermes_visibility": "hidden_slot",
+      "ext_hermes_behavior": { "kind": "word", "speak_on_tap": true }
+    }
+  ],
+  "images": [
+    { "id": "img_apple", "path": "drawable/sym_apple", "content_type": "image/xml+vector" },
+    { "id": "img_bread", "path": "drawable/sym_bread", "content_type": "image/xml+vector" },
+    { "id": "img_water", "path": "drawable/sym_water", "content_type": "image/xml+vector" },
+    { "id": "img_bowl", "path": "drawable/sym_bowl", "content_type": "image/xml+vector" }
+  ],
+  "sounds": []
+}

@@ -1,0 +1,242 @@
+package org.hermestalk.aac.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import org.hermestalk.aac.data.model.BoardManifest
+import org.hermestalk.aac.data.model.ObfBoard
+import org.hermestalk.aac.data.model.ObfButton
+import org.hermestalk.aac.data.model.StyleCatalog
+import org.hermestalk.aac.data.repository.BoardPage
+import org.hermestalk.aac.data.repository.GridPagerSlicer
+import org.hermestalk.aac.ui.state.LabelPosition
+import org.hermestalk.aac.ui.state.PagingMode
+import java.io.File
+
+@Composable
+fun FringeGridPane(
+    board: ObfBoard,
+    isAtHome: Boolean,
+    manifest: BoardManifest,
+    styleCatalog: StyleCatalog,
+    boardsetDir: File?,
+    pagingMode: PagingMode,
+    globalLabelPosition: LabelPosition,
+    onTileTapped: (ObfButton) -> Unit,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val buttonMap = remember(board) { board.buttonMap() }
+    val imageMap = remember(board) { board.imageMap() }
+    val cellGap: Dp = (board.extHermesLayoutGeometry?.cellGapDp ?: 8).dp
+
+    Column(modifier = modifier.fillMaxSize()) {
+        if (!isAtHome) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp)
+            ) {
+                FilledTonalButton(
+                    onClick = onNavigateBack,
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Πίσω",
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Αρχική",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = board.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            when (pagingMode) {
+                PagingMode.VERTICAL_SNAP -> {
+                    val pages = remember(board) {
+                        GridPagerSlicer.sliceGridIntoPages(board.grid, board.extHermesPageRows)
+                    }
+                    key(board.id) {
+                        VerticalSnapBoardContent(
+                            pages = pages,
+                            buttonMap = buttonMap,
+                            imageMap = imageMap,
+                            manifest = manifest,
+                            styleCatalog = styleCatalog,
+                            boardsetDir = boardsetDir,
+                            globalLabelPosition = globalLabelPosition,
+                            cellGap = cellGap,
+                            onTileTapped = onTileTapped
+                        )
+                    }
+                }
+
+                PagingMode.VERTICAL_SCROLL -> {
+                    val flatIds = remember(board) {
+                        GridPagerSlicer.flattenGridForContinuousScroll(board.grid)
+                    }
+                    val columns = board.grid.columns.coerceAtLeast(1)
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(columns),
+                        horizontalArrangement = Arrangement.spacedBy(cellGap),
+                        verticalArrangement = Arrangement.spacedBy(cellGap),
+                        contentPadding = PaddingValues(bottom = 12.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        itemsIndexed(
+                            items = flatIds,
+                            key = { index, id -> "${board.id}_${index}_${id ?: "empty"}" }
+                        ) { _, buttonId ->
+                            val button = buttonId?.let { buttonMap[it] }
+                            val imagePath = button?.imageId?.let { imgId ->
+                                imageMap[imgId]?.path ?: manifest.paths.images[imgId]
+                            }
+                            AacTile(
+                                button = button,
+                                imagePath = imagePath,
+                                styleCatalog = styleCatalog,
+                                boardsetDir = boardsetDir,
+                                globalLabelPosition = globalLabelPosition,
+                                onTap = onTileTapped,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(142.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VerticalSnapBoardContent(
+    pages: List<BoardPage>,
+    buttonMap: Map<String, ObfButton>,
+    imageMap: Map<String, org.hermestalk.aac.data.model.ObfImage>,
+    manifest: BoardManifest,
+    styleCatalog: StyleCatalog,
+    boardsetDir: File?,
+    globalLabelPosition: LabelPosition,
+    cellGap: Dp,
+    onTileTapped: (ObfButton) -> Unit
+) {
+    if (pages.isEmpty()) return
+
+    val pagerState = rememberPagerState(pageCount = { pages.size })
+
+    Row(modifier = Modifier.fillMaxSize()) {
+        VerticalPager(
+            state = pagerState,
+            pageSpacing = cellGap,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        ) { pageIndex ->
+            val page = pages[pageIndex]
+            Column(
+                verticalArrangement = Arrangement.spacedBy(cellGap),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                page.rows.forEach { rowIds ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(cellGap),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    ) {
+                        rowIds.forEach { buttonId ->
+                            val button = buttonId?.let { buttonMap[it] }
+                            val imagePath = button?.imageId?.let { imgId ->
+                                imageMap[imgId]?.path ?: manifest.paths.images[imgId]
+                            }
+                            AacTile(
+                                button = button,
+                                imagePath = imagePath,
+                                styleCatalog = styleCatalog,
+                                boardsetDir = boardsetDir,
+                                globalLabelPosition = globalLabelPosition,
+                                onTap = onTileTapped,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxSize()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (pages.size > 1) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(start = 8.dp, end = 2.dp)
+            ) {
+                repeat(pages.size) { index ->
+                    val isCurrent = pagerState.currentPage == index
+                    Box(
+                        modifier = Modifier
+                            .size(width = 7.dp, height = if (isCurrent) 20.dp else 7.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isCurrent) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outline
+                                }
+                            )
+                    )
+                }
+            }
+        }
+    }
+}

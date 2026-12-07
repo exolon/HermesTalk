@@ -1,0 +1,42 @@
+{
+  "schema_version": "0.1",
+  "id": "p0000000-0000-4000-8000-000000000001",
+  "name": "Dev Profile",
+  "caregiver_preset": "beginner",
+  "lock": {
+    "method": "hold",
+    "pin_hash": null,
+    "hold_ms": 2000
+  },
+  "tts": {
+    "engine": "android_system",
+    "voice_id": "el-GR-default",
+    "rate": 1.0,
+    "pitch": 1.0
+  },
+  "touch": {
+    "activate_on_release": false,
+    "hold_delay_ms": 0,
+    "debounce_ms": 150
+  },
+  "defaults": {
+    "speak_on_tap": true,
+    "auto_return": true,
+    "auto_inflect": true,
+    "text_position": "below",
+    "orientation_lock": "landscape",
+    "layout_geometry": {
+      "cell_gap_dp": 8,
+      "grid_padding_dp": 12
+    }
+  },
+  "access_flags": {
+    "t2l_enabled": false,
+    "highlight_spoken_word": true,
+    "cvi_theme": false,
+    "auditory_preview": false,
+    "min_volume_floor": 0.25,
+    "reduced_motion": false,
+    "logging_opt_in": false
+  }
+}
