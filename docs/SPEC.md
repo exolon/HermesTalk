@@ -1,6 +1,6 @@
 # HermesTalk — Product & Technical Specification
 
-> **Status:** Locked Baseline (Pre-ADR-001)  
+> **Status:** Locked Baseline (ADR-001 Active)  
 > **Working Name:** HermesTalk  
 > **Audience:** Free, Greek-first Augmentative and Alternative Communication (AAC) for young and emerging symbol communicators.
 
@@ -11,7 +11,7 @@ This document is the single source of truth for HermesTalk's locked architectura
 ## 1. Locked Baseline Decisions
 
 ### 1.1 Architecture
-- **Android Communicator (`android/`):** Pure native Android application written in **Kotlin + Jetpack Compose**, optimized for budget Android tablets and fully functional offline at runtime.
+- **Android Communicator (`android/`):** Pure native Android application written in **Kotlin + Jetpack Compose**, optimized for budget Android tablets and fully functional offline at runtime. Budget tablets set the **performance floor, not the feature ceiling**—optional local SQLite symbol packs and neural voices scale up cleanly on higher-spec tablets.
 - **Web Editor (`web-editor/`):** €0 static client-side web application hosted on **GitHub Pages** or **Cloudflare Pages**, with **zero backend servers**.
 - **Lexicon Builder (`lexicon-builder/`):** Offline compile-time data pipeline that builds the Greek morphology SQLite lookup database from open datasets.
 - **Vocabularies (`vocabularies/`):** Storage for Greek AAC board sets and vocabulary packages once clinically finalized.
@@ -33,6 +33,7 @@ This document is the single source of truth for HermesTalk's locked architectura
 - **Primary Format:** Native **unpacked Open Board Format (`.obf`)** files on disk and in sync storage.
 - **Greek Extensions:** All HermesTalk-specific and Greek linguistic metadata must use the `ext_hermes_*` namespace inside OBF JSON payloads.
 - **Import / Export:** Bundled **`.obz`** archives are used for **import and export only**, not as the live working format.
+- **Normative Data Contract:** See [ADR-001](adr/001-obf-data-model.md) for the full unpacked OBF directory layout, JSON schema contract, and sync/conflict rules.
 - **Day-1 Schema Hooks (Zero-Migration Phase 2 Expansion):** Reserve the following five schema hook groups from Day 1:
   1. `board_type` (`grid` | `vsd`) + optional hotspots
   2. Per-folder `auto_return` + tile action flags (`stem_no_speak`, `grammar_modifier`, `sequence_list`)
@@ -56,10 +57,10 @@ This document is the single source of truth for HermesTalk's locked architectura
 - **Symbol Sets & Images:**
   - **Camera / device photos** for personalized vocabulary, **auto-downscaled to `<=1024px`** on import.
   - **Per-tile custom voice/sound recordings** + **attention chime**.
-  - Final **default symbol pack(s)** are pending **Q09 visual and bulk-archive review** (shortlist: **PiCom AI Realistic/Cartoon/Cute**, **OpenMoji**, **ARASAAC** fallback).
+  - Final **default symbol pack(s)** are pending **Q09 visual and bulk-archive review** (shortlist: **PiCom AI Realistic/Cartoon/Cute**, **OpenMoji**, **ARASAAC** fallback). Phase 2 opt-in local SQLite symbol packs (**F37**) remain device-local only.
 - **Speech Output (TTS):**
   - Offline **Android system TTS** by default.
-  - Optional local **Piper Greek voice** for high-quality offline Greek synthesis.
+  - Optional local **Piper Greek voice** for high-quality offline Greek synthesis, with live Greek offline TTS test and 1-tap voice installer via the Onboarding Wizard (**F38**) and Settings.
 
 ### 1.7 Privacy, Accessibility & Compliance
 - **Offline-First & Zero-Backend Guarantee:** Zero runtime network dependency for core communication on Android; zero HermesTalk-hosted backend servers or third-party cloud storage services.
@@ -88,7 +89,9 @@ This document is the single source of truth for HermesTalk's locked architectura
   - Undo Clear + Stop Speech
   - Android core survival plumbing (gesture exclusion + Audio Focus)
   - Locked Greek Partner Coaching guide
+  - **F38:** First-Run Setup & Onboarding Wizard (5-step caregiver flow with live Greek offline TTS test + 1-tap voice installer; skippable, re-launchable anytime, and 100% mirrored in Settings with zero wizard-only state)
 - **Confirmed Phase 2 (Do Not Build in v1):**
+  - **F37:** Opt-in single-file SQLite 256px WebP + keyword-index offline symbol packs via GitHub Releases (device-local only, with size/free-space/Wi-Fi UI)
   - Message banking
   - Expressive sound-effect macros
   - Single-tile visual countdown ring
