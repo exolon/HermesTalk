@@ -9,6 +9,8 @@ data class UserProfile(
     val id: String,
     val name: String = "Default Profile",
     @SerialName("caregiver_preset") val caregiverPreset: String = "beginner",
+    @SerialName("speech_engine_id") val speechEngineId: String = "system",
+    @SerialName("neural_speaker_id") val neuralSpeakerId: Int = 0,
     @SerialName("tts_voice_name") val ttsVoiceName: String? = null,
     val lock: CaregiverLockConfig = CaregiverLockConfig(),
     val tts: TtsConfig = TtsConfig(),

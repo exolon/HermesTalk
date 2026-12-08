@@ -17,6 +17,7 @@ captures/
 !/.idea/runConfigurations/
 .navigation/
 output.json
+android/app/libs/sherpa-onnx-*.aar
 
 # =============================================================================
 # Node / Vite / TypeScript (web-editor/)

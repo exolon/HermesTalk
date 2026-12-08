@@ -3,6 +3,8 @@
   "id": "p0000000-0000-4000-8000-000000000001",
   "name": "Dev Profile",
   "caregiver_preset": "beginner",
+  "speech_engine_id": "system",
+  "neural_speaker_id": 0,
   "tts_voice_name": null,
   "lock": {
     "method": "hold",

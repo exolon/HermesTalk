@@ -2,8 +2,6 @@ package org.hermestalk.aac.audio
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
@@ -14,15 +12,30 @@ import kotlinx.coroutines.flow.update
 import java.util.Locale
 import java.util.UUID
 
-class GreekTtsEngine(
-    context: Context
-) : TtsSpeaker {
+data class SystemTtsSnapshot(
+    val isSpeaking: Boolean = false,
+    val activeWordIndex: Int? = null,
+    val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING,
+    val availableVoices: List<GreekVoiceInfo> = emptyList(),
+    val selectedVoiceName: String? = null
+)
+
+/**
+ * Built-in Android System TTS engine (offline Greek `el-GR`) sharing the unified SpeechEngine
+ * contract and AudioFocusLifecycle.
+ */
+class AndroidSystemSpeechEngine(
+    context: Context,
+    private val speechAudioAttributes: AudioAttributes,
+    private val focusLifecycle: AudioFocusLifecycle,
+    private val onSpeechFinished: () -> Unit = {}
+) : SpeechEngine {
+
+    override val engineId: String = SpeechEngineId.SYSTEM
 
     private val appContext = context.applicationContext
-    private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-
-    private val _speechState = MutableStateFlow(SpeechState())
-    override val speechState: StateFlow<SpeechState> = _speechState.asStateFlow()
+    private val _state = MutableStateFlow(SystemTtsSnapshot())
+    val state: StateFlow<SystemTtsSnapshot> = _state.asStateFlow()
 
     @Volatile
     private var isInitialized = false
@@ -39,38 +52,6 @@ class GreekTtsEngine(
     @Volatile
     private var currentWordSpans: List<WordSpan> = emptyList()
 
-    private val speechAudioAttributes: AudioAttributes = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-        .build()
-
-    // Request AUDIOFOCUS_GAIN_TRANSIENT so background media (e.g. YouTube) pauses cleanly (T03)
-    private val audioFocusRequest: AudioFocusRequest =
-        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-            .setAudioAttributes(speechAudioAttributes)
-            .setAcceptsDelayedFocusGain(false)
-            .setOnAudioFocusChangeListener { focusChange ->
-                if (focusChange == AudioManager.AUDIOFOCUS_LOSS ||
-                    focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
-                ) {
-                    stop()
-                }
-            }
-            .build()
-
-    private val focusLifecycle = AudioFocusLifecycle(
-        gateway = object : AudioFocusGateway {
-            override fun requestTransientFocus(): Boolean {
-                val result = audioManager.requestAudioFocus(audioFocusRequest)
-                return result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-            }
-
-            override fun abandonFocus() {
-                audioManager.abandonAudioFocusRequest(audioFocusRequest)
-            }
-        }
-    )
-
     private val tts: TextToSpeech = TextToSpeech(appContext) { status ->
         if (status == TextToSpeech.SUCCESS) {
             isInitialized = true
@@ -78,7 +59,7 @@ class GreekTtsEngine(
             refreshVoiceStatus()
         } else {
             isInitialized = false
-            _speechState.update { it.copy(voiceStatus = GreekVoiceStatus.ENGINE_ERROR) }
+            _state.update { it.copy(voiceStatus = GreekVoiceStatus.ENGINE_ERROR) }
         }
     }
 
@@ -91,7 +72,7 @@ class GreekTtsEngine(
             override fun onStart(utteranceId: String?) {
                 if (focusLifecycle.isUtteranceActive(utteranceId)) {
                     val firstIndex = if (currentWordSpans.isNotEmpty()) 0 else null
-                    _speechState.update { it.copy(isSpeaking = true, activeWordIndex = firstIndex) }
+                    _state.update { it.copy(isSpeaking = true, activeWordIndex = firstIndex) }
                 }
             }
 
@@ -100,19 +81,21 @@ class GreekTtsEngine(
                 val matched = currentWordSpans.firstOrNull { start in it.startOffset..it.endOffset }
                     ?: currentWordSpans.lastOrNull { it.startOffset <= start }
                 if (matched != null) {
-                    _speechState.update { it.copy(isSpeaking = true, activeWordIndex = matched.wordIndex) }
+                    _state.update { it.copy(isSpeaking = true, activeWordIndex = matched.wordIndex) }
                 }
             }
 
             override fun onDone(utteranceId: String?) {
                 if (focusLifecycle.onUtteranceDone(utteranceId)) {
                     clearWordHighlighting()
+                    onSpeechFinished()
                 }
             }
 
             override fun onStop(utteranceId: String?, interrupted: Boolean) {
                 if (focusLifecycle.onUtteranceStopped(utteranceId)) {
                     clearWordHighlighting()
+                    onSpeechFinished()
                 }
             }
 
@@ -120,12 +103,14 @@ class GreekTtsEngine(
             override fun onError(utteranceId: String?) {
                 if (focusLifecycle.onUtteranceError(utteranceId)) {
                     clearWordHighlighting()
+                    onSpeechFinished()
                 }
             }
 
             override fun onError(utteranceId: String?, errorCode: Int) {
                 if (focusLifecycle.onUtteranceError(utteranceId)) {
                     clearWordHighlighting()
+                    onSpeechFinished()
                 }
             }
         })
@@ -133,29 +118,39 @@ class GreekTtsEngine(
 
     override fun speakWord(text: String) {
         val cleaned = text.trim()
-        if (!isInitialized || cleaned.isEmpty()) return
+        if (!isInitialized || cleaned.isEmpty()) {
+            onSpeechFinished()
+            return
+        }
         speakInternal(fullText = cleaned, spans = emptyList())
     }
 
     override fun speakSequence(words: List<String>) {
-        if (!isInitialized) return
+        if (!isInitialized) {
+            onSpeechFinished()
+            return
+        }
         val nonBlank = words.map { it.trim() }
-        if (nonBlank.all { it.isEmpty() }) return
+        if (nonBlank.all { it.isEmpty() }) {
+            onSpeechFinished()
+            return
+        }
 
         val builder = StringBuilder()
         val spans = mutableListOf<WordSpan>()
         nonBlank.forEachIndexed { index, token ->
             if (token.isNotEmpty()) {
-                if (builder.isNotEmpty()) {
-                    builder.append(' ')
-                }
+                if (builder.isNotEmpty()) builder.append(' ')
                 val start = builder.length
                 builder.append(token)
                 val end = builder.length - 1
                 spans.add(WordSpan(wordIndex = index, startOffset = start, endOffset = end))
             }
         }
-        if (builder.isEmpty()) return
+        if (builder.isEmpty()) {
+            onSpeechFinished()
+            return
+        }
         speakInternal(fullText = builder.toString(), spans = spans)
     }
 
@@ -165,10 +160,10 @@ class GreekTtsEngine(
             tts.stop()
         }
         focusLifecycle.onUserStop()
-        _speechState.update { it.copy(isSpeaking = false, activeWordIndex = null) }
+        _state.update { it.copy(isSpeaking = false, activeWordIndex = null) }
     }
 
-    override fun setPreferredVoice(voiceName: String?) {
+    fun setPreferredVoice(voiceName: String?) {
         preferredVoiceName = voiceName
         if (isInitialized) {
             refreshVoiceStatus()
@@ -184,7 +179,7 @@ class GreekTtsEngine(
         }
     }
 
-    override fun refreshVoiceStatus() {
+    fun refreshVoiceStatus() {
         if (!isInitialized) return
         val availability = tts.isLanguageAvailable(GREEK_LOCALE)
         val enginePackage = runCatching { tts.defaultEngine }.getOrNull()
@@ -210,7 +205,6 @@ class GreekTtsEngine(
         val hasOnlineOnlyGreek = rawDescriptors.any {
             GreekVoiceCatalog.isGreekLanguage(it.language) && it.isNetworkConnectionRequired && it.isInstalled
         }
-
         val appliedVoiceName = applyVoiceSelection(rawVoices, offlineCatalog)
 
         val status = when {
@@ -220,7 +214,7 @@ class GreekTtsEngine(
             availability == TextToSpeech.LANG_MISSING_DATA -> GreekVoiceStatus.MISSING_DATA
             else -> GreekVoiceStatus.MISSING_DATA
         }
-        _speechState.update {
+        _state.update {
             it.copy(
                 voiceStatus = status,
                 availableVoices = offlineCatalog,
@@ -237,7 +231,7 @@ class GreekTtsEngine(
         focusLifecycle.onShutdown()
         tts.shutdown()
         isInitialized = false
-        _speechState.update { it.copy(isSpeaking = false, activeWordIndex = null) }
+        _state.update { it.copy(isSpeaking = false, activeWordIndex = null) }
     }
 
     private fun applyVoiceSelection(rawVoices: Set<Voice>, catalog: List<GreekVoiceInfo>): String? {
@@ -257,7 +251,7 @@ class GreekTtsEngine(
         currentWordSpans = spans
         tts.setSpeechRate(speechRate)
         tts.setPitch(speechPitch)
-        _speechState.update {
+        _state.update {
             it.copy(
                 isSpeaking = true,
                 activeWordIndex = spans.firstOrNull()?.wordIndex
@@ -267,12 +261,13 @@ class GreekTtsEngine(
         if (result == TextToSpeech.ERROR) {
             focusLifecycle.onSpeakDispatchFailed(utteranceId)
             clearWordHighlighting()
+            onSpeechFinished()
         }
     }
 
     private fun clearWordHighlighting() {
         currentWordSpans = emptyList()
-        _speechState.update { it.copy(isSpeaking = false, activeWordIndex = null) }
+        _state.update { it.copy(isSpeaking = false, activeWordIndex = null) }
     }
 
     private data class WordSpan(

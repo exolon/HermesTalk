@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08 (Build 4)
+
+### Added
+- Offline neural Greek multi-voice TTS via `sherpa-onnx` 2.0.3 (Supertonic 3 INT8) behind a unified `SpeechEngine` / `SpeechCoordinator` architecture alongside Android System TTS.
+- Plain per-file HTTPS Supertonic 3 INT8 pack downloader (`VoicePackManager`) with OpenRAIL-M license & AI speech notice, free storage check, Wi-Fi recommendation, live progress, Cancel, and 1-tap Delete with safe native release.
+- Capped 75 MB device-local LRU utterance WAV cache (`UtteranceAudioCache` with `.nomedia`) and foreground-yielding idle Home board pre-warming (`HomePrewarmWorker`).
+- Playback-time Speech Rate and Pitch via `AudioTrack` `PlaybackParams`, proportional word highlighting on neural sentences, and inline synthesis/cache latency readout in Caregiver Quick Sheet.
+
 ## [0.1.1] - 2026-12-08 (Build 3)
 
 ### Added

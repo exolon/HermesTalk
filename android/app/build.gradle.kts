@@ -1,3 +1,6 @@
+import java.net.URI
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -13,6 +16,74 @@ val gitShaProvider = providers.exec {
     if (cleaned.matches(Regex("[0-9a-fA-F]{4,12}"))) cleaned else "unknown"
 }.orElse("unknown")
 
+abstract class DownloadSherpaOnnxAarTask : DefaultTask() {
+    @get:Input
+    abstract val aarUrl: Property<String>
+
+    @get:Input
+    abstract val expectedSha256: Property<String>
+
+    @get:OutputFile
+    abstract val outputFile: RegularFileProperty
+
+    @TaskAction
+    fun downloadIfNeeded() {
+        val target = outputFile.get().asFile
+        val expected = expectedSha256.get().lowercase()
+
+        if (target.exists() && sha256Hex(target) == expected) {
+            logger.lifecycle("sherpa-onnx AAR already verified: ${target.name}")
+            return
+        }
+
+        target.parentFile.mkdirs()
+        val tempFile = target.resolveSibling("${target.name}.part")
+        logger.lifecycle("Downloading ${aarUrl.get()} ...")
+        URI(aarUrl.get()).toURL().openStream().use { input ->
+            tempFile.outputStream().use { output ->
+                input.copyTo(output)
+            }
+        }
+
+        val actual = sha256Hex(tempFile)
+        if (actual != expected) {
+            tempFile.delete()
+            throw GradleException(
+                "SHA-256 mismatch for ${target.name}: expected $expected, got $actual"
+            )
+        }
+
+        if (target.exists()) {
+            target.delete()
+        }
+        if (!tempFile.renameTo(target)) {
+            tempFile.copyTo(target, overwrite = true)
+            tempFile.delete()
+        }
+        logger.lifecycle("Verified sherpa-onnx AAR SHA-256: $actual")
+    }
+
+    private fun sha256Hex(file: java.io.File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { stream ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val read = stream.read(buf)
+                if (read <= 0) break
+                digest.update(buf, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+}
+
+val sherpaOnnxAarFile = layout.projectDirectory.file("libs/sherpa-onnx-2.0.3.aar")
+val downloadSherpaOnnxAar = tasks.register<DownloadSherpaOnnxAarTask>("downloadSherpaOnnxAar") {
+    aarUrl.set("https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-2.0.3.aar")
+    expectedSha256.set("4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50")
+    outputFile.set(sherpaOnnxAarFile)
+}
+
 android {
     namespace = "org.hermestalk.aac"
     compileSdk = 35
@@ -22,8 +93,8 @@ android {
         applicationId = "org.hermestalk.aac"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.1.1"
+        versionCode = 4
+        versionName = "0.2.0"
 
         buildConfigField("String", "GIT_SHA", "\"${gitShaProvider.get()}\"")
 
@@ -61,7 +132,15 @@ android {
     }
 }
 
+tasks.named("preBuild").configure {
+    dependsOn(downloadSherpaOnnxAar)
+}
+
 dependencies {
+    implementation(files("libs/sherpa-onnx-2.0.3.aar") {
+        builtBy(downloadSherpaOnnxAar)
+    })
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)

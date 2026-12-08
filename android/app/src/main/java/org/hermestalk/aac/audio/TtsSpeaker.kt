@@ -1,6 +1,7 @@
 package org.hermestalk.aac.audio
 
 import kotlinx.coroutines.flow.StateFlow
+import org.hermestalk.aac.data.model.ObfBoard
 
 enum class GreekVoiceStatus {
     INITIALIZING,
@@ -10,12 +11,51 @@ enum class GreekVoiceStatus {
     ENGINE_ERROR
 }
 
+enum class VoicePackStatus {
+    NOT_INSTALLED,
+    DOWNLOADING,
+    INSTALLED,
+    ERROR
+}
+
+data class VoicePackUiState(
+    val status: VoicePackStatus = VoicePackStatus.NOT_INSTALLED,
+    val downloadedFiles: Int = 0,
+    val totalFiles: Int = 0,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = 0L,
+    val freeStorageBytes: Long = 0L,
+    val errorMessage: String? = null
+) {
+    val progressFraction: Float
+        get() = if (totalBytes > 0L) {
+            (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+
+    val isInstalled: Boolean
+        get() = status == VoicePackStatus.INSTALLED
+}
+
+data class PrewarmProgress(
+    val isRunning: Boolean = false,
+    val completed: Int = 0,
+    val total: Int = 0
+)
+
 data class SpeechState(
     val isSpeaking: Boolean = false,
     val activeWordIndex: Int? = null,
     val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING,
     val availableVoices: List<GreekVoiceInfo> = emptyList(),
-    val selectedVoiceName: String? = null
+    val selectedVoiceName: String? = null,
+    val activeEngineId: String = SpeechEngineId.SYSTEM,
+    val neuralSpeakerId: Int = 0,
+    val lastLatency: SynthesisLatencyInfo? = null,
+    val voicePackState: VoicePackUiState = VoicePackUiState(),
+    val prewarmProgress: PrewarmProgress = PrewarmProgress(),
+    val cacheSizeBytes: Long = 0L
 )
 
 interface TtsSpeaker {
@@ -30,6 +70,20 @@ interface TtsSpeaker {
     fun setPreferredVoice(voiceName: String?)
 
     fun setSpeechTuning(rate: Float, pitch: Float)
+
+    fun setSpeechEngine(engineId: String)
+
+    fun setNeuralSpeaker(sid: Int)
+
+    fun updatePrewarmBoards(coreBoard: ObfBoard?, homeBoard: ObfBoard?)
+
+    fun startNeuralPackDownload()
+
+    fun cancelNeuralPackDownload()
+
+    fun deleteNeuralPack()
+
+    fun clearAudioCache()
 
     fun refreshVoiceStatus()
 

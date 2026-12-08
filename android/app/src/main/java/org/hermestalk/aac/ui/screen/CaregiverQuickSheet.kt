@@ -39,6 +39,9 @@ import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.audio.GreekVoiceInfo
 import org.hermestalk.aac.audio.GreekVoiceStatus
+import org.hermestalk.aac.audio.PrewarmProgress
+import org.hermestalk.aac.audio.SynthesisLatencyInfo
+import org.hermestalk.aac.audio.VoicePackUiState
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.PagingMode
@@ -50,6 +53,10 @@ fun CaregiverQuickSheet(
     voiceStatus: GreekVoiceStatus,
     availableVoices: List<GreekVoiceInfo>,
     selectedVoiceName: String?,
+    voicePackState: VoicePackUiState,
+    prewarmProgress: PrewarmProgress,
+    cacheSizeBytes: Long,
+    lastLatency: SynthesisLatencyInfo?,
     onDismiss: () -> Unit,
     onPagingModeChange: (PagingMode) -> Unit,
     onLabelPositionChange: (LabelPosition) -> Unit,
@@ -57,6 +64,12 @@ fun CaregiverQuickSheet(
     onAutoReturnChange: (Boolean) -> Unit,
     onDarkThemeChange: (Boolean) -> Unit,
     onSelectVoice: (String) -> Unit,
+    onSelectSpeechEngine: (String) -> Unit,
+    onSelectNeuralSpeaker: (Int) -> Unit,
+    onStartNeuralDownload: () -> Unit,
+    onCancelNeuralDownload: () -> Unit,
+    onDeleteNeuralPack: () -> Unit,
+    onClearAudioCache: () -> Unit,
     onSpeechRateChange: (Float) -> Unit,
     onSpeechPitchChange: (Float) -> Unit,
     onResetSpeechTuning: () -> Unit,
@@ -133,6 +146,22 @@ fun CaregiverQuickSheet(
             )
 
             HorizontalDivider()
+
+            NeuralVoiceSection(
+                activeEngineId = settings.speechEngineId,
+                neuralSpeakerId = settings.neuralSpeakerId,
+                voicePackState = voicePackState,
+                prewarmProgress = prewarmProgress,
+                cacheSizeBytes = cacheSizeBytes,
+                lastLatency = lastLatency,
+                onSelectEngine = onSelectSpeechEngine,
+                onSelectNeuralSpeaker = onSelectNeuralSpeaker,
+                onStartDownload = onStartNeuralDownload,
+                onCancelDownload = onCancelNeuralDownload,
+                onDeletePack = onDeleteNeuralPack,
+                onClearAudioCache = onClearAudioCache,
+                onTestVoice = onTestGreekVoice
+            )
 
             GreekVoicePickerSection(
                 voiceStatus = voiceStatus,
