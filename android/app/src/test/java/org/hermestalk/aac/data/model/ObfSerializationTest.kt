@@ -216,4 +216,26 @@ class ObfSerializationTest {
         val legacyDecoded = ObfJson.codec.decodeFromString<UserProfile>(legacyJsonWithoutVoiceName)
         assertNull(legacyDecoded.ttsVoiceName)
     }
+
+    @Test
+    fun userProfilePersistsSpeechRateAndPitch() {
+        val tunedProfile = UserProfile(
+            id = "p0000000-0000-4000-8000-000000000002",
+            name = "Tuned Voice Profile",
+            ttsVoiceName = "el-gr-x-vfz-local",
+            tts = TtsConfig(
+                engine = "android_system",
+                voiceId = "el-GR-default",
+                rate = 0.85f,
+                pitch = 1.15f
+            )
+        )
+
+        val encoded = ObfJson.codec.encodeToString(tunedProfile)
+        val decoded = ObfJson.codec.decodeFromString<UserProfile>(encoded)
+
+        assertEquals(0.85f, decoded.tts.rate, 0.001f)
+        assertEquals(1.15f, decoded.tts.pitch, 0.001f)
+        assertEquals("el-gr-x-vfz-local", decoded.ttsVoiceName)
+    }
 }

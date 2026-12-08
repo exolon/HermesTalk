@@ -62,7 +62,8 @@ fun FringeGridPane(
     onTileTapped: (ObfButton) -> Unit,
     onNavigateBack: () -> Unit,
     onPageChanged: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isPortrait: Boolean = false
 ) {
     val buttonMap = remember(board) { board.buttonMap() }
     val imageMap = remember(board) { board.imageMap() }
@@ -101,23 +102,44 @@ fun FringeGridPane(
             }
         }
 
-        // Measure exact viewport height so Continuous Vertical Scroll rows match Snap page row heights (T07)
+        // Measure viewport so Continuous Scroll matches Snap page heights and portrait caps aspect ratio
         BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
         ) {
             val viewportHeightDp = maxHeight.value
+            val viewportWidthDp = maxWidth.value
 
             when (pagingMode) {
                 PagingMode.VERTICAL_SNAP -> {
                     val pages = remember(board) {
                         GridPagerSlicer.sliceGridIntoPages(board.grid, board.extHermesPageRows)
                     }
+                    val snapGridWidthDp = if (pages.size > 1) {
+                        (viewportWidthDp - 17f).coerceAtLeast(1f)
+                    } else {
+                        viewportWidthDp
+                    }
+                    val portraitRowHeightDp: Dp? = if (isPortrait) {
+                        remember(board, viewportHeightDp, snapGridWidthDp, cellGap) {
+                            GridPagerSlicer.calculateContinuousScrollMetrics(
+                                viewportHeightDp = viewportHeightDp,
+                                grid = board.grid,
+                                pageRows = board.extHermesPageRows,
+                                cellGapDp = cellGap.value,
+                                isPortrait = true,
+                                viewportWidthDp = snapGridWidthDp
+                            ).rowHeightDp.dp
+                        }
+                    } else {
+                        null
+                    }
                     key(board.id) {
                         VerticalSnapBoardContent(
                             pages = pages,
                             initialPageIndex = savedPageIndex,
+                            fixedRowHeight = portraitRowHeightDp,
                             buttonMap = buttonMap,
                             imageMap = imageMap,
                             manifest = manifest,
@@ -136,12 +158,14 @@ fun FringeGridPane(
                         GridPagerSlicer.flattenGridForContinuousScroll(board.grid)
                     }
                     val columns = board.grid.columns.coerceAtLeast(1)
-                    val scrollMetrics = remember(board, viewportHeightDp, cellGap) {
+                    val scrollMetrics = remember(board, viewportHeightDp, viewportWidthDp, cellGap, isPortrait) {
                         GridPagerSlicer.calculateContinuousScrollMetrics(
                             viewportHeightDp = viewportHeightDp,
                             grid = board.grid,
                             pageRows = board.extHermesPageRows,
-                            cellGapDp = cellGap.value
+                            cellGapDp = cellGap.value,
+                            isPortrait = isPortrait,
+                            viewportWidthDp = viewportWidthDp
                         )
                     }
                     val rowHeight = scrollMetrics.rowHeightDp.dp
@@ -186,6 +210,7 @@ fun FringeGridPane(
 private fun VerticalSnapBoardContent(
     pages: List<BoardPage>,
     initialPageIndex: Int,
+    fixedRowHeight: Dp?,
     buttonMap: Map<String, ObfButton>,
     imageMap: Map<String, ObfImage>,
     manifest: BoardManifest,
@@ -222,11 +247,18 @@ private fun VerticalSnapBoardContent(
                 modifier = Modifier.fillMaxSize()
             ) {
                 page.rows.forEach { rowIds ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(cellGap),
-                        modifier = Modifier
+                    val rowModifier = if (fixedRowHeight != null) {
+                        Modifier
+                            .fillMaxWidth()
+                            .height(fixedRowHeight)
+                    } else {
+                        Modifier
                             .weight(1f)
                             .fillMaxWidth()
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(cellGap),
+                        modifier = rowModifier
                     ) {
                         rowIds.forEach { buttonId ->
                             val button = buttonId?.let { buttonMap[it] }

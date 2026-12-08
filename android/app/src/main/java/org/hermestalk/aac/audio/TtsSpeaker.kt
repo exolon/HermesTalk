@@ -29,7 +29,19 @@ interface TtsSpeaker {
 
     fun setPreferredVoice(voiceName: String?)
 
+    fun setSpeechTuning(rate: Float, pitch: Float)
+
     fun refreshVoiceStatus()
 
     fun shutdown()
+
+    companion object {
+        const val MIN_SPEECH_RATE = 0.6f
+        const val MAX_SPEECH_RATE = 1.4f
+        const val DEFAULT_SPEECH_RATE = 1.0f
+
+        const val MIN_SPEECH_PITCH = 0.75f
+        const val MAX_SPEECH_PITCH = 1.25f
+        const val DEFAULT_SPEECH_PITCH = 1.0f
+    }
 }

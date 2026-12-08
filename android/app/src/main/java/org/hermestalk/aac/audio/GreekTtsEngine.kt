@@ -31,6 +31,12 @@ class GreekTtsEngine(
     private var preferredVoiceName: String? = null
 
     @Volatile
+    private var speechRate: Float = TtsSpeaker.DEFAULT_SPEECH_RATE
+
+    @Volatile
+    private var speechPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH
+
+    @Volatile
     private var currentWordSpans: List<WordSpan> = emptyList()
 
     private val speechAudioAttributes: AudioAttributes = AudioAttributes.Builder()
@@ -79,6 +85,8 @@ class GreekTtsEngine(
     private fun configureEngine() {
         tts.setAudioAttributes(speechAudioAttributes)
         tts.language = GREEK_LOCALE
+        tts.setSpeechRate(speechRate)
+        tts.setPitch(speechPitch)
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
                 if (focusLifecycle.isUtteranceActive(utteranceId)) {
@@ -167,38 +175,55 @@ class GreekTtsEngine(
         }
     }
 
+    override fun setSpeechTuning(rate: Float, pitch: Float) {
+        speechRate = rate.coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE)
+        speechPitch = pitch.coerceIn(TtsSpeaker.MIN_SPEECH_PITCH, TtsSpeaker.MAX_SPEECH_PITCH)
+        if (isInitialized) {
+            tts.setSpeechRate(speechRate)
+            tts.setPitch(speechPitch)
+        }
+    }
+
     override fun refreshVoiceStatus() {
         if (!isInitialized) return
         val availability = tts.isLanguageAvailable(GREEK_LOCALE)
+        val enginePackage = runCatching { tts.defaultEngine }.getOrNull()
         val rawVoices: Set<Voice> = runCatching { tts.voices }.getOrNull().orEmpty()
-        val catalog = GreekVoiceCatalog.buildCatalog(
-            rawVoices.map { voice ->
-                val installed = voice.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
-                RawTtsVoiceDescriptor(
-                    name = voice.name,
-                    language = voice.locale?.language.orEmpty(),
-                    localeTag = voice.locale?.toLanguageTag().orEmpty(),
-                    isNetworkConnectionRequired = voice.isNetworkConnectionRequired,
-                    isInstalled = installed,
-                    quality = voice.quality
-                )
-            }
-        )
 
-        val appliedVoiceName = applyVoiceSelection(rawVoices, catalog)
-        val hasOfflineVoice = catalog.any { it.isOffline }
+        val rawDescriptors = rawVoices.map { voice ->
+            val features = voice.features.orEmpty()
+            val installed = !features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) &&
+                !features.contains(GreekVoiceCatalog.FEATURE_NOT_INSTALLED)
+            RawTtsVoiceDescriptor(
+                name = voice.name,
+                language = voice.locale?.language.orEmpty(),
+                localeTag = voice.locale?.toLanguageTag().orEmpty(),
+                isNetworkConnectionRequired = voice.isNetworkConnectionRequired,
+                isInstalled = installed,
+                quality = voice.quality,
+                features = features,
+                enginePackage = enginePackage
+            )
+        }
+
+        val offlineCatalog = GreekVoiceCatalog.buildCatalog(rawDescriptors)
+        val hasOnlineOnlyGreek = rawDescriptors.any {
+            GreekVoiceCatalog.isGreekLanguage(it.language) && it.isNetworkConnectionRequired && it.isInstalled
+        }
+
+        val appliedVoiceName = applyVoiceSelection(rawVoices, offlineCatalog)
 
         val status = when {
-            hasOfflineVoice -> GreekVoiceStatus.READY_OFFLINE
-            availability >= TextToSpeech.LANG_AVAILABLE && catalog.isEmpty() -> GreekVoiceStatus.READY_OFFLINE
-            catalog.isNotEmpty() -> GreekVoiceStatus.ONLINE_ONLY
+            offlineCatalog.isNotEmpty() -> GreekVoiceStatus.READY_OFFLINE
+            availability >= TextToSpeech.LANG_AVAILABLE && !hasOnlineOnlyGreek -> GreekVoiceStatus.READY_OFFLINE
+            hasOnlineOnlyGreek -> GreekVoiceStatus.ONLINE_ONLY
             availability == TextToSpeech.LANG_MISSING_DATA -> GreekVoiceStatus.MISSING_DATA
             else -> GreekVoiceStatus.MISSING_DATA
         }
         _speechState.update {
             it.copy(
                 voiceStatus = status,
-                availableVoices = catalog,
+                availableVoices = offlineCatalog,
                 selectedVoiceName = appliedVoiceName
             )
         }
@@ -230,6 +255,8 @@ class GreekTtsEngine(
         val utteranceId = UUID.randomUUID().toString()
         focusLifecycle.onSpeechStarting(utteranceId)
         currentWordSpans = spans
+        tts.setSpeechRate(speechRate)
+        tts.setPitch(speechPitch)
         _speechState.update {
             it.copy(
                 isSpeaking = true,
