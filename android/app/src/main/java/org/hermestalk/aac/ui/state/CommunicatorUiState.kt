@@ -1,5 +1,6 @@
 package org.hermestalk.aac.ui.state
 
+import org.hermestalk.aac.audio.GreekVoiceInfo
 import org.hermestalk.aac.audio.GreekVoiceStatus
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.repository.LoadedBoardset
@@ -27,19 +28,25 @@ data class CommunicatorUiState(
     val errorMessage: String? = null,
     val boardset: LoadedBoardset? = null,
     val boardStack: List<String> = emptyList(),
+    val pageIndexByBoardId: Map<String, Int> = emptyMap(),
     val stripState: MessageStripState = MessageStripState(),
     val isSpeaking: Boolean = false,
     val activeSpokenWordIndex: Int? = null,
     val isBannerFlipped: Boolean = false,
     val isCaregiverSheetOpen: Boolean = false,
     val settings: CaregiverRuntimeSettings = CaregiverRuntimeSettings(),
-    val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING
+    val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING,
+    val availableGreekVoices: List<GreekVoiceInfo> = emptyList(),
+    val selectedVoiceName: String? = null
 ) {
     val currentBoardId: String?
         get() = boardStack.lastOrNull() ?: boardset?.rootBoardId
 
     val currentBoard: ObfBoard?
         get() = currentBoardId?.let { boardset?.boardsById?.get(it) }
+
+    val currentBoardPageIndex: Int
+        get() = currentBoardId?.let { pageIndexByBoardId[it] } ?: 0
 
     val pinnedCoreBoard: ObfBoard?
         get() = currentBoard?.extHermesPinnedCoreBoardId?.let { boardset?.boardsById?.get(it) }

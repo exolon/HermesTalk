@@ -11,6 +11,8 @@ import org.hermestalk.aac.data.model.ObfJson
 import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.data.model.UserProfile
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 data class LoadedBoardset(
     val boardsetId: String,
@@ -86,10 +88,11 @@ class BoardsetRepository(
         val tempFile = File(defaultProfileFile.parentFile, "${defaultProfileFile.name}.tmp")
         val serialized = ObfJson.codec.encodeToString(profile)
         tempFile.writeText(serialized, Charsets.UTF_8)
-        if (defaultProfileFile.exists()) {
-            defaultProfileFile.delete()
-        }
-        tempFile.renameTo(defaultProfileFile)
+        Files.move(
+            tempFile.toPath(),
+            defaultProfileFile.toPath(),
+            StandardCopyOption.REPLACE_EXISTING
+        )
     }
 
     private fun ensureSeeded() {

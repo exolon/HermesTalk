@@ -1,6 +1,5 @@
 package org.hermestalk.aac
 
-import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,28 +15,22 @@ import org.hermestalk.aac.ui.theme.HermesTalkTheme
 
 class MainActivity : ComponentActivity() {
 
-    private lateinit var ttsEngine: GreekTtsEngine
-    private lateinit var repository: BoardsetRepository
-
     private val viewModel: CommunicatorViewModel by viewModels {
+        val repository = BoardsetRepository(applicationContext)
+        val ttsEngine = GreekTtsEngine(applicationContext)
         CommunicatorViewModel.factory(
             loadBoardset = { repository.loadActiveBoardset() },
-            ttsSpeaker = ttsEngine
+            ttsSpeaker = ttsEngine,
+            saveProfile = { profile -> repository.saveProfile(profile) }
         )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Default landscape orientation lock on tablets; phones retain portrait opt-in (SPEC 1.2)
-        if (resources.configuration.smallestScreenWidthDp >= 600) {
-            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        }
-
+        // Keep screenOrientation non-blocking on large screens (sw >= 600dp) so Android 16+
+        // tablets rotate gracefully without compatibility letterboxing or state loss (T12).
         enableEdgeToEdge()
-
-        repository = BoardsetRepository(applicationContext)
-        ttsEngine = GreekTtsEngine(applicationContext)
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -47,6 +40,7 @@ class MainActivity : ComponentActivity() {
                     uiState = uiState,
                     onTileTapped = viewModel::onTileTapped,
                     onNavigateBack = viewModel::navigateBack,
+                    onBoardPageChanged = viewModel::onBoardPageChanged,
                     onSpeakStrip = viewModel::speakStrip,
                     onStopSpeaking = viewModel::stopSpeaking,
                     onBackspace = viewModel::backspace,
@@ -61,6 +55,7 @@ class MainActivity : ComponentActivity() {
                     onSpeakOnTapChange = viewModel::setSpeakOnTap,
                     onAutoReturnChange = viewModel::setAutoReturnEnabled,
                     onDarkThemeChange = viewModel::setDarkTheme,
+                    onSelectGreekVoice = viewModel::selectGreekVoice,
                     onTestGreekVoice = viewModel::testGreekVoice
                 )
             }
@@ -69,15 +64,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::ttsEngine.isInitialized) {
-            viewModel.refreshVoiceStatus()
-        }
-    }
-
-    override fun onDestroy() {
-        if (::ttsEngine.isInitialized) {
-            ttsEngine.shutdown()
-        }
-        super.onDestroy()
+        viewModel.refreshVoiceStatus()
     }
 }

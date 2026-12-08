@@ -148,12 +148,65 @@ class MessageStripAndAutoReturnTest {
         assertEquals("food-id", vm.uiState.value.currentBoardId)
     }
 
+    @Test
+    fun selectGreekVoicePersistsProfileAndRetainsPageIndexAcrossNavigation() = runTest {
+        val fakeTts = FakeTtsSpeaker()
+        val savedProfiles = mutableListOf<UserProfile>()
+        val homeBoard = ObfBoard(id = "home-id", name = "Αρχική")
+        val foodBoard = ObfBoard(id = "food-id", name = "Φαγητό")
+        val boardset = LoadedBoardset(
+            boardsetId = "test",
+            boardsetDir = File("."),
+            manifest = BoardManifest(
+                root = "boards/home.obf",
+                paths = ManifestPaths(
+                    boards = mapOf(
+                        "home-id" to "boards/home.obf",
+                        "food-id" to "boards/food.obf"
+                    )
+                )
+            ),
+            styles = StyleCatalog(),
+            boardsById = mapOf("home-id" to homeBoard, "food-id" to foodBoard),
+            rootBoardId = "home-id",
+            profile = UserProfile(id = "p1", ttsVoiceName = "el-gr-x-initial-local")
+        )
+
+        val vm = CommunicatorViewModel(
+            loadBoardset = { boardset },
+            ttsSpeaker = fakeTts,
+            saveProfile = { savedProfiles.add(it) }
+        )
+        advanceUntilIdle()
+
+        assertEquals("el-gr-x-initial-local", fakeTts.lastPreferredVoice)
+
+        vm.onBoardPageChanged("home-id", 1)
+        vm.navigateToBoard("food-id")
+        vm.onBoardPageChanged("food-id", 1)
+        vm.navigateBack()
+        assertEquals(1, vm.uiState.value.currentBoardPageIndex)
+
+        vm.selectGreekVoice("el-gr-x-kaf-local")
+        advanceUntilIdle()
+
+        assertEquals("el-gr-x-kaf-local", fakeTts.lastPreferredVoice)
+        assertEquals("el-gr-x-kaf-local", vm.uiState.value.selectedVoiceName)
+        assertEquals(1, savedProfiles.size)
+        assertEquals("el-gr-x-kaf-local", savedProfiles.single().ttsVoiceName)
+
+        vm.testGreekVoice()
+        assertEquals(listOf("Γεια! Αυτή είναι η φωνή μου."), fakeTts.spokenWords)
+    }
+
     private class FakeTtsSpeaker : TtsSpeaker {
         private val state = MutableStateFlow(SpeechState(voiceStatus = GreekVoiceStatus.READY_OFFLINE))
         override val speechState: StateFlow<SpeechState> = state
         val spokenWords = mutableListOf<String>()
         val spokenSequences = mutableListOf<List<String>>()
         var stopCount = 0
+        var lastPreferredVoice: String? = null
+            private set
 
         override fun speakWord(text: String) {
             spokenWords.add(text)
@@ -165,6 +218,11 @@ class MessageStripAndAutoReturnTest {
 
         override fun stop() {
             stopCount += 1
+        }
+
+        override fun setPreferredVoice(voiceName: String?) {
+            lastPreferredVoice = voiceName
+            state.value = state.value.copy(selectedVoiceName = voiceName)
         }
 
         override fun refreshVoiceStatus() = Unit

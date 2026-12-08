@@ -3,6 +3,7 @@ package org.hermestalk.aac.data.repository
 import org.hermestalk.aac.data.model.ObfGrid
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GridPagerSlicerTest {
@@ -75,5 +76,39 @@ class GridPagerSlicerTest {
         val flat = GridPagerSlicer.flattenGridForContinuousScroll(grid)
 
         assertEquals(listOf("c1", "hidden_slot_id", null, "c4", "c5", "c6"), flat)
+    }
+
+    @Test
+    fun continuousScrollRowHeightMatchesSingleSnapPageAndTwoPagesExceedViewport() {
+        val twoPageGrid = ObfGrid(
+            rows = 6,
+            columns = 3,
+            order = List(6) { row -> listOf("id_${row}_0", "id_${row}_1", "id_${row}_2") }
+        )
+
+        val landscapeViewport = 616f
+        val cellGap = 8f
+        val landscapeMetrics = GridPagerSlicer.calculateContinuousScrollMetrics(
+            viewportHeightDp = landscapeViewport,
+            grid = twoPageGrid,
+            pageRows = 3,
+            cellGapDp = cellGap
+        )
+
+        // Single snap page = 3 rows + 2 gaps (16dp) = 616dp -> 200dp per row
+        assertEquals(200f, landscapeMetrics.rowHeightDp, 0.01f)
+        // 6 rows + 5 gaps (40dp) = 1240dp -> cleanly exceeds 1 viewport height (616dp)
+        assertEquals(1240f, landscapeMetrics.totalContentHeightDp, 0.01f)
+        assertTrue(landscapeMetrics.totalContentHeightDp > landscapeViewport * 2f)
+
+        val portraitViewport = 1120f
+        val portraitMetrics = GridPagerSlicer.calculateContinuousScrollMetrics(
+            viewportHeightDp = portraitViewport,
+            grid = twoPageGrid,
+            pageRows = 3,
+            cellGapDp = cellGap
+        )
+        assertEquals(368f, portraitMetrics.rowHeightDp, 0.01f)
+        assertTrue(portraitMetrics.totalContentHeightDp > portraitViewport * 2f)
     }
 }

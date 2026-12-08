@@ -13,7 +13,9 @@ enum class GreekVoiceStatus {
 data class SpeechState(
     val isSpeaking: Boolean = false,
     val activeWordIndex: Int? = null,
-    val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING
+    val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING,
+    val availableVoices: List<GreekVoiceInfo> = emptyList(),
+    val selectedVoiceName: String? = null
 )
 
 interface TtsSpeaker {
@@ -24,6 +26,8 @@ interface TtsSpeaker {
     fun speakSequence(words: List<String>)
 
     fun stop()
+
+    fun setPreferredVoice(voiceName: String?)
 
     fun refreshVoiceStatus()
 

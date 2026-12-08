@@ -10,7 +10,17 @@ data class BoardPage(
     val rowCount: Int get() = rows.size
 }
 
+data class ContinuousScrollMetrics(
+    val pageRows: Int,
+    val totalRows: Int,
+    val rowHeightDp: Float,
+    val totalContentHeightDp: Float
+)
+
 object GridPagerSlicer {
+
+    private const val DEFAULT_FALLBACK_ROW_HEIGHT_DP = 142f
+    private const val MIN_TOUCH_ROW_HEIGHT_DP = 48f
 
     /**
      * Slices [grid.order] into discrete vertical snap pages using [pageRows].
@@ -64,5 +74,38 @@ object GridPagerSlicer {
             }
         }
         return result
+    }
+
+    /**
+     * Computes exact continuous-scroll row height from [viewportHeightDp] and [pageRows]
+     * so each tile matches a single Vertical Snap page row and multi-page rows extend below the fold (T07).
+     */
+    fun calculateContinuousScrollMetrics(
+        viewportHeightDp: Float,
+        grid: ObfGrid,
+        pageRows: Int?,
+        cellGapDp: Float
+    ): ContinuousScrollMetrics {
+        val totalRows = maxOf(grid.rows, grid.order.size).coerceAtLeast(1)
+        val effectivePageRows = (pageRows?.takeIf { it > 0 } ?: totalRows).coerceAtLeast(1)
+        val safeViewport = viewportHeightDp.coerceAtLeast(0f)
+        val safeGap = cellGapDp.coerceAtLeast(0f)
+
+        val singlePageSpacingTotal = safeGap * (effectivePageRows - 1).coerceAtLeast(0)
+        val rawRowHeight = if (safeViewport > 0f) {
+            (safeViewport - singlePageSpacingTotal) / effectivePageRows.toFloat()
+        } else {
+            DEFAULT_FALLBACK_ROW_HEIGHT_DP
+        }
+        val rowHeightDp = rawRowHeight.coerceAtLeast(MIN_TOUCH_ROW_HEIGHT_DP)
+        val totalContentSpacing = safeGap * (totalRows - 1).coerceAtLeast(0)
+        val totalContentHeightDp = totalRows * rowHeightDp + totalContentSpacing
+
+        return ContinuousScrollMetrics(
+            pageRows = effectivePageRows,
+            totalRows = totalRows,
+            rowHeightDp = rowHeightDp,
+            totalContentHeightDp = totalContentHeightDp
+        )
     }
 }

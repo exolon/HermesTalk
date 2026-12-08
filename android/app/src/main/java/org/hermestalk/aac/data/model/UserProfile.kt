@@ -9,6 +9,7 @@ data class UserProfile(
     val id: String,
     val name: String = "Default Profile",
     @SerialName("caregiver_preset") val caregiverPreset: String = "beginner",
+    @SerialName("tts_voice_name") val ttsVoiceName: String? = null,
     val lock: CaregiverLockConfig = CaregiverLockConfig(),
     val tts: TtsConfig = TtsConfig(),
     val touch: TouchConfig = TouchConfig(),
