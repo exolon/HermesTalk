@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08 (Build 5)
+
+### Added
+- Optional Pocket TTS Greek (6L) Mixed-Precision neural voice pack (Pack 2) behind `SherpaNeuralSpeechEngine`, shipping 7 curated Greek voices (`Athina`, `Kostas`, `Eleni`, `Katerina`, `Nikos`, `Sophia`, `Spyros`) via plain per-file GitHub Releases HTTPS downloads with CC BY 4.0 attribution and `>= 6 GB` RAM device gating (`ActivityManager.MemoryInfo.totalMem >= 5.5 GB`).
+- Reproducible release staging script (`tools/tts-eval/pocket-export/prepare_release_assets.py`) producing the 15-file `release-v1/` asset directory and `manifest.json` excluding `giorgos.wav`.
+- `pocket_voice_id` persistence in `UserProfile` (default `"athina"`) with clean fallback to Android System TTS when a neural pack is missing or deleted.
+
+### Changed
+- Clarified Caregiver Quick Sheet download buttons (`T15`) as `"Download Extra Neural Pack (~139 MB)"` and `"Download Extra Neural Pack (~207 MB)"` with a helper note confirming Android System TTS works offline out of the box.
+- Generalized `UtteranceAudioCache` and `HomePrewarmWorker` keys to `$engineId|$voiceKey|${normalizeText(text)}` so Supertonic speakers and Pocket Greek voices never collide.
+
 ## [0.2.0] - 2026-12-08 (Build 4)
 
 ### Added

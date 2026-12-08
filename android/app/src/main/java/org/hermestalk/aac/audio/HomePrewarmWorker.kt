@@ -16,13 +16,13 @@ import org.hermestalk.aac.data.model.ObfBoard
 
 /**
  * Low-priority background worker that pre-warms visible Pinned Core + Home board tiles into
- * UtteranceAudioCache when a neural voice is active. Immediately pauses/yields whenever any
- * foreground speech runs, waiting until foreground speech finishes plus [idleDebounceMs].
+ * UtteranceAudioCache when any neural voice pack (Supertonic 3 or Pocket Greek) is active.
+ * Immediately yields whenever foreground speech runs, waiting until speech finishes + [idleDebounceMs].
  */
 class HomePrewarmWorker(
     private val scope: CoroutineScope,
-    private val isCached: (text: String, speakerId: Int) -> Boolean,
-    private val synthesizeToCache: suspend (text: String, speakerId: Int) -> Boolean,
+    private val isCached: (engineId: String, voiceKey: String, text: String) -> Boolean,
+    private val synthesizeToCache: suspend (engineId: String, voiceKey: String, text: String) -> Boolean,
     private val idleDebounceMs: Long = DEFAULT_IDLE_DEBOUNCE_MS,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default
 ) {
@@ -41,7 +41,7 @@ class HomePrewarmWorker(
         foregroundActive.value = false
     }
 
-    fun start(utterances: List<String>, speakerId: Int) {
+    fun start(engineId: String, voiceKey: String, utterances: List<String>) {
         cancel()
         val uniqueTexts = utterances
             .map { it.trim() }
@@ -55,7 +55,7 @@ class HomePrewarmWorker(
 
         prewarmJob = scope.launch(dispatcher) {
             try {
-                var doneCount = uniqueTexts.count { isCached(it, speakerId) }
+                var doneCount = uniqueTexts.count { isCached(engineId, voiceKey, it) }
                 val totalCount = uniqueTexts.size
                 if (doneCount >= totalCount) {
                     _progress.value = PrewarmProgress(isRunning = false, completed = totalCount, total = totalCount)
@@ -66,7 +66,7 @@ class HomePrewarmWorker(
 
                 for (text in uniqueTexts) {
                     coroutineContext.ensureActive()
-                    if (isCached(text, speakerId)) continue
+                    if (isCached(engineId, voiceKey, text)) continue
 
                     waitUntilQuietIdle()
                     coroutineContext.ensureActive()
@@ -74,13 +74,13 @@ class HomePrewarmWorker(
                     if (foregroundActive.value) {
                         waitUntilQuietIdle()
                     }
-                    if (isCached(text, speakerId)) {
+                    if (isCached(engineId, voiceKey, text)) {
                         doneCount = (doneCount + 1).coerceAtMost(totalCount)
                         _progress.value = PrewarmProgress(isRunning = true, completed = doneCount, total = totalCount)
                         continue
                     }
 
-                    synthesizeToCache(text, speakerId)
+                    synthesizeToCache(engineId, voiceKey, text)
                     doneCount = (doneCount + 1).coerceAtMost(totalCount)
                     _progress.value = PrewarmProgress(isRunning = true, completed = doneCount, total = totalCount)
                 }

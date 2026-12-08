@@ -227,8 +227,13 @@ class MessageStripAndAutoReturnTest {
         advanceUntilIdle()
         assertEquals(SpeechEngineId.SYSTEM, vm.uiState.value.settings.speechEngineId)
 
-        // Install pack -> switch to Supertonic & pick speaker 5 -> persists to UserProfile
-        fakeTts.markPackInstalled(true)
+        // Switching to Pocket Greek without installed pack falls back to System TTS
+        vm.selectSpeechEngine(SpeechEngineId.POCKET_GREEK)
+        advanceUntilIdle()
+        assertEquals(SpeechEngineId.SYSTEM, vm.uiState.value.settings.speechEngineId)
+
+        // Install Supertonic -> switch & pick speaker 5 -> persists to UserProfile
+        fakeTts.markPackInstalled(SpeechEngineId.SUPERTONIC, true)
         vm.selectSpeechEngine(SpeechEngineId.SUPERTONIC)
         vm.selectNeuralSpeaker(5)
         advanceUntilIdle()
@@ -237,8 +242,18 @@ class MessageStripAndAutoReturnTest {
         assertEquals(SpeechEngineId.SUPERTONIC, savedProfiles.last().speechEngineId)
         assertEquals(5, savedProfiles.last().neuralSpeakerId)
 
-        // Delete pack -> switches back to System TTS and persists fallback
-        vm.deleteNeuralPack()
+        // Install Pocket Greek -> switch & pick Kostas -> persists pocketVoiceId to UserProfile
+        fakeTts.markPackInstalled(SpeechEngineId.POCKET_GREEK, true)
+        vm.selectSpeechEngine(SpeechEngineId.POCKET_GREEK)
+        vm.selectPocketVoice("kostas")
+        advanceUntilIdle()
+        assertEquals(SpeechEngineId.POCKET_GREEK, vm.uiState.value.settings.speechEngineId)
+        assertEquals("kostas", vm.uiState.value.settings.pocketVoiceId)
+        assertEquals(SpeechEngineId.POCKET_GREEK, savedProfiles.last().speechEngineId)
+        assertEquals("kostas", savedProfiles.last().pocketVoiceId)
+
+        // Delete active Pocket pack -> switches back to System TTS and persists fallback
+        vm.deleteVoicePack(SpeechEngineId.POCKET_GREEK)
         advanceUntilIdle()
         assertEquals(SpeechEngineId.SYSTEM, vm.uiState.value.settings.speechEngineId)
         assertEquals(SpeechEngineId.SYSTEM, savedProfiles.last().speechEngineId)
@@ -257,12 +272,14 @@ class MessageStripAndAutoReturnTest {
         var lastPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH
             private set
 
-        fun markPackInstalled(installed: Boolean) {
-            state.value = state.value.copy(
-                voicePackState = VoicePackUiState(
-                    status = if (installed) VoicePackStatus.INSTALLED else VoicePackStatus.NOT_INSTALLED
-                )
+        fun markPackInstalled(packId: String, installed: Boolean) {
+            val nextPackState = VoicePackUiState(
+                status = if (installed) VoicePackStatus.INSTALLED else VoicePackStatus.NOT_INSTALLED
             )
+            state.value = when (packId) {
+                SpeechEngineId.POCKET_GREEK -> state.value.copy(pocketPackState = nextPackState)
+                else -> state.value.copy(supertonicPackState = nextPackState)
+            }
         }
 
         override fun speakWord(text: String) {
@@ -290,7 +307,9 @@ class MessageStripAndAutoReturnTest {
         override fun setSpeechEngine(engineId: String) {
             val effective = SpeechEngineId.resolveEffectiveEngineId(
                 requestedEngineId = engineId,
-                isNeuralPackInstalled = state.value.voicePackState.isInstalled
+                isSupertonicInstalled = state.value.supertonicPackState.isInstalled,
+                isPocketInstalled = state.value.pocketPackState.isInstalled,
+                isPocketRamEligible = state.value.isPocketRamEligible
             )
             state.value = state.value.copy(activeEngineId = effective)
         }
@@ -299,15 +318,21 @@ class MessageStripAndAutoReturnTest {
             state.value = state.value.copy(neuralSpeakerId = sid)
         }
 
+        override fun setPocketVoice(voiceId: String) {
+            state.value = state.value.copy(pocketVoiceId = voiceId)
+        }
+
         override fun updatePrewarmBoards(coreBoard: ObfBoard?, homeBoard: ObfBoard?) = Unit
 
-        override fun startNeuralPackDownload() = Unit
+        override fun startVoicePackDownload(packId: String) = Unit
 
-        override fun cancelNeuralPackDownload() = Unit
+        override fun cancelVoicePackDownload(packId: String) = Unit
 
-        override fun deleteNeuralPack() {
-            markPackInstalled(false)
-            state.value = state.value.copy(activeEngineId = SpeechEngineId.SYSTEM)
+        override fun deleteVoicePack(packId: String) {
+            markPackInstalled(packId, false)
+            if (state.value.activeEngineId == packId) {
+                state.value = state.value.copy(activeEngineId = SpeechEngineId.SYSTEM)
+            }
         }
 
         override fun clearAudioCache() = Unit

@@ -12,15 +12,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.data.model.ObfBoard
 import java.io.File
 
 /**
- * Coordinates AndroidSystemSpeechEngine and SherpaSupertonicSpeechEngine behind one shared
- * TtsSpeaker contract, AudioFocusLifecycle (AUDIOFOCUS_GAIN_TRANSIENT), VoicePackManager,
- * UtteranceAudioCache, and idle HomePrewarmWorker.
+ * Coordinates AndroidSystemSpeechEngine and SherpaNeuralSpeechEngine (Supertonic 3 + Pocket Greek)
+ * behind one shared TtsSpeaker contract, AudioFocusLifecycle (AUDIOFOCUS_GAIN_TRANSIENT),
+ * multi-pack VoicePackManager, DeviceRamGate, UtteranceAudioCache, and idle HomePrewarmWorker.
  */
 class SpeechCoordinator(
     context: Context
@@ -30,12 +29,15 @@ class SpeechCoordinator(
     private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val coordinatorScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    private val isPocketRamEligible: Boolean =
+        DeviceRamGate.isPocketEligible(DeviceRamGate.queryTotalRamBytes(appContext))
+
     private val speechAudioAttributes: AudioAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
 
-    // Shared AUDIOFOCUS_GAIN_TRANSIENT across both System TTS and AudioTrack neural playback (T03)
+    // Shared AUDIOFOCUS_GAIN_TRANSIENT across System TTS and AudioTrack neural playback (T03)
     private val audioFocusRequest: AudioFocusRequest =
         AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
             .setAudioAttributes(speechAudioAttributes)
@@ -65,8 +67,14 @@ class SpeechCoordinator(
 
     private val _requestedEngineId = MutableStateFlow(SpeechEngineId.SYSTEM)
     private val _neuralSpeakerId = MutableStateFlow(0)
+    private val _pocketVoiceId = MutableStateFlow(PocketVoicePresets.DEFAULT_VOICE_ID)
     private val _cacheSizeBytes = MutableStateFlow(audioCache.currentSizeBytes())
-    private val _speechState = MutableStateFlow(SpeechState(cacheSizeBytes = _cacheSizeBytes.value))
+    private val _speechState = MutableStateFlow(
+        SpeechState(
+            isPocketRamEligible = isPocketRamEligible,
+            cacheSizeBytes = _cacheSizeBytes.value
+        )
+    )
     override val speechState: StateFlow<SpeechState> = _speechState.asStateFlow()
 
     @Volatile
@@ -82,8 +90,8 @@ class SpeechCoordinator(
         onSpeechFinished = { prewarmWorker.onForegroundSpeechEnded() }
     )
 
-    private val neuralEngine: SherpaSupertonicSpeechEngine = SherpaSupertonicSpeechEngine(
-        packDir = voicePackManager.packDir,
+    private val neuralEngine: SherpaNeuralSpeechEngine = SherpaNeuralSpeechEngine(
+        packDirProvider = { packId -> voicePackManager.packDirFor(packId) },
         audioCache = audioCache,
         speechAudioAttributes = speechAudioAttributes,
         focusLifecycle = focusLifecycle,
@@ -94,8 +102,10 @@ class SpeechCoordinator(
 
     private val prewarmWorker: HomePrewarmWorker = HomePrewarmWorker(
         scope = coordinatorScope,
-        isCached = { text, sid -> audioCache.has(SpeechEngineId.SUPERTONIC, sid, text) },
-        synthesizeToCache = { text, sid -> neuralEngine.synthesizeForCacheOnly(text, sid) }
+        isCached = { engId, voiceKey, text -> audioCache.has(engId, voiceKey, text) },
+        synthesizeToCache = { engId, voiceKey, text ->
+            neuralEngine.synthesizeForCacheOnly(engId, voiceKey, text)
+        }
     )
 
     init {
@@ -104,29 +114,49 @@ class SpeechCoordinator(
 
     private fun observeCombinedState() {
         coordinatorScope.launch {
-            combine(
-                combine(systemEngine.state, neuralEngine.state, voicePackManager.state) { sys, neural, pack ->
-                    Triple(sys, neural, pack)
-                },
-                combine(_requestedEngineId, _neuralSpeakerId, prewarmWorker.progress, _cacheSizeBytes) { req, sid, prewarm, cacheBytes ->
-                    CoordinatorMeta(req, sid, prewarm, cacheBytes)
-                }
-            ) { (sys, neural, pack), meta ->
+            val packAndEngineFlow = combine(
+                systemEngine.state,
+                neuralEngine.state,
+                voicePackManager.supertonicState,
+                voicePackManager.pocketState
+            ) { sys, neural, supertonicPack, pocketPack ->
+                EngineAndPackBundle(sys, neural, supertonicPack, pocketPack)
+            }
+
+            val metaFlow = combine(
+                _requestedEngineId,
+                _neuralSpeakerId,
+                _pocketVoiceId,
+                prewarmWorker.progress,
+                _cacheSizeBytes
+            ) { req, sid, pocketVoice, prewarm, cacheBytes ->
+                CoordinatorMeta(req, sid, pocketVoice, prewarm, cacheBytes)
+            }
+
+            combine(packAndEngineFlow, metaFlow) { bundle, meta ->
                 val effectiveEngine = SpeechEngineId.resolveEffectiveEngineId(
                     requestedEngineId = meta.requestedEngineId,
-                    isNeuralPackInstalled = pack.isInstalled
+                    isSupertonicInstalled = bundle.supertonicPack.isInstalled,
+                    isPocketInstalled = bundle.pocketPack.isInstalled,
+                    isPocketRamEligible = isPocketRamEligible
                 )
-                val usingNeural = effectiveEngine == SpeechEngineId.SUPERTONIC
+                val usingNeural = SpeechEngineId.isNeural(effectiveEngine)
+                if (usingNeural) {
+                    neuralEngine.setActivePack(effectiveEngine)
+                }
                 SpeechState(
-                    isSpeaking = if (usingNeural) neural.isSpeaking else sys.isSpeaking,
-                    activeWordIndex = if (usingNeural) neural.activeWordIndex else sys.activeWordIndex,
-                    voiceStatus = sys.voiceStatus,
-                    availableVoices = sys.availableVoices,
-                    selectedVoiceName = sys.selectedVoiceName,
+                    isSpeaking = if (usingNeural) bundle.neural.isSpeaking else bundle.sys.isSpeaking,
+                    activeWordIndex = if (usingNeural) bundle.neural.activeWordIndex else bundle.sys.activeWordIndex,
+                    voiceStatus = bundle.sys.voiceStatus,
+                    availableVoices = bundle.sys.availableVoices,
+                    selectedVoiceName = bundle.sys.selectedVoiceName,
                     activeEngineId = effectiveEngine,
                     neuralSpeakerId = meta.neuralSpeakerId,
-                    lastLatency = if (usingNeural) neural.lastLatency else null,
-                    voicePackState = pack,
+                    pocketVoiceId = meta.pocketVoiceId,
+                    lastLatency = if (usingNeural) bundle.neural.lastLatency else null,
+                    supertonicPackState = bundle.supertonicPack,
+                    pocketPackState = bundle.pocketPack,
+                    isPocketRamEligible = isPocketRamEligible,
                     prewarmProgress = meta.prewarm,
                     cacheSizeBytes = meta.cacheSizeBytes
                 )
@@ -166,9 +196,10 @@ class SpeechCoordinator(
     }
 
     override fun setSpeechEngine(engineId: String) {
-        val effective = SpeechEngineId.resolveEffectiveEngineId(engineId, voicePackManager.isPackInstalled())
+        val effective = resolveEffectiveEngineId(engineId)
         _requestedEngineId.value = effective
-        if (effective == SpeechEngineId.SUPERTONIC) {
+        if (SpeechEngineId.isNeural(effective)) {
+            neuralEngine.setActivePack(effective)
             triggerHomePrewarmIfApplicable()
         } else {
             prewarmWorker.cancel()
@@ -178,7 +209,14 @@ class SpeechCoordinator(
     override fun setNeuralSpeaker(sid: Int) {
         val safeSid = sid.coerceIn(0, SupertonicSpeakerPresets.presets.lastIndex)
         _neuralSpeakerId.value = safeSid
-        neuralEngine.setSpeakerId(safeSid)
+        neuralEngine.setSupertonicSpeakerId(safeSid)
+        triggerHomePrewarmIfApplicable()
+    }
+
+    override fun setPocketVoice(voiceId: String) {
+        val safeVoice = PocketVoicePresets.sanitizeVoiceId(voiceId)
+        _pocketVoiceId.value = safeVoice
+        neuralEngine.setPocketVoiceId(safeVoice)
         triggerHomePrewarmIfApplicable()
     }
 
@@ -188,26 +226,33 @@ class SpeechCoordinator(
         triggerHomePrewarmIfApplicable()
     }
 
-    override fun startNeuralPackDownload() {
+    override fun startVoicePackDownload(packId: String) {
+        if (packId == SpeechEngineId.POCKET_GREEK && !isPocketRamEligible) return
         voicePackManager.startDownload(
+            packId = packId,
             onInstalled = {
-                _requestedEngineId.value = SpeechEngineId.SUPERTONIC
+                _requestedEngineId.value = packId
+                neuralEngine.setActivePack(packId)
                 triggerHomePrewarmIfApplicable()
             }
         )
     }
 
-    override fun cancelNeuralPackDownload() {
-        voicePackManager.cancelDownload()
+    override fun cancelVoicePackDownload(packId: String) {
+        voicePackManager.cancelDownload(packId)
     }
 
-    override fun deleteNeuralPack() {
+    override fun deleteVoicePack(packId: String) {
         coordinatorScope.launch {
-            prewarmWorker.cancel()
-            _requestedEngineId.value = SpeechEngineId.SYSTEM
+            val wasActive = _requestedEngineId.value == packId
+            if (wasActive) {
+                prewarmWorker.cancel()
+                _requestedEngineId.value = SpeechEngineId.SYSTEM
+            }
             voicePackManager.deletePack(
+                packId = packId,
                 onBeforeDelete = {
-                    neuralEngine.releaseModel()
+                    neuralEngine.releaseModel(packId)
                 }
             )
             _cacheSizeBytes.value = audioCache.currentSizeBytes()
@@ -223,24 +268,34 @@ class SpeechCoordinator(
 
     override fun refreshVoiceStatus() {
         systemEngine.refreshVoiceStatus()
-        voicePackManager.refreshState()
+        voicePackManager.refreshStates()
         _cacheSizeBytes.value = audioCache.currentSizeBytes()
     }
 
     override fun shutdown() {
         prewarmWorker.cancel()
-        voicePackManager.cancelDownload()
+        voicePackManager.cancelAllDownloads()
         systemEngine.shutdown()
         neuralEngine.shutdown()
         coordinatorScope.cancel()
     }
 
-    private fun resolveActiveEngine(): SpeechEngine {
-        val effective = SpeechEngineId.resolveEffectiveEngineId(
-            requestedEngineId = _requestedEngineId.value,
-            isNeuralPackInstalled = voicePackManager.isPackInstalled()
+    private fun resolveEffectiveEngineId(requested: String): String =
+        SpeechEngineId.resolveEffectiveEngineId(
+            requestedEngineId = requested,
+            isSupertonicInstalled = voicePackManager.isPackInstalled(SpeechEngineId.SUPERTONIC),
+            isPocketInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_GREEK),
+            isPocketRamEligible = isPocketRamEligible
         )
-        return if (effective == SpeechEngineId.SUPERTONIC) neuralEngine else systemEngine
+
+    private fun resolveActiveEngine(): SpeechEngine {
+        val effective = resolveEffectiveEngineId(_requestedEngineId.value)
+        return if (SpeechEngineId.isNeural(effective)) {
+            neuralEngine.setActivePack(effective)
+            neuralEngine
+        } else {
+            systemEngine
+        }
     }
 
     private fun stopInactiveEngine(active: SpeechEngine) {
@@ -252,23 +307,32 @@ class SpeechCoordinator(
     }
 
     private fun triggerHomePrewarmIfApplicable() {
-        val isNeuralActive = SpeechEngineId.resolveEffectiveEngineId(
-            requestedEngineId = _requestedEngineId.value,
-            isNeuralPackInstalled = voicePackManager.isPackInstalled()
-        ) == SpeechEngineId.SUPERTONIC
-        if (!isNeuralActive) {
+        val effective = resolveEffectiveEngineId(_requestedEngineId.value)
+        if (!SpeechEngineId.isNeural(effective)) {
             prewarmWorker.cancel()
             return
         }
+        val voiceKey = when (effective) {
+            SpeechEngineId.POCKET_GREEK -> _pocketVoiceId.value
+            else -> _neuralSpeakerId.value.toString()
+        }
         val utterances = HomePrewarmWorker.extractVisibleUtterances(prewarmCoreBoard, prewarmHomeBoard)
         if (utterances.isNotEmpty()) {
-            prewarmWorker.start(utterances = utterances, speakerId = _neuralSpeakerId.value)
+            prewarmWorker.start(engineId = effective, voiceKey = voiceKey, utterances = utterances)
         }
     }
+
+    private data class EngineAndPackBundle(
+        val sys: SystemTtsSnapshot,
+        val neural: NeuralPlaybackSnapshot,
+        val supertonicPack: VoicePackUiState,
+        val pocketPack: VoicePackUiState
+    )
 
     private data class CoordinatorMeta(
         val requestedEngineId: String,
         val neuralSpeakerId: Int,
+        val pocketVoiceId: String,
         val prewarm: PrewarmProgress,
         val cacheSizeBytes: Long
     )

@@ -9,6 +9,8 @@ import org.hermestalk.aac.data.model.LoadBoardRef
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.ObfGrid
+import org.hermestalk.aac.data.model.ObfJson
+import org.hermestalk.aac.data.model.UserProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -35,32 +37,113 @@ class NeuralSpeechGuardsAndPrewarmTest {
     }
 
     @Test
-    fun missingOrIncompletePackFallsBackToAndroidSystemTts() {
+    fun ramGateBlocksPocketPackBelowThresholdAndEnablesAtOrAboveThreshold() {
+        assertFalse(DeviceRamGate.isPocketEligible(0L))
+        assertFalse(DeviceRamGate.isPocketEligible(4_000_000_000L))
+        assertFalse(DeviceRamGate.isPocketEligible(5_499_999_999L))
+        assertTrue(DeviceRamGate.isPocketEligible(5_500_000_000L))
+        assertTrue(DeviceRamGate.isPocketEligible(6_000_000_000L))
+        assertTrue(DeviceRamGate.isPocketEligible(8_000_000_000L))
+
+        // Even if Pocket files exist, < 5.5 GB RAM must resolve to System TTS
         assertEquals(
             SpeechEngineId.SYSTEM,
-            SpeechEngineId.resolveEffectiveEngineId(SpeechEngineId.SUPERTONIC, isNeuralPackInstalled = false)
+            SpeechEngineId.resolveEffectiveEngineId(
+                requestedEngineId = SpeechEngineId.POCKET_GREEK,
+                isSupertonicInstalled = false,
+                isPocketInstalled = true,
+                isPocketRamEligible = false
+            )
+        )
+        assertEquals(
+            SpeechEngineId.POCKET_GREEK,
+            SpeechEngineId.resolveEffectiveEngineId(
+                requestedEngineId = SpeechEngineId.POCKET_GREEK,
+                isSupertonicInstalled = false,
+                isPocketInstalled = true,
+                isPocketRamEligible = true
+            )
+        )
+    }
+
+    @Test
+    fun pocketCatalogShipsExact15FilesAnd7CuratedVoicesWithoutGiorgos() {
+        val pack = VoicePackCatalog.POCKET_GREEK_PACK
+        assertEquals(15, pack.files.size)
+        assertTrue(pack.files.none { it.remoteFileName.contains("giorgos", ignoreCase = true) })
+        assertTrue(pack.files.none { it.localRelativePath.contains("giorgos", ignoreCase = true) })
+
+        val voiceIds = PocketVoicePresets.presets.map { it.voiceId }
+        assertEquals(
+            listOf("athina", "kostas", "eleni", "katerina", "nikos", "sophia", "spyros"),
+            voiceIds
+        )
+        assertEquals("athina", PocketVoicePresets.sanitizeVoiceId("giorgos"))
+        assertEquals("kostas", PocketVoicePresets.sanitizeVoiceId("KOSTAS"))
+        assertEquals("athina", PocketVoicePresets.sanitizeVoiceId(null))
+    }
+
+    @Test
+    fun missingOrIncompletePacksFallBackToAndroidSystemTts() {
+        assertEquals(
+            SpeechEngineId.SYSTEM,
+            SpeechEngineId.resolveEffectiveEngineId(
+                SpeechEngineId.SUPERTONIC,
+                isSupertonicInstalled = false
+            )
         )
         assertEquals(
             SpeechEngineId.SUPERTONIC,
-            SpeechEngineId.resolveEffectiveEngineId(SpeechEngineId.SUPERTONIC, isNeuralPackInstalled = true)
+            SpeechEngineId.resolveEffectiveEngineId(
+                SpeechEngineId.SUPERTONIC,
+                isSupertonicInstalled = true
+            )
         )
         assertEquals(
             SpeechEngineId.SYSTEM,
-            SpeechEngineId.resolveEffectiveEngineId(SpeechEngineId.SYSTEM, isNeuralPackInstalled = true)
+            SpeechEngineId.resolveEffectiveEngineId(
+                SpeechEngineId.POCKET_GREEK,
+                isSupertonicInstalled = true,
+                isPocketInstalled = false,
+                isPocketRamEligible = true
+            )
         )
 
-        val partialPackDir = tempFolder.newFolder("incomplete_pack")
-        File(partialPackDir, "tts.json").writeText("{}")
-        assertFalse(VoicePackManager.isPackComplete(partialPackDir))
-
-        // Populate all required files + completion marker
-        VoicePackManager.REQUIRED_FILES.forEach { spec ->
-            File(partialPackDir, spec.fileName).writeBytes(byteArrayOf(1, 2, 3))
+        // Verify Supertonic completeness check
+        val supertonicDir = tempFolder.newFolder("supertonic_pack")
+        VoicePackCatalog.SUPERTONIC_PACK.files.forEach { spec ->
+            File(supertonicDir, spec.localRelativePath).writeBytes(byteArrayOf(1, 2, 3))
         }
-        assertFalse(VoicePackManager.isPackComplete(partialPackDir)) // still missing manifest
+        assertFalse(VoicePackManager.isPackComplete(supertonicDir, SpeechEngineId.SUPERTONIC))
+        File(supertonicDir, VoicePackManager.MANIFEST_FILE_NAME).writeText("{\"pack_id\":\"supertonic-3-int8\"}")
+        assertTrue(VoicePackManager.isPackComplete(supertonicDir, SpeechEngineId.SUPERTONIC))
 
-        File(partialPackDir, VoicePackManager.MANIFEST_FILE_NAME).writeText("{\"pack_id\":\"supertonic-3-int8\"}")
-        assertTrue(VoicePackManager.isPackComplete(partialPackDir))
+        // Verify Pocket completeness check across nested voices/ paths
+        val pocketDir = tempFolder.newFolder("pocket_pack")
+        VoicePackCatalog.POCKET_GREEK_PACK.files.forEach { spec ->
+            val target = File(pocketDir, spec.localRelativePath)
+            target.parentFile?.mkdirs()
+            target.writeBytes(byteArrayOf(4, 5, 6))
+        }
+        assertFalse(VoicePackManager.isPackComplete(pocketDir, SpeechEngineId.POCKET_GREEK))
+        File(pocketDir, VoicePackManager.MANIFEST_FILE_NAME).writeText("{\"pack_id\":\"pocket-greek-mixed\"}")
+        assertTrue(VoicePackManager.isPackComplete(pocketDir, SpeechEngineId.POCKET_GREEK))
+    }
+
+    @Test
+    fun userProfileDefaultsPocketVoiceToAthinaAndRoundTripsCustomVoice() {
+        val legacyJson = """{"id":"default","speech_engine_id":"system"}"""
+        val decodedLegacy = ObfJson.codec.decodeFromString(UserProfile.serializer(), legacyJson)
+        assertEquals("athina", decodedLegacy.pocketVoiceId)
+
+        val custom = decodedLegacy.copy(
+            speechEngineId = SpeechEngineId.POCKET_GREEK,
+            pocketVoiceId = "kostas"
+        )
+        val encoded = ObfJson.codec.encodeToString(UserProfile.serializer(), custom)
+        val roundTripped = ObfJson.codec.decodeFromString(UserProfile.serializer(), encoded)
+        assertEquals(SpeechEngineId.POCKET_GREEK, roundTripped.speechEngineId)
+        assertEquals("kostas", roundTripped.pocketVoiceId)
     }
 
     @Test
@@ -88,14 +171,14 @@ class NeuralSpeechGuardsAndPrewarmTest {
         assertEquals(listOf("θέλω", "όχι", "νερό"), utterances)
 
         val cached = mutableSetOf<String>()
-        val synthesized = mutableListOf<String>()
+        val synthesized = mutableListOf<Triple<String, String, String>>()
 
         val worker = HomePrewarmWorker(
             scope = this,
-            isCached = { text, _ -> cached.contains(text) },
-            synthesizeToCache = { text, _ ->
-                synthesized.add(text)
-                cached.add(text)
+            isCached = { eng, voice, text -> cached.contains("$eng|$voice|$text") },
+            synthesizeToCache = { eng, voice, text ->
+                synthesized.add(Triple(eng, voice, text))
+                cached.add("$eng|$voice|$text")
                 true
             },
             idleDebounceMs = 1_500L,
@@ -104,7 +187,11 @@ class NeuralSpeechGuardsAndPrewarmTest {
 
         // Foreground speech is active BEFORE pre-warm starts -> worker must stay paused
         worker.onForegroundSpeechStarted()
-        worker.start(utterances = utterances, speakerId = 0)
+        worker.start(
+            engineId = SpeechEngineId.POCKET_GREEK,
+            voiceKey = "athina",
+            utterances = utterances
+        )
         runCurrent()
         assertTrue(synthesized.isEmpty())
 
@@ -114,10 +201,17 @@ class NeuralSpeechGuardsAndPrewarmTest {
         runCurrent()
         assertTrue(synthesized.isEmpty())
 
-        // After full 1500ms idle debounce -> pre-warm completes all visible tiles
+        // After full 1500ms idle debounce -> pre-warm completes all visible tiles for Pocket athina
         advanceTimeBy(600L)
         runCurrent()
-        assertEquals(listOf("θέλω", "όχι", "νερό"), synthesized)
+        assertEquals(
+            listOf(
+                Triple(SpeechEngineId.POCKET_GREEK, "athina", "θέλω"),
+                Triple(SpeechEngineId.POCKET_GREEK, "athina", "όχι"),
+                Triple(SpeechEngineId.POCKET_GREEK, "athina", "νερό")
+            ),
+            synthesized
+        )
         assertFalse(worker.progress.value.isRunning)
         assertEquals(3, worker.progress.value.completed)
     }
