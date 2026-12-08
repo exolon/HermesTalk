@@ -1,10 +1,9 @@
-"""Benchmarks exported Pocket TTS Greek INT8 bundle strictly via sherpa-onnx 2.0.3."""
+"""Benchmarks exported Pocket TTS Greek (mixed or full-INT8) strictly via sherpa-onnx 2.0.3."""
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import platform
 import sys
 import time
@@ -27,16 +26,23 @@ from engines.common import (
 )
 from report_ab_html import generate_pocket_ab_html
 
-BUNDLE_DIR = EXPORT_DIR / "artifacts" / "sherpa-onnx-pocket-tts-greek-int8"
+FULL_INT8_BUNDLE_DIR = EXPORT_DIR / "artifacts" / "sherpa-onnx-pocket-tts-greek-int8"
+MIXED_BUNDLE_DIR = EXPORT_DIR / "artifacts-mixed"
 PHRASES_PATH = EVAL_ROOT / "phrases.json"
 OUTPUT_DIR = EVAL_ROOT / "output"
-WAV_OUT_DIR = OUTPUT_DIR / "wav" / "pocket_int8"
 
-EVAL_VOICES: list[tuple[str, str, str]] = [
+MIXED_VOICES: list[tuple[str, str, str]] = [
+    ("athina", "Pocket Mixed Athina", "female"),
+    ("kostas", "Pocket Mixed Kostas", "male"),
+    ("giorgos", "Pocket Mixed Giorgos", "male"),
+    ("eleni", "Pocket Mixed Eleni", "female"),
+]
+
+FULL_INT8_VOICES: list[tuple[str, str, str]] = [
     ("athina", "Pocket INT8 Athina", "female"),
     ("kostas", "Pocket INT8 Kostas", "male"),
-    ("eleni", "Pocket INT8 Eleni", "female"),
     ("giorgos", "Pocket INT8 Giorgos", "male"),
+    ("eleni", "Pocket INT8 Eleni", "female"),
     ("spyros", "Pocket INT8 Spyros", "male"),
 ]
 
@@ -59,32 +65,53 @@ def collect_bundle_file_sizes(bundle_dir: Path) -> tuple[float, list[dict[str, A
     return round(total_bytes / (1024 * 1024), 2), entries
 
 
+def _load_json_if_exists(path: Path) -> dict[str, Any] | None:
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    return None
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Benchmark exported Pocket TTS Greek INT8 via sherpa-onnx.")
+    parser = argparse.ArgumentParser(description="Benchmark Pocket TTS Greek ONNX bundles via sherpa-onnx.")
+    parser.add_argument("--mode", choices=("mixed", "full-int8"), default="mixed")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--num-steps", type=int, default=1)
     parser.add_argument("--temperature", type=float, default=0.3)
     args = parser.parse_args()
 
-    if not (BUNDLE_DIR / "lm_main.int8.onnx").exists():
+    is_mixed = args.mode == "mixed"
+    bundle_dir = MIXED_BUNDLE_DIR if is_mixed else FULL_INT8_BUNDLE_DIR
+    engine_id = "pocket_mixed" if is_mixed else "pocket_int8"
+    engine_name = "Pocket Mixed (FP32 decoder/flow)" if is_mixed else "Pocket Full INT8"
+    wav_subdir = "pocket_mixed" if is_mixed else "pocket_int8"
+    wav_out_dir = OUTPUT_DIR / "wav" / wav_subdir
+    results_path = OUTPUT_DIR / ("pocket_mixed_results.json" if is_mixed else "pocket_int8_results.json")
+    eval_voices = MIXED_VOICES if is_mixed else FULL_INT8_VOICES
+
+    lm_flow_path = bundle_dir / ("lm_flow.onnx" if is_mixed else "lm_flow.int8.onnx")
+    lm_main_path = bundle_dir / "lm_main.int8.onnx"
+    decoder_path = bundle_dir / ("decoder.onnx" if is_mixed else "decoder.int8.onnx")
+
+    if not lm_main_path.exists() or not decoder_path.exists() or not lm_flow_path.exists():
         raise FileNotFoundError(
-            f"Exported INT8 bundle not found at {BUNDLE_DIR}. Run export_pocket_greek_int8.py first."
+            f"Exported {args.mode} bundle missing at {bundle_dir}. "
+            f"Run export_pocket_greek_int8.py --mode {args.mode} first."
         )
 
     phrases = json.loads(PHRASES_PATH.read_text(encoding="utf-8"))
-    model_disk_mb, file_sizes = collect_bundle_file_sizes(BUNDLE_DIR)
+    model_disk_mb, file_sizes = collect_bundle_file_sizes(bundle_dir)
     max_rss = current_rss_bytes()
 
     config = sherpa_onnx.OfflineTtsConfig(
         model=sherpa_onnx.OfflineTtsModelConfig(
             pocket=sherpa_onnx.OfflineTtsPocketModelConfig(
-                lm_flow=str(BUNDLE_DIR / "lm_flow.int8.onnx"),
-                lm_main=str(BUNDLE_DIR / "lm_main.int8.onnx"),
-                encoder=str(BUNDLE_DIR / "encoder.onnx"),
-                decoder=str(BUNDLE_DIR / "decoder.int8.onnx"),
-                text_conditioner=str(BUNDLE_DIR / "text_conditioner.onnx"),
-                vocab_json=str(BUNDLE_DIR / "vocab.json"),
-                token_scores_json=str(BUNDLE_DIR / "token_scores.json"),
+                lm_flow=str(lm_flow_path),
+                lm_main=str(lm_main_path),
+                encoder=str(bundle_dir / "encoder.onnx"),
+                decoder=str(decoder_path),
+                text_conditioner=str(bundle_dir / "text_conditioner.onnx"),
+                vocab_json=str(bundle_dir / "vocab.json"),
+                token_scores_json=str(bundle_dir / "token_scores.json"),
                 voice_embedding_cache_capacity=16,
             ),
             num_threads=args.threads,
@@ -99,7 +126,7 @@ def main() -> None:
     max_rss = max(max_rss, current_rss_bytes())
 
     sample_rate = int(tts.sample_rate)
-    WAV_OUT_DIR.mkdir(parents=True, exist_ok=True)
+    wav_out_dir.mkdir(parents=True, exist_ok=True)
 
     utterances: list[dict[str, Any]] = []
     first_latencies: list[float] = []
@@ -107,8 +134,9 @@ def main() -> None:
     warm_latencies: list[float] = []
     warm_rtfs: list[float] = []
 
-    for voice_id, display_name, gender in EVAL_VOICES:
-        ref_wav_path = BUNDLE_DIR / "voices" / f"{voice_id}.wav"
+    log_tag = "pocket-mixed" if is_mixed else "pocket-int8"
+    for voice_id, display_name, gender in eval_voices:
+        ref_wav_path = bundle_dir / "voices" / f"{voice_id}.wav"
         ref_samples, ref_sr = sf.read(ref_wav_path, dtype="float32")
         if ref_samples.ndim > 1:
             ref_samples = ref_samples.mean(axis=-1)
@@ -131,8 +159,8 @@ def main() -> None:
             latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             max_rss = max(max_rss, current_rss_bytes())
 
-            wav_name = f"pocket_int8_{voice_id}_{phrase['id']}.wav"
-            wav_path = WAV_OUT_DIR / wav_name
+            wav_name = f"{engine_id}_{voice_id}_{phrase['id']}.wav"
+            wav_path = wav_out_dir / wav_name
             duration_ms = normalize_and_save_wav(audio.samples, int(audio.sample_rate), wav_path)
             rtf = round(latency_ms / duration_ms, 4) if duration_ms > 0 else 0.0
             is_first = idx == 0
@@ -146,13 +174,13 @@ def main() -> None:
 
             tag = "1st" if is_first else "warm"
             print(
-                f"[pocket-int8] {voice_id:7s} ({tag:4s}) | {phrase['id']} ({phrase['text']}): "
+                f"[{log_tag}] {voice_id:7s} ({tag:4s}) | {phrase['id']} ({phrase['text']}): "
                 f"{latency_ms:.1f} ms / {duration_ms:.1f} ms (RTF {rtf:.3f})"
             )
 
             utterances.append(
                 {
-                    "engine_id": "pocket_int8",
+                    "engine_id": engine_id,
                     "voice_id": voice_id,
                     "voice_name": display_name,
                     "gender": gender,
@@ -163,7 +191,7 @@ def main() -> None:
                     "audio_duration_ms": duration_ms,
                     "rtf": rtf,
                     "sample_rate": int(audio.sample_rate),
-                    "wav_rel_path": f"wav/pocket_int8/{wav_name}",
+                    "wav_rel_path": f"wav/{wav_subdir}/{wav_name}",
                 }
             )
 
@@ -197,9 +225,10 @@ def main() -> None:
             "num_threads": args.threads,
             "num_steps": args.num_steps,
             "temperature": args.temperature,
+            "precision_mode": args.mode,
         },
-        "engine_id": "pocket_int8",
-        "engine_name": "Pocket TTS Greek INT8 (6L)",
+        "engine_id": engine_id,
+        "engine_name": engine_name,
         "runtime": f"sherpa-onnx {sherpa_onnx.__version__} (ONNX Runtime CPU)",
         "sample_rate": sample_rate,
         "model_disk_mb": model_disk_mb,
@@ -208,7 +237,7 @@ def main() -> None:
         "file_sizes": file_sizes,
         "voices": [
             {"voice_id": vid, "display_name": name, "gender": gender}
-            for vid, name, gender in EVAL_VOICES
+            for vid, name, gender in eval_voices
         ],
         "summary": summary,
         "phrases": phrases,
@@ -216,14 +245,20 @@ def main() -> None:
     }
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    results_path = OUTPUT_DIR / "pocket_int8_results.json"
     results_path.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    baseline_path = OUTPUT_DIR / "results.json"
-    baseline = json.loads(baseline_path.read_text(encoding="utf-8")) if baseline_path.exists() else None
-    html_path = generate_pocket_ab_html(results, baseline, OUTPUT_DIR, OUTPUT_DIR / "listen_pocket_int8.html")
+    mixed_res = results if is_mixed else _load_json_if_exists(OUTPUT_DIR / "pocket_mixed_results.json")
+    full_int8_res = results if not is_mixed else _load_json_if_exists(OUTPUT_DIR / "pocket_int8_results.json")
+    baseline = _load_json_if_exists(OUTPUT_DIR / "results.json")
+    html_path = generate_pocket_ab_html(
+        mixed_results=mixed_res,
+        int8_results=full_int8_res,
+        baseline_results=baseline,
+        output_dir=OUTPUT_DIR,
+        html_path=OUTPUT_DIR / "listen_pocket_int8.html",
+    )
 
-    print("\n=== Pocket TTS Greek INT8 (sherpa-onnx 2.0.3) Summary ===")
+    print(f"\n=== {engine_name} (sherpa-onnx {sherpa_onnx.__version__}) Summary ===")
     print(f"Model disk footprint : {model_disk_mb:.2f} MB")
     print(f"Cold-start load time : {cold_start_ms:.1f} ms")
     print(f"1st-utt mean (cold)  : {summary['first_utterance_mean_ms']:.1f} ms (RTF {summary['first_utterance_mean_rtf']:.4f})")

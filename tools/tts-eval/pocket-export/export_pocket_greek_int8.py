@@ -1,7 +1,8 @@
-"""Exports myned-ai/pocket-tts-greek (6L) into a sherpa-onnx 2.0.3 INT8 bundle."""
+"""Exports myned-ai/pocket-tts-greek (6L) into sherpa-onnx 2.0.3 mixed or full-INT8 bundles."""
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -36,7 +37,8 @@ EVAL_ROOT = EXPORT_DIR.parent
 SOURCE_MODEL_DIR = EVAL_ROOT / "models" / "pocket-tts-greek"
 ARTIFACTS_DIR = EXPORT_DIR / "artifacts"
 FP32_STAGE_DIR = ARTIFACTS_DIR / "fp32_stage"
-BUNDLE_DIR = ARTIFACTS_DIR / "sherpa-onnx-pocket-tts-greek-int8"
+FULL_INT8_BUNDLE_DIR = ARTIFACTS_DIR / "sherpa-onnx-pocket-tts-greek-int8"
+MIXED_BUNDLE_DIR = EXPORT_DIR / "artifacts-mixed"
 
 POCKET_HF_REPO = "myned-ai/pocket-tts-greek"
 TARGET_SAMPLE_RATE = 24_000
@@ -186,11 +188,14 @@ def _make_mimi_decoder_dummy_states(tts_model: TTSModel) -> tuple[list[str], lis
     return in_names, out_names, tensors
 
 
-def quantize_models_to_int8() -> None:
-    """Dynamically quantizes lm_flow, lm_main, and decoder to INT8 (QUInt8 weights)."""
-    for stem in ("lm_flow", "lm_main", "decoder"):
+def finalize_bundle_weights(mode: str, bundle_dir: Path) -> None:
+    """Quantizes selected ONNX graphs to INT8 and copies any FP32-retained graphs into bundle_dir."""
+    quant_stems = ("lm_main",) if mode == "mixed" else ("lm_flow", "lm_main", "decoder")
+    fp32_stems = ("lm_flow", "decoder") if mode == "mixed" else ()
+
+    for stem in quant_stems:
         src = FP32_STAGE_DIR / f"{stem}.onnx"
-        dst = BUNDLE_DIR / f"{stem}.int8.onnx"
+        dst = bundle_dir / f"{stem}.int8.onnx"
         print(f"[quantize] {src.name} -> {dst.name} ...")
         quantize_dynamic(
             model_input=str(src),
@@ -202,8 +207,14 @@ def quantize_models_to_int8() -> None:
             f"{src.stat().st_size / (1024 * 1024):.2f} MB -> {dst.stat().st_size / (1024 * 1024):.2f} MB"
         )
 
+    for stem in fp32_stems:
+        src = FP32_STAGE_DIR / f"{stem}.onnx"
+        dst = bundle_dir / f"{stem}.onnx"
+        shutil.copy2(src, dst)
+        print(f"[keep-fp32] Copied {dst.name} ({dst.stat().st_size / (1024 * 1024):.2f} MB)")
 
-def write_bundle_manifest(bundle_dir: Path) -> Path:
+
+def write_bundle_manifest(bundle_dir: Path, mode: str) -> Path:
     """Writes manifest.json listing every release artifact with exact byte sizes and SHA-256."""
     files_meta: list[dict[str, Any]] = []
     total_bytes = 0
@@ -222,8 +233,12 @@ def write_bundle_manifest(bundle_dir: Path) -> Path:
             }
         )
 
+    bundle_id = (
+        "sherpa-onnx-pocket-tts-greek-mixed" if mode == "mixed" else "sherpa-onnx-pocket-tts-greek-int8"
+    )
     manifest = {
-        "bundle_id": "sherpa-onnx-pocket-tts-greek-int8",
+        "bundle_id": bundle_id,
+        "precision_mode": mode,
         "source_repo": POCKET_HF_REPO,
         "license": "CC-BY-4.0",
         "sherpa_onnx_target": "2.0.3",
@@ -245,12 +260,24 @@ def write_bundle_manifest(bundle_dir: Path) -> Path:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Export Pocket TTS Greek (6L) for sherpa-onnx 2.0.3.")
+    parser.add_argument(
+        "--mode",
+        choices=("mixed", "full-int8"),
+        default="mixed",
+        help="mixed = INT8 lm_main + FP32 decoder/lm_flow/encoder/text_conditioner; full-int8 = INT8 lm_main/lm_flow/decoder.",
+    )
+    args = parser.parse_args()
+    bundle_dir = MIXED_BUNDLE_DIR if args.mode == "mixed" else FULL_INT8_BUNDLE_DIR
+
     torch.manual_seed(42)
     src_dir = ensure_source_model()
     FP32_STAGE_DIR.mkdir(parents=True, exist_ok=True)
-    BUNDLE_DIR.mkdir(parents=True, exist_ok=True)
+    if bundle_dir.exists():
+        shutil.rmtree(bundle_dir)
+    bundle_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"[load] Loading {src_dir / 'greek_local.yaml'} ...")
+    print(f"[load] Mode={args.mode} | Loading {src_dir / 'greek_local.yaml'} ...")
     tts_model = TTSModel.load_model(config=src_dir / "greek_local.yaml")
     tts_model.eval()
 
@@ -258,7 +285,7 @@ def main() -> None:
     _export_onnx(
         OnnxTextConditioner(tts_model),
         (torch.tensor([[1, 2, 3, 4]], dtype=torch.long),),
-        BUNDLE_DIR / "text_conditioner.onnx",
+        bundle_dir / "text_conditioner.onnx",
         input_names=["token_ids"],
         output_names=["embeddings"],
         dynamic_axes={"token_ids": {1: "text_len"}, "embeddings": {1: "text_len"}},
@@ -268,13 +295,13 @@ def main() -> None:
     _export_onnx(
         OnnxMimiEncoder(tts_model),
         (torch.randn(1, 1, TARGET_SAMPLE_RATE + 1000, dtype=torch.float32),),
-        BUNDLE_DIR / "encoder.onnx",
+        bundle_dir / "encoder.onnx",
         input_names=["audio"],
         output_names=["embeddings"],
         dynamic_axes={"audio": {2: "num_samples"}, "embeddings": {1: "num_frames"}},
     )
 
-    # 3. lm_flow.onnx (FP32 stage -> INT8)
+    # 3. lm_flow.onnx (FP32 stage -> FP32 in mixed, INT8 in full-int8)
     _export_onnx(
         OnnxLmFlow(tts_model),
         (
@@ -289,7 +316,7 @@ def main() -> None:
         dynamic_axes={},
     )
 
-    # 4. lm_main.onnx (FP32 stage -> INT8)
+    # 4. lm_main.onnx (FP32 stage -> INT8 in both modes)
     lm_main = OnnxLmMain(tts_model, max_len=LM_MAX_SEQ_LEN)
     lm_in_names = ["sequence", "text_embeddings"]
     lm_out_names = ["conditioning", "eos_logit"]
@@ -319,7 +346,7 @@ def main() -> None:
         },
     )
 
-    # 5. decoder.onnx (FP32 stage -> INT8)
+    # 5. decoder.onnx (FP32 stage -> FP32 in mixed, INT8 in full-int8)
     dec_in_names, dec_out_names, dec_states = _make_mimi_decoder_dummy_states(tts_model)
     _export_onnx(
         OnnxMimiDecoder(tts_model),
@@ -330,13 +357,13 @@ def main() -> None:
         dynamic_axes={"latent": {1: "num_frames"}, "audio": {2: "num_samples"}},
     )
 
-    verify_fp32_graphs(tts_model, BUNDLE_DIR, FP32_STAGE_DIR)
-    quantize_models_to_int8()
-    convert_tokenizer(src_dir / "tokenizer.model", BUNDLE_DIR)
-    prepare_reference_voices(src_dir / "voices", BUNDLE_DIR / "voices")
-    write_bundle_manifest(BUNDLE_DIR)
+    verify_fp32_graphs(tts_model, bundle_dir, FP32_STAGE_DIR)
+    finalize_bundle_weights(args.mode, bundle_dir)
+    convert_tokenizer(src_dir / "tokenizer.model", bundle_dir)
+    prepare_reference_voices(src_dir / "voices", bundle_dir / "voices")
+    write_bundle_manifest(bundle_dir, args.mode)
 
-    print(f"\nExport complete! sherpa-onnx INT8 bundle ready at: {BUNDLE_DIR}")
+    print(f"\nExport complete ({args.mode})! sherpa-onnx bundle ready at: {bundle_dir}")
 
 
 if __name__ == "__main__":
