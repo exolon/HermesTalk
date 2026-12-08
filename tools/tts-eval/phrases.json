@@ -1,0 +1,10 @@
+[
+  { "id": "p01", "text": "θέλω", "category": "core_single" },
+  { "id": "p02", "text": "όχι", "category": "core_single" },
+  { "id": "p03", "text": "σταμάτα", "category": "core_single" },
+  { "id": "p04", "text": "βοήθεια", "category": "core_single" },
+  { "id": "p05", "text": "άλλο άλλο", "category": "duplicate_tap" },
+  { "id": "p06", "text": "θέλω νερό", "category": "two_word" },
+  { "id": "p07", "text": "η μαμά παίζει", "category": "short_sentence" },
+  { "id": "p08", "text": "θέλω να παίξουμε μπάλα", "category": "multi_word" }
+]
