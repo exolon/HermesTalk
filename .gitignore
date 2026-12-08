@@ -64,6 +64,7 @@ tools/tts-eval/.venv/
 tools/tts-eval/models/
 tools/tts-eval/output/
 tools/tts-eval/pocket-export/artifacts/
+tools/tts-eval/pocket-export/artifacts-mixed/
 *.onnx
 *.safetensors
 *.wav
