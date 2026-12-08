@@ -63,6 +63,10 @@ htmlcov/
 tools/tts-eval/.venv/
 tools/tts-eval/models/
 tools/tts-eval/output/
+tools/tts-eval/pocket-export/artifacts/
+*.onnx
+*.safetensors
+*.wav
 
 # =============================================================================
 # Secrets, Keystores, OAuth & Local Configuration
