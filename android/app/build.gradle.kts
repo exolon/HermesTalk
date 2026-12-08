@@ -5,6 +5,14 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val gitShaProvider = providers.exec {
+    commandLine("git", "rev-parse", "--short", "HEAD")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { raw ->
+    val cleaned = raw.trim()
+    if (cleaned.matches(Regex("[0-9a-fA-F]{4,12}"))) cleaned else "unknown"
+}.orElse("unknown")
+
 android {
     namespace = "org.hermestalk.aac"
     compileSdk = 35
@@ -14,8 +22,10 @@ android {
         applicationId = "org.hermestalk.aac"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0-dev"
+        versionCode = 3
+        versionName = "0.1.1"
+
+        buildConfigField("String", "GIT_SHA", "\"${gitShaProvider.get()}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -41,6 +51,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

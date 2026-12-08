@@ -2,11 +2,13 @@ package org.hermestalk.aac.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +21,7 @@ import org.hermestalk.aac.data.model.BoardManifest
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.StyleCatalog
+import org.hermestalk.aac.data.repository.GridPagerSlicer
 import org.hermestalk.aac.ui.state.LabelPosition
 import java.io.File
 
@@ -30,11 +33,73 @@ fun PinnedCorePane(
     boardsetDir: File?,
     globalLabelPosition: LabelPosition,
     onTileTapped: (ObfButton) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHorizontalStrip: Boolean = false
 ) {
     val buttonMap = remember(coreBoard) { coreBoard.buttonMap() }
     val imageMap = remember(coreBoard) { coreBoard.imageMap() }
     val cellGap: Dp = (coreBoard.extHermesLayoutGeometry?.cellGapDp ?: 8).dp
+
+    if (isHorizontalStrip) {
+        val orderedIds = remember(coreBoard) {
+            GridPagerSlicer.flattenGridForContinuousScroll(coreBoard.grid)
+        }
+        BoxWithConstraints(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    shape = RoundedCornerShape(16.dp)
+                )
+                .padding(8.dp)
+        ) {
+            // Single compact horizontal row on portrait tablets; 2x3 strip when width is tight
+            val useSingleRow = maxWidth >= 540.dp || orderedIds.size <= 4
+            val stripColumns = if (useSingleRow) {
+                orderedIds.size.coerceAtLeast(1)
+            } else {
+                3
+            }
+            val stripRows = ((orderedIds.size + stripColumns - 1) / stripColumns).coerceAtLeast(1)
+            val rowHeight = if (useSingleRow) 96.dp else 78.dp
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(cellGap),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                for (rowIdx in 0 until stripRows) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(cellGap),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(rowHeight)
+                    ) {
+                        for (colIdx in 0 until stripColumns) {
+                            val flatIndex = rowIdx * stripColumns + colIdx
+                            val buttonId = orderedIds.getOrNull(flatIndex)
+                            val button = buttonId?.let { buttonMap[it] }
+                            val imagePath = button?.imageId?.let { imgId ->
+                                imageMap[imgId]?.path ?: manifest.paths.images[imgId]
+                            }
+                            AacTile(
+                                button = button,
+                                imagePath = imagePath,
+                                styleCatalog = styleCatalog,
+                                boardsetDir = boardsetDir,
+                                globalLabelPosition = globalLabelPosition,
+                                onTap = onTileTapped,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxSize()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
     val columns = coreBoard.grid.columns.coerceAtLeast(1)
     val rowCount = maxOf(coreBoard.grid.rows, coreBoard.grid.order.size)
 

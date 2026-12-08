@@ -58,7 +58,7 @@ class AudioFocusAndVoiceCatalogTest {
     }
 
     @Test
-    fun greekVoiceCatalogFiltersToInstalledGreekVoicesAndSortsOfflineFirst() {
+    fun greekVoiceCatalogDeduplicatesLegacyAliasAndExcludesCloudAndMissingVoices() {
         val rawVoices = listOf(
             RawTtsVoiceDescriptor(
                 name = "en-us-x-sfg-local",
@@ -66,31 +66,17 @@ class AudioFocusAndVoiceCatalogTest {
                 localeTag = "en-US",
                 isNetworkConnectionRequired = false,
                 isInstalled = true,
-                quality = 400
+                quality = 400,
+                enginePackage = "com.google.android.tts"
             ),
             RawTtsVoiceDescriptor(
-                name = "el-gr-x-net-network",
-                language = "el",
-                localeTag = "el-GR",
-                isNetworkConnectionRequired = true,
-                isInstalled = true,
-                quality = 500
-            ),
-            RawTtsVoiceDescriptor(
-                name = "el-gr-x-uninstalled-local",
-                language = "el",
-                localeTag = "el-GR",
-                isNetworkConnectionRequired = false,
-                isInstalled = false,
-                quality = 500
-            ),
-            RawTtsVoiceDescriptor(
-                name = "el-gr-x-kaf-local",
+                name = "el-GR-language",
                 language = "el",
                 localeTag = "el-GR",
                 isNetworkConnectionRequired = false,
                 isInstalled = true,
-                quality = 400
+                quality = 400,
+                enginePackage = "com.google.android.tts"
             ),
             RawTtsVoiceDescriptor(
                 name = "el-gr-x-vfz-local",
@@ -98,21 +84,66 @@ class AudioFocusAndVoiceCatalogTest {
                 localeTag = "el-GR",
                 isNetworkConnectionRequired = false,
                 isInstalled = true,
-                quality = 300
+                quality = 400,
+                enginePackage = "com.google.android.tts"
+            ),
+            RawTtsVoiceDescriptor(
+                name = "el-gr-x-vfz-network",
+                language = "el",
+                localeTag = "el-GR",
+                isNetworkConnectionRequired = true,
+                isInstalled = true,
+                quality = 500,
+                enginePackage = "com.google.android.tts"
+            ),
+            RawTtsVoiceDescriptor(
+                name = "el-gr-x-missing-local",
+                language = "el",
+                localeTag = "el-GR",
+                isNetworkConnectionRequired = false,
+                isInstalled = true,
+                quality = 500,
+                features = setOf("notInstalled"),
+                enginePackage = "com.google.android.tts"
             )
         )
 
         val catalog = GreekVoiceCatalog.buildCatalog(rawVoices)
 
-        assertEquals(3, catalog.size)
-        assertEquals(
-            listOf("el-gr-x-kaf-local", "el-gr-x-vfz-local", "el-gr-x-net-network"),
-            catalog.map { it.name }
+        assertEquals(1, catalog.size)
+        assertEquals("el-gr-x-vfz-local", catalog.single().name)
+        assertTrue(catalog.single().isOffline)
+        assertEquals("Ελληνικά (Google Offline)", catalog.single().friendlyLabel)
+    }
+
+    @Test
+    fun greekVoiceCatalogNumbersMultipleDistinctOfflineVoicesCleanly() {
+        val rawVoices = listOf(
+            RawTtsVoiceDescriptor(
+                name = "el-gr-x-kaf-local",
+                language = "el",
+                localeTag = "el-GR",
+                isNetworkConnectionRequired = false,
+                isInstalled = true,
+                quality = 400,
+                enginePackage = "com.google.android.tts"
+            ),
+            RawTtsVoiceDescriptor(
+                name = "el-gr-x-vfz-local",
+                language = "el",
+                localeTag = "el-GR",
+                isNetworkConnectionRequired = false,
+                isInstalled = true,
+                quality = 300,
+                enginePackage = "com.google.android.tts"
+            )
         )
-        assertTrue(catalog[0].isOffline)
-        assertTrue(catalog[1].isOffline)
-        assertFalse(catalog[2].isOffline)
-        assertEquals("Ελληνικά (el-GR) · KAF", catalog[0].friendlyLabel)
+
+        val catalog = GreekVoiceCatalog.buildCatalog(rawVoices)
+
+        assertEquals(2, catalog.size)
+        assertEquals("Ελληνικά (Google Offline) · Φωνή 1", catalog[0].friendlyLabel)
+        assertEquals("Ελληνικά (Google Offline) · Φωνή 2", catalog[1].friendlyLabel)
     }
 
     private class RecordingAudioFocusGateway : AudioFocusGateway {

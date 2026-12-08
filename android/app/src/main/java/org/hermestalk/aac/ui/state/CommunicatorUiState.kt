@@ -2,6 +2,7 @@ package org.hermestalk.aac.ui.state
 
 import org.hermestalk.aac.audio.GreekVoiceInfo
 import org.hermestalk.aac.audio.GreekVoiceStatus
+import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.repository.LoadedBoardset
 
@@ -20,7 +21,9 @@ data class CaregiverRuntimeSettings(
     val labelPosition: LabelPosition = LabelPosition.BELOW,
     val speakOnTap: Boolean = true,
     val autoReturnEnabled: Boolean = true,
-    val darkTheme: Boolean = false
+    val darkTheme: Boolean = false,
+    val speechRate: Float = TtsSpeaker.DEFAULT_SPEECH_RATE,
+    val speechPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH
 )
 
 data class CommunicatorUiState(

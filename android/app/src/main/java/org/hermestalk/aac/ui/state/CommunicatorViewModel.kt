@@ -60,7 +60,14 @@ class CommunicatorViewModel(
                     } else {
                         LabelPosition.BELOW
                     }
+                    val initialRate = loaded.profile.tts.rate
+                        .coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE)
+                    val initialPitch = loaded.profile.tts.pitch
+                        .coerceIn(TtsSpeaker.MIN_SPEECH_PITCH, TtsSpeaker.MAX_SPEECH_PITCH)
+
+                    ttsSpeaker.setSpeechTuning(rate = initialRate, pitch = initialPitch)
                     ttsSpeaker.setPreferredVoice(loaded.profile.ttsVoiceName)
+
                     _uiState.update { state ->
                         state.copy(
                             isLoading = false,
@@ -73,7 +80,9 @@ class CommunicatorViewModel(
                                 labelPosition = initialLabelPosition,
                                 speakOnTap = defaults.speakOnTap,
                                 autoReturnEnabled = defaults.autoReturn,
-                                darkTheme = state.settings.darkTheme
+                                darkTheme = state.settings.darkTheme,
+                                speechRate = initialRate,
+                                speechPitch = initialPitch
                             )
                         )
                     }
@@ -196,7 +205,12 @@ class CommunicatorViewModel(
     }
 
     fun toggleFlipBanner() {
-        _uiState.update { it.copy(isBannerFlipped = !it.isBannerFlipped) }
+        val shouldOpen = !_uiState.value.isBannerFlipped
+        _uiState.update { it.copy(isBannerFlipped = shouldOpen) }
+        // Automatically replay the composed phrase when the 180° Flip Banner opens (T10)
+        if (shouldOpen) {
+            speakStrip()
+        }
     }
 
     fun dismissFlipBanner() {
@@ -232,27 +246,29 @@ class CommunicatorViewModel(
         _uiState.update { it.copy(settings = it.settings.copy(darkTheme = enabled)) }
     }
 
+    fun setSpeechRate(rate: Float) {
+        val clamped = rate.coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE)
+        updateSpeechTuning(rate = clamped, pitch = _uiState.value.settings.speechPitch)
+    }
+
+    fun setSpeechPitch(pitch: Float) {
+        val clamped = pitch.coerceIn(TtsSpeaker.MIN_SPEECH_PITCH, TtsSpeaker.MAX_SPEECH_PITCH)
+        updateSpeechTuning(rate = _uiState.value.settings.speechRate, pitch = clamped)
+    }
+
+    fun resetSpeechTuning() {
+        updateSpeechTuning(
+            rate = TtsSpeaker.DEFAULT_SPEECH_RATE,
+            pitch = TtsSpeaker.DEFAULT_SPEECH_PITCH
+        )
+    }
+
     fun selectGreekVoice(voiceName: String) {
         ttsSpeaker.setPreferredVoice(voiceName)
-        var updatedProfile: UserProfile? = null
-        _uiState.update { state ->
-            val currentBoardset = state.boardset
-            if (currentBoardset != null) {
-                val nextProfile = currentBoardset.profile.copy(ttsVoiceName = voiceName)
-                updatedProfile = nextProfile
-                state.copy(
-                    boardset = currentBoardset.copy(profile = nextProfile),
-                    selectedVoiceName = voiceName
-                )
-            } else {
-                state.copy(selectedVoiceName = voiceName)
-            }
-        }
-        updatedProfile?.let { profile ->
-            viewModelScope.launch {
-                runCatching { saveProfile(profile) }
-            }
-        }
+        persistProfileUpdate(
+            transformProfile = { it.copy(ttsVoiceName = voiceName) },
+            transformState = { it.copy(selectedVoiceName = voiceName) }
+        )
     }
 
     fun testGreekVoice() {
@@ -266,6 +282,46 @@ class CommunicatorViewModel(
     override fun onCleared() {
         ttsSpeaker.shutdown()
         super.onCleared()
+    }
+
+    private fun updateSpeechTuning(rate: Float, pitch: Float) {
+        ttsSpeaker.setSpeechTuning(rate = rate, pitch = pitch)
+        persistProfileUpdate(
+            transformProfile = { profile ->
+                profile.copy(tts = profile.tts.copy(rate = rate, pitch = pitch))
+            },
+            transformState = { state ->
+                state.copy(
+                    settings = state.settings.copy(
+                        speechRate = rate,
+                        speechPitch = pitch
+                    )
+                )
+            }
+        )
+    }
+
+    private fun persistProfileUpdate(
+        transformProfile: (UserProfile) -> UserProfile,
+        transformState: (CommunicatorUiState) -> CommunicatorUiState
+    ) {
+        var updatedProfile: UserProfile? = null
+        _uiState.update { state ->
+            val currentBoardset = state.boardset
+            val nextBase = transformState(state)
+            if (currentBoardset != null) {
+                val nextProfile = transformProfile(currentBoardset.profile)
+                updatedProfile = nextProfile
+                nextBase.copy(boardset = currentBoardset.copy(profile = nextProfile))
+            } else {
+                nextBase
+            }
+        }
+        updatedProfile?.let { profile ->
+            viewModelScope.launch {
+                runCatching { saveProfile(profile) }
+            }
+        }
     }
 
     private fun resolveTargetBoardId(button: ObfButton, boardset: LoadedBoardset): String? {

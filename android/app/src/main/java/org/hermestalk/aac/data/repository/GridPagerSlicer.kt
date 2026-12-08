@@ -21,6 +21,7 @@ object GridPagerSlicer {
 
     private const val DEFAULT_FALLBACK_ROW_HEIGHT_DP = 142f
     private const val MIN_TOUCH_ROW_HEIGHT_DP = 48f
+    const val PORTRAIT_MAX_TILE_ASPECT_RATIO = 1.15f
 
     /**
      * Slices [grid.order] into discrete vertical snap pages using [pageRows].
@@ -77,14 +78,37 @@ object GridPagerSlicer {
     }
 
     /**
-     * Computes exact continuous-scroll row height from [viewportHeightDp] and [pageRows]
-     * so each tile matches a single Vertical Snap page row and multi-page rows extend below the fold (T07).
+     * Caps portrait row height to roughly [tileWidth * 1.15f] so tiles never stretch into
+     * tall skinny vertical rectangles on portrait tablets (Build 3).
+     */
+    fun calculatePortraitCappedRowHeightDp(
+        naturalRowHeightDp: Float,
+        viewportWidthDp: Float,
+        columns: Int,
+        cellGapDp: Float
+    ): Float {
+        val safeCols = columns.coerceAtLeast(1)
+        val safeGap = cellGapDp.coerceAtLeast(0f)
+        val horizontalSpacing = safeGap * (safeCols - 1).coerceAtLeast(0)
+        val tileWidthDp = ((viewportWidthDp - horizontalSpacing) / safeCols.toFloat()).coerceAtLeast(1f)
+        val maxPortraitRowHeight = (tileWidthDp * PORTRAIT_MAX_TILE_ASPECT_RATIO)
+            .coerceAtLeast(MIN_TOUCH_ROW_HEIGHT_DP)
+        return minOf(naturalRowHeightDp, maxPortraitRowHeight)
+            .coerceAtLeast(MIN_TOUCH_ROW_HEIGHT_DP)
+    }
+
+    /**
+     * Computes exact row height for a single page or Continuous Vertical Scroll.
+     * In wide/landscape orientation, matches full viewport snap page height (T07).
+     * In portrait orientation, caps row height at [tileWidth * 1.15f] when [viewportWidthDp] is given.
      */
     fun calculateContinuousScrollMetrics(
         viewportHeightDp: Float,
         grid: ObfGrid,
         pageRows: Int?,
-        cellGapDp: Float
+        cellGapDp: Float,
+        isPortrait: Boolean = false,
+        viewportWidthDp: Float? = null
     ): ContinuousScrollMetrics {
         val totalRows = maxOf(grid.rows, grid.order.size).coerceAtLeast(1)
         val effectivePageRows = (pageRows?.takeIf { it > 0 } ?: totalRows).coerceAtLeast(1)
@@ -97,7 +121,17 @@ object GridPagerSlicer {
         } else {
             DEFAULT_FALLBACK_ROW_HEIGHT_DP
         }
-        val rowHeightDp = rawRowHeight.coerceAtLeast(MIN_TOUCH_ROW_HEIGHT_DP)
+        val uncappedRowHeight = rawRowHeight.coerceAtLeast(MIN_TOUCH_ROW_HEIGHT_DP)
+        val rowHeightDp = if (isPortrait && viewportWidthDp != null && viewportWidthDp > 0f) {
+            calculatePortraitCappedRowHeightDp(
+                naturalRowHeightDp = uncappedRowHeight,
+                viewportWidthDp = viewportWidthDp,
+                columns = grid.columns,
+                cellGapDp = safeGap
+            )
+        } else {
+            uncappedRowHeight
+        }
         val totalContentSpacing = safeGap * (totalRows - 1).coerceAtLeast(0)
         val totalContentHeightDp = totalRows * rowHeightDp + totalContentSpacing
 

@@ -1,0 +1,45 @@
+package org.hermestalk.aac.data.model
+
+data class ChangelogEntry(
+    val version: String,
+    val buildNumber: Int,
+    val date: String,
+    val highlights: List<String>
+)
+
+object AppChangelog {
+    val entries: List<ChangelogEntry> = listOf(
+        ChangelogEntry(
+            version = "0.1.1",
+            buildNumber = 3,
+            date = "2026-12-08",
+            highlights = listOf(
+                "Portrait layout ergonomics: compact horizontal Pinned Core strip and aspect-capped fringe tiles.",
+                "Larger auto-sizing 180° Flip Banner with automatic replay on flip, tap-to-replay, and explicit Close.",
+                "Offline Greek TTS voice cleanup (excludes cloud/missing voices, deduplicates legacy aliases) + Speech Rate and Pitch sliders.",
+                "Version stamp footer and in-app Changelog viewer."
+            )
+        ),
+        ChangelogEntry(
+            version = "0.1.0",
+            buildNumber = 2,
+            date = "2026-12-08",
+            highlights = listOf(
+                "Audio Focus transient gain pauses background media cleanly during speech.",
+                "Continuous Vertical Scroll row-height fix matching Vertical Snap page heights.",
+                "Installed Greek TTS voice persistence in UserProfile.",
+                "Rotation-safe UI state and TTS lifecycle retention on Android 16+ large screens."
+            )
+        ),
+        ChangelogEntry(
+            version = "0.1.0",
+            buildNumber = 1,
+            date = "2026-12-07",
+            highlights = listOf(
+                "Initial Kotlin + Jetpack Compose AAC vertical slice.",
+                "ADR-001 unpacked OBF boardset with fixed-slot progressive disclosure masking.",
+                "Pinned Core + Vertical Snap-Paging fringe boards and offline Greek TTS."
+            )
+        )
+    )
+}

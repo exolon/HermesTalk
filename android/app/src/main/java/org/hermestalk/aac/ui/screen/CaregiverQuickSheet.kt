@@ -1,5 +1,6 @@
 package org.hermestalk.aac.ui.screen
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,10 +27,16 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.audio.GreekVoiceInfo
 import org.hermestalk.aac.audio.GreekVoiceStatus
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
@@ -50,9 +57,13 @@ fun CaregiverQuickSheet(
     onAutoReturnChange: (Boolean) -> Unit,
     onDarkThemeChange: (Boolean) -> Unit,
     onSelectVoice: (String) -> Unit,
+    onSpeechRateChange: (Float) -> Unit,
+    onSpeechPitchChange: (Float) -> Unit,
+    onResetSpeechTuning: () -> Unit,
     onTestGreekVoice: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var showChangelog by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -127,7 +138,12 @@ fun CaregiverQuickSheet(
                 voiceStatus = voiceStatus,
                 availableVoices = availableVoices,
                 selectedVoiceName = selectedVoiceName,
+                speechRate = settings.speechRate,
+                speechPitch = settings.speechPitch,
                 onSelectVoice = onSelectVoice,
+                onSpeechRateChange = onSpeechRateChange,
+                onSpeechPitchChange = onSpeechPitchChange,
+                onResetSpeechTuning = onResetSpeechTuning,
                 onTestGreekVoice = onTestGreekVoice
             )
 
@@ -156,8 +172,26 @@ fun CaregiverQuickSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            // Muted Version Footer — tapping opens in-app Changelog dialog
+            val debugSuffix = if (BuildConfig.DEBUG) " [debug]" else ""
+            val versionStamp = "HermesTalk v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE} · ${BuildConfig.GIT_SHA})$debugSuffix"
+            Text(
+                text = versionStamp,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showChangelog = true }
+                    .padding(vertical = 8.dp)
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
         }
+    }
+
+    if (showChangelog) {
+        ChangelogDialog(onDismiss = { showChangelog = false })
     }
 }
 

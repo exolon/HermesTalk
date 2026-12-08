@@ -56,6 +56,9 @@ class MainActivity : ComponentActivity() {
                     onAutoReturnChange = viewModel::setAutoReturnEnabled,
                     onDarkThemeChange = viewModel::setDarkTheme,
                     onSelectGreekVoice = viewModel::selectGreekVoice,
+                    onSpeechRateChange = viewModel::setSpeechRate,
+                    onSpeechPitchChange = viewModel::setSpeechPitch,
+                    onResetSpeechTuning = viewModel::resetSpeechTuning,
                     onTestGreekVoice = viewModel::testGreekVoice
                 )
             }

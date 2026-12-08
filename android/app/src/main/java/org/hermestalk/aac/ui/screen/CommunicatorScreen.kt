@@ -72,6 +72,9 @@ fun CommunicatorScreen(
     onAutoReturnChange: (Boolean) -> Unit,
     onDarkThemeChange: (Boolean) -> Unit,
     onSelectGreekVoice: (String) -> Unit,
+    onSpeechRateChange: (Float) -> Unit,
+    onSpeechPitchChange: (Float) -> Unit,
+    onResetSpeechTuning: () -> Unit,
     onTestGreekVoice: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -148,50 +151,89 @@ fun CommunicatorScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Adaptive split keeps Pinned Core legible in both wide and portrait orientations (T12)
                     BoxWithConstraints(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
                     ) {
-                        val isPortrait = maxWidth < maxHeight
-                        val coreWeight = if (isPortrait) 0.37f else 0.32f
-                        val fringeWeight = 1f - coreWeight
+                        val isPortrait = maxHeight > maxWidth
 
-                        Row(modifier = Modifier.fillMaxSize()) {
-                            if (pinnedCore != null) {
-                                PinnedCorePane(
-                                    coreBoard = pinnedCore,
+                        if (isPortrait) {
+                            // Portrait ergonomics: compact horizontal Pinned Core strip above full-width Fringe Grid
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                if (pinnedCore != null) {
+                                    PinnedCorePane(
+                                        coreBoard = pinnedCore,
+                                        manifest = boardset.manifest,
+                                        styleCatalog = boardset.styles,
+                                        boardsetDir = boardset.boardsetDir,
+                                        globalLabelPosition = uiState.settings.labelPosition,
+                                        onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
+                                        isHorizontalStrip = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                }
+
+                                FringeGridPane(
+                                    board = currentBoard,
+                                    isAtHome = uiState.isAtHome,
+                                    savedPageIndex = uiState.currentBoardPageIndex,
                                     manifest = boardset.manifest,
                                     styleCatalog = boardset.styles,
                                     boardsetDir = boardset.boardsetDir,
+                                    pagingMode = uiState.settings.pagingMode,
                                     globalLabelPosition = uiState.settings.labelPosition,
-                                    onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
+                                    onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
+                                    onNavigateBack = onNavigateBack,
+                                    onPageChanged = { pageIdx ->
+                                        onBoardPageChanged(currentBoard.id, pageIdx)
+                                    },
+                                    isPortrait = true,
                                     modifier = Modifier
-                                        .weight(coreWeight)
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                )
+                            }
+                        } else {
+                            // Wide/horizontal layout unchanged: Pinned Core (left) + Fringe Grid (right)
+                            Row(modifier = Modifier.fillMaxSize()) {
+                                if (pinnedCore != null) {
+                                    PinnedCorePane(
+                                        coreBoard = pinnedCore,
+                                        manifest = boardset.manifest,
+                                        styleCatalog = boardset.styles,
+                                        boardsetDir = boardset.boardsetDir,
+                                        globalLabelPosition = uiState.settings.labelPosition,
+                                        onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
+                                        isHorizontalStrip = false,
+                                        modifier = Modifier
+                                            .weight(0.32f)
+                                            .fillMaxHeight()
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                }
+
+                                FringeGridPane(
+                                    board = currentBoard,
+                                    isAtHome = uiState.isAtHome,
+                                    savedPageIndex = uiState.currentBoardPageIndex,
+                                    manifest = boardset.manifest,
+                                    styleCatalog = boardset.styles,
+                                    boardsetDir = boardset.boardsetDir,
+                                    pagingMode = uiState.settings.pagingMode,
+                                    globalLabelPosition = uiState.settings.labelPosition,
+                                    onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
+                                    onNavigateBack = onNavigateBack,
+                                    onPageChanged = { pageIdx ->
+                                        onBoardPageChanged(currentBoard.id, pageIdx)
+                                    },
+                                    isPortrait = false,
+                                    modifier = Modifier
+                                        .weight(if (pinnedCore != null) 0.68f else 1f)
                                         .fillMaxHeight()
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
                             }
-
-                            FringeGridPane(
-                                board = currentBoard,
-                                isAtHome = uiState.isAtHome,
-                                savedPageIndex = uiState.currentBoardPageIndex,
-                                manifest = boardset.manifest,
-                                styleCatalog = boardset.styles,
-                                boardsetDir = boardset.boardsetDir,
-                                pagingMode = uiState.settings.pagingMode,
-                                globalLabelPosition = uiState.settings.labelPosition,
-                                onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
-                                onNavigateBack = onNavigateBack,
-                                onPageChanged = { pageIdx ->
-                                    onBoardPageChanged(currentBoard.id, pageIdx)
-                                },
-                                modifier = Modifier
-                                    .weight(if (pinnedCore != null) fringeWeight else 1f)
-                                    .fillMaxHeight()
-                            )
                         }
                     }
                 }
@@ -201,6 +243,9 @@ fun CommunicatorScreen(
         if (uiState.isBannerFlipped && uiState.stripState.items.isNotEmpty()) {
             FlippedBannerOverlay(
                 items = uiState.stripState.items,
+                isSpeaking = uiState.isSpeaking,
+                onReplay = onSpeakStrip,
+                onStopSpeaking = onStopSpeaking,
                 onDismiss = onDismissFlipBanner
             )
         }
@@ -218,6 +263,9 @@ fun CommunicatorScreen(
                 onAutoReturnChange = onAutoReturnChange,
                 onDarkThemeChange = onDarkThemeChange,
                 onSelectVoice = onSelectGreekVoice,
+                onSpeechRateChange = onSpeechRateChange,
+                onSpeechPitchChange = onSpeechPitchChange,
+                onResetSpeechTuning = onResetSpeechTuning,
                 onTestGreekVoice = onTestGreekVoice
             )
         }

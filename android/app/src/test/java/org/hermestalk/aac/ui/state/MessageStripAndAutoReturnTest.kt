@@ -197,6 +197,27 @@ class MessageStripAndAutoReturnTest {
 
         vm.testGreekVoice()
         assertEquals(listOf("Γεια! Αυτή είναι η φωνή μου."), fakeTts.spokenWords)
+
+        // Speech rate & pitch updates persist in UserProfile and apply to TtsSpeaker
+        vm.setSpeechRate(0.8f)
+        vm.setSpeechPitch(1.2f)
+        advanceUntilIdle()
+        assertEquals(0.8f, fakeTts.lastRate, 0.001f)
+        assertEquals(1.2f, fakeTts.lastPitch, 0.001f)
+        assertEquals(0.8f, savedProfiles.last().tts.rate, 0.001f)
+        assertEquals(1.2f, savedProfiles.last().tts.pitch, 0.001f)
+
+        vm.resetSpeechTuning()
+        advanceUntilIdle()
+        assertEquals(1.0f, fakeTts.lastRate, 0.001f)
+        assertEquals(1.0f, fakeTts.lastPitch, 0.001f)
+
+        // Opening 180° Flip Banner automatically replays the composed phrase
+        val waterBtn = ObfButton(id = "btn_water", label = "νερό")
+        vm.onTileTapped(waterBtn, homeBoard, isFromCorePane = false)
+        vm.toggleFlipBanner()
+        assertTrue(vm.uiState.value.isBannerFlipped)
+        assertEquals(listOf(listOf("νερό")), fakeTts.spokenSequences)
     }
 
     private class FakeTtsSpeaker : TtsSpeaker {
@@ -206,6 +227,10 @@ class MessageStripAndAutoReturnTest {
         val spokenSequences = mutableListOf<List<String>>()
         var stopCount = 0
         var lastPreferredVoice: String? = null
+            private set
+        var lastRate: Float = TtsSpeaker.DEFAULT_SPEECH_RATE
+            private set
+        var lastPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH
             private set
 
         override fun speakWord(text: String) {
@@ -223,6 +248,11 @@ class MessageStripAndAutoReturnTest {
         override fun setPreferredVoice(voiceName: String?) {
             lastPreferredVoice = voiceName
             state.value = state.value.copy(selectedVoiceName = voiceName)
+        }
+
+        override fun setSpeechTuning(rate: Float, pitch: Float) {
+            lastRate = rate
+            lastPitch = pitch
         }
 
         override fun refreshVoiceStatus() = Unit
