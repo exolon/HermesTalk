@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.ui.state.LabelPosition
@@ -106,7 +108,10 @@ fun AacTile(
                 contentDescription = button.label
             }
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val isCompactWidth = maxWidth < 130.dp
+            val horizontalPad = if (isCompactWidth) 5.dp else 8.dp
+
             // Calm Fitzgerald Key top accent bar (F18)
             Box(
                 modifier = Modifier
@@ -142,7 +147,7 @@ fun AacTile(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 10.dp, vertical = 12.dp)
+                        .padding(horizontal = horizontalPad, vertical = 10.dp)
                 ) {
                     Text(
                         text = button.label,
@@ -159,11 +164,11 @@ fun AacTile(
                     verticalArrangement = Arrangement.Center,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)
+                        .padding(start = horizontalPad, end = horizontalPad, top = 12.dp, bottom = 7.dp)
                 ) {
                     if (effectiveTextPosition == ObfButton.TextPosition.ABOVE) {
-                        TileLabel(text = button.label)
-                        Spacer(modifier = Modifier.height(4.dp))
+                        TileLabel(text = button.label, isCompact = isCompactWidth)
+                        Spacer(modifier = Modifier.height(3.dp))
                     }
 
                     SymbolImage(
@@ -174,13 +179,13 @@ fun AacTile(
                         fallbackTint = accent.accent,
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(0.68f)
+                            .fillMaxWidth(0.64f)
                             .padding(vertical = 2.dp)
                     )
 
                     if (effectiveTextPosition == ObfButton.TextPosition.BELOW) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        TileLabel(text = button.label)
+                        Spacer(modifier = Modifier.height(3.dp))
+                        TileLabel(text = button.label, isCompact = isCompactWidth)
                     }
                 }
             }
@@ -189,13 +194,19 @@ fun AacTile(
 }
 
 @Composable
-private fun TileLabel(text: String) {
+private fun TileLabel(text: String, isCompact: Boolean) {
+    val baseStyle = MaterialTheme.typography.labelLarge
+    val adaptedStyle = if (isCompact) {
+        baseStyle.copy(fontSize = 13.sp, lineHeight = 16.sp)
+    } else {
+        baseStyle
+    }
     Text(
         text = text,
-        style = MaterialTheme.typography.labelLarge,
+        style = adaptedStyle,
         color = MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.Center,
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis
     )
 }

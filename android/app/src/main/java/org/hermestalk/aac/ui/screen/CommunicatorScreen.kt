@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +41,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.hermestalk.aac.data.model.ObfBoard
+import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.ui.components.FlippedBannerOverlay
 import org.hermestalk.aac.ui.components.FringeGridPane
 import org.hermestalk.aac.ui.components.MessageStrip
@@ -51,8 +54,9 @@ import org.hermestalk.aac.ui.state.PagingMode
 @Composable
 fun CommunicatorScreen(
     uiState: CommunicatorUiState,
-    onTileTapped: (org.hermestalk.aac.data.model.ObfButton, org.hermestalk.aac.data.model.ObfBoard, Boolean) -> Unit,
+    onTileTapped: (ObfButton, ObfBoard, Boolean) -> Unit,
     onNavigateBack: () -> Unit,
+    onBoardPageChanged: (String, Int) -> Unit,
     onSpeakStrip: () -> Unit,
     onStopSpeaking: () -> Unit,
     onBackspace: () -> Unit,
@@ -67,6 +71,7 @@ fun CommunicatorScreen(
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
     onDarkThemeChange: (Boolean) -> Unit,
+    onSelectGreekVoice: (String) -> Unit,
     onTestGreekVoice: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -143,41 +148,51 @@ fun CommunicatorScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Distraction-free child communication area: Pinned Core (left) + Fringe Grid (right)
-                    Row(
+                    // Adaptive split keeps Pinned Core legible in both wide and portrait orientations (T12)
+                    BoxWithConstraints(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
                     ) {
-                        if (pinnedCore != null) {
-                            PinnedCorePane(
-                                coreBoard = pinnedCore,
+                        val isPortrait = maxWidth < maxHeight
+                        val coreWeight = if (isPortrait) 0.37f else 0.32f
+                        val fringeWeight = 1f - coreWeight
+
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            if (pinnedCore != null) {
+                                PinnedCorePane(
+                                    coreBoard = pinnedCore,
+                                    manifest = boardset.manifest,
+                                    styleCatalog = boardset.styles,
+                                    boardsetDir = boardset.boardsetDir,
+                                    globalLabelPosition = uiState.settings.labelPosition,
+                                    onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
+                                    modifier = Modifier
+                                        .weight(coreWeight)
+                                        .fillMaxHeight()
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                            }
+
+                            FringeGridPane(
+                                board = currentBoard,
+                                isAtHome = uiState.isAtHome,
+                                savedPageIndex = uiState.currentBoardPageIndex,
                                 manifest = boardset.manifest,
                                 styleCatalog = boardset.styles,
                                 boardsetDir = boardset.boardsetDir,
+                                pagingMode = uiState.settings.pagingMode,
                                 globalLabelPosition = uiState.settings.labelPosition,
-                                onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
+                                onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
+                                onNavigateBack = onNavigateBack,
+                                onPageChanged = { pageIdx ->
+                                    onBoardPageChanged(currentBoard.id, pageIdx)
+                                },
                                 modifier = Modifier
-                                    .weight(0.32f)
+                                    .weight(if (pinnedCore != null) fringeWeight else 1f)
                                     .fillMaxHeight()
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
                         }
-
-                        FringeGridPane(
-                            board = currentBoard,
-                            isAtHome = uiState.isAtHome,
-                            manifest = boardset.manifest,
-                            styleCatalog = boardset.styles,
-                            boardsetDir = boardset.boardsetDir,
-                            pagingMode = uiState.settings.pagingMode,
-                            globalLabelPosition = uiState.settings.labelPosition,
-                            onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
-                            onNavigateBack = onNavigateBack,
-                            modifier = Modifier
-                                .weight(if (pinnedCore != null) 0.68f else 1f)
-                                .fillMaxHeight()
-                        )
                     }
                 }
             }
@@ -194,12 +209,15 @@ fun CommunicatorScreen(
             CaregiverQuickSheet(
                 settings = uiState.settings,
                 voiceStatus = uiState.voiceStatus,
+                availableVoices = uiState.availableGreekVoices,
+                selectedVoiceName = uiState.selectedVoiceName,
                 onDismiss = onCloseCaregiverSheet,
                 onPagingModeChange = onPagingModeChange,
                 onLabelPositionChange = onLabelPositionChange,
                 onSpeakOnTapChange = onSpeakOnTapChange,
                 onAutoReturnChange = onAutoReturnChange,
                 onDarkThemeChange = onDarkThemeChange,
+                onSelectVoice = onSelectGreekVoice,
                 onTestGreekVoice = onTestGreekVoice
             )
         }

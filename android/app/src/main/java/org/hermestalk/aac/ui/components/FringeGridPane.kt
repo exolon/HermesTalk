@@ -3,6 +3,7 @@ package org.hermestalk.aac.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -38,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.data.model.BoardManifest
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
+import org.hermestalk.aac.data.model.ObfImage
 import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.data.repository.BoardPage
 import org.hermestalk.aac.data.repository.GridPagerSlicer
@@ -49,6 +53,7 @@ import java.io.File
 fun FringeGridPane(
     board: ObfBoard,
     isAtHome: Boolean,
+    savedPageIndex: Int,
     manifest: BoardManifest,
     styleCatalog: StyleCatalog,
     boardsetDir: File?,
@@ -56,6 +61,7 @@ fun FringeGridPane(
     globalLabelPosition: LabelPosition,
     onTileTapped: (ObfButton) -> Unit,
     onNavigateBack: () -> Unit,
+    onPageChanged: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val buttonMap = remember(board) { board.buttonMap() }
@@ -95,7 +101,14 @@ fun FringeGridPane(
             }
         }
 
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        // Measure exact viewport height so Continuous Vertical Scroll rows match Snap page row heights (T07)
+        BoxWithConstraints(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
+            val viewportHeightDp = maxHeight.value
+
             when (pagingMode) {
                 PagingMode.VERTICAL_SNAP -> {
                     val pages = remember(board) {
@@ -104,6 +117,7 @@ fun FringeGridPane(
                     key(board.id) {
                         VerticalSnapBoardContent(
                             pages = pages,
+                            initialPageIndex = savedPageIndex,
                             buttonMap = buttonMap,
                             imageMap = imageMap,
                             manifest = manifest,
@@ -111,7 +125,8 @@ fun FringeGridPane(
                             boardsetDir = boardsetDir,
                             globalLabelPosition = globalLabelPosition,
                             cellGap = cellGap,
-                            onTileTapped = onTileTapped
+                            onTileTapped = onTileTapped,
+                            onPageChanged = onPageChanged
                         )
                     }
                 }
@@ -121,7 +136,19 @@ fun FringeGridPane(
                         GridPagerSlicer.flattenGridForContinuousScroll(board.grid)
                     }
                     val columns = board.grid.columns.coerceAtLeast(1)
+                    val scrollMetrics = remember(board, viewportHeightDp, cellGap) {
+                        GridPagerSlicer.calculateContinuousScrollMetrics(
+                            viewportHeightDp = viewportHeightDp,
+                            grid = board.grid,
+                            pageRows = board.extHermesPageRows,
+                            cellGapDp = cellGap.value
+                        )
+                    }
+                    val rowHeight = scrollMetrics.rowHeightDp.dp
+                    val gridState = key(board.id) { rememberLazyGridState() }
+
                     LazyVerticalGrid(
+                        state = gridState,
                         columns = GridCells.Fixed(columns),
                         horizontalArrangement = Arrangement.spacedBy(cellGap),
                         verticalArrangement = Arrangement.spacedBy(cellGap),
@@ -145,7 +172,7 @@ fun FringeGridPane(
                                 onTap = onTileTapped,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(142.dp)
+                                    .height(rowHeight)
                             )
                         }
                     }
@@ -158,18 +185,28 @@ fun FringeGridPane(
 @Composable
 private fun VerticalSnapBoardContent(
     pages: List<BoardPage>,
+    initialPageIndex: Int,
     buttonMap: Map<String, ObfButton>,
-    imageMap: Map<String, org.hermestalk.aac.data.model.ObfImage>,
+    imageMap: Map<String, ObfImage>,
     manifest: BoardManifest,
     styleCatalog: StyleCatalog,
     boardsetDir: File?,
     globalLabelPosition: LabelPosition,
     cellGap: Dp,
-    onTileTapped: (ObfButton) -> Unit
+    onTileTapped: (ObfButton) -> Unit,
+    onPageChanged: (Int) -> Unit
 ) {
     if (pages.isEmpty()) return
 
-    val pagerState = rememberPagerState(pageCount = { pages.size })
+    val clampedInitialPage = initialPageIndex.coerceIn(0, pages.lastIndex)
+    val pagerState = rememberPagerState(
+        initialPage = clampedInitialPage,
+        pageCount = { pages.size }
+    )
+
+    LaunchedEffect(pagerState.currentPage) {
+        onPageChanged(pagerState.currentPage)
+    }
 
     Row(modifier = Modifier.fillMaxSize()) {
         VerticalPager(

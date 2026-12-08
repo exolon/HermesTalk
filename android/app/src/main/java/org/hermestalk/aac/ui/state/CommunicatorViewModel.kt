@@ -11,11 +11,13 @@ import kotlinx.coroutines.launch
 import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
+import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.data.repository.LoadedBoardset
 
 class CommunicatorViewModel(
     private val loadBoardset: suspend () -> LoadedBoardset,
-    private val ttsSpeaker: TtsSpeaker
+    private val ttsSpeaker: TtsSpeaker,
+    private val saveProfile: suspend (UserProfile) -> Unit = {}
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CommunicatorUiState())
@@ -33,7 +35,9 @@ class CommunicatorViewModel(
                     state.copy(
                         isSpeaking = speech.isSpeaking,
                         activeSpokenWordIndex = speech.activeWordIndex,
-                        voiceStatus = speech.voiceStatus
+                        voiceStatus = speech.voiceStatus,
+                        availableGreekVoices = speech.availableVoices,
+                        selectedVoiceName = speech.selectedVoiceName ?: state.selectedVoiceName
                     )
                 }
             }
@@ -56,12 +60,14 @@ class CommunicatorViewModel(
                     } else {
                         LabelPosition.BELOW
                     }
+                    ttsSpeaker.setPreferredVoice(loaded.profile.ttsVoiceName)
                     _uiState.update { state ->
                         state.copy(
                             isLoading = false,
                             errorMessage = null,
                             boardset = loaded,
                             boardStack = listOf(loaded.rootBoardId),
+                            selectedVoiceName = loaded.profile.ttsVoiceName ?: state.selectedVoiceName,
                             settings = CaregiverRuntimeSettings(
                                 pagingMode = initialPaging,
                                 labelPosition = initialLabelPosition,
@@ -157,6 +163,13 @@ class CommunicatorViewModel(
         }
     }
 
+    fun onBoardPageChanged(boardId: String, pageIndex: Int) {
+        _uiState.update { state ->
+            if (state.pageIndexByBoardId[boardId] == pageIndex) return@update state
+            state.copy(pageIndexByBoardId = state.pageIndexByBoardId + (boardId to pageIndex))
+        }
+    }
+
     fun backspace() {
         _uiState.update { it.copy(stripState = it.stripState.backspace()) }
     }
@@ -219,12 +232,40 @@ class CommunicatorViewModel(
         _uiState.update { it.copy(settings = it.settings.copy(darkTheme = enabled)) }
     }
 
+    fun selectGreekVoice(voiceName: String) {
+        ttsSpeaker.setPreferredVoice(voiceName)
+        var updatedProfile: UserProfile? = null
+        _uiState.update { state ->
+            val currentBoardset = state.boardset
+            if (currentBoardset != null) {
+                val nextProfile = currentBoardset.profile.copy(ttsVoiceName = voiceName)
+                updatedProfile = nextProfile
+                state.copy(
+                    boardset = currentBoardset.copy(profile = nextProfile),
+                    selectedVoiceName = voiceName
+                )
+            } else {
+                state.copy(selectedVoiceName = voiceName)
+            }
+        }
+        updatedProfile?.let { profile ->
+            viewModelScope.launch {
+                runCatching { saveProfile(profile) }
+            }
+        }
+    }
+
     fun testGreekVoice() {
-        ttsSpeaker.speakWord("Γεια σου! Είμαι έτοιμος να μιλήσω.")
+        ttsSpeaker.speakWord("Γεια! Αυτή είναι η φωνή μου.")
     }
 
     fun refreshVoiceStatus() {
         ttsSpeaker.refreshVoiceStatus()
+    }
+
+    override fun onCleared() {
+        ttsSpeaker.shutdown()
+        super.onCleared()
     }
 
     private fun resolveTargetBoardId(button: ObfButton, boardset: LoadedBoardset): String? {
@@ -242,11 +283,12 @@ class CommunicatorViewModel(
     companion object {
         fun factory(
             loadBoardset: suspend () -> LoadedBoardset,
-            ttsSpeaker: TtsSpeaker
+            ttsSpeaker: TtsSpeaker,
+            saveProfile: suspend (UserProfile) -> Unit = {}
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return CommunicatorViewModel(loadBoardset, ttsSpeaker) as T
+                return CommunicatorViewModel(loadBoardset, ttsSpeaker, saveProfile) as T
             }
         }
     }

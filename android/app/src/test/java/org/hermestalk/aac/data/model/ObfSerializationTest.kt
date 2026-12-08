@@ -4,6 +4,7 @@ import kotlinx.serialization.encodeToString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -172,6 +173,7 @@ class ObfSerializationTest {
             File(assetRoot, "profiles/default.json").readText(Charsets.UTF_8)
         )
         assertEquals(2000, profile.lock.holdMs)
+        assertNull(profile.ttsVoiceName)
 
         val homeBoard = ObfJson.codec.decodeFromString<ObfBoard>(
             File(assetRoot, "boards/home.obf").readText(Charsets.UTF_8)
@@ -191,5 +193,27 @@ class ObfSerializationTest {
             File(assetRoot, "boards/core.obf").readText(Charsets.UTF_8)
         )
         assertEquals(6, coreBoard.buttons.size)
+    }
+
+    @Test
+    fun userProfilePersistsTtsVoiceNameAndHandlesLegacyProfilesWithoutField() {
+        val withVoice = UserProfile(
+            id = "p0000000-0000-4000-8000-000000000001",
+            name = "Voice Profile",
+            ttsVoiceName = "el-gr-x-kaf-local"
+        )
+        val encoded = ObfJson.codec.encodeToString(withVoice)
+        val decoded = ObfJson.codec.decodeFromString<UserProfile>(encoded)
+        assertEquals("el-gr-x-kaf-local", decoded.ttsVoiceName)
+
+        val legacyJsonWithoutVoiceName = """
+            {
+              "schema_version": "0.1",
+              "id": "p0000000-0000-4000-8000-000000000099",
+              "name": "Legacy Profile"
+            }
+        """.trimIndent()
+        val legacyDecoded = ObfJson.codec.decodeFromString<UserProfile>(legacyJsonWithoutVoiceName)
+        assertNull(legacyDecoded.ttsVoiceName)
     }
 }

@@ -19,15 +19,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
@@ -189,7 +191,7 @@ fun MessageStrip(
                         modifier = Modifier.height(52.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Undo,
+                            imageVector = Icons.AutoMirrored.Rounded.Undo,
                             contentDescription = "Αναίρεση καθαρισμού",
                             modifier = Modifier.size(20.dp)
                         )
@@ -307,12 +309,13 @@ fun FlippedBannerOverlay(
             modifier = Modifier
                 .fillMaxSize()
                 .rotate(180f)
+                .verticalScroll(rememberScrollState())
         ) {
             Text(
                 text = fullSentence,
                 style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 48.sp,
-                    lineHeight = 60.sp,
+                    fontSize = 42.sp,
+                    lineHeight = 52.sp,
                     fontWeight = FontWeight.Bold
                 ),
                 color = MaterialTheme.colorScheme.onSurface,

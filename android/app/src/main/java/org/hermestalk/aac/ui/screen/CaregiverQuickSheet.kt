@@ -1,7 +1,5 @@
 package org.hermestalk.aac.ui.screen
 
-import android.content.Intent
-import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,18 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.rounded.ScreenLockRotation
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,9 +28,9 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.hermestalk.aac.audio.GreekVoiceInfo
 import org.hermestalk.aac.audio.GreekVoiceStatus
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
 import org.hermestalk.aac.ui.state.LabelPosition
@@ -49,15 +41,17 @@ import org.hermestalk.aac.ui.state.PagingMode
 fun CaregiverQuickSheet(
     settings: CaregiverRuntimeSettings,
     voiceStatus: GreekVoiceStatus,
+    availableVoices: List<GreekVoiceInfo>,
+    selectedVoiceName: String?,
     onDismiss: () -> Unit,
     onPagingModeChange: (PagingMode) -> Unit,
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
     onDarkThemeChange: (Boolean) -> Unit,
+    onSelectVoice: (String) -> Unit,
     onTestGreekVoice: () -> Unit
 ) {
-    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -129,82 +123,36 @@ fun CaregiverQuickSheet(
 
             HorizontalDivider()
 
-            // Live Greek TTS Status & Voice Installer
+            GreekVoicePickerSection(
+                voiceStatus = voiceStatus,
+                availableVoices = availableVoices,
+                selectedVoiceName = selectedVoiceName,
+                onSelectVoice = onSelectVoice,
+                onTestGreekVoice = onTestGreekVoice
+            )
+
+            // Keyguard rotation reminder for Android 16+ large screens (T12)
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.padding(16.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(12.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val isOfflineReady = voiceStatus == GreekVoiceStatus.READY_OFFLINE
-                        Icon(
-                            imageVector = if (isOfflineReady) {
-                                Icons.Rounded.CheckCircle
-                            } else {
-                                Icons.Rounded.Warning
-                            },
-                            contentDescription = null,
-                            tint = if (isOfflineReady) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.error
-                            },
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Column {
-                            Text(
-                                text = "Ελληνική Φωνή (Offline Greek TTS)",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = voiceStatusLabel(voiceStatus),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        FilledTonalButton(
-                            onClick = onTestGreekVoice,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Δοκιμή Φωνής")
-                        }
-
-                        Button(
-                            onClick = {
-                                val installIntent = Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)
-                                runCatching { context.startActivity(installIntent) }
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Download,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Install Greek Voice")
-                        }
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ScreenLockRotation,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = "Συμβουλή Keyguard: Αν χρησιμοποιείτε φυσικό πλέγμα αφής, απενεργοποιήστε την «Αυτόματη περιστροφή» (Auto-rotate) στις γρήγορες ρυθμίσεις του Android.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -234,7 +182,11 @@ private fun SettingSegmentedRow(
                     onClick = { onSelect(index) },
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size)
                 ) {
-                    Text(text = label, maxLines = 1)
+                    Text(
+                        text = label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -253,7 +205,11 @@ private fun SettingSwitchRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp)
+        ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -267,12 +223,4 @@ private fun SettingSwitchRow(
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
-}
-
-private fun voiceStatusLabel(status: GreekVoiceStatus): String = when (status) {
-    GreekVoiceStatus.INITIALIZING -> "Έλεγχος μηχανής ομιλίας..."
-    GreekVoiceStatus.READY_OFFLINE -> "Έτοιμη εκτός σύνδεσης (el-GR offline installed)"
-    GreekVoiceStatus.ONLINE_ONLY -> "Βρέθηκε μόνο online φωνή — προτείνεται εγκατάσταση offline πακέτου"
-    GreekVoiceStatus.MISSING_DATA -> "Δεν βρέθηκαν δεδομένα ελληνικής φωνής (el-GR)"
-    GreekVoiceStatus.ENGINE_ERROR -> "Σφάλμα αρχικοποίησης Android TTS"
 }
