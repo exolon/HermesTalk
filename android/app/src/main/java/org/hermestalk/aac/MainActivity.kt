@@ -7,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.hermestalk.aac.audio.GreekTtsEngine
+import org.hermestalk.aac.audio.SpeechCoordinator
 import org.hermestalk.aac.data.repository.BoardsetRepository
 import org.hermestalk.aac.ui.screen.CommunicatorScreen
 import org.hermestalk.aac.ui.state.CommunicatorViewModel
@@ -17,10 +17,10 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: CommunicatorViewModel by viewModels {
         val repository = BoardsetRepository(applicationContext)
-        val ttsEngine = GreekTtsEngine(applicationContext)
+        val speechCoordinator = SpeechCoordinator(applicationContext)
         CommunicatorViewModel.factory(
             loadBoardset = { repository.loadActiveBoardset() },
-            ttsSpeaker = ttsEngine,
+            ttsSpeaker = speechCoordinator,
             saveProfile = { profile -> repository.saveProfile(profile) }
         )
     }
@@ -56,6 +56,12 @@ class MainActivity : ComponentActivity() {
                     onAutoReturnChange = viewModel::setAutoReturnEnabled,
                     onDarkThemeChange = viewModel::setDarkTheme,
                     onSelectGreekVoice = viewModel::selectGreekVoice,
+                    onSelectSpeechEngine = viewModel::selectSpeechEngine,
+                    onSelectNeuralSpeaker = viewModel::selectNeuralSpeaker,
+                    onStartNeuralDownload = viewModel::startNeuralPackDownload,
+                    onCancelNeuralDownload = viewModel::cancelNeuralPackDownload,
+                    onDeleteNeuralPack = viewModel::deleteNeuralPack,
+                    onClearAudioCache = viewModel::clearAudioCache,
                     onSpeechRateChange = viewModel::setSpeechRate,
                     onSpeechPitchChange = viewModel::setSpeechPitch,
                     onResetSpeechTuning = viewModel::resetSpeechTuning,

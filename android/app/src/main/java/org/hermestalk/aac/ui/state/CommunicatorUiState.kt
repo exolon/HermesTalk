@@ -2,7 +2,11 @@ package org.hermestalk.aac.ui.state
 
 import org.hermestalk.aac.audio.GreekVoiceInfo
 import org.hermestalk.aac.audio.GreekVoiceStatus
+import org.hermestalk.aac.audio.PrewarmProgress
+import org.hermestalk.aac.audio.SpeechEngineId
+import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.TtsSpeaker
+import org.hermestalk.aac.audio.VoicePackUiState
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.repository.LoadedBoardset
 
@@ -23,7 +27,9 @@ data class CaregiverRuntimeSettings(
     val autoReturnEnabled: Boolean = true,
     val darkTheme: Boolean = false,
     val speechRate: Float = TtsSpeaker.DEFAULT_SPEECH_RATE,
-    val speechPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH
+    val speechPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH,
+    val speechEngineId: String = SpeechEngineId.SYSTEM,
+    val neuralSpeakerId: Int = 0
 )
 
 data class CommunicatorUiState(
@@ -40,7 +46,11 @@ data class CommunicatorUiState(
     val settings: CaregiverRuntimeSettings = CaregiverRuntimeSettings(),
     val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING,
     val availableGreekVoices: List<GreekVoiceInfo> = emptyList(),
-    val selectedVoiceName: String? = null
+    val selectedVoiceName: String? = null,
+    val voicePackState: VoicePackUiState = VoicePackUiState(),
+    val prewarmProgress: PrewarmProgress = PrewarmProgress(),
+    val cacheSizeBytes: Long = 0L,
+    val lastSynthesisLatency: SynthesisLatencyInfo? = null
 ) {
     val currentBoardId: String?
         get() = boardStack.lastOrNull() ?: boardset?.rootBoardId

@@ -238,4 +238,25 @@ class ObfSerializationTest {
         assertEquals(1.15f, decoded.tts.pitch, 0.001f)
         assertEquals("el-gr-x-vfz-local", decoded.ttsVoiceName)
     }
+
+    @Test
+    fun userProfilePersistsSpeechEngineIdAndNeuralSpeakerIdWithSafeDefaults() {
+        val neuralProfile = UserProfile(
+            id = "p0000000-0000-4000-8000-000000000003",
+            name = "Neural Voice Profile",
+            speechEngineId = "supertonic-3-int8",
+            neuralSpeakerId = 6
+        )
+
+        val encoded = ObfJson.codec.encodeToString(neuralProfile)
+        val decoded = ObfJson.codec.decodeFromString<UserProfile>(encoded)
+
+        assertEquals("supertonic-3-int8", decoded.speechEngineId)
+        assertEquals(6, decoded.neuralSpeakerId)
+
+        val legacyJson = """{"schema_version":"0.1","id":"p-legacy","name":"Legacy"}"""
+        val legacyDecoded = ObfJson.codec.decodeFromString<UserProfile>(legacyJson)
+        assertEquals("system", legacyDecoded.speechEngineId)
+        assertEquals(0, legacyDecoded.neuralSpeakerId)
+    }
 }

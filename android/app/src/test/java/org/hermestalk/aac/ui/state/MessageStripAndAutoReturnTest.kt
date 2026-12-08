@@ -10,8 +10,11 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.hermestalk.aac.audio.GreekVoiceStatus
+import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SpeechState
 import org.hermestalk.aac.audio.TtsSpeaker
+import org.hermestalk.aac.audio.VoicePackStatus
+import org.hermestalk.aac.audio.VoicePackUiState
 import org.hermestalk.aac.data.model.BoardManifest
 import org.hermestalk.aac.data.model.LoadBoardRef
 import org.hermestalk.aac.data.model.ManifestPaths
@@ -218,6 +221,27 @@ class MessageStripAndAutoReturnTest {
         vm.toggleFlipBanner()
         assertTrue(vm.uiState.value.isBannerFlipped)
         assertEquals(listOf(listOf("νερό")), fakeTts.spokenSequences)
+
+        // Switching to Supertonic without installed pack falls back to System TTS
+        vm.selectSpeechEngine(SpeechEngineId.SUPERTONIC)
+        advanceUntilIdle()
+        assertEquals(SpeechEngineId.SYSTEM, vm.uiState.value.settings.speechEngineId)
+
+        // Install pack -> switch to Supertonic & pick speaker 5 -> persists to UserProfile
+        fakeTts.markPackInstalled(true)
+        vm.selectSpeechEngine(SpeechEngineId.SUPERTONIC)
+        vm.selectNeuralSpeaker(5)
+        advanceUntilIdle()
+        assertEquals(SpeechEngineId.SUPERTONIC, vm.uiState.value.settings.speechEngineId)
+        assertEquals(5, vm.uiState.value.settings.neuralSpeakerId)
+        assertEquals(SpeechEngineId.SUPERTONIC, savedProfiles.last().speechEngineId)
+        assertEquals(5, savedProfiles.last().neuralSpeakerId)
+
+        // Delete pack -> switches back to System TTS and persists fallback
+        vm.deleteNeuralPack()
+        advanceUntilIdle()
+        assertEquals(SpeechEngineId.SYSTEM, vm.uiState.value.settings.speechEngineId)
+        assertEquals(SpeechEngineId.SYSTEM, savedProfiles.last().speechEngineId)
     }
 
     private class FakeTtsSpeaker : TtsSpeaker {
@@ -232,6 +256,14 @@ class MessageStripAndAutoReturnTest {
             private set
         var lastPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH
             private set
+
+        fun markPackInstalled(installed: Boolean) {
+            state.value = state.value.copy(
+                voicePackState = VoicePackUiState(
+                    status = if (installed) VoicePackStatus.INSTALLED else VoicePackStatus.NOT_INSTALLED
+                )
+            )
+        }
 
         override fun speakWord(text: String) {
             spokenWords.add(text)
@@ -254,6 +286,31 @@ class MessageStripAndAutoReturnTest {
             lastRate = rate
             lastPitch = pitch
         }
+
+        override fun setSpeechEngine(engineId: String) {
+            val effective = SpeechEngineId.resolveEffectiveEngineId(
+                requestedEngineId = engineId,
+                isNeuralPackInstalled = state.value.voicePackState.isInstalled
+            )
+            state.value = state.value.copy(activeEngineId = effective)
+        }
+
+        override fun setNeuralSpeaker(sid: Int) {
+            state.value = state.value.copy(neuralSpeakerId = sid)
+        }
+
+        override fun updatePrewarmBoards(coreBoard: ObfBoard?, homeBoard: ObfBoard?) = Unit
+
+        override fun startNeuralPackDownload() = Unit
+
+        override fun cancelNeuralPackDownload() = Unit
+
+        override fun deleteNeuralPack() {
+            markPackInstalled(false)
+            state.value = state.value.copy(activeEngineId = SpeechEngineId.SYSTEM)
+        }
+
+        override fun clearAudioCache() = Unit
 
         override fun refreshVoiceStatus() = Unit
 

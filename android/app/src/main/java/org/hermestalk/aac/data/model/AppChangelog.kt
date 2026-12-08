@@ -10,6 +10,14 @@ data class ChangelogEntry(
 object AppChangelog {
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.2.0",
+            buildNumber = 4,
+            date = "2026-12-08",
+            highlights = listOf(
+                "Offline neural Greek multi-voice TTS (sherpa-onnx 2.0 + Supertonic 3 INT8), plain per-file Wi-Fi pack downloader with OpenRAIL-M notice, local utterance cache + idle Home pre-warming, playback-time rate/pitch."
+            )
+        ),
+        ChangelogEntry(
             version = "0.1.1",
             buildNumber = 3,
             date = "2026-12-08",

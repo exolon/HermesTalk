@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.hermestalk.aac.audio.SpeechEngineId
+import org.hermestalk.aac.audio.SupertonicSpeakerPresets
 import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
@@ -37,7 +39,15 @@ class CommunicatorViewModel(
                         activeSpokenWordIndex = speech.activeWordIndex,
                         voiceStatus = speech.voiceStatus,
                         availableGreekVoices = speech.availableVoices,
-                        selectedVoiceName = speech.selectedVoiceName ?: state.selectedVoiceName
+                        selectedVoiceName = speech.selectedVoiceName ?: state.selectedVoiceName,
+                        voicePackState = speech.voicePackState,
+                        prewarmProgress = speech.prewarmProgress,
+                        cacheSizeBytes = speech.cacheSizeBytes,
+                        lastSynthesisLatency = speech.lastLatency,
+                        settings = state.settings.copy(
+                            speechEngineId = speech.activeEngineId,
+                            neuralSpeakerId = speech.neuralSpeakerId
+                        )
                     )
                 }
             }
@@ -50,6 +60,7 @@ class CommunicatorViewModel(
                 .onSuccess { loaded ->
                     val defaults = loaded.profile.defaults
                     val rootBoard = loaded.boardsById[loaded.rootBoardId]
+                    val coreBoard = rootBoard?.extHermesPinnedCoreBoardId?.let { loaded.boardsById[it] }
                     val initialPaging = if (rootBoard?.extHermesPagingMode == "vertical_scroll") {
                         PagingMode.VERTICAL_SCROLL
                     } else {
@@ -64,10 +75,18 @@ class CommunicatorViewModel(
                         .coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE)
                     val initialPitch = loaded.profile.tts.pitch
                         .coerceIn(TtsSpeaker.MIN_SPEECH_PITCH, TtsSpeaker.MAX_SPEECH_PITCH)
+                    val initialSid = SupertonicSpeakerPresets.clampSpeakerId(
+                        loaded.profile.neuralSpeakerId,
+                        SupertonicSpeakerPresets.presets.size
+                    )
 
                     ttsSpeaker.setSpeechTuning(rate = initialRate, pitch = initialPitch)
                     ttsSpeaker.setPreferredVoice(loaded.profile.ttsVoiceName)
+                    ttsSpeaker.setNeuralSpeaker(initialSid)
+                    ttsSpeaker.setSpeechEngine(loaded.profile.speechEngineId)
+                    ttsSpeaker.updatePrewarmBoards(coreBoard = coreBoard, homeBoard = rootBoard)
 
+                    val effectiveEngine = ttsSpeaker.speechState.value.activeEngineId
                     _uiState.update { state ->
                         state.copy(
                             isLoading = false,
@@ -82,7 +101,9 @@ class CommunicatorViewModel(
                                 autoReturnEnabled = defaults.autoReturn,
                                 darkTheme = state.settings.darkTheme,
                                 speechRate = initialRate,
-                                speechPitch = initialPitch
+                                speechPitch = initialPitch,
+                                speechEngineId = effectiveEngine,
+                                neuralSpeakerId = initialSid
                             )
                         )
                     }
@@ -165,13 +186,6 @@ class CommunicatorViewModel(
         }
     }
 
-    fun navigateHome() {
-        _uiState.update { state ->
-            val rootId = state.boardset?.rootBoardId ?: return@update state
-            state.copy(boardStack = listOf(rootId))
-        }
-    }
-
     fun onBoardPageChanged(boardId: String, pageIndex: Int) {
         _uiState.update { state ->
             if (state.pageIndexByBoardId[boardId] == pageIndex) return@update state
@@ -179,72 +193,51 @@ class CommunicatorViewModel(
         }
     }
 
-    fun backspace() {
-        _uiState.update { it.copy(stripState = it.stripState.backspace()) }
-    }
+    fun backspace() = _uiState.update { it.copy(stripState = it.stripState.backspace()) }
 
     fun clearStrip() {
-        if (_uiState.value.isSpeaking) {
-            ttsSpeaker.stop()
-        }
+        if (_uiState.value.isSpeaking) ttsSpeaker.stop()
         _uiState.update { it.copy(stripState = it.stripState.clear()) }
     }
 
-    fun undoClear() {
-        _uiState.update { it.copy(stripState = it.stripState.undoClear()) }
-    }
+    fun undoClear() = _uiState.update { it.copy(stripState = it.stripState.undoClear()) }
 
     fun speakStrip() {
         val items = _uiState.value.stripState.items
-        if (items.isEmpty()) return
-        ttsSpeaker.speakSequence(items.map { it.vocalization })
+        if (items.isNotEmpty()) ttsSpeaker.speakSequence(items.map { it.vocalization })
     }
 
-    fun stopSpeaking() {
-        ttsSpeaker.stop()
-    }
+    fun stopSpeaking() = ttsSpeaker.stop()
 
     fun toggleFlipBanner() {
         val shouldOpen = !_uiState.value.isBannerFlipped
         _uiState.update { it.copy(isBannerFlipped = shouldOpen) }
-        // Automatically replay the composed phrase when the 180° Flip Banner opens (T10)
-        if (shouldOpen) {
-            speakStrip()
-        }
+        if (shouldOpen) speakStrip()
     }
 
-    fun dismissFlipBanner() {
-        _uiState.update { it.copy(isBannerFlipped = false) }
-    }
+    fun dismissFlipBanner() = _uiState.update { it.copy(isBannerFlipped = false) }
 
     fun openCaregiverSheet() {
         ttsSpeaker.refreshVoiceStatus()
         _uiState.update { it.copy(isCaregiverSheetOpen = true) }
     }
 
-    fun closeCaregiverSheet() {
-        _uiState.update { it.copy(isCaregiverSheetOpen = false) }
-    }
+    fun closeCaregiverSheet() = _uiState.update { it.copy(isCaregiverSheetOpen = false) }
 
-    fun setPagingMode(mode: PagingMode) {
+    fun setPagingMode(mode: PagingMode) =
         _uiState.update { it.copy(settings = it.settings.copy(pagingMode = mode)) }
-    }
 
-    fun setLabelPosition(position: LabelPosition) {
+    fun setLabelPosition(position: LabelPosition) =
         _uiState.update { it.copy(settings = it.settings.copy(labelPosition = position)) }
-    }
 
-    fun setSpeakOnTap(enabled: Boolean) {
+    fun setSpeakOnTap(enabled: Boolean) =
         _uiState.update { it.copy(settings = it.settings.copy(speakOnTap = enabled)) }
-    }
 
-    fun setAutoReturnEnabled(enabled: Boolean) {
+    fun setAutoReturnEnabled(enabled: Boolean) =
         _uiState.update { it.copy(settings = it.settings.copy(autoReturnEnabled = enabled)) }
-    }
 
-    fun setDarkTheme(enabled: Boolean) {
+    fun setDarkTheme(enabled: Boolean) =
         _uiState.update { it.copy(settings = it.settings.copy(darkTheme = enabled)) }
-    }
 
     fun setSpeechRate(rate: Float) {
         val clamped = rate.coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE)
@@ -269,6 +262,46 @@ class CommunicatorViewModel(
             transformProfile = { it.copy(ttsVoiceName = voiceName) },
             transformState = { it.copy(selectedVoiceName = voiceName) }
         )
+    }
+
+    fun selectSpeechEngine(engineId: String) {
+        ttsSpeaker.setSpeechEngine(engineId)
+        val effective = ttsSpeaker.speechState.value.activeEngineId
+        persistProfileUpdate(
+            transformProfile = { it.copy(speechEngineId = effective) },
+            transformState = { it.copy(settings = it.settings.copy(speechEngineId = effective)) }
+        )
+    }
+
+    fun selectNeuralSpeaker(sid: Int) {
+        val safeSid = SupertonicSpeakerPresets.clampSpeakerId(sid, SupertonicSpeakerPresets.presets.size)
+        ttsSpeaker.setNeuralSpeaker(safeSid)
+        persistProfileUpdate(
+            transformProfile = { it.copy(neuralSpeakerId = safeSid) },
+            transformState = { it.copy(settings = it.settings.copy(neuralSpeakerId = safeSid)) }
+        )
+    }
+
+    fun startNeuralPackDownload() {
+        ttsSpeaker.startNeuralPackDownload()
+    }
+
+    fun cancelNeuralPackDownload() {
+        ttsSpeaker.cancelNeuralPackDownload()
+    }
+
+    fun deleteNeuralPack() {
+        ttsSpeaker.deleteNeuralPack()
+        persistProfileUpdate(
+            transformProfile = { it.copy(speechEngineId = SpeechEngineId.SYSTEM) },
+            transformState = {
+                it.copy(settings = it.settings.copy(speechEngineId = SpeechEngineId.SYSTEM))
+            }
+        )
+    }
+
+    fun clearAudioCache() {
+        ttsSpeaker.clearAudioCache()
     }
 
     fun testGreekVoice() {
