@@ -2,6 +2,7 @@ package org.hermestalk.aac.ui.state
 
 import org.hermestalk.aac.audio.GreekVoiceInfo
 import org.hermestalk.aac.audio.GreekVoiceStatus
+import org.hermestalk.aac.audio.PocketVoicePresets
 import org.hermestalk.aac.audio.PrewarmProgress
 import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SynthesisLatencyInfo
@@ -29,7 +30,8 @@ data class CaregiverRuntimeSettings(
     val speechRate: Float = TtsSpeaker.DEFAULT_SPEECH_RATE,
     val speechPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH,
     val speechEngineId: String = SpeechEngineId.SYSTEM,
-    val neuralSpeakerId: Int = 0
+    val neuralSpeakerId: Int = 0,
+    val pocketVoiceId: String = PocketVoicePresets.DEFAULT_VOICE_ID
 )
 
 data class CommunicatorUiState(
@@ -47,7 +49,9 @@ data class CommunicatorUiState(
     val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING,
     val availableGreekVoices: List<GreekVoiceInfo> = emptyList(),
     val selectedVoiceName: String? = null,
-    val voicePackState: VoicePackUiState = VoicePackUiState(),
+    val supertonicPackState: VoicePackUiState = VoicePackUiState(),
+    val pocketPackState: VoicePackUiState = VoicePackUiState(),
+    val isPocketRamEligible: Boolean = true,
     val prewarmProgress: PrewarmProgress = PrewarmProgress(),
     val cacheSizeBytes: Long = 0L,
     val lastSynthesisLatency: SynthesisLatencyInfo? = null

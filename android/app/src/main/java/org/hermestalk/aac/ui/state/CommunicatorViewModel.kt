@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.hermestalk.aac.audio.PocketVoicePresets
 import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SupertonicSpeakerPresets
 import org.hermestalk.aac.audio.TtsSpeaker
@@ -40,13 +41,16 @@ class CommunicatorViewModel(
                         voiceStatus = speech.voiceStatus,
                         availableGreekVoices = speech.availableVoices,
                         selectedVoiceName = speech.selectedVoiceName ?: state.selectedVoiceName,
-                        voicePackState = speech.voicePackState,
+                        supertonicPackState = speech.supertonicPackState,
+                        pocketPackState = speech.pocketPackState,
+                        isPocketRamEligible = speech.isPocketRamEligible,
                         prewarmProgress = speech.prewarmProgress,
                         cacheSizeBytes = speech.cacheSizeBytes,
                         lastSynthesisLatency = speech.lastLatency,
                         settings = state.settings.copy(
                             speechEngineId = speech.activeEngineId,
-                            neuralSpeakerId = speech.neuralSpeakerId
+                            neuralSpeakerId = speech.neuralSpeakerId,
+                            pocketVoiceId = speech.pocketVoiceId
                         )
                     )
                 }
@@ -79,10 +83,14 @@ class CommunicatorViewModel(
                         loaded.profile.neuralSpeakerId,
                         SupertonicSpeakerPresets.presets.size
                     )
+                    val initialPocketVoice = PocketVoicePresets.sanitizeVoiceId(
+                        loaded.profile.pocketVoiceId
+                    )
 
                     ttsSpeaker.setSpeechTuning(rate = initialRate, pitch = initialPitch)
                     ttsSpeaker.setPreferredVoice(loaded.profile.ttsVoiceName)
                     ttsSpeaker.setNeuralSpeaker(initialSid)
+                    ttsSpeaker.setPocketVoice(initialPocketVoice)
                     ttsSpeaker.setSpeechEngine(loaded.profile.speechEngineId)
                     ttsSpeaker.updatePrewarmBoards(coreBoard = coreBoard, homeBoard = rootBoard)
 
@@ -103,7 +111,8 @@ class CommunicatorViewModel(
                                 speechRate = initialRate,
                                 speechPitch = initialPitch,
                                 speechEngineId = effectiveEngine,
-                                neuralSpeakerId = initialSid
+                                neuralSpeakerId = initialSid,
+                                pocketVoiceId = initialPocketVoice
                             )
                         )
                     }
@@ -282,22 +291,34 @@ class CommunicatorViewModel(
         )
     }
 
-    fun startNeuralPackDownload() {
-        ttsSpeaker.startNeuralPackDownload()
-    }
-
-    fun cancelNeuralPackDownload() {
-        ttsSpeaker.cancelNeuralPackDownload()
-    }
-
-    fun deleteNeuralPack() {
-        ttsSpeaker.deleteNeuralPack()
+    fun selectPocketVoice(voiceId: String) {
+        val safeVoice = PocketVoicePresets.sanitizeVoiceId(voiceId)
+        ttsSpeaker.setPocketVoice(safeVoice)
         persistProfileUpdate(
-            transformProfile = { it.copy(speechEngineId = SpeechEngineId.SYSTEM) },
-            transformState = {
-                it.copy(settings = it.settings.copy(speechEngineId = SpeechEngineId.SYSTEM))
-            }
+            transformProfile = { it.copy(pocketVoiceId = safeVoice) },
+            transformState = { it.copy(settings = it.settings.copy(pocketVoiceId = safeVoice)) }
         )
+    }
+
+    fun startVoicePackDownload(packId: String) {
+        ttsSpeaker.startVoicePackDownload(packId)
+    }
+
+    fun cancelVoicePackDownload(packId: String) {
+        ttsSpeaker.cancelVoicePackDownload(packId)
+    }
+
+    fun deleteVoicePack(packId: String) {
+        val wasActive = _uiState.value.settings.speechEngineId == packId
+        ttsSpeaker.deleteVoicePack(packId)
+        if (wasActive) {
+            persistProfileUpdate(
+                transformProfile = { it.copy(speechEngineId = SpeechEngineId.SYSTEM) },
+                transformState = {
+                    it.copy(settings = it.settings.copy(speechEngineId = SpeechEngineId.SYSTEM))
+                }
+            )
+        }
     }
 
     fun clearAudioCache() {

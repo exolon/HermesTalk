@@ -18,34 +18,53 @@ class UtteranceAudioCacheTest {
     val tempFolder = TemporaryFolder()
 
     @Test
-    fun cacheKeyNormalizesGreekWhitespaceCaseAndExcludesRateAndPitch() {
-        val k1 = UtteranceAudioCache.buildCacheKey(SpeechEngineId.SUPERTONIC, 2, "  Θέλω   Νερό ")
-        val k2 = UtteranceAudioCache.buildCacheKey(SpeechEngineId.SUPERTONIC, 2, "θέλω νερό")
-        val kOtherSpeaker = UtteranceAudioCache.buildCacheKey(SpeechEngineId.SUPERTONIC, 5, "θέλω νερό")
-        val kOtherEngine = UtteranceAudioCache.buildCacheKey(SpeechEngineId.SYSTEM, 2, "θέλω νερό")
+    fun cacheKeyNormalizesGreekWhitespaceCaseAndIsolatesEnginesAndVoices() {
+        val supertonic1 = UtteranceAudioCache.buildCacheKey(SpeechEngineId.SUPERTONIC, "2", "  Θέλω   Νερό ")
+        val supertonic2 = UtteranceAudioCache.buildCacheKey(SpeechEngineId.SUPERTONIC, "2", "θέλω νερό")
+        val supertonicOtherSid = UtteranceAudioCache.buildCacheKey(SpeechEngineId.SUPERTONIC, "5", "θέλω νερό")
+        val pocketAthina = UtteranceAudioCache.buildCacheKey(SpeechEngineId.POCKET_GREEK, "athina", "θέλω νερό")
+        val pocketKostas = UtteranceAudioCache.buildCacheKey(SpeechEngineId.POCKET_GREEK, "kostas", "θέλω νερό")
+        val pocketAthinaSame = UtteranceAudioCache.buildCacheKey(SpeechEngineId.POCKET_GREEK, "ATHINA", "ΘΈΛΩ ΝΕΡΌ")
 
-        assertEquals(k1, k2)
-        assertNotEquals(k1, kOtherSpeaker)
-        assertNotEquals(k1, kOtherEngine)
+        assertEquals(supertonic1, supertonic2)
+        assertEquals(pocketAthina, pocketAthinaSame)
+        assertNotEquals(supertonic1, supertonicOtherSid)
+        assertNotEquals(supertonic1, pocketAthina)
+        assertNotEquals(pocketAthina, pocketKostas)
     }
 
     @Test
-    fun putGetRoundTripPreservesPcm16AndCreatesNomedia() {
+    fun putGetRoundTripIsolatesSupertonicAndPocketVoicesAndCreatesNomedia() {
         val cacheDir = tempFolder.newFolder("tts_cache")
         val cache = UtteranceAudioCache(cacheDir)
 
         assertTrue(File(cacheDir, ".nomedia").exists())
-        assertNull(cache.get(SpeechEngineId.SUPERTONIC, 0, "θέλω"))
-        assertFalse(cache.has(SpeechEngineId.SUPERTONIC, 0, "θέλω"))
+        assertNull(cache.get(SpeechEngineId.POCKET_GREEK, "athina", "θέλω"))
+        assertFalse(cache.has(SpeechEngineId.POCKET_GREEK, "athina", "θέλω"))
 
-        val pcm = shortArrayOf(0, 1200, -1200, 16384, -16384, 32767)
-        cache.put(SpeechEngineId.SUPERTONIC, 0, "θέλω", pcm, 44100)
+        val pcmAthina = shortArrayOf(0, 1200, -1200, 16384, -16384, 32767)
+        val pcmKostas = shortArrayOf(10, -2500, 2500, -10000, 10000, -32767)
+        val pcmSupertonic = shortArrayOf(500, 500, -500, -500)
 
-        assertTrue(cache.has(SpeechEngineId.SUPERTONIC, 0, "ΘΈΛΩ "))
-        val loaded = cache.get(SpeechEngineId.SUPERTONIC, 0, "θέλω")
-        assertNotNull(loaded)
-        assertEquals(44100, loaded!!.sampleRate)
-        assertArrayEquals(pcm, loaded.pcm16)
+        cache.put(SpeechEngineId.POCKET_GREEK, "athina", "θέλω", pcmAthina, 24000)
+        cache.put(SpeechEngineId.POCKET_GREEK, "kostas", "θέλω", pcmKostas, 24000)
+        cache.put(SpeechEngineId.SUPERTONIC, "0", "θέλω", pcmSupertonic, 44100)
+
+        val loadedAthina = cache.get(SpeechEngineId.POCKET_GREEK, "athina", "ΘΈΛΩ ")
+        val loadedKostas = cache.get(SpeechEngineId.POCKET_GREEK, "kostas", "θέλω")
+        val loadedSupertonic = cache.get(SpeechEngineId.SUPERTONIC, "0", "θέλω")
+
+        assertNotNull(loadedAthina)
+        assertEquals(24000, loadedAthina!!.sampleRate)
+        assertArrayEquals(pcmAthina, loadedAthina.pcm16)
+
+        assertNotNull(loadedKostas)
+        assertEquals(24000, loadedKostas!!.sampleRate)
+        assertArrayEquals(pcmKostas, loadedKostas.pcm16)
+
+        assertNotNull(loadedSupertonic)
+        assertEquals(44100, loadedSupertonic!!.sampleRate)
+        assertArrayEquals(pcmSupertonic, loadedSupertonic.pcm16)
     }
 
     @Test
@@ -55,26 +74,25 @@ class UtteranceAudioCacheTest {
         val cache = UtteranceAudioCache(cacheDir, maxBytes = 550L)
         val pcm = ShortArray(100) { it.toShort() }
 
-        cache.put(SpeechEngineId.SUPERTONIC, 0, "θέλω", pcm, 24000)
-        // Force deterministic timestamps for LRU order across fast filesystems
-        val key1 = UtteranceAudioCache.buildCacheKey(SpeechEngineId.SUPERTONIC, 0, "θέλω")
+        cache.put(SpeechEngineId.POCKET_GREEK, "athina", "θέλω", pcm, 24000)
+        val key1 = UtteranceAudioCache.buildCacheKey(SpeechEngineId.POCKET_GREEK, "athina", "θέλω")
         File(cacheDir, "$key1.wav").setLastModified(1_000L)
 
-        cache.put(SpeechEngineId.SUPERTONIC, 0, "όχι", pcm, 24000)
-        val key2 = UtteranceAudioCache.buildCacheKey(SpeechEngineId.SUPERTONIC, 0, "όχι")
+        cache.put(SpeechEngineId.POCKET_GREEK, "athina", "όχι", pcm, 24000)
+        val key2 = UtteranceAudioCache.buildCacheKey(SpeechEngineId.POCKET_GREEK, "athina", "όχι")
         File(cacheDir, "$key2.wav").setLastModified(2_000L)
 
         // Touch entry 1 ("θέλω") so entry 2 ("όχι") becomes the oldest LRU entry
-        assertNotNull(cache.get(SpeechEngineId.SUPERTONIC, 0, "θέλω"))
+        assertNotNull(cache.get(SpeechEngineId.POCKET_GREEK, "athina", "θέλω"))
         File(cacheDir, "$key1.wav").setLastModified(3_000L)
 
         // Adding entry 3 ("νερό") exceeds 550 bytes -> must evict oldest ("όχι")
-        cache.put(SpeechEngineId.SUPERTONIC, 0, "νερό", pcm, 24000)
+        cache.put(SpeechEngineId.POCKET_GREEK, "athina", "νερό", pcm, 24000)
 
         assertTrue(cache.currentSizeBytes() <= 550L)
-        assertTrue(cache.has(SpeechEngineId.SUPERTONIC, 0, "θέλω"))
-        assertFalse(cache.has(SpeechEngineId.SUPERTONIC, 0, "όχι"))
-        assertTrue(cache.has(SpeechEngineId.SUPERTONIC, 0, "νερό"))
+        assertTrue(cache.has(SpeechEngineId.POCKET_GREEK, "athina", "θέλω"))
+        assertFalse(cache.has(SpeechEngineId.POCKET_GREEK, "athina", "όχι"))
+        assertTrue(cache.has(SpeechEngineId.POCKET_GREEK, "athina", "νερό"))
 
         cache.clear()
         assertEquals(0L, cache.currentSizeBytes())

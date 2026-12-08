@@ -25,11 +25,6 @@ import java.nio.file.StandardCopyOption
 import java.time.Instant
 import kotlin.coroutines.coroutineContext
 
-data class VoicePackFileSpec(
-    val fileName: String,
-    val expectedBytes: Long
-)
-
 @Serializable
 data class InstalledPackManifest(
     @SerialName("pack_id") val packId: String,
@@ -38,62 +33,64 @@ data class InstalledPackManifest(
 )
 
 /**
- * Plain per-file HTTPS downloader and lifecycle manager for the Supertonic 3 INT8 Greek voice pack.
- * Never downloads tar.bz2 archives; downloads each file to .part, renames atomically, and writes
- * pack_manifest.json only after every required file succeeds.
+ * Multi-pack plain per-file HTTPS downloader and lifecycle manager for HermesTalk offline neural
+ * Greek voice packs (Supertonic 3 INT8 and Pocket TTS Greek Mixed).
+ * Downloads each file to .part, renames atomically, and writes pack_manifest.json only when complete.
  */
 class VoicePackManager(
     private val filesDir: File,
     private val scope: CoroutineScope
 ) {
-    val packDir: File = File(filesDir, "voice_packs/${SpeechEngineId.SUPERTONIC}")
+    private val packStates: Map<String, MutableStateFlow<VoicePackUiState>> = mapOf(
+        SpeechEngineId.SUPERTONIC to MutableStateFlow(buildInitialState(VoicePackCatalog.SUPERTONIC_PACK)),
+        SpeechEngineId.POCKET_GREEK to MutableStateFlow(buildInitialState(VoicePackCatalog.POCKET_GREEK_PACK))
+    )
 
-    private val _state = MutableStateFlow(buildInitialState())
-    val state: StateFlow<VoicePackUiState> = _state.asStateFlow()
+    val supertonicState: StateFlow<VoicePackUiState> =
+        packStates.getValue(SpeechEngineId.SUPERTONIC).asStateFlow()
 
-    private var downloadJob: Job? = null
+    val pocketState: StateFlow<VoicePackUiState> =
+        packStates.getValue(SpeechEngineId.POCKET_GREEK).asStateFlow()
 
-    fun isPackInstalled(): Boolean = isPackComplete(packDir)
+    private val downloadJobs: MutableMap<String, Job> = mutableMapOf()
 
-    fun refreshState() {
-        val installed = isPackComplete(packDir)
-        val freeBytes = queryFreeStorageBytes()
-        _state.update { current ->
-            if (current.status == VoicePackStatus.DOWNLOADING) {
-                current.copy(freeStorageBytes = freeBytes)
-            } else {
-                VoicePackUiState(
-                    status = if (installed) VoicePackStatus.INSTALLED else VoicePackStatus.NOT_INSTALLED,
-                    downloadedFiles = if (installed) REQUIRED_FILES.size else 0,
-                    totalFiles = REQUIRED_FILES.size,
-                    downloadedBytes = if (installed) EXPECTED_TOTAL_BYTES else 0L,
-                    totalBytes = EXPECTED_TOTAL_BYTES,
-                    freeStorageBytes = freeBytes,
-                    errorMessage = null
-                )
-            }
-        }
+    fun packDirFor(packId: String): File = File(filesDir, "voice_packs/$packId")
+
+    fun isPackInstalled(packId: String): Boolean {
+        val definition = VoicePackCatalog.definitionFor(packId)
+        return VoicePackCatalog.isPackComplete(packDirFor(packId), definition)
     }
 
-    fun startDownload(onInstalled: () -> Unit = {}) {
-        if (downloadJob?.isActive == true) return
-        if (isPackComplete(packDir)) {
-            refreshState()
+    fun refreshStates() {
+        refreshPackState(VoicePackCatalog.SUPERTONIC_PACK)
+        refreshPackState(VoicePackCatalog.POCKET_GREEK_PACK)
+    }
+
+    fun startDownload(packId: String, onInstalled: () -> Unit = {}) {
+        val definition = VoicePackCatalog.definitionFor(packId)
+        val packDir = packDirFor(packId)
+        val stateFlow = packStates.getValue(packId)
+
+        if (downloadJobs[packId]?.isActive == true) return
+        if (VoicePackCatalog.isPackComplete(packDir, definition)) {
+            refreshPackState(definition)
             onInstalled()
             return
         }
 
-        downloadJob = scope.launch(Dispatchers.IO) {
+        downloadJobs[packId] = scope.launch(Dispatchers.IO) {
             try {
                 packDir.mkdirs()
                 val freeBytes = queryFreeStorageBytes()
-                if (freeBytes in 1 until (EXPECTED_TOTAL_BYTES + STORAGE_SAFETY_MARGIN_BYTES)) {
-                    _state.value = VoicePackUiState(
+                val requiredBytes = definition.totalExpectedBytes + definition.storageSafetyMarginBytes
+                if (freeBytes in 1 until requiredBytes) {
+                    val reqMb = (requiredBytes / (1024L * 1024L)).toInt()
+                    stateFlow.value = VoicePackUiState(
                         status = VoicePackStatus.ERROR,
-                        totalFiles = REQUIRED_FILES.size,
-                        totalBytes = EXPECTED_TOTAL_BYTES,
+                        totalFiles = definition.files.size,
+                        totalBytes = definition.totalExpectedBytes,
                         freeStorageBytes = freeBytes,
-                        errorMessage = "Δεν υπάρχει αρκετός ελεύθερος χώρος (απαιτούνται ~160 MB)."
+                        errorMessage = "Δεν υπάρχει αρκετός ελεύθερος χώρος (απαιτούνται ~$reqMb MB)."
                     )
                     return@launch
                 }
@@ -101,53 +98,53 @@ class VoicePackManager(
                 var completedFiles = 0
                 var completedBytes = 0L
 
-                _state.value = VoicePackUiState(
+                stateFlow.value = VoicePackUiState(
                     status = VoicePackStatus.DOWNLOADING,
                     downloadedFiles = 0,
-                    totalFiles = REQUIRED_FILES.size,
+                    totalFiles = definition.files.size,
                     downloadedBytes = 0L,
-                    totalBytes = EXPECTED_TOTAL_BYTES,
+                    totalBytes = definition.totalExpectedBytes,
                     freeStorageBytes = freeBytes
                 )
 
-                for (spec in REQUIRED_FILES) {
+                for (spec in definition.files) {
                     coroutineContext.ensureActive()
-                    val target = File(packDir, spec.fileName)
+                    val target = File(packDir, spec.localRelativePath)
                     if (target.exists() && target.length() == spec.expectedBytes) {
                         completedFiles += 1
                         completedBytes += target.length()
-                        publishProgress(completedFiles, completedBytes)
+                        publishProgress(stateFlow, definition, completedFiles, completedBytes)
                         continue
                     }
 
                     val fileBaseBytes = completedBytes
-                    downloadSingleFile(spec, target) { fileBytesSoFar ->
-                        publishProgress(completedFiles, fileBaseBytes + fileBytesSoFar)
+                    downloadSingleFile(definition.baseDownloadUrl, spec, target) { fileBytesSoFar ->
+                        publishProgress(stateFlow, definition, completedFiles, fileBaseBytes + fileBytesSoFar)
                     }
                     completedFiles += 1
                     completedBytes += target.length()
-                    publishProgress(completedFiles, completedBytes)
+                    publishProgress(stateFlow, definition, completedFiles, completedBytes)
                 }
 
-                writeCompletionManifest()
-                _state.value = VoicePackUiState(
+                writeCompletionManifest(packDir, definition)
+                stateFlow.value = VoicePackUiState(
                     status = VoicePackStatus.INSTALLED,
-                    downloadedFiles = REQUIRED_FILES.size,
-                    totalFiles = REQUIRED_FILES.size,
-                    downloadedBytes = EXPECTED_TOTAL_BYTES,
-                    totalBytes = EXPECTED_TOTAL_BYTES,
+                    downloadedFiles = definition.files.size,
+                    totalFiles = definition.files.size,
+                    downloadedBytes = definition.totalExpectedBytes,
+                    totalBytes = definition.totalExpectedBytes,
                     freeStorageBytes = queryFreeStorageBytes()
                 )
                 onInstalled()
             } catch (_: CancellationException) {
-                cleanupPartFiles()
-                refreshState()
+                cleanupPartFiles(packDir)
+                refreshPackState(definition)
             } catch (exc: Exception) {
-                cleanupPartFiles()
-                _state.value = VoicePackUiState(
+                cleanupPartFiles(packDir)
+                stateFlow.value = VoicePackUiState(
                     status = VoicePackStatus.ERROR,
-                    totalFiles = REQUIRED_FILES.size,
-                    totalBytes = EXPECTED_TOTAL_BYTES,
+                    totalFiles = definition.files.size,
+                    totalBytes = definition.totalExpectedBytes,
                     freeStorageBytes = queryFreeStorageBytes(),
                     errorMessage = exc.message ?: "Αποτυχία λήψης πακέτου φωνής."
                 )
@@ -155,32 +152,61 @@ class VoicePackManager(
         }
     }
 
-    fun cancelDownload() {
-        downloadJob?.cancel()
-        downloadJob = null
+    fun cancelDownload(packId: String) {
+        downloadJobs.remove(packId)?.cancel()
     }
 
-    suspend fun deletePack(onBeforeDelete: suspend () -> Unit) {
-        cancelDownload()
+    fun cancelAllDownloads() {
+        downloadJobs.values.forEach { it.cancel() }
+        downloadJobs.clear()
+    }
+
+    suspend fun deletePack(packId: String, onBeforeDelete: suspend () -> Unit) {
+        val definition = VoicePackCatalog.definitionFor(packId)
+        val packDir = packDirFor(packId)
+        cancelDownload(packId)
         onBeforeDelete()
         withContext(Dispatchers.IO) {
             packDir.deleteRecursively()
         }
-        refreshState()
+        refreshPackState(definition)
+    }
+
+    private fun refreshPackState(definition: VoicePackDefinition) {
+        val packDir = packDirFor(definition.packId)
+        val installed = VoicePackCatalog.isPackComplete(packDir, definition)
+        val freeBytes = queryFreeStorageBytes()
+        packStates.getValue(definition.packId).update { current ->
+            if (current.status == VoicePackStatus.DOWNLOADING) {
+                current.copy(freeStorageBytes = freeBytes)
+            } else {
+                VoicePackUiState(
+                    status = if (installed) VoicePackStatus.INSTALLED else VoicePackStatus.NOT_INSTALLED,
+                    downloadedFiles = if (installed) definition.files.size else 0,
+                    totalFiles = definition.files.size,
+                    downloadedBytes = if (installed) definition.totalExpectedBytes else 0L,
+                    totalBytes = definition.totalExpectedBytes,
+                    freeStorageBytes = freeBytes,
+                    errorMessage = null
+                )
+            }
+        }
     }
 
     private suspend fun downloadSingleFile(
+        baseDownloadUrl: String,
         spec: VoicePackFileSpec,
         target: File,
         onBytesProgress: (Long) -> Unit
     ) {
-        val partFile = File(packDir, "${spec.fileName}.part")
-        val url = "$BASE_DOWNLOAD_URL/${spec.fileName}"
+        target.parentFile?.mkdirs()
+        val partFile = File(target.parentFile, "${target.name}.part")
+        val url = "$baseDownloadUrl/${spec.remoteFileName}"
         val connection = openFollowingRedirects(url)
         try {
             val code = connection.responseCode
             if (code !in 200..299) {
-                throw IOException("HTTP $code downloading ${spec.fileName}")
+                throw IOException("HTTP $code downloading ${spec.remoteFileName}")
             }
             connection.inputStream.use { input ->
                 partFile.outputStream().use { output ->
@@ -202,7 +228,7 @@ class VoicePackManager(
                 }
             }
             if (partFile.length() <= 0L) {
-                throw IOException("Downloaded empty file for ${spec.fileName}")
+                throw IOException("Downloaded empty file for ${spec.remoteFileName}")
             }
             Files.move(partFile.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
         } catch (t: Throwable) {
@@ -220,7 +246,7 @@ class VoicePackManager(
                 instanceFollowRedirects = false
                 connectTimeout = 20_000
                 readTimeout = 60_000
-                setRequestProperty("User-Agent", "HermesTalk-Android/0.2.0")
+                setRequestProperty("User-Agent", "HermesTalk-Android/0.3.0")
             }
             val status = conn.responseCode
             if (status in listOf(301, 302, 303, 307, 308)) {
@@ -237,44 +263,50 @@ class VoicePackManager(
         throw IOException("Too many redirects downloading $startUrl")
     }
 
-    private fun writeCompletionManifest() {
+    private fun writeCompletionManifest(packDir: File, definition: VoicePackDefinition) {
         val manifest = InstalledPackManifest(
-            packId = SpeechEngineId.SUPERTONIC,
+            packId = definition.packId,
             installedAt = Instant.now().toString(),
-            files = REQUIRED_FILES.map { it.fileName }
+            files = definition.files.map { it.localRelativePath }
         )
-        val manifestFile = File(packDir, MANIFEST_FILE_NAME)
-        val temp = File(packDir, "$MANIFEST_FILE_NAME.tmp")
+        val manifestFile = File(packDir, VoicePackCatalog.MANIFEST_FILE_NAME)
+        val temp = File(packDir, "${VoicePackCatalog.MANIFEST_FILE_NAME}.tmp")
         temp.writeText(ObfJson.codec.encodeToString(manifest), Charsets.UTF_8)
         Files.move(temp.toPath(), manifestFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 
-    private fun cleanupPartFiles() {
-        packDir.listFiles()
-            ?.filter { it.isFile && (it.name.endsWith(".part") || it.name.endsWith(".tmp")) }
-            ?.forEach { it.delete() }
+    private fun cleanupPartFiles(packDir: File) {
+        if (!packDir.exists()) return
+        packDir.walkBottomUp()
+            .filter { it.isFile && (it.name.endsWith(".part") || it.name.endsWith(".tmp")) }
+            .forEach { it.delete() }
     }
 
-    private fun publishProgress(filesDone: Int, bytesDone: Long) {
-        _state.update { current ->
+    private fun publishProgress(
+        stateFlow: MutableStateFlow<VoicePackUiState>,
+        definition: VoicePackDefinition,
+        filesDone: Int,
+        bytesDone: Long
+    ) {
+        stateFlow.update { current ->
             current.copy(
                 status = VoicePackStatus.DOWNLOADING,
                 downloadedFiles = filesDone,
-                totalFiles = REQUIRED_FILES.size,
-                downloadedBytes = bytesDone.coerceAtMost(EXPECTED_TOTAL_BYTES),
-                totalBytes = EXPECTED_TOTAL_BYTES
+                totalFiles = definition.files.size,
+                downloadedBytes = bytesDone.coerceAtMost(definition.totalExpectedBytes),
+                totalBytes = definition.totalExpectedBytes
             )
         }
     }
 
-    private fun buildInitialState(): VoicePackUiState {
-        val installed = isPackComplete(packDir)
+    private fun buildInitialState(definition: VoicePackDefinition): VoicePackUiState {
+        val installed = VoicePackCatalog.isPackComplete(packDirFor(definition.packId), definition)
         return VoicePackUiState(
             status = if (installed) VoicePackStatus.INSTALLED else VoicePackStatus.NOT_INSTALLED,
-            downloadedFiles = if (installed) REQUIRED_FILES.size else 0,
-            totalFiles = REQUIRED_FILES.size,
-            downloadedBytes = if (installed) EXPECTED_TOTAL_BYTES else 0L,
-            totalBytes = EXPECTED_TOTAL_BYTES,
+            downloadedFiles = if (installed) definition.files.size else 0,
+            totalFiles = definition.files.size,
+            downloadedBytes = if (installed) definition.totalExpectedBytes else 0L,
+            totalBytes = definition.totalExpectedBytes,
             freeStorageBytes = queryFreeStorageBytes()
         )
     }
@@ -285,34 +317,13 @@ class VoicePackManager(
     }.getOrDefault(0L)
 
     companion object {
-        const val MANIFEST_FILE_NAME = "pack_manifest.json"
-        private const val BASE_DOWNLOAD_URL =
-            "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/main"
+        const val MANIFEST_FILE_NAME = VoicePackCatalog.MANIFEST_FILE_NAME
         private const val MAX_REDIRECTS = 6
         private const val PROGRESS_EMIT_STEP_BYTES = 256L * 1024L
-        private const val STORAGE_SAFETY_MARGIN_BYTES = 20L * 1024L * 1024L
 
-        val REQUIRED_FILES: List<VoicePackFileSpec> = listOf(
-            VoicePackFileSpec("duration_predictor.int8.onnx", 3_700_147L),
-            VoicePackFileSpec("text_encoder.int8.onnx", 36_416_150L),
-            VoicePackFileSpec("vector_estimator.int8.onnx", 78_400_833L),
-            VoicePackFileSpec("vocoder.int8.onnx", 25_991_073L),
-            VoicePackFileSpec("tts.json", 8_253L),
-            VoicePackFileSpec("unicode_indexer.bin", 262_144L),
-            VoicePackFileSpec("voice.bin", 517_168L),
-            VoicePackFileSpec("LICENSE", 1_070L)
-        )
-
-        val EXPECTED_TOTAL_BYTES: Long = REQUIRED_FILES.sumOf { it.expectedBytes }
-
-        fun isPackComplete(packDir: File): Boolean {
-            if (!packDir.isDirectory) return false
-            val manifest = File(packDir, MANIFEST_FILE_NAME)
-            if (!manifest.exists() || manifest.length() <= 0L) return false
-            return REQUIRED_FILES.all { spec ->
-                val file = File(packDir, spec.fileName)
-                file.exists() && file.length() > 0L
-            }
-        }
+        fun isPackComplete(
+            packDir: File,
+            packId: String = SpeechEngineId.SUPERTONIC
+        ): Boolean = VoicePackCatalog.isPackComplete(packDir, VoicePackCatalog.definitionFor(packId))
     }
 }

@@ -52,8 +52,11 @@ data class SpeechState(
     val selectedVoiceName: String? = null,
     val activeEngineId: String = SpeechEngineId.SYSTEM,
     val neuralSpeakerId: Int = 0,
+    val pocketVoiceId: String = PocketVoicePresets.DEFAULT_VOICE_ID,
     val lastLatency: SynthesisLatencyInfo? = null,
-    val voicePackState: VoicePackUiState = VoicePackUiState(),
+    val supertonicPackState: VoicePackUiState = VoicePackUiState(),
+    val pocketPackState: VoicePackUiState = VoicePackUiState(),
+    val isPocketRamEligible: Boolean = true,
     val prewarmProgress: PrewarmProgress = PrewarmProgress(),
     val cacheSizeBytes: Long = 0L
 )
@@ -75,13 +78,15 @@ interface TtsSpeaker {
 
     fun setNeuralSpeaker(sid: Int)
 
+    fun setPocketVoice(voiceId: String)
+
     fun updatePrewarmBoards(coreBoard: ObfBoard?, homeBoard: ObfBoard?)
 
-    fun startNeuralPackDownload()
+    fun startVoicePackDownload(packId: String)
 
-    fun cancelNeuralPackDownload()
+    fun cancelVoicePackDownload(packId: String)
 
-    fun deleteNeuralPack()
+    fun deleteVoicePack(packId: String)
 
     fun clearAudioCache()
 

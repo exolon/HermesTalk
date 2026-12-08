@@ -16,6 +16,8 @@ data class CachedPcmAudio(
 /**
  * Capped device-local LRU cache (default 75 MB) storing synthesized neural utterances as
  * standard 16-bit mono PCM WAV files under app-internal tts_cache/ (with .nomedia, never synced).
+ * Keyed by SHA-256 of `$engineId|$voiceKey|${normalizeText(text)}` so Supertonic speakers and
+ * Pocket Greek voices never collide.
  */
 class UtteranceAudioCache(
     private val cacheDir: File,
@@ -26,14 +28,14 @@ class UtteranceAudioCache(
     }
 
     @Synchronized
-    fun has(engineId: String, speakerId: Int, text: String): Boolean {
-        val file = fileFor(engineId, speakerId, text)
+    fun has(engineId: String, voiceKey: String, text: String): Boolean {
+        val file = fileFor(engineId, voiceKey, text)
         return file.exists() && file.length() > WAV_HEADER_BYTES
     }
 
     @Synchronized
-    fun get(engineId: String, speakerId: Int, text: String): CachedPcmAudio? {
-        val file = fileFor(engineId, speakerId, text)
+    fun get(engineId: String, voiceKey: String, text: String): CachedPcmAudio? {
+        val file = fileFor(engineId, voiceKey, text)
         if (!file.exists() || file.length() <= WAV_HEADER_BYTES) return null
         return runCatching {
             val bytes = file.readBytes()
@@ -46,14 +48,14 @@ class UtteranceAudioCache(
     @Synchronized
     fun put(
         engineId: String,
-        speakerId: Int,
+        voiceKey: String,
         text: String,
         pcm16: ShortArray,
         sampleRate: Int
     ) {
         if (pcm16.isEmpty() || sampleRate <= 0) return
         ensureCacheDirReady()
-        val target = fileFor(engineId, speakerId, text)
+        val target = fileFor(engineId, voiceKey, text)
         val temp = File(cacheDir, "${target.name}.tmp")
         val wavBytes = encodeWavPcm16(pcm16, sampleRate)
         temp.writeBytes(wavBytes)
@@ -88,8 +90,8 @@ class UtteranceAudioCache(
         }
     }
 
-    private fun fileFor(engineId: String, speakerId: Int, text: String): File {
-        val key = buildCacheKey(engineId, speakerId, text)
+    private fun fileFor(engineId: String, voiceKey: String, text: String): File {
+        val key = buildCacheKey(engineId, voiceKey, text)
         return File(cacheDir, "$key.wav")
     }
 
@@ -124,9 +126,10 @@ class UtteranceAudioCache(
 
         /**
          * Cache key excludes speech rate and pitch since those are applied at playback time.
+         * Format: SHA-256 of `$engineId|$voiceKey|${normalizeText(text)}`.
          */
-        fun buildCacheKey(engineId: String, speakerId: Int, text: String): String {
-            val canonical = "$engineId|$speakerId|${normalizeText(text)}"
+        fun buildCacheKey(engineId: String, voiceKey: String, text: String): String {
+            val canonical = "$engineId|${voiceKey.trim().lowercase(Locale.ROOT)}|${normalizeText(text)}"
             val digest = MessageDigest.getInstance("SHA-256")
                 .digest(canonical.toByteArray(Charsets.UTF_8))
             return digest.joinToString("") { "%02x".format(it) }
@@ -137,6 +140,14 @@ class UtteranceAudioCache(
             for (i in samples.indices) {
                 val clamped = samples[i].coerceIn(-1.0f, 1.0f)
                 out[i] = (clamped * Short.MAX_VALUE).toInt().toShort()
+            }
+            return out
+        }
+
+        fun pcm16ToFloatSamples(pcm16: ShortArray): FloatArray {
+            val out = FloatArray(pcm16.size)
+            for (i in pcm16.indices) {
+                out[i] = pcm16[i].toFloat() / 32768.0f
             }
             return out
         }
@@ -165,24 +176,65 @@ class UtteranceAudioCache(
             return buffer.array()
         }
 
+        /**
+         * Parses a 16-bit PCM WAV (mono or multi-channel, scanning RIFF chunks cleanly).
+         * Multi-channel PCM is downmixed to mono so reference WAVs always yield 1-channel audio.
+         */
         fun parseWavPcm16(bytes: ByteArray): CachedPcmAudio? {
             if (bytes.size <= WAV_HEADER_BYTES) return null
-            val header = ByteBuffer.wrap(bytes, 0, WAV_HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
             if (bytes[0] != 'R'.code.toByte() || bytes[1] != 'I'.code.toByte() ||
                 bytes[2] != 'F'.code.toByte() || bytes[3] != 'F'.code.toByte()
             ) {
                 return null
             }
-            val sampleRate = header.getInt(24)
-            val bitsPerSample = header.getShort(34).toInt()
-            if (sampleRate <= 0 || bitsPerSample != 16) return null
+            val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+            var offset = 12
+            var sampleRate = 0
+            var numChannels = 1
+            var bitsPerSample = 0
+            var dataOffset = -1
+            var dataSize = 0
 
-            val sampleCount = (bytes.size - WAV_HEADER_BYTES) / 2
-            val pcm = ShortArray(sampleCount)
-            val dataBuf = ByteBuffer.wrap(bytes, WAV_HEADER_BYTES, sampleCount * 2)
+            while (offset + 8 <= bytes.size) {
+                val chunkId = String(bytes, offset, 4, Charsets.US_ASCII)
+                val chunkSize = buf.getInt(offset + 4)
+                val payloadStart = offset + 8
+                if (chunkSize < 0 || payloadStart + chunkSize > bytes.size) break
+                when (chunkId) {
+                    "fmt " -> if (chunkSize >= 16) {
+                        numChannels = buf.getShort(payloadStart + 2).toInt().coerceAtLeast(1)
+                        sampleRate = buf.getInt(payloadStart + 4)
+                        bitsPerSample = buf.getShort(payloadStart + 14).toInt()
+                    }
+                    "data" -> {
+                        dataOffset = payloadStart
+                        dataSize = chunkSize
+                        break
+                    }
+                }
+                offset = payloadStart + chunkSize + (chunkSize and 1)
+            }
+
+            if (sampleRate <= 0 || bitsPerSample != 16 || dataOffset < 0 || dataSize < 2) return null
+
+            val totalShorts = dataSize / 2
+            val frameCount = totalShorts / numChannels
+            if (frameCount <= 0) return null
+            val pcm = ShortArray(frameCount)
+            val dataBuf = ByteBuffer.wrap(bytes, dataOffset, frameCount * numChannels * 2)
                 .order(ByteOrder.LITTLE_ENDIAN)
-            for (i in 0 until sampleCount) {
-                pcm[i] = dataBuf.short
+            if (numChannels == 1) {
+                for (i in 0 until frameCount) {
+                    pcm[i] = dataBuf.short
+                }
+            } else {
+                for (i in 0 until frameCount) {
+                    var sum = 0
+                    for (c in 0 until numChannels) {
+                        sum += dataBuf.short.toInt()
+                    }
+                    pcm[i] = (sum / numChannels).toShort()
+                }
             }
             return CachedPcmAudio(pcm16 = pcm, sampleRate = sampleRate)
         }

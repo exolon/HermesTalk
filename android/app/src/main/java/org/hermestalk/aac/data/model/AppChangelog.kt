@@ -10,6 +10,14 @@ data class ChangelogEntry(
 object AppChangelog {
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.3.0",
+            buildNumber = 5,
+            date = "2026-12-08",
+            highlights = listOf(
+                "Added optional Pocket TTS Greek neural voice pack (7 voices including Athina & Kostas for 6 GB+ RAM tablets), clarified extra voice-pack download buttons, and unified neural utterance caching."
+            )
+        ),
+        ChangelogEntry(
             version = "0.2.0",
             buildNumber = 4,
             date = "2026-12-08",

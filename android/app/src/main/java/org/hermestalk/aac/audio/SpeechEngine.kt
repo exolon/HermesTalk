@@ -1,19 +1,46 @@
 package org.hermestalk.aac.audio
 
+import android.app.ActivityManager
+import android.content.Context
+
 object SpeechEngineId {
     const val SYSTEM = "system"
     const val SUPERTONIC = "supertonic-3-int8"
+    const val POCKET_GREEK = "pocket-greek-mixed"
+
+    fun isNeural(engineId: String): Boolean =
+        engineId == SUPERTONIC || engineId == POCKET_GREEK
 
     fun resolveEffectiveEngineId(
         requestedEngineId: String,
-        isNeuralPackInstalled: Boolean
+        isSupertonicInstalled: Boolean,
+        isPocketInstalled: Boolean = false,
+        isPocketRamEligible: Boolean = true
     ): String {
-        return if (requestedEngineId == SUPERTONIC && isNeuralPackInstalled) {
-            SUPERTONIC
-        } else {
-            SYSTEM
+        return when (requestedEngineId) {
+            SUPERTONIC -> if (isSupertonicInstalled) SUPERTONIC else SYSTEM
+            POCKET_GREEK -> if (isPocketInstalled && isPocketRamEligible) POCKET_GREEK else SYSTEM
+            else -> SYSTEM
         }
     }
+}
+
+object DeviceRamGate {
+    /**
+     * 5.5 GB threshold safely covers 6 GB+ physical RAM tablets after Android kernel reservation,
+     * while blocking 4 GB devices from loading Pocket TTS Mixed (~1.05 GB Peak RSS).
+     */
+    const val MIN_POCKET_RAM_BYTES: Long = 5_500_000_000L
+
+    fun isPocketEligible(totalMemBytes: Long): Boolean = totalMemBytes >= MIN_POCKET_RAM_BYTES
+
+    fun queryTotalRamBytes(context: Context): Long = runCatching {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            ?: return@runCatching 0L
+        val info = ActivityManager.MemoryInfo()
+        am.getMemoryInfo(info)
+        info.totalMem
+    }.getOrDefault(0L)
 }
 
 data class SynthesisLatencyInfo(
@@ -53,6 +80,43 @@ object SupertonicSpeakerPresets {
 
     fun labelFor(sid: Int): String =
         presets.firstOrNull { it.sid == sid }?.label ?: "Supertonic Voice #$sid"
+}
+
+data class PocketVoicePreset(
+    val voiceId: String,
+    val displayName: String,
+    val description: String,
+    val gender: String
+) {
+    val label: String
+        get() = "$displayName ($description)"
+}
+
+object PocketVoicePresets {
+    const val DEFAULT_VOICE_ID = "athina"
+
+    // Exact 7 curated Greek voices shipped in voice-pack-pocket-greek-v1 (giorgos excluded)
+    val presets: List<PocketVoicePreset> = listOf(
+        PocketVoicePreset("athina", "Athina", "Female · Clear", "female"),
+        PocketVoicePreset("kostas", "Kostas", "Male · Clear", "male"),
+        PocketVoicePreset("eleni", "Eleni", "Female · Calm & Warm", "female"),
+        PocketVoicePreset("katerina", "Katerina", "Female · Expressive", "female"),
+        PocketVoicePreset("nikos", "Nikos", "Male · Deep & Friendly", "male"),
+        PocketVoicePreset("sophia", "Sophia", "Female · Bright (CY)", "female"),
+        PocketVoicePreset("spyros", "Spyros", "Male · Deep & Calm", "male")
+    )
+
+    private val allowedIds: Set<String> = presets.map { it.voiceId }.toSet()
+
+    fun sanitizeVoiceId(voiceId: String?): String {
+        val normalized = voiceId?.trim()?.lowercase()
+        return if (normalized != null && normalized in allowedIds) normalized else DEFAULT_VOICE_ID
+    }
+
+    fun labelFor(voiceId: String): String {
+        val safe = sanitizeVoiceId(voiceId)
+        return presets.firstOrNull { it.voiceId == safe }?.label ?: "Athina"
+    }
 }
 
 interface SpeechEngine {
