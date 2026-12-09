@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HermesTalk</string>
+
+    <!-- Common actions -->
+    <string name="action_close">Κλείσιμο</string>
+    <string name="action_done">Τέλος</string>
+    <string name="action_reset">Επαναφορά</string>
+    <string name="action_cancel_download">Ακύρωση λήψης</string>
+    <string name="action_delete_pack">Διαγραφή πακέτου</string>
+    <string name="action_test_voice">Δοκιμή φωνής</string>
+    <string name="action_clear">Καθαρισμός</string>
+    <string name="status_active">Ενεργή</string>
+    <string name="status_installed">Εγκατεστημένο</string>
+    <string name="status_unknown">Άγνωστο</string>
+
+    <!-- Caregiver Settings Navigation -->
+    <string name="settings_title">Ρυθμίσεις Φροντιστή</string>
+    <string name="settings_tab_board">Πίνακας &amp; Οθόνη</string>
+    <string name="settings_tab_voices">Φωνές &amp; Ομιλία</string>
+    <string name="settings_tab_symbols">Σύμβολα</string>
+    <string name="settings_tab_changelog">Αλλαγές</string>
+    <string name="settings_tab_credits">Άδειες &amp; Μνεία</string>
+    <string name="settings_lock_cd">Κλείδωμα φροντιστή — κρατήστε πατημένο 2 δευτερόλεπτα για ρυθμίσεις</string>
+
+    <!-- Board & Display Tab -->
+    <string name="board_edit_mode_title">Επεξεργασία πίνακα</string>
+    <string name="board_edit_mode_desc">Πατήστε οποιοδήποτε πλακίδιο στον πίνακα για να αλλάξετε την εικόνα του ή να το κρύψετε διατηρώντας κενή τη θέση του.</string>
+    <string name="board_enter_edit_mode">Είσοδος σε Επεξεργασία</string>
+    <string name="board_caregiver_language_title">Γλώσσα ρυθμίσεων φροντιστή</string>
+    <string name="board_caregiver_language_note">Αλλάζει μόνο το μενού ρυθμίσεων. Οι ελληνικές λέξεις του πίνακα και η ομιλία μένουν ίδιες.</string>
+    <string name="lang_system">Γλώσσα συσκευής</string>
+    <string name="lang_greek">Ελληνικά</string>
+    <string name="lang_english">English</string>
+    <string name="board_theme_title">Θέμα εμφάνισης</string>
+    <string name="board_theme_light">Φωτεινό</string>
+    <string name="board_theme_dark">Σκούρο</string>
+    <string name="board_label_position_title">Θέση κειμένου στα πλακίδια</string>
+    <string name="board_label_below">Κάτω από την εικόνα</string>
+    <string name="board_label_above">Πάνω από την εικόνα</string>
+    <string name="board_paging_title">Πλοήγηση σελίδων</string>
+    <string name="board_paging_snap">Κάθετες σελίδες</string>
+    <string name="board_paging_scroll">Συνεχής κύλιση</string>
+    <string name="board_speak_on_tap_title">Εκφώνηση σε κάθε πάτημα</string>
+    <string name="board_speak_on_tap_desc">Διαβάζει αμέσως τη λέξη όταν πατηθεί το σύμβολο</string>
+    <string name="board_auto_return_title">Αυτόματη επιστροφή στην Αρχική</string>
+    <string name="board_auto_return_desc">Επιστρέφει στην αρχική οθόνη μετά από επιλογή λέξης μέσα σε φάκελο</string>
+    <string name="board_keyguard_tip">Συμβουλή για πλέγμα αφής: αν χρησιμοποιείτε φυσικό οδηγό αφής, απενεργοποιήστε την Αυτόματη περιστροφή στις γρήγορες ρυθμίσεις του Android.</string>
+
+    <!-- Voices & Speech Tab -->
+    <string name="voices_intro">Η φωνή συστήματος Android λειτουργεί εκτός σύνδεσης αμέσως. Προαιρετικά μπορείτε να κατεβάσετε επιπλέον ελληνικά πακέτα φωνής παρακάτω.</string>
+    <string name="voice_engine_system">Σύστημα Android</string>
+    <string name="voice_engine_supertonic">Supertonic 3</string>
+    <string name="voice_engine_pocket">Pocket TTS Ελληνικά</string>
+    <string name="voice_system_label">Ελληνική φωνή εκτός σύνδεσης</string>
+    <string name="voice_system_fallback">Ελληνικά (εκτός σύνδεσης)</string>
+    <string name="voice_system_install">Εγκατάσταση ελληνικής φωνής</string>
+    <string name="voice_status_checking">Έλεγχος μηχανής ομιλίας…</string>
+    <string name="voice_status_online_only">Βρέθηκε μόνο διαδικτυακή φωνή. Εγκαταστήστε ελληνική φωνή εκτός σύνδεσης από τις ρυθμίσεις Android.</string>
+    <string name="voice_status_error">Δεν ήταν δυνατή η εκκίνηση της μηχανής ομιλίας Android.</string>
+    <string name="voice_status_missing">Δεν έχει εγκατασταθεί ακόμη ελληνική φωνή εκτός σύνδεσης σε αυτή τη συσκευή.</string>
+    <string name="voice_pack_supertonic_title">Supertonic 3 (10 ελληνικές φωνές)</string>
+    <string name="voice_pack_supertonic_notice">Άδεια OpenRAIL-M &amp; συνθετική ομιλία: Οι φωνές Supertonic 3 διανέμονται με άδεια BigScience OpenRAIL-M και παράγουν συνθετική ελληνική ομιλία τοπικά στη συσκευή.</string>
+    <string name="voice_pack_supertonic_download">Λήψη επιπλέον πακέτου φωνών (~139 MB)</string>
+    <string name="voice_pack_supertonic_picker_label">Ελληνική φωνή Supertonic (10 επιλογές)</string>
+    <string name="voice_pack_pocket_title">Pocket TTS Ελληνικά (7 επιλεγμένες φωνές)</string>
+    <string name="voice_pack_pocket_notice">Άδεια CC BY 4.0: Βασίζεται στο myned-ai/pocket-tts-greek (CC BY 4.0) και το Kyutai Pocket TTS. Παράγει ελληνική ομιλία τοπικά στη συσκευή χωρίς διαδίκτυο.</string>
+    <string name="voice_pack_pocket_download">Λήψη επιπλέον πακέτου φωνών (~207 MB)</string>
+    <string name="voice_pack_pocket_picker_label">Ελληνική φωνή Pocket (7 επιλογές)</string>
+    <string name="voice_pack_ram_gate">Απαιτεί tablet με μνήμη 6 GB ή περισσότερο</string>
+    <string name="voice_pack_size_line">Μέγεθος πακέτου: %1$s · Ελεύθερος χώρος: %2$s · Συνιστάται Wi-Fi</string>
+    <string name="voice_pack_downloading_files">Λήψη αρχείων (%1$d/%2$d)</string>
+    <string name="voice_latency_cached">Από μνήμη · %1$d ms</string>
+    <string name="voice_latency_synth">Σύνθεση σε %1$d ms</string>
+    <string name="voice_prewarm_progress">Προετοιμασία αρχικών πλακιδίων: %1$d/%2$d</string>
+    <string name="voice_tuning_title">Ταχύτητα &amp; τόνος ομιλίας</string>
+    <string name="voice_rate_label">Ταχύτητα ομιλίας</string>
+    <string name="voice_pitch_label">Τόνος φωνής</string>
+    <string name="voice_cache_label">Προσωρινή μνήμη ήχου: %1$.1f / 75 MB</string>
+    <string name="voice_cache_clear">Καθαρισμός μνήμης ήχου</string>
+
+    <!-- Symbols Tab -->
+    <string name="symbols_intro">Τα ενσωματωμένα εικονίδια λειτουργούν αμέσως. Κατεβάστε προαιρετικά βιβλιοθήκες συμβόλων εκτός σύνδεσης για αναζήτηση στα Ελληνικά ή Αγγλικά και αλλαγή εικόνων στο tablet.</string>
+    <string name="symbols_browse_button">Περιήγηση / Αναζήτηση συμβόλων</string>
+    <string name="symbols_arasaac_title">ARASAAC Ελληνικά (13.947 εικονογράμματα)</string>
+    <string name="symbols_arasaac_notice">CC BY-NC-SA 4.0 — Εικονογράμματα ARASAAC (Κυβέρνηση της Αραγονίας / Sergio Palao, arasaac.org). Ελληνική αναζήτηση εμπλουτισμένη με Open Multilingual WordNet &amp; OPUS-MT (Apache 2.0).</string>
+    <string name="symbols_arasaac_download">Λήψη πακέτου ARASAAC (~134 MB)</string>
+    <string name="symbols_mulberry_title">Mulberry Symbols v3.6.1 (3.436 σχέδια)</string>
+    <string name="symbols_mulberry_notice">CC BY-SA 4.0 — Mulberry Symbols v3.6.1 (Steve Lee, mulberrysymbols.org). Ελληνική αναζήτηση εμπλουτισμένη με Open Multilingual WordNet &amp; OPUS-MT (Apache 2.0).</string>
+    <string name="symbols_mulberry_download">Λήψη πακέτου Mulberry (~16 MB)</string>
+    <string name="symbols_downloading_verifying">Λήψη και επαλήθευση…</string>
+    <string name="symbols_delete_pack">Διαγραφή πακέτου %1$s (%2$s)</string>
+
+    <!-- Edit Mode, Tile Edit Sheet & Symbol Picker -->
+    <string name="edit_mode_banner">Λειτουργία Επεξεργασίας — πατήστε ένα πλακίδιο για αλλαγή εικόνας ή απόκρυψη</string>
+    <string name="tile_edit_title">Επεξεργασία: %1$s</string>
+    <string name="tile_edit_change_picture">Αλλαγή εικόνας</string>
+    <string name="tile_edit_change_picture_desc">Επιλέξτε σύμβολο από τα πακέτα ARASAAC ή Mulberry χωρίς να αλλάξει η ελληνική λέξη.</string>
+    <string name="tile_edit_hide_tile">Απόκρυψη πλακιδίου (κενή θέση)</string>
+    <string name="tile_edit_hide_tile_desc">Αφήνει κενό χώρο στον πίνακα ώστε τα διπλανά σύμβολα να μένουν στην ίδια θέση.</string>
+    <string name="tile_edit_reveal_tile">Εμφάνιση πλακιδίου</string>
+    <string name="tile_edit_reveal_tile_desc">Επαναφέρει το πλακίδιο στην ίδια θέση του πίνακα.</string>
+    <string name="tile_edit_reset_icon">Επαναφορά αρχικού εικονιδίου</string>
+    <string name="tile_edit_hidden_badge">Κρυφό</string>
+
+    <string name="picker_title_for_tile">Επιλογή εικόνας · %1$s</string>
+    <string name="picker_title_browse">Περιήγηση συμβόλων εκτός σύνδεσης</string>
+    <string name="picker_search_placeholder">Αναζήτηση στα Ελληνικά ή Αγγλικά (π.χ. νερό, σκύλος, water)</string>
+    <string name="picker_filter_all">Όλα</string>
+    <string name="picker_filter_arasaac">ARASAAC</string>
+    <string name="picker_filter_mulberry">Mulberry</string>
+    <string name="picker_no_results">Δεν βρέθηκαν σύμβολα για «%1$s».</string>
+    <string name="picker_empty_title">Δεν έχει ληφθεί ακόμα βιβλιοθήκη συμβόλων</string>
+    <string name="picker_empty_desc">Κατεβάστε το πακέτο ARASAAC ή Mulberry από τις Ρυθμίσεις Φροντιστή για να αναζητήσετε και να αλλάξετε εικόνες.</string>
+    <string name="picker_open_symbol_packs">Άνοιγμα πακέτων συμβόλων</string>
+
+    <!-- Plain-Language Changelog (F42) -->
+    <string name="changelog_subtitle">Τι νέο υπάρχει στο HermesTalk</string>
+    <string name="changelog_v050">Αναδιοργανώθηκαν οι Ρυθμίσεις Φροντιστή σε πέντε καρτέλες με ξεχωριστές οθόνες για Αλλαγές και Άδειες &amp; Μνεία, προστέθηκε επιλογή γλώσσας Ελληνικά/English για τις ρυθμίσεις, διορθώθηκε η επεξεργασία πλακιδίων με απόκρυψη/εμφάνιση, βελτιώθηκαν τα εικονίδια φακέλων και η μπάρα φράσης, και μειώθηκε το μέγεθος εγκατάστασης.</string>
+    <string name="changelog_v040">Προστέθηκαν βιβλιοθήκες συμβόλων εκτός σύνδεσης (ARASAAC Ελληνικά και Mulberry), αναζήτηση συμβόλων στα Ελληνικά και Αγγλικά, κλειδωμένη Λειτουργία Επεξεργασίας φροντιστή για αλλαγή εικόνων στο tablet, και διορθώθηκαν οι λήψεις του πακέτου Pocket TTS Ελληνικά.</string>
+    <string name="changelog_v030">Προστέθηκε το προαιρετικό πακέτο φωνών Pocket TTS Ελληνικά (7 φυσικές ελληνικές φωνές όπως Αθηνά και Κώστας για tablet με μνήμη 6 GB+), πιο ξεκάθαρα κουμπιά λήψης πακέτων και ταχύτερη επανάληψη φράσεων.</string>
+    <string name="changelog_v020">Προστέθηκαν προαιρετικές ελληνικές φωνές εκτός σύνδεσης (Supertonic 3), λήψη πακέτου μέσω Wi-Fi, ταχύτερη αναπαραγωγή για τα βασικά πλακίδια της αρχικής οθόνης και ρυθμίσεις ταχύτητας και τόνου.</string>
+    <string name="changelog_v011">Βελτιώθηκε η κατακόρυφη διάταξη σε tablet με συμπαγή επάνω γραμμή βασικού λεξιλογίου, μεγάλωσε η περιστρεφόμενη οθόνη 180° με αυτόματη επανάληψη ομιλίας, καθαρίστηκε η λίστα ελληνικών φωνών και προστέθηκαν ρυθμιστικά ταχύτητας και τόνου.</string>
+    <string name="changelog_v010">Πρώτη έκδοση του HermesTalk με ελληνικούς πίνακες επικοινωνίας, κάθετες σελίδες και συνεχή κύλιση, ελληνική ομιλία εκτός σύνδεσης, παύση ήχου παρασκηνίου και ασφαλή περιστροφή οθόνης.</string>
+
+    <!-- Credits & Licenses Tab (F42) -->
+    <string name="credits_intro">Το HermesTalk σχεδιάστηκε για ελληνική επικοινωνία εκτός σύνδεσης χωρίς παρακολούθηση, χωρίς διαφημίσεις και με ανοικτούς πόρους της κοινότητας.</string>
+    <string name="credits_hermestalk_title">Συντελεστές HermesTalk AAC</string>
+    <string name="credits_hermestalk_body">Δημιουργήθηκε για χρήστες εναλλακτικής επικοινωνίας, οικογένειες και λογοθεραπευτές με σταθερές θέσεις συμβόλων και απόλυτο σεβασμό στην ιδιωτικότητα.</string>
+    <string name="credits_arasaac_title">Εικονογράμματα ARASAAC (CC BY-NC-SA 4.0)</string>
+    <string name="credits_arasaac_body">Τα εικονογράμματα ARASAAC ανήκουν στην Κυβέρνηση της Αραγονίας (CATEDU) και δημιουργήθηκαν από τον Sergio Palao για το ARASAAC (https://arasaac.org), υπό άδεια Creative Commons BY-NC-SA 4.0.</string>
+    <string name="credits_mulberry_title">Mulberry Symbols v3.6.1 (CC BY-SA 4.0)</string>
+    <string name="credits_mulberry_body">Mulberry Symbols v3.6.1, Πνευματικά δικαιώματα 2018–2026 Steve Lee (https://mulberrysymbols.org), υπό άδεια Creative Commons BY-SA 4.0.</string>
+    <string name="credits_enrichment_title">Εμπλουτισμός ελληνικής αναζήτησης (Apache 2.0)</string>
+    <string name="credits_enrichment_body">Οι ελληνικές λέξεις-κλειδιά αναζήτησης αξιοποιούν το Open Multilingual WordNet (omw-el:1.4 &amp; omw-en:1.4) και το Helsinki-NLP/opus-mt-en-grk, αμφότερα με άδεια Apache 2.0.</string>
+    <string name="credits_supertonic_title">Φωνές εκτός σύνδεσης Supertonic 3 (OpenRAIL-M)</string>
+    <string name="credits_supertonic_body">Τα μοντέλα φωνής Supertonic 3 διανέμονται υπό την άδεια BigScience OpenRAIL-M. Η ομιλία που παράγεται είναι συνθετική και εκτελείται τοπικά στη συσκευή.</string>
+    <string name="credits_pocket_title">Ελληνικές φωνές Pocket TTS (CC BY 4.0)</string>
+    <string name="credits_pocket_body">Ελληνική προσαρμογή και επιλεγμένες φωνές από το myned-ai/pocket-tts-greek (CC BY 4.0), βασισμένο στο Kyutai Pocket TTS.</string>
+    <string name="credits_oss_title">Βιβλιοθήκες ανοικτού κώδικα (Apache 2.0)</string>
+    <string name="credits_oss_body">Βασίζεται στα sherpa-onnx, AndroidSVG, Jetpack Compose, AndroidX και Kotlin — με άδεια Apache 2.0.</string>
+</resources>

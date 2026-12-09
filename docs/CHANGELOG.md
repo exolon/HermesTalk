@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-09 (Build 7)
+
+### Added
+- Full-screen Caregiver Settings (`F42`) with a 5-section `NavigationRail` on landscape tablets and a compact `ScrollableTabRow` in portrait (`Board & Display`, `Voices & Speech`, `Symbols`, `Changelog`, `Credits & Licenses`).
+- Single-language Caregiver UI localization (`F41`) in English (`res/values/strings.xml`) and Greek (`res/values-el/strings.xml`) via AndroidX Per-App Language APIs (`AppCompatActivity` + `AppCompatDelegate.setApplicationLocales`), strictly decoupled from Greek board vocabulary and speech.
+- On-device **Tile Edit Sheet** in Caregiver Edit Mode (`F44`/`T24`) supporting **Change Picture**, **Hide Tile (Keep Blank Slot)** / **Reveal Tile** persisted alongside symbol overrides without shifting grid coordinates, and **Reset to Default Icon**.
+- Release APK pipeline with `applicationIdSuffix = ".debug"` coexistence, `arm64-v8a` / `armeabi-v7a` ABI splits, optional `android/keystore.properties` signing with debug fallback, R8 minification + resource shrinking, and explicit keep rules for `sherpa-onnx`, `kotlinx.serialization`, and `AndroidSVG`.
+
+### Changed
+- Voices & Speech tab (`T15`) now renders only the currently selected engine's panel (`Android System` | `Supertonic 3` | `Pocket TTS Greek`), preventing unselected pack download/test controls from stacking on screen.
+- Communicator UI ergonomics polish (`F43`): larger at-a-glance folder corner badges, taller Message Strip with larger word chips and touch targets, and balanced vertical padding between tile artwork and Greek labels.
+
+### Fixed
+- Fixed `T23` where tapping or long-pressing tiles in Caregiver Edit Mode did nothing due to disabled clickable `Surface` swallowing pointer events before `combinedClickable`.
+
 ## [0.4.0] - 2026-12-09 (Build 6)
 
 ### Added

@@ -1,0 +1,286 @@
+package org.hermestalk.aac.ui.screen.settings
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Collections
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import org.hermestalk.aac.R
+import org.hermestalk.aac.audio.GreekVoiceInfo
+import org.hermestalk.aac.audio.GreekVoiceStatus
+import org.hermestalk.aac.audio.PrewarmProgress
+import org.hermestalk.aac.audio.SynthesisLatencyInfo
+import org.hermestalk.aac.audio.VoicePackUiState
+import org.hermestalk.aac.symbols.SymbolPacksSnapshot
+import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
+import org.hermestalk.aac.ui.state.CaregiverSettingsTab
+import org.hermestalk.aac.ui.state.LabelPosition
+import org.hermestalk.aac.ui.state.PagingMode
+
+private data class SettingsNavItem(
+    val tab: CaregiverSettingsTab,
+    val labelRes: Int,
+    val icon: ImageVector
+)
+
+private val SETTINGS_NAV_ITEMS = listOf(
+    SettingsNavItem(CaregiverSettingsTab.BOARD_DISPLAY, R.string.settings_tab_board, Icons.Rounded.GridView),
+    SettingsNavItem(CaregiverSettingsTab.VOICES_SPEECH, R.string.settings_tab_voices, Icons.AutoMirrored.Rounded.VolumeUp),
+    SettingsNavItem(CaregiverSettingsTab.SYMBOLS, R.string.settings_tab_symbols, Icons.Rounded.Collections),
+    SettingsNavItem(CaregiverSettingsTab.CHANGELOG, R.string.settings_tab_changelog, Icons.Rounded.History),
+    SettingsNavItem(CaregiverSettingsTab.CREDITS_LICENSES, R.string.settings_tab_credits, Icons.Rounded.Gavel)
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CaregiverSettingsScreen(
+    selectedTab: CaregiverSettingsTab,
+    settings: CaregiverRuntimeSettings,
+    voiceStatus: GreekVoiceStatus,
+    availableVoices: List<GreekVoiceInfo>,
+    selectedVoiceName: String?,
+    supertonicPackState: VoicePackUiState,
+    pocketPackState: VoicePackUiState,
+    isPocketRamEligible: Boolean,
+    symbolPacks: SymbolPacksSnapshot,
+    prewarmProgress: PrewarmProgress,
+    cacheSizeBytes: Long,
+    lastLatency: SynthesisLatencyInfo?,
+    onSelectTab: (CaregiverSettingsTab) -> Unit,
+    onDismiss: () -> Unit,
+    onEnterEditMode: () -> Unit,
+    onBrowseSymbols: () -> Unit,
+    onStartSymbolPackDownload: (String) -> Unit,
+    onCancelSymbolPackDownload: (String) -> Unit,
+    onDeleteSymbolPack: (String) -> Unit,
+    onPagingModeChange: (PagingMode) -> Unit,
+    onLabelPositionChange: (LabelPosition) -> Unit,
+    onSpeakOnTapChange: (Boolean) -> Unit,
+    onAutoReturnChange: (Boolean) -> Unit,
+    onDarkThemeChange: (Boolean) -> Unit,
+    onSelectVoice: (String) -> Unit,
+    onSelectSpeechEngine: (String) -> Unit,
+    onSelectNeuralSpeaker: (Int) -> Unit,
+    onSelectPocketVoice: (String) -> Unit,
+    onStartVoicePackDownload: (String) -> Unit,
+    onCancelVoicePackDownload: (String) -> Unit,
+    onDeleteVoicePack: (String) -> Unit,
+    onClearAudioCache: () -> Unit,
+    onSpeechRateChange: (Float) -> Unit,
+    onSpeechPitchChange: (Float) -> Unit,
+    onResetSpeechTuning: () -> Unit,
+    onTestGreekVoice: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = stringResource(R.string.settings_title),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    actions = {
+                        FilledTonalButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.padding(end = 12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.action_close))
+                        }
+                    }
+                )
+                HorizontalDivider()
+
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    val useRail = maxWidth >= 600.dp && maxWidth > maxHeight
+
+                    val detailPane: @Composable (Modifier) -> Unit = { paneModifier ->
+                        Box(
+                            modifier = paneModifier
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 24.dp, vertical = 20.dp)
+                        ) {
+                            when (selectedTab) {
+                                CaregiverSettingsTab.BOARD_DISPLAY -> BoardDisplayTab(
+                                    settings = settings,
+                                    onEnterEditMode = onEnterEditMode,
+                                    onPagingModeChange = onPagingModeChange,
+                                    onLabelPositionChange = onLabelPositionChange,
+                                    onSpeakOnTapChange = onSpeakOnTapChange,
+                                    onAutoReturnChange = onAutoReturnChange,
+                                    onDarkThemeChange = onDarkThemeChange,
+                                    onOpenChangelogTab = { onSelectTab(CaregiverSettingsTab.CHANGELOG) }
+                                )
+
+                                CaregiverSettingsTab.VOICES_SPEECH -> VoicesSpeechTab(
+                                    activeEngineId = settings.speechEngineId,
+                                    neuralSpeakerId = settings.neuralSpeakerId,
+                                    pocketVoiceId = settings.pocketVoiceId,
+                                    voiceStatus = voiceStatus,
+                                    availableVoices = availableVoices,
+                                    selectedVoiceName = selectedVoiceName,
+                                    supertonicPackState = supertonicPackState,
+                                    pocketPackState = pocketPackState,
+                                    isPocketRamEligible = isPocketRamEligible,
+                                    prewarmProgress = prewarmProgress,
+                                    cacheSizeBytes = cacheSizeBytes,
+                                    lastLatency = lastLatency,
+                                    speechRate = settings.speechRate,
+                                    speechPitch = settings.speechPitch,
+                                    onSelectVoice = onSelectVoice,
+                                    onSelectSpeechEngine = onSelectSpeechEngine,
+                                    onSelectNeuralSpeaker = onSelectNeuralSpeaker,
+                                    onSelectPocketVoice = onSelectPocketVoice,
+                                    onStartVoicePackDownload = onStartVoicePackDownload,
+                                    onCancelVoicePackDownload = onCancelVoicePackDownload,
+                                    onDeleteVoicePack = onDeleteVoicePack,
+                                    onClearAudioCache = onClearAudioCache,
+                                    onSpeechRateChange = onSpeechRateChange,
+                                    onSpeechPitchChange = onSpeechPitchChange,
+                                    onResetSpeechTuning = onResetSpeechTuning,
+                                    onTestGreekVoice = onTestGreekVoice
+                                )
+
+                                CaregiverSettingsTab.SYMBOLS -> SymbolsTab(
+                                    symbolPacks = symbolPacks,
+                                    onBrowseSymbols = onBrowseSymbols,
+                                    onStartDownload = onStartSymbolPackDownload,
+                                    onCancelDownload = onCancelSymbolPackDownload,
+                                    onDeletePack = onDeleteSymbolPack
+                                )
+
+                                CaregiverSettingsTab.CHANGELOG -> ChangelogTab()
+
+                                CaregiverSettingsTab.CREDITS_LICENSES -> CreditsLicensesTab()
+                            }
+                        }
+                    }
+
+                    if (useRail) {
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            NavigationRail(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .padding(vertical = 8.dp)
+                            ) {
+                                SETTINGS_NAV_ITEMS.forEach { item ->
+                                    val label = stringResource(item.labelRes)
+                                    NavigationRailItem(
+                                        selected = selectedTab == item.tab,
+                                        onClick = { onSelectTab(item.tab) },
+                                        icon = { Icon(item.icon, contentDescription = label) },
+                                        label = {
+                                            Text(
+                                                text = label,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        },
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            VerticalDivider()
+                            detailPane(
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                        }
+                    } else {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            val selectedIndex = SETTINGS_NAV_ITEMS
+                                .indexOfFirst { it.tab == selectedTab }
+                                .coerceAtLeast(0)
+                            ScrollableTabRow(
+                                selectedTabIndex = selectedIndex,
+                                edgePadding = 12.dp
+                            ) {
+                                SETTINGS_NAV_ITEMS.forEach { item ->
+                                    val label = stringResource(item.labelRes)
+                                    Tab(
+                                        selected = selectedTab == item.tab,
+                                        onClick = { onSelectTab(item.tab) },
+                                        text = { Text(label, maxLines = 1) },
+                                        icon = {
+                                            Icon(
+                                                imageVector = item.icon,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                            detailPane(
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

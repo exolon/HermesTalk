@@ -1,10 +1,10 @@
 package org.hermestalk.aac
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -17,7 +17,7 @@ import org.hermestalk.aac.ui.screen.CommunicatorScreen
 import org.hermestalk.aac.ui.state.CommunicatorViewModel
 import org.hermestalk.aac.ui.theme.HermesTalkTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     private val viewModel: CommunicatorViewModel by viewModels {
         val repository = BoardsetRepository(applicationContext)
@@ -28,8 +28,8 @@ class MainActivity : ComponentActivity() {
             ttsSpeaker = speechCoordinator,
             saveProfile = { profile -> repository.saveProfile(profile) },
             symbolLibrary = symbolCoordinator,
-            loadTileOverrides = { repository.loadTileSymbolOverrides() },
-            saveTileOverrides = { overrides -> repository.saveTileSymbolOverrides(overrides) }
+            loadTileCustomizations = { repository.loadTileCustomizations() },
+            saveTileCustomizations = { customizations -> repository.saveTileCustomizations(customizations) }
         )
     }
 
@@ -60,10 +60,14 @@ class MainActivity : ComponentActivity() {
                         onUndoClear = viewModel::undoClear,
                         onToggleFlipBanner = viewModel::toggleFlipBanner,
                         onDismissFlipBanner = viewModel::dismissFlipBanner,
-                        onOpenCaregiverSheet = viewModel::openCaregiverSheet,
+                        onOpenCaregiverSheet = { viewModel.openCaregiverSheet() },
+                        onSelectCaregiverTab = viewModel::selectCaregiverTab,
                         onCloseCaregiverSheet = viewModel::closeCaregiverSheet,
                         onEnterEditMode = viewModel::enterEditMode,
                         onExitEditMode = viewModel::exitEditMode,
+                        onOpenPicturePickerForEditingTile = viewModel::openPicturePickerForEditingTile,
+                        onToggleEditingTileVisibility = viewModel::toggleEditingTileVisibility,
+                        onDismissTileEditSheet = viewModel::dismissTileEditSheet,
                         onBrowseSymbols = viewModel::openSymbolBrowser,
                         onSymbolSearchQueryChange = viewModel::updateSymbolSearchQuery,
                         onSymbolPackFilterChange = viewModel::updateSymbolPackFilter,

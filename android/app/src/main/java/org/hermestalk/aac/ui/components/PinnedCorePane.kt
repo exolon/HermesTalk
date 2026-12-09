@@ -38,6 +38,7 @@ fun PinnedCorePane(
     modifier: Modifier = Modifier,
     isHorizontalStrip: Boolean = false,
     tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
+    tileVisibilityOverrides: Map<String, Boolean> = emptyMap(),
     isEditMode: Boolean = false
 ) {
     val buttonMap = remember(coreBoard) { coreBoard.buttonMap() }
@@ -88,6 +89,9 @@ fun PinnedCorePane(
                             val symbolOverride = button?.let {
                                 tileSymbolOverrides[TileSymbolOverrideStore.keyFor(coreBoard.id, it.id)]
                             }
+                            val isHidden = button?.let {
+                                TileSymbolOverrideStore.isTileHidden(it, coreBoard.id, tileVisibilityOverrides)
+                            } ?: false
                             AacTile(
                                 button = button,
                                 imagePath = imagePath,
@@ -96,6 +100,7 @@ fun PinnedCorePane(
                                 globalLabelPosition = globalLabelPosition,
                                 onTap = onTileTapped,
                                 symbolOverride = symbolOverride,
+                                isHidden = isHidden,
                                 isEditMode = isEditMode,
                                 modifier = Modifier
                                     .weight(1f)
@@ -139,6 +144,9 @@ fun PinnedCorePane(
                     val symbolOverride = button?.let {
                         tileSymbolOverrides[TileSymbolOverrideStore.keyFor(coreBoard.id, it.id)]
                     }
+                    val isHidden = button?.let {
+                        TileSymbolOverrideStore.isTileHidden(it, coreBoard.id, tileVisibilityOverrides)
+                    } ?: false
                     AacTile(
                         button = button,
                         imagePath = imagePath,
@@ -147,6 +155,7 @@ fun PinnedCorePane(
                         globalLabelPosition = globalLabelPosition,
                         onTap = onTileTapped,
                         symbolOverride = symbolOverride,
+                        isHidden = isHidden,
                         isEditMode = isEditMode,
                         modifier = Modifier
                             .weight(1f)

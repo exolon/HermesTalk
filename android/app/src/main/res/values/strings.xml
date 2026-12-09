@@ -1,4 +1,142 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">HermesTalk</string>
+
+    <!-- Common actions -->
+    <string name="action_close">Close</string>
+    <string name="action_done">Done</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_cancel_download">Cancel Download</string>
+    <string name="action_delete_pack">Delete Pack</string>
+    <string name="action_test_voice">Test Voice</string>
+    <string name="action_clear">Clear</string>
+    <string name="status_active">Active</string>
+    <string name="status_installed">Installed</string>
+    <string name="status_unknown">Unknown</string>
+
+    <!-- Caregiver Settings Navigation -->
+    <string name="settings_title">Caregiver Settings</string>
+    <string name="settings_tab_board">Board &amp; Display</string>
+    <string name="settings_tab_voices">Voices &amp; Speech</string>
+    <string name="settings_tab_symbols">Symbols</string>
+    <string name="settings_tab_changelog">Changelog</string>
+    <string name="settings_tab_credits">Credits &amp; Licenses</string>
+    <string name="settings_lock_cd">Caregiver lock — hold for 2 seconds to open settings</string>
+
+    <!-- Board & Display Tab -->
+    <string name="board_edit_mode_title">Board Editing</string>
+    <string name="board_edit_mode_desc">Tap tiles directly on the board to swap their picture or hide and reveal slots while keeping positions fixed.</string>
+    <string name="board_enter_edit_mode">Enter Edit Mode</string>
+    <string name="board_caregiver_language_title">Caregiver Settings Language</string>
+    <string name="board_caregiver_language_note">Changes only the settings menus. Greek board labels and speech stay unchanged.</string>
+    <string name="lang_system">System Default</string>
+    <string name="lang_greek">Ελληνικά</string>
+    <string name="lang_english">English</string>
+    <string name="board_theme_title">Appearance</string>
+    <string name="board_theme_light">Light</string>
+    <string name="board_theme_dark">Dark</string>
+    <string name="board_label_position_title">Tile Label Position</string>
+    <string name="board_label_below">Below Picture</string>
+    <string name="board_label_above">Above Picture</string>
+    <string name="board_paging_title">Grid Navigation</string>
+    <string name="board_paging_snap">Snap Pages</string>
+    <string name="board_paging_scroll">Continuous Scroll</string>
+    <string name="board_speak_on_tap_title">Speak on Tap</string>
+    <string name="board_speak_on_tap_desc">Read each word aloud immediately when tapped</string>
+    <string name="board_auto_return_title">Auto-Return to Home</string>
+    <string name="board_auto_return_desc">Return to the Home board after picking a word inside a folder</string>
+    <string name="board_keyguard_tip">Keyguard tip: if you use a physical touch guide, turn off Auto-rotate in Android Quick Settings.</string>
+
+    <!-- Voices & Speech Tab -->
+    <string name="voices_intro">Android System speech works offline out of the box. You can also download optional extra Greek voice packs below.</string>
+    <string name="voice_engine_system">Android System</string>
+    <string name="voice_engine_supertonic">Supertonic 3</string>
+    <string name="voice_engine_pocket">Pocket TTS Greek</string>
+    <string name="voice_system_label">Offline Greek Voice</string>
+    <string name="voice_system_fallback">Greek (Offline)</string>
+    <string name="voice_system_install">Install Greek Voice</string>
+    <string name="voice_status_checking">Checking speech engine…</string>
+    <string name="voice_status_online_only">Only an online voice was found. Install an offline Greek voice pack from Android settings.</string>
+    <string name="voice_status_error">Could not start the Android speech engine.</string>
+    <string name="voice_status_missing">No offline Greek voice is installed on this device yet.</string>
+    <string name="voice_pack_supertonic_title">Supertonic 3 (10 Greek Voices)</string>
+    <string name="voice_pack_supertonic_notice">OpenRAIL-M &amp; AI Speech Notice: Supertonic 3 voices are distributed under the BigScience OpenRAIL-M license and generate AI-synthesized Greek speech locally on this device.</string>
+    <string name="voice_pack_supertonic_download">Download Extra Voice Pack (~139 MB)</string>
+    <string name="voice_pack_supertonic_picker_label">Supertonic Greek Voice (10 presets)</string>
+    <string name="voice_pack_pocket_title">Pocket TTS Greek (7 Curated Voices)</string>
+    <string name="voice_pack_pocket_notice">CC BY 4.0 Attribution: Uses myned-ai/pocket-tts-greek (CC BY 4.0) built on Kyutai Pocket TTS. Generates offline Greek speech locally on this device.</string>
+    <string name="voice_pack_pocket_download">Download Extra Voice Pack (~207 MB)</string>
+    <string name="voice_pack_pocket_picker_label">Pocket Greek Voice (7 voices)</string>
+    <string name="voice_pack_ram_gate">Requires a tablet with 6 GB or more of memory</string>
+    <string name="voice_pack_size_line">Pack size: %1$s · Free space: %2$s · Wi-Fi recommended</string>
+    <string name="voice_pack_downloading_files">Downloading files (%1$d/%2$d)</string>
+    <string name="voice_latency_cached">Cached · %1$d ms</string>
+    <string name="voice_latency_synth">Synthesized in %1$d ms</string>
+    <string name="voice_prewarm_progress">Preparing Home tiles: %1$d/%2$d</string>
+    <string name="voice_tuning_title">Speech Rate &amp; Pitch</string>
+    <string name="voice_rate_label">Speech Rate</string>
+    <string name="voice_pitch_label">Pitch</string>
+    <string name="voice_cache_label">Audio Cache: %1$.1f / 75 MB</string>
+    <string name="voice_cache_clear">Clear Audio Cache</string>
+
+    <!-- Symbols Tab -->
+    <string name="symbols_intro">Built-in icons work out of the box. Download optional offline symbol libraries to search in Greek or English and swap tile pictures on this tablet.</string>
+    <string name="symbols_browse_button">Browse / Search Symbols</string>
+    <string name="symbols_arasaac_title">ARASAAC Greek (13,947 pictograms)</string>
+    <string name="symbols_arasaac_notice">CC BY-NC-SA 4.0 — ARASAAC pictograms (Government of Aragon / Sergio Palao, arasaac.org). Greek search enriched with Apache 2.0 Open Multilingual WordNet &amp; OPUS-MT.</string>
+    <string name="symbols_arasaac_download">Download ARASAAC Pack (~134 MB)</string>
+    <string name="symbols_mulberry_title">Mulberry Symbols v3.6.1 (3,436 drawings)</string>
+    <string name="symbols_mulberry_notice">CC BY-SA 4.0 — Mulberry Symbols v3.6.1 (Steve Lee, mulberrysymbols.org). Greek search enriched with Apache 2.0 Open Multilingual WordNet &amp; OPUS-MT.</string>
+    <string name="symbols_mulberry_download">Download Mulberry Pack (~16 MB)</string>
+    <string name="symbols_downloading_verifying">Downloading &amp; verifying…</string>
+    <string name="symbols_delete_pack">Delete %1$s Pack (%2$s)</string>
+
+    <!-- Edit Mode, Tile Edit Sheet & Symbol Picker -->
+    <string name="edit_mode_banner">Edit Mode Active — tap any tile to edit its picture or visibility</string>
+    <string name="tile_edit_title">Edit Tile: %1$s</string>
+    <string name="tile_edit_change_picture">Change Picture</string>
+    <string name="tile_edit_change_picture_desc">Pick a symbol from downloaded ARASAAC or Mulberry libraries without changing the Greek label.</string>
+    <string name="tile_edit_hide_tile">Hide Tile (Keep Blank Slot)</string>
+    <string name="tile_edit_hide_tile_desc">Leaves an empty space on the board so neighboring tiles stay in the same place.</string>
+    <string name="tile_edit_reveal_tile">Reveal Tile</string>
+    <string name="tile_edit_reveal_tile_desc">Show this tile again in its saved position on the board.</string>
+    <string name="tile_edit_reset_icon">Reset to Default Icon</string>
+    <string name="tile_edit_hidden_badge">Hidden</string>
+
+    <string name="picker_title_for_tile">Choose Picture · %1$s</string>
+    <string name="picker_title_browse">Browse Offline Symbols</string>
+    <string name="picker_search_placeholder">Search in Greek or English (e.g. νερό, σκύλος, water)</string>
+    <string name="picker_filter_all">All</string>
+    <string name="picker_filter_arasaac">ARASAAC</string>
+    <string name="picker_filter_mulberry">Mulberry</string>
+    <string name="picker_no_results">No matching symbols found for “%1$s”.</string>
+    <string name="picker_empty_title">No offline symbol library downloaded yet</string>
+    <string name="picker_empty_desc">Download ARASAAC Greek or Mulberry Symbols in Caregiver Settings to search and swap tile pictures.</string>
+    <string name="picker_open_symbol_packs">Open Symbol Packs</string>
+
+    <!-- Plain-Language Changelog (F42) -->
+    <string name="changelog_subtitle">What is new in HermesTalk</string>
+    <string name="changelog_v050">Reorganized Caregiver Settings into five tabs with separate Changelog and Credits &amp; Licenses screens, added a Greek/English settings switch, fixed tile editing with Hide/Show support, improved folder icons and message bar spacing, and shrunk tablet installs.</string>
+    <string name="changelog_v040">Added downloadable offline symbol libraries (ARASAAC Greek and Mulberry), offline Greek and English symbol search, a locked Caregiver Edit Mode to swap tile pictures on the tablet, and fixed Pocket TTS Greek downloads.</string>
+    <string name="changelog_v030">Added the optional Pocket TTS Greek voice pack (7 natural Greek voices including Athina and Kostas for tablets with 6 GB+ memory), clearer extra voice-pack buttons, and faster repeat playback.</string>
+    <string name="changelog_v020">Added optional offline multi-voice Greek speech (Supertonic 3), a Wi-Fi voice downloader, faster cached playback for Home tiles, and playback speed and pitch controls.</string>
+    <string name="changelog_v011">Improved portrait tablet layout with a compact top core bar, made the 180-degree partner banner larger with automatic speech replay, cleaned up the Greek voice list, and added speed and pitch sliders.</string>
+    <string name="changelog_v010">First HermesTalk release with Greek core and fringe boards, vertical paging and continuous scrolling, offline Greek speech, background audio pausing, and rotation-safe sentence building.</string>
+
+    <!-- Credits & Licenses Tab (F42) -->
+    <string name="credits_intro">HermesTalk is built as an offline-first Greek communication app with zero tracking, zero ads, and open community assets.</string>
+    <string name="credits_hermestalk_title">HermesTalk AAC Contributors</string>
+    <string name="credits_hermestalk_body">Created for Greek AAC communicators, families, and speech-language therapists with fixed-location motor planning and privacy by design.</string>
+    <string name="credits_arasaac_title">ARASAAC Pictograms (CC BY-NC-SA 4.0)</string>
+    <string name="credits_arasaac_body">ARASAAC pictograms are property of the Government of Aragon (CATEDU) and created by Sergio Palao for ARASAAC (https://arasaac.org), distributed under Creative Commons BY-NC-SA 4.0.</string>
+    <string name="credits_mulberry_title">Mulberry Symbols v3.6.1 (CC BY-SA 4.0)</string>
+    <string name="credits_mulberry_body">Mulberry Symbols v3.6.1, Copyright 2018–2026 Steve Lee (https://mulberrysymbols.org), distributed under Creative Commons BY-SA 4.0.</string>
+    <string name="credits_enrichment_title">Greek Search Enrichment (Apache 2.0)</string>
+    <string name="credits_enrichment_body">Offline Greek symbol keywords incorporate Open Multilingual WordNet (omw-el:1.4 &amp; omw-en:1.4) and Helsinki-NLP/opus-mt-en-grk, both distributed under the Apache License 2.0.</string>
+    <string name="credits_supertonic_title">Supertonic 3 Offline Voices (OpenRAIL-M)</string>
+    <string name="credits_supertonic_body">Supertonic 3 voice weights are distributed under the BigScience OpenRAIL-M license. Speech generated by this pack is AI-synthesized locally on the device.</string>
+    <string name="credits_pocket_title">Pocket TTS Greek Voices (CC BY 4.0)</string>
+    <string name="credits_pocket_body">Greek voice fine-tune and curated speaker references by myned-ai/pocket-tts-greek (CC BY 4.0), built on Kyutai Pocket TTS.</string>
+    <string name="credits_oss_title">Open-Source Libraries (Apache 2.0)</string>
+    <string name="credits_oss_body">Powered by sherpa-onnx, AndroidSVG, Jetpack Compose, AndroidX, and Kotlin — licensed under the Apache License 2.0.</string>
 </resources>

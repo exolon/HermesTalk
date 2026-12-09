@@ -1,0 +1,341 @@
+package org.hermestalk.aac.ui.screen.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import org.hermestalk.aac.R
+import org.hermestalk.aac.audio.GreekVoiceInfo
+import org.hermestalk.aac.audio.GreekVoiceStatus
+import org.hermestalk.aac.audio.PocketVoicePresets
+import org.hermestalk.aac.audio.PrewarmProgress
+import org.hermestalk.aac.audio.SpeechEngineId
+import org.hermestalk.aac.audio.SupertonicSpeakerPresets
+import org.hermestalk.aac.audio.SynthesisLatencyInfo
+import org.hermestalk.aac.audio.TtsSpeaker
+import org.hermestalk.aac.audio.VoicePackUiState
+import org.hermestalk.aac.ui.state.VoiceEngineTabPolicy
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VoicesSpeechTab(
+    activeEngineId: String,
+    neuralSpeakerId: Int,
+    pocketVoiceId: String,
+    voiceStatus: GreekVoiceStatus,
+    availableVoices: List<GreekVoiceInfo>,
+    selectedVoiceName: String?,
+    supertonicPackState: VoicePackUiState,
+    pocketPackState: VoicePackUiState,
+    isPocketRamEligible: Boolean,
+    prewarmProgress: PrewarmProgress,
+    cacheSizeBytes: Long,
+    lastLatency: SynthesisLatencyInfo?,
+    speechRate: Float,
+    speechPitch: Float,
+    onSelectVoice: (String) -> Unit,
+    onSelectSpeechEngine: (String) -> Unit,
+    onSelectNeuralSpeaker: (Int) -> Unit,
+    onSelectPocketVoice: (String) -> Unit,
+    onStartVoicePackDownload: (String) -> Unit,
+    onCancelVoicePackDownload: (String) -> Unit,
+    onDeleteVoicePack: (String) -> Unit,
+    onClearAudioCache: () -> Unit,
+    onSpeechRateChange: (Float) -> Unit,
+    onSpeechPitchChange: (Float) -> Unit,
+    onResetSpeechTuning: () -> Unit,
+    onTestGreekVoice: () -> Unit
+) {
+    // T15 Fix: track which engine tab the caregiver is viewing and render ONLY that engine's panel.
+    var viewedEngineId by remember { mutableStateOf<String?>(null) }
+    val visibleEngineId = VoiceEngineTabPolicy.resolveVisiblePanel(viewedEngineId, activeEngineId)
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = stringResource(R.string.voices_intro),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            val engineTabs = listOf(
+                SpeechEngineId.SYSTEM to R.string.voice_engine_system,
+                SpeechEngineId.SUPERTONIC to R.string.voice_engine_supertonic,
+                SpeechEngineId.POCKET_GREEK to R.string.voice_engine_pocket
+            )
+            engineTabs.forEachIndexed { idx, (engineId, labelRes) ->
+                SegmentedButton(
+                    selected = visibleEngineId == engineId,
+                    onClick = {
+                        viewedEngineId = engineId
+                        if (VoiceEngineTabPolicy.shouldActivateOnSelect(
+                                engineId = engineId,
+                                isSupertonicInstalled = supertonicPackState.isInstalled,
+                                isPocketInstalled = pocketPackState.isInstalled,
+                                isPocketRamEligible = isPocketRamEligible
+                            )
+                        ) {
+                            onSelectSpeechEngine(engineId)
+                        }
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = engineTabs.size)
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        // Render ONLY the selected engine's panel (never stack download/test controls from other engines)
+        when (visibleEngineId) {
+            SpeechEngineId.SYSTEM -> SystemVoicePanel(
+                isActiveEngine = activeEngineId == SpeechEngineId.SYSTEM,
+                voiceStatus = voiceStatus,
+                availableVoices = availableVoices,
+                selectedVoiceName = selectedVoiceName,
+                onSelectVoice = onSelectVoice,
+                onTestVoice = {
+                    if (activeEngineId != SpeechEngineId.SYSTEM) {
+                        onSelectSpeechEngine(SpeechEngineId.SYSTEM)
+                    }
+                    onTestGreekVoice()
+                }
+            )
+
+            SpeechEngineId.SUPERTONIC -> NeuralEnginePanel(
+                title = stringResource(R.string.voice_pack_supertonic_title),
+                licenseNotice = stringResource(R.string.voice_pack_supertonic_notice),
+                downloadButtonLabel = stringResource(R.string.voice_pack_supertonic_download),
+                approxSizeLabel = "~139 MB",
+                packState = supertonicPackState,
+                isRamEligible = true,
+                ramGateReason = null,
+                isActiveEngine = activeEngineId == SpeechEngineId.SUPERTONIC,
+                selectedVoiceLabel = SupertonicSpeakerPresets.labelFor(neuralSpeakerId),
+                pickerLabel = stringResource(R.string.voice_pack_supertonic_picker_label),
+                voiceOptions = SupertonicSpeakerPresets.presets.map { it.sid.toString() to it.label },
+                lastLatency = lastLatency?.takeIf { it.engineId == SpeechEngineId.SUPERTONIC },
+                prewarmProgress = prewarmProgress.takeIf { activeEngineId == SpeechEngineId.SUPERTONIC },
+                onSelectVoiceKey = { key -> key.toIntOrNull()?.let(onSelectNeuralSpeaker) },
+                onStartDownload = { onStartVoicePackDownload(SpeechEngineId.SUPERTONIC) },
+                onCancelDownload = { onCancelVoicePackDownload(SpeechEngineId.SUPERTONIC) },
+                onDeletePack = { onDeleteVoicePack(SpeechEngineId.SUPERTONIC) },
+                onTestVoice = {
+                    if (activeEngineId != SpeechEngineId.SUPERTONIC) {
+                        onSelectSpeechEngine(SpeechEngineId.SUPERTONIC)
+                    }
+                    onTestGreekVoice()
+                }
+            )
+
+            SpeechEngineId.POCKET_GREEK -> NeuralEnginePanel(
+                title = stringResource(R.string.voice_pack_pocket_title),
+                licenseNotice = stringResource(R.string.voice_pack_pocket_notice),
+                downloadButtonLabel = stringResource(R.string.voice_pack_pocket_download),
+                approxSizeLabel = "~207 MB",
+                packState = pocketPackState,
+                isRamEligible = isPocketRamEligible,
+                ramGateReason = if (isPocketRamEligible) null else stringResource(R.string.voice_pack_ram_gate),
+                isActiveEngine = activeEngineId == SpeechEngineId.POCKET_GREEK,
+                selectedVoiceLabel = PocketVoicePresets.labelFor(pocketVoiceId),
+                pickerLabel = stringResource(R.string.voice_pack_pocket_picker_label),
+                voiceOptions = PocketVoicePresets.presets.map { it.voiceId to it.label },
+                lastLatency = lastLatency?.takeIf { it.engineId == SpeechEngineId.POCKET_GREEK },
+                prewarmProgress = prewarmProgress.takeIf { activeEngineId == SpeechEngineId.POCKET_GREEK },
+                onSelectVoiceKey = onSelectPocketVoice,
+                onStartDownload = { onStartVoicePackDownload(SpeechEngineId.POCKET_GREEK) },
+                onCancelDownload = { onCancelVoicePackDownload(SpeechEngineId.POCKET_GREEK) },
+                onDeletePack = { onDeleteVoicePack(SpeechEngineId.POCKET_GREEK) },
+                onTestVoice = {
+                    if (activeEngineId != SpeechEngineId.POCKET_GREEK) {
+                        onSelectSpeechEngine(SpeechEngineId.POCKET_GREEK)
+                    }
+                    onTestGreekVoice()
+                }
+            )
+        }
+
+        SharedSpeechTuningCard(
+            speechRate = speechRate,
+            speechPitch = speechPitch,
+            showAudioCache = supertonicPackState.isInstalled || pocketPackState.isInstalled || cacheSizeBytes > 0L,
+            cacheSizeBytes = cacheSizeBytes,
+            onSpeechRateChange = onSpeechRateChange,
+            onSpeechPitchChange = onSpeechPitchChange,
+            onResetSpeechTuning = onResetSpeechTuning,
+            onClearAudioCache = onClearAudioCache
+        )
+    }
+}
+
+@Composable
+private fun SharedSpeechTuningCard(
+    speechRate: Float,
+    speechPitch: Float,
+    showAudioCache: Boolean,
+    cacheSizeBytes: Long,
+    onSpeechRateChange: (Float) -> Unit,
+    onSpeechPitchChange: (Float) -> Unit,
+    onResetSpeechTuning: () -> Unit,
+    onClearAudioCache: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(R.string.voice_tuning_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                TextButton(
+                    onClick = onResetSpeechTuning,
+                    enabled = speechRate != TtsSpeaker.DEFAULT_SPEECH_RATE ||
+                        speechPitch != TtsSpeaker.DEFAULT_SPEECH_PITCH
+                ) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.action_reset))
+                }
+            }
+
+            SpeechSliderRow(
+                label = stringResource(R.string.voice_rate_label),
+                value = speechRate,
+                valueRange = TtsSpeaker.MIN_SPEECH_RATE..TtsSpeaker.MAX_SPEECH_RATE,
+                steps = 15,
+                onValueChange = onSpeechRateChange
+            )
+            SpeechSliderRow(
+                label = stringResource(R.string.voice_pitch_label),
+                value = speechPitch,
+                valueRange = TtsSpeaker.MIN_SPEECH_PITCH..TtsSpeaker.MAX_SPEECH_PITCH,
+                steps = 9,
+                onValueChange = onSpeechPitchChange
+            )
+
+            if (showAudioCache) {
+                HorizontalDivider()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val cacheMb = (cacheSizeBytes / (1024.0 * 1024.0)).toFloat()
+                    Text(
+                        text = stringResource(R.string.voice_cache_label, cacheMb),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(onClick = onClearAudioCache) {
+                        Text(stringResource(R.string.voice_cache_clear))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpeechSliderRow(
+    label: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    onValueChange: (Float) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(text = label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                text = String.format(Locale.US, "%.2fx", value),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            steps = steps,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+internal fun ActiveBadge() {
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = MaterialTheme.colorScheme.primaryContainer
+    ) {
+        Text(
+            text = stringResource(R.string.status_active),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+        )
+    }
+}
+
+internal fun formatBytes(bytes: Long, unknownLabel: String): String {
+    if (bytes <= 0L) return unknownLabel
+    val gb = bytes / (1024.0 * 1024.0 * 1024.0)
+    return if (gb >= 1.0) {
+        String.format(Locale.US, "%.1f GB", gb)
+    } else {
+        val mb = bytes / (1024.0 * 1024.0)
+        String.format(Locale.US, "%.1f MB", mb)
+    }
+}

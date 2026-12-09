@@ -24,17 +24,57 @@ enum class LabelPosition {
     BELOW
 }
 
+enum class CaregiverSettingsTab {
+    BOARD_DISPLAY,
+    VOICES_SPEECH,
+    SYMBOLS,
+    CHANGELOG,
+    CREDITS_LICENSES
+}
+
+/**
+ * Pure helper ensuring the Voices & Speech tab renders ONLY the single selected engine's panel (T15).
+ */
+object VoiceEngineTabPolicy {
+    val supportedEngines: List<String> = listOf(
+        SpeechEngineId.SYSTEM,
+        SpeechEngineId.SUPERTONIC,
+        SpeechEngineId.POCKET_GREEK
+    )
+
+    fun resolveVisiblePanel(selectedTabEngineId: String?, activeEngineId: String): String {
+        if (selectedTabEngineId != null && selectedTabEngineId in supportedEngines) {
+            return selectedTabEngineId
+        }
+        return if (activeEngineId in supportedEngines) activeEngineId else SpeechEngineId.SYSTEM
+    }
+
+    fun shouldActivateOnSelect(
+        engineId: String,
+        isSupertonicInstalled: Boolean,
+        isPocketInstalled: Boolean,
+        isPocketRamEligible: Boolean
+    ): Boolean = when (engineId) {
+        SpeechEngineId.SYSTEM -> true
+        SpeechEngineId.SUPERTONIC -> isSupertonicInstalled
+        SpeechEngineId.POCKET_GREEK -> isPocketInstalled && isPocketRamEligible
+        else -> false
+    }
+}
+
 data class EditingTileTarget(
     val boardId: String,
     val buttonId: String,
-    val tileLabel: String
+    val tileLabel: String,
+    val isCurrentlyHidden: Boolean = false,
+    val hasCustomSymbol: Boolean = false
 )
 
 data class SymbolPickerState(
     val isOpen: Boolean = false,
     val editingTarget: EditingTileTarget? = null,
     val query: String = "",
-    val packFilter: String? = null, // null = All, or SymbolPackId
+    val packFilter: String? = null,
     val results: List<SymbolSearchHit> = emptyList(),
     val isSearching: Boolean = false
 ) {
@@ -66,9 +106,12 @@ data class CommunicatorUiState(
     val activeSpokenWordIndex: Int? = null,
     val isBannerFlipped: Boolean = false,
     val isCaregiverSheetOpen: Boolean = false,
+    val caregiverSettingsTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARD_DISPLAY,
     // Always defaults OFF and never persisted across restarts (F44)
     val isEditMode: Boolean = false,
+    val tileEditSheetTarget: EditingTileTarget? = null,
     val tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
+    val tileVisibilityOverrides: Map<String, Boolean> = emptyMap(),
     val symbolPacks: SymbolPacksSnapshot = SymbolPacksSnapshot(),
     val symbolPicker: SymbolPickerState = SymbolPickerState(),
     val settings: CaregiverRuntimeSettings = CaregiverRuntimeSettings(),

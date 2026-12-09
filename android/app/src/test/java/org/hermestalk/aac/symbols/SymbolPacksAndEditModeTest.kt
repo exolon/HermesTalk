@@ -133,7 +133,7 @@ class SymbolPacksAndEditModeTest {
                 )
             )
         )
-        val persistedOverrides = mutableListOf<Map<String, TileSymbolOverride>>()
+        val persistedCustomizations = mutableListOf<TileCustomizations>()
         val waterBtn = ObfButton(id = "btn_water", label = "νερό", vocalization = "θέλω νερό")
         val homeBoard = ObfBoard(id = "home", name = "Αρχική", buttons = listOf(waterBtn))
         val boardset = LoadedBoardset(
@@ -153,14 +153,15 @@ class SymbolPacksAndEditModeTest {
             loadBoardset = { boardset },
             ttsSpeaker = fakeTts,
             symbolLibrary = fakeSymbols,
-            loadTileOverrides = { emptyMap() },
-            saveTileOverrides = { persistedOverrides.add(it) }
+            loadTileCustomizations = { TileCustomizations() },
+            saveTileCustomizations = { persistedCustomizations.add(it) }
         )
         advanceUntilIdle()
 
         // Edit Mode MUST default OFF
         assertFalse(vm.uiState.value.isEditMode)
         assertFalse(vm.uiState.value.symbolPicker.isOpen)
+        assertNull(vm.uiState.value.tileEditSheetTarget)
 
         // Open Caregiver sheet -> enable Edit Mode -> sheet closes and Edit Mode activates
         vm.openCaregiverSheet()
@@ -169,12 +170,18 @@ class SymbolPacksAndEditModeTest {
         assertFalse(vm.uiState.value.isCaregiverSheetOpen)
         assertTrue(vm.uiState.value.isEditMode)
 
-        // Tapping a tile in Edit Mode opens Symbol Picker auto-filled with the tile's Greek label (never speaks)
+        // Tapping a tile in Edit Mode opens Tile Edit Sheet (never speaks)
         vm.onTileTapped(waterBtn, homeBoard, isFromCorePane = false)
         advanceUntilIdle()
+        assertEquals("btn_water", vm.uiState.value.tileEditSheetTarget?.buttonId)
+        assertTrue(fakeTts.spokenWords.isEmpty())
+
+        // Choosing Change Picture opens Symbol Picker auto-filled with the tile's Greek label
+        vm.openPicturePickerForEditingTile()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.tileEditSheetTarget)
         assertTrue(vm.uiState.value.symbolPicker.isOpen)
         assertEquals("νερό", vm.uiState.value.symbolPicker.query)
-        assertTrue(fakeTts.spokenWords.isEmpty())
         assertEquals(1, vm.uiState.value.symbolPicker.results.size)
 
         // Selecting a symbol persists ONLY symbolPackId + symbolId; tile label & vocalization remain untouched
@@ -185,7 +192,7 @@ class SymbolPacksAndEditModeTest {
             TileSymbolOverride(SymbolPackId.ARASAAC_EL, "arasaac_2248"),
             vm.uiState.value.tileSymbolOverrides[key]
         )
-        assertEquals(1, persistedOverrides.size)
+        assertEquals(1, persistedCustomizations.size)
         assertEquals("νερό", vm.uiState.value.currentBoard?.buttons?.first()?.label)
         assertEquals("θέλω νερό", vm.uiState.value.currentBoard?.buttons?.first()?.vocalization)
         assertFalse(vm.uiState.value.symbolPicker.isOpen)
