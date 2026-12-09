@@ -18,6 +18,16 @@ Reproducible build pipeline that packages official open AAC symbol libraries int
    - Output: `dist/mulberry-v1/mulberry-v1.sqlite` + `manifest.json`.
    - License & Attribution: **CC BY-SA 4.0** — *Mulberry Symbols v3.6.1, Copyright 2018-2026 Steve Lee (https://mulberrysymbols.org), distributed under CC BY-SA 4.0.*
 
+3. **PiCom AI Symbol Collections (`picom-ai-realistic-v1`, `picom-ai-cartoon-v1`, `picom-ai-cute-v1`)**
+   - Source (Mode A — primary): Local Global Symbols bulk ZIP archives placed under `.cache/picom/`:
+     - `picom-ai-realistic.zip` (`ai-realistic-symbols-a-picom-collection`)
+     - `picom-ai-cartoon.zip` (`ai-cartoon-symbols-picom-core-fringe-set`)
+     - `picom-ai-cute.zip` (`ai-cute-symbols`)
+   - Source (Mode B — fallback): If a local ZIP is absent and `GLOBALSYMBOLS_API_KEY` is exported in the environment, `build_picom.py` fetches symbols via `https://globalsymbols.com/api/v2/` (`X-Api-Key`, polite 90 req/min limiter + 429 backoff, cached under `.cache/picom/api/<slug>/`).
+   - Image optimization: Raster PNG/JPG/WebP assets are proportionally resized with `LANCZOS` to max `300×300 px` (never upscaled) and encoded as WebP (`quality=82`, `method=5` for RGBA alpha / `method=6` for opaque RGB, preserving RGBA transparency). Any SVGs are stored unchanged gzip-compressed.
+   - Output: `dist/<pack_id>/<pack_id>.sqlite` + `manifest.json`.
+   - License & Attribution: **CC BY-SA 4.0** — *`<Display Name>`, by Sensory App House with Global Symbols (`https://globalsymbols.com/symbolsets/<slug>`), distributed under CC BY-SA 4.0.*
+
 ---
 
 ## 3-Tier Greek Keyword Enrichment (`greek_enricher.py`)
@@ -56,6 +66,10 @@ tools/symbol-packs/.venv/bin/python tools/symbol-packs/build_arasaac.py
 # 2. Build Mulberry v3.6.1 pack (reuses cached ZIP/CSV and mt_en_el.json)
 tools/symbol-packs/.venv/bin/python tools/symbol-packs/build_mulberry.py
 
-# 3. Verify both read-only packs (schema, 32 Greek/English queries, provenance, BLOBs, MT spot-check)
+# 3. Build PiCom AI packs (Realistic, Cartoon, Cute — uses .cache/picom/*.zip or GLOBALSYMBOLS_API_KEY)
+tools/symbol-packs/.venv/bin/python tools/symbol-packs/build_picom.py
+# Optional subset: --sets picom-ai-cartoon-v1 picom-ai-cute-v1
+
+# 4. Verify all built read-only packs (schema, 32 Greek/English queries, provenance, BLOBs, MT spot-check)
 tools/symbol-packs/.venv/bin/python tools/symbol-packs/verify_packs.py
 ```
