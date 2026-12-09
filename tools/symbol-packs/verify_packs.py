@@ -1,4 +1,4 @@
-"""Read-only verification suite for packaged ARASAAC Greek and Mulberry SQLite symbol packs."""
+"""Read-only verification suite for packaged ARASAAC, Mulberry, and PiCom AI SQLite symbol packs."""
 
 from __future__ import annotations
 
@@ -17,6 +17,19 @@ from schema import sha256_file
 
 PACK_ROOT = Path(__file__).resolve().parent
 DIST_DIR = PACK_ROOT / "dist"
+
+PREFERRED_PACK_ORDER = [
+    "arasaac-el-v1",
+    "mulberry-v1",
+    "picom-ai-realistic-v1",
+    "picom-ai-cartoon-v1",
+    "picom-ai-cute-v1",
+]
+
+# Known concepts genuinely absent from the smaller ~1,118-concept upstream PiCom AI Cute set
+KNOWN_UPSTREAM_ABSENT_QUERIES: dict[str, set[str]] = {
+    "picom-ai-cute-v1": {"μουσική", "μπάλα"},
+}
 
 GREEK_CORE_QUERIES = [
     "θέλω",
@@ -71,11 +84,31 @@ REQUIRED_META_KEYS = {
 VALID_EL_SOURCES = {"upstream", "override", "omw", "mt", "none"}
 
 
-def _decode_blob(mime_type: str, data: bytes) -> str:
+def discover_built_packs(dist_dir: Path = DIST_DIR) -> list[Path]:
+    """Auto-discovers built .sqlite packs under dist/, ordered with core + PiCom packs first."""
+    found: dict[str, Path] = {}
+    if dist_dir.exists():
+        for candidate in sorted(dist_dir.glob("*/*.sqlite")):
+            if candidate.is_file():
+                found[candidate.parent.name] = candidate
+
+    ordered: list[Path] = []
+    for pack_id in PREFERRED_PACK_ORDER:
+        if pack_id in found:
+            ordered.append(found.pop(pack_id))
+    for pack_id in sorted(found.keys()):
+        ordered.append(found[pack_id])
+    return ordered
+
+
+def _decode_blob(mime_type: str, data: bytes, max_dim: int | None = None) -> str:
     if mime_type in ("image/webp", "image/png"):
         with Image.open(io.BytesIO(data)) as img:
             img.load()
-            return f"{img.format} {img.size[0]}x{img.size[1]}"
+            w, h = img.size
+            if max_dim is not None and (w > max_dim or h > max_dim):
+                raise ValueError(f"Image exceeds max_dim={max_dim}: {w}x{h}")
+            return f"{img.format} {w}x{h}"
     if mime_type == "image/svg+xml+gzip":
         raw = gzip.decompress(data)
         head = raw.lstrip()[:256].decode("utf-8", errors="replace").lower()
@@ -114,7 +147,7 @@ def _fts_query_pack(conn: sqlite3.Connection, query: str) -> list[tuple[str, str
     return [(r[0], r[1], r[2], r[3], r[4]) for r in rows]
 
 
-def verify_single_pack(db_path: Path) -> dict[str, Any]:
+def verify_single_pack(db_path: Path, mt_sample_limit: int = 10) -> dict[str, Any]:
     if not db_path.exists():
         raise FileNotFoundError(f"Pack SQLite not found: {db_path}")
 
@@ -144,7 +177,6 @@ def verify_single_pack(db_path: Path) -> dict[str, Any]:
         )
         assert sym_count > 0, f"{db_path.name}: pack is empty"
 
-        # Provenance breakdown
         src_rows = conn.execute("SELECT el_source, COUNT(*) FROM symbols GROUP BY el_source").fetchall()
         src_counts = {str(k): int(v) for k, v in src_rows}
         invalid_sources = set(src_counts.keys()) - VALID_EL_SOURCES
@@ -158,7 +190,11 @@ def verify_single_pack(db_path: Path) -> dict[str, Any]:
         assert manifest["sha256"] == actual_sha, f"{db_path.name}: manifest SHA-256 mismatch"
         assert manifest["bytes"] == actual_bytes, f"{db_path.name}: manifest bytes mismatch"
 
-        print(f"\n=== Verifying {meta['pack_id']} ({meta['display_name']}) ===")
+        pack_id = meta["pack_id"]
+        max_dim = 300 if "300" in meta.get("image_format", "") else None
+        allowed_absent = KNOWN_UPSTREAM_ABSENT_QUERIES.get(pack_id, set())
+
+        print(f"\n=== Verifying {pack_id} ({meta['display_name']}) ===")
         print(f"License     : {meta['license_id']}")
         print(f"Attribution : {meta['attribution']}")
         print(f"Enrichment  : {meta['enrichment_attribution']}")
@@ -168,22 +204,27 @@ def verify_single_pack(db_path: Path) -> dict[str, Any]:
         )
 
         failed_queries: list[str] = []
+        absent_queries: list[str] = []
         decoded_ids: set[str] = set()
         all_queries = [*GREEK_CORE_QUERIES, *GREEK_FRINGE_QUERIES, *ENGLISH_TEST_QUERIES]
         for q in all_queries:
             hits = _fts_query_pack(conn, q)
             if not hits:
-                failed_queries.append(q)
-                print(f"  [FAIL] '{q}' -> 0 hits")
+                if q in allowed_absent:
+                    absent_queries.append(q)
+                    print(f"  [NOTE] '{q:10s}' -> 0 hits (absent from upstream {pack_id} set)")
+                else:
+                    failed_queries.append(q)
+                    print(f"  [FAIL] '{q}' -> 0 hits")
                 continue
             top_id, lbl_el, lbl_en, mime, src = hits[0]
             blob = conn.execute("SELECT data FROM symbol_blobs WHERE symbol_id = ?", (top_id,)).fetchone()[0]
-            decoded_info = _decode_blob(mime, blob)
+            decoded_info = _decode_blob(mime, blob, max_dim=max_dim)
             decoded_ids.add(top_id)
             print(f"  [OK]   '{q:10s}' -> {top_id} [{src:8s}] (el='{lbl_el}', en='{lbl_en}') [{decoded_info}]")
 
         if failed_queries:
-            raise AssertionError(f"{meta['pack_id']}: missing search hits for queries: {failed_queries}")
+            raise AssertionError(f"{pack_id}: missing search hits for queries: {failed_queries}")
 
         # Sample 50 additional evenly spaced blobs across the pack
         step = max(1, sym_count // 50)
@@ -198,26 +239,26 @@ def verify_single_pack(db_path: Path) -> dict[str, Any]:
             (step,),
         ).fetchall()
         for sid, mime, data in sample_rows:
-            _decode_blob(mime, data)
+            _decode_blob(mime, data, max_dim=max_dim)
             decoded_ids.add(sid)
 
-        # Print 15 random MT-translated pairs for human quality spot-check
         mt_samples = conn.execute(
             """
             SELECT id, primary_label_en, primary_label_el
             FROM symbols
             WHERE el_source = 'mt'
             ORDER BY RANDOM()
-            LIMIT 15
-            """
+            LIMIT ?
+            """,
+            (mt_sample_limit,),
         ).fetchall()
-        print(f"\n  --- 15 Random MT Spot-Check Samples ({meta['pack_id']}) ---")
+        print(f"\n  --- {len(mt_samples)} Random MT Spot-Check Samples ({pack_id}) ---")
         for sid, en_lbl, el_lbl in mt_samples:
             print(f"    {sid:32s} | {en_lbl:28s} -> {el_lbl}")
 
         greek_pct = 100.0 * greek_count / sym_count
         return {
-            "pack_id": meta["pack_id"],
+            "pack_id": pack_id,
             "license_id": meta["license_id"],
             "symbol_count": sym_count,
             "greek_count": greek_count,
@@ -230,21 +271,22 @@ def verify_single_pack(db_path: Path) -> dict[str, Any]:
             "size_mb": actual_bytes / (1024 * 1024),
             "sha256": actual_sha,
             "blobs_decoded": len(decoded_ids),
+            "query_hits": f"{len(all_queries) - len(absent_queries)}/{len(all_queries)}",
         }
     finally:
         conn.close()
 
 
 def main() -> None:
-    targets = [
-        DIST_DIR / "arasaac-el-v1" / "arasaac-el-v1.sqlite",
-        DIST_DIR / "mulberry-v1" / "mulberry-v1.sqlite",
-    ]
-    summaries = [verify_single_pack(p) for p in targets]
+    targets = discover_built_packs(DIST_DIR)
+    if not targets:
+        raise FileNotFoundError(f"No built .sqlite packs found under {DIST_DIR}")
+
+    summaries = [verify_single_pack(p, mt_sample_limit=10) for p in targets]
 
     print("\n=== Symbol Pack Verification & Provenance Summary ===")
     header = (
-        f"{'Pack ID':14s} | {'Symbols':>7s} | {'Greek (%)':>14s} | "
+        f"{'Pack ID':22s} | {'Symbols':>7s} | {'Greek (%)':>14s} | "
         f"{'Upstream':>8s} | {'Override':>8s} | {'OMW':>6s} | {'MT':>6s} | {'None':>5s} | "
         f"{'MB':>6s} | SHA-256"
     )
@@ -253,7 +295,7 @@ def main() -> None:
     for s in summaries:
         greek_str = f"{s['greek_count']} ({s['greek_pct']:.1f}%)"
         print(
-            f"{s['pack_id']:14s} | {s['symbol_count']:7,d} | {greek_str:>14s} | "
+            f"{s['pack_id']:22s} | {s['symbol_count']:7,d} | {greek_str:>14s} | "
             f"{s['upstream']:8,d} | {s['override']:8,d} | {s['omw']:6,d} | "
             f"{s['mt']:6,d} | {s['unmatched']:5,d} | {s['size_mb']:6.2f} | {s['sha256']}"
         )
