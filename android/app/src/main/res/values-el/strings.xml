@@ -14,6 +14,7 @@
     <string name="action_cancel">Ακύρωση</string>
     <string name="action_delete">Διαγραφή</string>
     <string name="action_add">Προσθήκη</string>
+    <string name="action_undo">Αναίρεση</string>
     <string name="status_active">Ενεργή</string>
     <string name="status_installed">Εγκατεστημένο</string>
     <string name="status_unknown">Άγνωστο</string>
@@ -23,6 +24,7 @@
     <string name="settings_tab_board">Πίνακας &amp; Οθόνη</string>
     <string name="settings_tab_voices">Φωνές &amp; Ομιλία</string>
     <string name="settings_tab_symbols">Σύμβολα</string>
+    <string name="settings_tab_help">Οδηγός &amp; Βοήθεια</string>
     <string name="settings_tab_changelog">Αλλαγές</string>
     <string name="settings_tab_credits">Άδειες &amp; Μνεία</string>
     <string name="settings_lock_cd">Κλείδωμα φροντιστή — κρατήστε πατημένο 2 δευτερόλεπτα για ρυθμίσεις</string>
@@ -104,6 +106,16 @@
     <string name="symbols_error_generic">Η λήψη απέτυχε. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
     <string name="symbols_downloading_verifying">Λήψη και επαλήθευση…</string>
     <string name="symbols_delete_pack">Διαγραφή πακέτου %1$s (%2$s)</string>
+    <string name="symbols_preview_cd">Δείγμα εικόνας βιβλιοθήκης %1$s</string>
+    <string name="symbols_apply_to_board">Εφαρμογή στον πίνακα</string>
+    <string name="symbols_apply_dialog_title">Εφαρμογή %1$s σε όλο τον πίνακα;</string>
+    <string name="symbols_apply_disclaimer">Το HermesTalk θα αναζητήσει αντίστοιχες εικόνες από αυτή τη βιβλιοθήκη στην Αρχική οθόνη και σε όλους τους φακέλους. Η αυτόματη αντιστοίχιση ενδέχεται να επιλέξει λιγότερο ακριβή εικόνα για κάποιες λέξεις και αφήνει αμετάβλητα όσα πλακίδια δεν ταιριάξουν. Οι λέξεις και οι προσαρμοσμένες εκφωνήσεις δεν αλλάζουν, ενώ αποθηκεύεται αυτόματα αντίγραφο ασφαλείας για άμεση Αναίρεση.</string>
+    <string name="symbols_apply_keep_custom_photos">Διατήρηση πλακιδίων με προσωπικές ή εισηγμένες φωτογραφίες</string>
+    <string name="symbols_apply_include_fallbacks">Συμπερίληψη ευρύτερων αντιστοιχίσεων για σπανιότερες λέξεις</string>
+    <string name="symbols_apply_confirm">Εφαρμογή εικόνων</string>
+    <string name="symbols_apply_progress">Ενημέρωση εικόνων πίνακα: %1$d / %2$d</string>
+    <string name="symbols_apply_summary_title">Οι εικόνες του πίνακα ενημερώθηκαν</string>
+    <string name="symbols_apply_summary_body">Ενημερώθηκαν: %1$d πλακίδια\nΠαραλείφθηκαν (προσωπικές φωτογραφίες): %2$d πλακίδια\nΠαρέμειναν αμετάβλητα: %3$d πλακίδια</string>
 
     <!-- Edit Mode, Tile & Folder Editor, Color Presets & Symbol Picker -->
     <string name="edit_mode_banner">Λειτουργία Επεξεργασίας — πατήστε πλακίδιο για επεξεργασία ή + για προσθήκη</string>
@@ -138,6 +150,16 @@
     <string name="add_tile_title">Προσθήκη πλακιδίου ή φακέλου</string>
     <string name="add_tile_type_word">Πλακίδιο λέξης</string>
     <string name="add_tile_type_folder">Φάκελος</string>
+    <string name="add_tile_type_app">Άνοιγμα εφαρμογής</string>
+    <string name="add_tile_choose_app">Επιλογή εγκατεστημένης εφαρμογής</string>
+    <string name="add_tile_selected_app">Εφαρμογή: %1$s</string>
+    <string name="add_tile_create_app">Προσθήκη πλακιδίου εφαρμογής</string>
+    <string name="tile_edit_app_section_title">Εφαρμογή προορισμού</string>
+    <string name="tile_edit_change_app">Αλλαγή εφαρμογής</string>
+    <string name="app_picker_title">Επιλογή εγκατεστημένης εφαρμογής</string>
+    <string name="app_picker_search_placeholder">Αναζήτηση εφαρμογής…</string>
+    <string name="app_picker_empty">Δεν βρέθηκαν εφαρμογές.</string>
+    <string name="open_app_not_installed">Αυτή η εφαρμογή δεν είναι εγκατεστημένη σε αυτό το tablet.</string>
     <string name="add_tile_pick_picture">Επιλογή εικόνας (προαιρετικό)</string>
     <string name="add_tile_selected_picture">Επιλεγμένη: %1$s</string>
     <string name="add_tile_create_word">Προσθήκη πλακιδίου</string>
@@ -179,8 +201,39 @@
     <string name="backup_feedback_error_invalid">Το αρχείο δεν είναι έγκυρο αντίγραφο πίνακα. Ο τρέχων πίνακας παρέμεινε αμετάβλητος.</string>
     <string name="backup_feedback_error_io">Δεν ήταν δυνατή η ολοκλήρωση της ενέργειας αντιγράφου ασφαλείας. Δοκιμάστε ξανά.</string>
 
+    <!-- Device Lockdown & Home Mode (F48) -->
+    <string name="lockdown_section_title">Κλείδωμα συσκευής &amp; Αρχική Οθόνη</string>
+    <string name="lockdown_pin_title">Καρφίτσωμα οθόνης (Μία εφαρμογή)</string>
+    <string name="lockdown_pin_desc">Κλειδώνει το tablet αυστηρά στο HermesTalk ώστε να μην είναι δυνατή η έξοδος. Όσο η οθόνη είναι καρφιτσωμένη, τα πλακίδια που ανοίγουν άλλες εφαρμογές δεν μπορούν να εκκινήσουν εξωτερικές εφαρμογές.</string>
+    <string name="lockdown_pin_button">Καρφίτσωμα οθόνης</string>
+    <string name="lockdown_unpin_button">Ξεκαρφίτσωμα οθόνης</string>
+    <string name="lockdown_home_title">Λειτουργία Αρχικής Οθόνης</string>
+    <string name="lockdown_home_desc">Ορίζει το HermesTalk ως Αρχική Οθόνη του tablet ώστε το κουμπί Αρχικής να επιστρέφει πάντα εδώ, ενώ τα πλακίδια εφαρμογών συνεχίζουν να ανοίγουν άλλες εφαρμογές κανονικά.</string>
+    <string name="lockdown_home_status_active">Κατάσταση: Το HermesTalk είναι η ενεργή Αρχική Οθόνη</string>
+    <string name="lockdown_home_status_enabled">Κατάσταση: Ενεργοποιημένη (δεν έχει οριστεί ακόμη ως προεπιλογή)</string>
+    <string name="lockdown_home_status_off">Κατάσταση: Ανενεργή (κανονική εφαρμογή)</string>
+    <string name="lockdown_home_enable_button">Ορισμός ως Αρχική Οθόνη</string>
+    <string name="lockdown_home_switch_launcher">Αλλαγή προεπιλεγμένης Αρχικής</string>
+    <string name="lockdown_home_disable_button">Απενεργοποίηση Αρχικής Οθόνης</string>
+
+    <!-- Help & Guide Tab (F45 — plain human language, zero technical jargon) -->
+    <string name="help_intro">Ένας σύντομος οδηγός για γονείς, λογοθεραπευτές και εκπαιδευτικούς που ξεκινούν με το HermesTalk.</string>
+    <string name="help_card1_title">1. Σταθερές θέσεις &amp; κινητική μνήμη</string>
+    <string name="help_card1_body">Κάθε σύμβολο μένει πάντα στο ίδιο ακριβώς σημείο, ώστε το χέρι να μαθαίνει πού βρίσκεται κάθε λέξη χωρίς να ψάχνει. Οι πιο συχνές βασικές λέξεις μένουν καρφιτσωμένες στο πλάι και η απόκρυψη μιας λέξης αφήνει κενό χώρο χωρίς να μετακινεί τα διπλανά πλακίδια.</string>
+    <string name="help_card2_title">2. Ελληνικές φωνές εκτός σύνδεσης</string>
+    <string name="help_card2_body">Το HermesTalk μιλάει εντελώς χωρίς διαδίκτυο μόλις εγκατασταθεί μια φωνή. Η ενσωματωμένη ελληνική φωνή του Android λειτουργεί αμέσως, ενώ μπορείτε να κατεβάσετε επιπλέον φυσικές ελληνικές φωνές (Supertonic 3 ή Pocket TTS Ελληνικά σε tablet με 6 GB+ μνήμη) και να ρυθμίσετε ταχύτητα και τόνο στις Φωνές &amp; Ομιλία.</string>
+    <string name="help_card3_title">3. Πέντε βιβλιοθήκες εικόνων &amp; αλλαγή με ένα πάτημα</string>
+    <string name="help_card3_body">Δείτε προεπισκόπηση του στυλ για ARASAAC, Mulberry και τις τρεις συλλογές PiCom AI (Ρεαλιστικές, Καρτούν, Χαριτωμένες) πριν τη λήψη. Μπορείτε να αναζητήσετε στα Ελληνικά ή Αγγλικά για να αλλάξετε ένα πλακίδιο ή να πατήσετε Εφαρμογή στον πίνακα για αλλαγή σε όλο τον πίνακα με άμεση Αναίρεση.</string>
+    <string name="help_card4_title">4. Ασφαλής επεξεργασία &amp; πλακίδια εφαρμογών</string>
+    <string name="help_card4_body">Κρατήστε πατημένο το λουκέτο στη γωνία για δύο δευτερόλεπτα για τις Ρυθμίσεις Φροντιστή. Στη Λειτουργία Επεξεργασίας προσθέτετε λέξεις, φακέλους ή πλακίδια που ανοίγουν άλλες εφαρμογές, ορίζετε ξεχωριστή εκφώνηση από το σύντομο κείμενο, επιλέγετε χρώματα ή κρύβετε θέσεις. Η επεξεργασία κλειδώνει αυτόματα μόλις πατήσετε Τέλος ή κλείσει η οθόνη.</string>
+    <string name="help_card5_title">5. Καρφίτσωμα οθόνης ή Λειτουργία Αρχικής Οθόνης</string>
+    <string name="help_card5_body">Χρησιμοποιήστε το Καρφίτσωμα οθόνης όταν θέλετε το tablet να μένει αυστηρά μέσα στο HermesTalk. Επιλέξτε Λειτουργία Αρχικής Οθόνης όταν θέλετε το κουμπί Αρχικής να επιστρέφει πάντα στον επικοινωνητή, επιτρέποντας ταυτόχρονα στα πλακίδια εφαρμογών να ανοίγουν αγαπημένες εκπαιδευτικές ή μουσικές εφαρμογές.</string>
+    <string name="help_card6_title">6. Αντίγραφα ασφαλείας &amp; ιδιωτικότητα</string>
+    <string name="help_card6_body">Αποθηκεύστε πλήρες αντίγραφο των πινάκων, φακέλων, χρωμάτων και εικόνων στη συσκευή ή στο Google Drive με ένα πάτημα και επαναφέρετέ το σε άλλο tablet. Το HermesTalk δεν ζητά λογαριασμό, δεν έχει διαφημίσεις και δεν στέλνει ποτέ δεδομένα επικοινωνίας.</string>
+
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">Τι νέο υπάρχει στο HermesTalk</string>
+    <string name="changelog_v070">Προστέθηκαν προεπισκοπήσεις στυλ εικόνων πριν τη λήψη κάθε βιβλιοθήκης, μαζική αλλαγή εικόνων σε όλο τον πίνακα με άμεση Αναίρεση, πλακίδια που ανοίγουν άλλες εφαρμογές, προαιρετική λειτουργία Αρχικής Οθόνης και Καρφίτσωμα Οθόνης, καθώς και νέα ενότητα Οδηγός &amp; Βοήθεια.</string>
     <string name="changelog_v060">Προστέθηκαν τρεις νέες βιβλιοθήκες εικόνων PiCom AI (Ρεαλιστικές, Καρτούν και Χαριτωμένες), πλήρης επεξεργασία πλακιδίων και φακέλων στη συσκευή (κείμενο, προσαρμοσμένη εκφώνηση, χρώματα, προσθήκη και διαγραφή) καθώς και δημιουργία αντιγράφων ασφαλείας και επαναφορά πινάκων.</string>
     <string name="changelog_v050">Αναδιοργανώθηκαν οι Ρυθμίσεις Φροντιστή σε πέντε καρτέλες με ξεχωριστές οθόνες για Αλλαγές και Άδειες &amp; Μνεία, προστέθηκε επιλογή γλώσσας Ελληνικά/English για τις ρυθμίσεις, διορθώθηκε η επεξεργασία πλακιδίων με απόκρυψη/εμφάνιση, βελτιώθηκαν τα εικονίδια φακέλων και η μπάρα φράσης, και μειώθηκε το μέγεθος εγκατάστασης.</string>
     <string name="changelog_v040">Προστέθηκαν βιβλιοθήκες συμβόλων εκτός σύνδεσης (ARASAAC Ελληνικά και Mulberry), αναζήτηση συμβόλων στα Ελληνικά και Αγγλικά, κλειδωμένη Λειτουργία Επεξεργασίας φροντιστή για αλλαγή εικόνων στο tablet, και διορθώθηκαν οι λήψεις του πακέτου Pocket TTS Ελληνικά.</string>
@@ -199,6 +252,8 @@
     <string name="credits_mulberry_body">Mulberry Symbols v3.6.1, Πνευματικά δικαιώματα 2018–2026 Steve Lee (https://mulberrysymbols.org), υπό άδεια Creative Commons BY-SA 4.0.</string>
     <string name="credits_picom_title">Συλλογές εικόνων PiCom AI (CC BY-SA 4.0)</string>
     <string name="credits_picom_body">Οι συλλογές PiCom AI Ρεαλιστικές, PiCom AI Καρτούν και PiCom AI Χαριτωμένες δημιουργήθηκαν από την Sensory App House με το Global Symbols (https://globalsymbols.com), υπό άδεια Creative Commons BY-SA 4.0.</string>
+    <string name="credits_previews_title">Δείγματα προεπισκόπησης βιβλιοθηκών</string>
+    <string name="credits_previews_body">Τα μικρά εικονίδια προεπισκόπησης στην καρτέλα Σύμβολα είναι αυτούσια δείγματα από τις βιβλιοθήκες ARASAAC (CC BY-NC-SA 4.0), Mulberry Symbols (CC BY-SA 4.0) και PiCom AI (CC BY-SA 4.0), σύμφωνα με την άδεια κάθε βιβλιοθήκης.</string>
     <string name="credits_enrichment_title">Εμπλουτισμός ελληνικής αναζήτησης (Apache 2.0)</string>
     <string name="credits_enrichment_body">Οι ελληνικές λέξεις-κλειδιά αναζήτησης αξιοποιούν το Open Multilingual WordNet (omw-el:1.4 &amp; omw-en:1.4) και το Helsinki-NLP/opus-mt-en-grk, αμφότερα με άδεια Apache 2.0.</string>
     <string name="credits_supertonic_title">Φωνές εκτός σύνδεσης Supertonic 3 (OpenRAIL-M)</string>

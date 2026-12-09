@@ -150,6 +150,37 @@ class BoardsetRepository(
         importedBoardset to importedCustomizations
     }
 
+    suspend fun savePreBatchApplySnapshot(
+        boardset: LoadedBoardset,
+        customizations: TileCustomizations,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ) = withContext(Dispatchers.IO) {
+        saveSafetySnapshot(
+            fileName = PRE_BATCH_APPLY_BACKUP_FILE,
+            boardset = boardset,
+            customizations = customizations,
+            loadPackBlob = loadPackBlob
+        )
+    }
+
+    suspend fun restorePreBatchApplySnapshot(
+        currentBoardset: LoadedBoardset
+    ): Pair<LoadedBoardset, TileCustomizations>? = withContext(Dispatchers.IO) {
+        val snapshotFile = File(backupsDir, PRE_BATCH_APPLY_BACKUP_FILE)
+        if (!snapshotFile.isFile) return@withContext null
+        val preview = snapshotFile.inputStream().use { ObzArchiveManager.inspectImportStream(it) }
+        val (restoredBoardset, restoredCustomizations) = ObzArchiveManager.materializeImport(
+            preview = preview,
+            boardsetId = DEV_BOARDSET_ID,
+            boardsetDir = devBoardsetDir,
+            importedImagesDir = importedImagesDir,
+            profile = currentBoardset.profile
+        )
+        saveBoardset(restoredBoardset)
+        tileOverrideStore.saveCustomizations(restoredCustomizations)
+        restoredBoardset to restoredCustomizations
+    }
+
     suspend fun resetToDefaultBoardset(
         currentBoardset: LoadedBoardset,
         currentCustomizations: TileCustomizations,
@@ -300,5 +331,6 @@ class BoardsetRepository(
         private const val BACKUPS_DIR = "backups"
         private const val PRE_IMPORT_BACKUP_FILE = "pre_import_backup.obz"
         private const val PRE_RESET_BACKUP_FILE = "pre_reset_backup.obz"
+        private const val PRE_BATCH_APPLY_BACKUP_FILE = "pre_batch_apply.obz"
     }
 }

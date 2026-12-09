@@ -35,6 +35,10 @@
 -keepclassmembers class org.hermestalk.aac.symbols.** {
     *** Companion;
 }
+-keep class org.hermestalk.aac.symbols.BatchApplyOptions { *; }
+-keep class org.hermestalk.aac.symbols.BatchApplyProgress { *; }
+-keep class org.hermestalk.aac.symbols.BatchApplySummary { *; }
+-keep class org.hermestalk.aac.symbols.BatchApplyResult { *; }
 -keepclasseswithmembers class org.hermestalk.aac.** {
     kotlinx.serialization.KSerializer serializer(...);
 }

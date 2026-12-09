@@ -20,17 +20,22 @@ data class ObfButton(
     @SerialName("ext_hermes_text_position") val extHermesTextPosition: String = TextPosition.INHERIT,
     @SerialName("ext_hermes_grammar") val extHermesGrammar: HermesGrammar? = null,
     @SerialName("ext_hermes_behavior") val extHermesBehavior: HermesBehavior? = null,
-    // Lossless OBZ round-trip extension keys (Build 8 / Q11)
+    // Lossless OBZ round-trip extension keys (Build 8 / Build 9)
     @SerialName("ext_hermestalk_hidden") val extHermestalkHidden: Boolean? = null,
     @SerialName("ext_hermestalk_symbol_pack") val extHermestalkSymbolPack: String? = null,
     @SerialName("ext_hermestalk_symbol_id") val extHermestalkSymbolId: String? = null,
-    @SerialName("ext_hermestalk_icon_key") val extHermestalkIconKey: String? = null
+    @SerialName("ext_hermestalk_icon_key") val extHermestalkIconKey: String? = null,
+    @SerialName("ext_hermestalk_launch_package") val extHermestalkLaunchPackage: String? = null
 ) {
     val spokenText: String
         get() = vocalization?.takeIf { it.isNotBlank() } ?: label
 
     val isFolder: Boolean
         get() = loadBoard != null || extHermesBehavior?.kind == BehaviorKind.FOLDER
+
+    val isLaunchApp: Boolean
+        get() = !extHermestalkLaunchPackage.isNullOrBlank() ||
+            extHermesBehavior?.kind == BehaviorKind.LAUNCH_APP
 
     val isHiddenSlot: Boolean
         get() = extHermesVisibility == Visibility.HIDDEN_SLOT || extHermestalkHidden == true
@@ -53,6 +58,7 @@ data class ObfButton(
         const val WORD = "word"
         const val FOLDER = "folder"
         const val CHIME = "chime"
+        const val LAUNCH_APP = "launch_app"
 
         // Reserved / pending clinical review (parsed safely, unused in v1)
         const val GLP_STEM = "glp_stem"

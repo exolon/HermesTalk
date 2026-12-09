@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -50,11 +51,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
+import org.hermestalk.aac.data.DeviceAppCatalog
+import org.hermestalk.aac.ui.components.AppPickerDialog
 import org.hermestalk.aac.ui.state.EditingTileTarget
 import org.hermestalk.aac.ui.theme.FitzgeraldPresets
 import org.hermestalk.aac.ui.theme.LocalFitzgeraldPalette
@@ -64,17 +68,23 @@ import org.hermestalk.aac.ui.theme.LocalFitzgeraldPalette
 fun TileEditSheet(
     target: EditingTileTarget,
     onOpenFolder: () -> Unit,
-    onSaveDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?) -> Unit,
+    onSaveDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?) -> Unit,
     onChangePicture: () -> Unit,
     onToggleVisibility: () -> Unit,
     onResetToDefaultIcon: () -> Unit,
     onDeleteTile: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var displayLabel by remember(target.boardId, target.buttonId) { mutableStateOf(target.tileLabel) }
     var spokenText by remember(target.boardId, target.buttonId) { mutableStateOf(target.vocalization.orEmpty()) }
     var selectedStyleId by remember(target.boardId, target.buttonId) { mutableStateOf(target.styleId) }
+    var launchPkg by remember(target.boardId, target.buttonId) { mutableStateOf(target.launchPackageName) }
+    var launchAppLabel by remember(target.boardId, target.buttonId, launchPkg) {
+        mutableStateOf(launchPkg?.let { DeviceAppCatalog.resolveAppLabel(context, it) })
+    }
+    var showAppPicker by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
@@ -156,6 +166,34 @@ fun TileEditSheet(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                // Optional Open App assignment (F47)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    FilledTonalButton(
+                        onClick = { showAppPicker = true },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        val appBtnText = launchAppLabel?.let { stringResource(R.string.add_tile_selected_app, it) }
+                            ?: stringResource(R.string.add_tile_choose_app)
+                        Text(appBtnText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (!launchPkg.isNullOrBlank()) {
+                        IconButton(
+                            onClick = {
+                                launchPkg = null
+                                launchAppLabel = null
+                            }
+                        ) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_clear))
+                        }
+                    }
+                }
             }
 
             FitzgeraldColorSwatchRow(
@@ -164,7 +202,7 @@ fun TileEditSheet(
             )
 
             Button(
-                onClick = { onSaveDetails(displayLabel, spokenText, selectedStyleId) },
+                onClick = { onSaveDetails(displayLabel, spokenText, selectedStyleId, launchPkg) },
                 enabled = displayLabel.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -227,6 +265,17 @@ fun TileEditSheet(
 
             Spacer(modifier = Modifier.height(4.dp))
         }
+    }
+
+    if (showAppPicker) {
+        AppPickerDialog(
+            onSelectApp = { app ->
+                launchPkg = app.packageName
+                launchAppLabel = app.label
+                showAppPicker = false
+            },
+            onDismiss = { showAppPicker = false }
+        )
     }
 
     if (showDeleteConfirm) {

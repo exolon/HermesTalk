@@ -52,15 +52,21 @@ import org.hermestalk.aac.ui.state.CaregiverLanguage
 import org.hermestalk.aac.ui.state.CaregiverLocaleHelper
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
 import org.hermestalk.aac.ui.state.LabelPosition
+import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BoardDisplayTab(
     settings: CaregiverRuntimeSettings,
+    lockdownStatus: LockdownStatus,
     isBackupBusy: Boolean,
     backupFeedback: BackupFeedbackKind?,
     onEnterEditMode: () -> Unit,
+    onToggleScreenPinning: () -> Unit,
+    onEnableDedicatedHome: () -> Unit,
+    onSwitchDefaultHomeApp: () -> Unit,
+    onDisableHomeMode: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onResetToDefaultBoard: () -> Unit,
@@ -197,6 +203,14 @@ fun BoardDisplayTab(
         )
 
         HorizontalDivider()
+
+        LockdownHomeCard(
+            status = lockdownStatus,
+            onToggleScreenPinning = onToggleScreenPinning,
+            onEnableDedicatedHome = onEnableDedicatedHome,
+            onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
+            onDisableHomeMode = onDisableHomeMode
+        )
 
         // Backup & Restore card (.obz / .obf export, import, and starter-board reset) (Q11)
         Surface(

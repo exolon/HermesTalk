@@ -1,13 +1,19 @@
 package org.hermestalk.aac.ui.state
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzImportErrorReason
 import org.hermestalk.aac.data.repository.ObzImportException
+import org.hermestalk.aac.symbols.BatchApplyOptions
+import org.hermestalk.aac.symbols.BatchApplyProgress
+import org.hermestalk.aac.symbols.BatchSymbolApplier
 import org.hermestalk.aac.symbols.SymbolBlobPayload
+import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileCustomizations
 import java.io.InputStream
 import java.io.OutputStream
@@ -20,6 +26,7 @@ internal class BackupRestoreHandler(
     private val uiState: MutableStateFlow<CommunicatorUiState>,
     private val boardsetOps: BoardsetPersistenceOps,
     private val loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?,
+    private val saveTileCustomizations: suspend (TileCustomizations) -> Unit,
     private val onBoardsetReplaced: (LoadedBoardset, TileCustomizations) -> Unit
 ) {
     fun exportToStream(outputStream: OutputStream) {
@@ -87,6 +94,87 @@ internal class BackupRestoreHandler(
             }.onSuccess { (restored, customizations) ->
                 onBoardsetReplaced(restored, customizations)
                 uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.RESET_SUCCESS) }
+            }.onFailure {
+                uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.ERROR_IO) }
+            }
+        }
+    }
+
+    fun applySymbolPackToBoard(
+        options: BatchApplyOptions,
+        searchSinglePack: suspend (packId: String, query: String) -> List<SymbolSearchHit>
+    ) {
+        val state = uiState.value
+        val currentBoardset = state.boardset ?: return
+        val currentCustomizations = TileCustomizations(state.tileSymbolOverrides, state.tileVisibilityOverrides)
+        val total = currentBoardset.boardsById.values.sumOf { it.buttons.size }
+        uiState.update {
+            it.copy(
+                batchApplySummary = null,
+                batchApplyProgress = BatchApplyProgress(
+                    packId = options.packId,
+                    completed = 0,
+                    total = total,
+                    isRunning = true
+                )
+            )
+        }
+        scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    boardsetOps.savePreBatchApplySnapshot(currentBoardset, currentCustomizations, loadPackBlob)
+                    val result = BatchSymbolApplier.applyPackToBoardset(
+                        boardset = currentBoardset,
+                        currentCustomizations = currentCustomizations,
+                        options = options,
+                        searchSinglePack = searchSinglePack,
+                        onProgress = { done, count ->
+                            uiState.update { cur ->
+                                cur.copy(
+                                    batchApplyProgress = BatchApplyProgress(
+                                        packId = options.packId,
+                                        completed = done,
+                                        total = count,
+                                        isRunning = true
+                                    )
+                                )
+                            }
+                        }
+                    )
+                    boardsetOps.saveBoardset(result.boardset)
+                    saveTileCustomizations(result.customizations)
+                    result
+                }
+            }.onSuccess { result ->
+                onBoardsetReplaced(result.boardset, result.customizations)
+                uiState.update {
+                    it.copy(
+                        batchApplyProgress = BatchApplyProgress(),
+                        batchApplySummary = result.summary
+                    )
+                }
+            }.onFailure {
+                uiState.update {
+                    it.copy(
+                        batchApplyProgress = BatchApplyProgress(),
+                        backupFeedback = BackupFeedbackKind.ERROR_IO
+                    )
+                }
+            }
+        }
+    }
+
+    fun undoBatchApply() {
+        val currentBoardset = uiState.value.boardset ?: return
+        uiState.update { it.copy(batchApplySummary = null, isBackupBusy = true) }
+        scope.launch {
+            runCatching {
+                boardsetOps.restorePreBatchApplySnapshot(currentBoardset)
+            }.onSuccess { restored ->
+                if (restored != null) {
+                    onBoardsetReplaced(restored.first, restored.second)
+                }
+                uiState.update { it.copy(isBackupBusy = false) }
             }.onFailure {
                 uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.ERROR_IO) }
             }

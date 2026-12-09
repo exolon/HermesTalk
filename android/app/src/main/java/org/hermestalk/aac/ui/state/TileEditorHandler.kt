@@ -60,6 +60,7 @@ internal class TileEditorHandler(
                     styleId = button.extHermesStyleId,
                     isFolder = button.isFolder,
                     linkedFolderBoardId = linkedFolderId,
+                    launchPackageName = button.extHermestalkLaunchPackage,
                     isCurrentlyHidden = isHidden,
                     hasCustomSymbol = state.tileSymbolOverrides.containsKey(key)
                 )
@@ -75,7 +76,12 @@ internal class TileEditorHandler(
         onNavigateToBoard(folderId)
     }
 
-    fun saveEditingTileDetails(displayLabel: String, spokenTextOverride: String?, styleId: String?) {
+    fun saveEditingTileDetails(
+        displayLabel: String,
+        spokenTextOverride: String?,
+        styleId: String?,
+        launchPackageName: String? = null
+    ) {
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
         val boardset = state.boardset ?: return
@@ -85,7 +91,8 @@ internal class TileEditorHandler(
             buttonId = target.buttonId,
             displayLabel = displayLabel,
             spokenTextOverride = spokenTextOverride,
-            styleId = styleId
+            styleId = styleId,
+            launchPackageName = launchPackageName
         )
         uiState.update { it.copy(boardset = updated, tileEditSheetTarget = null) }
         onPersistBoardset(updated)
@@ -142,7 +149,8 @@ internal class TileEditorHandler(
         spokenTextOverride: String?,
         styleId: String?,
         isFolder: Boolean,
-        openCreatedFolder: Boolean = false
+        openCreatedFolder: Boolean = false,
+        launchPackageName: String? = null
     ) {
         val state = uiState.value
         val slot = state.addTileSlotTarget ?: return
@@ -157,7 +165,8 @@ internal class TileEditorHandler(
             spokenTextOverride = spokenTextOverride,
             styleId = styleId,
             isFolder = isFolder,
-            symbolOverride = pendingOverride
+            symbolOverride = pendingOverride,
+            launchPackageName = launchPackageName
         )
         val createdBtnId = result.createdButtonId ?: return
         val nextOverrides = if (pendingOverride != null) {

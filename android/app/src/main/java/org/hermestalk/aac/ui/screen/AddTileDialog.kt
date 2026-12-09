@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -44,8 +45,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.hermestalk.aac.R
+import org.hermestalk.aac.ui.components.AppPickerDialog
 import org.hermestalk.aac.ui.state.AddTileSlotTarget
 import org.hermestalk.aac.ui.theme.FitzgeraldPresets
+
+private enum class NewTileKind { WORD, FOLDER, OPEN_APP }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,14 +62,18 @@ fun AddTileDialog(
         spokenTextOverride: String?,
         styleId: String?,
         isFolder: Boolean,
-        openCreatedFolder: Boolean
+        openCreatedFolder: Boolean,
+        launchPackageName: String?
     ) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var isFolder by remember(slot.boardId, slot.row, slot.col) { mutableStateOf(false) }
+    var tileKind by remember(slot.boardId, slot.row, slot.col) { mutableStateOf(NewTileKind.WORD) }
     var displayLabel by remember(slot.boardId, slot.row, slot.col) { mutableStateOf("") }
     var spokenText by remember(slot.boardId, slot.row, slot.col) { mutableStateOf("") }
     var selectedStyleId by remember(slot.boardId, slot.row, slot.col) { mutableStateOf<String?>(null) }
+    var selectedAppPkg by remember(slot.boardId, slot.row, slot.col) { mutableStateOf<String?>(null) }
+    var selectedAppLabel by remember(slot.boardId, slot.row, slot.col) { mutableStateOf<String?>(null) }
+    var showAppPicker by remember { mutableStateOf(false) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -102,25 +110,42 @@ fun AddTileDialog(
                 }
 
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = !isFolder,
-                        onClick = {
-                            isFolder = false
-                            if (selectedStyleId == FitzgeraldPresets.STYLE_FOLDER) selectedStyleId = null
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-                    ) {
-                        Text(stringResource(R.string.add_tile_type_word), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val kinds = listOf(
+                        NewTileKind.WORD to R.string.add_tile_type_word,
+                        NewTileKind.FOLDER to R.string.add_tile_type_folder,
+                        NewTileKind.OPEN_APP to R.string.add_tile_type_app
+                    )
+                    kinds.forEachIndexed { idx, (kind, labelRes) ->
+                        SegmentedButton(
+                            selected = tileKind == kind,
+                            onClick = {
+                                tileKind = kind
+                                if (kind == NewTileKind.FOLDER && selectedStyleId == null) {
+                                    selectedStyleId = FitzgeraldPresets.STYLE_FOLDER
+                                } else if (kind != NewTileKind.FOLDER && selectedStyleId == FitzgeraldPresets.STYLE_FOLDER) {
+                                    selectedStyleId = null
+                                }
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(index = idx, count = kinds.size)
+                        ) {
+                            Text(stringResource(labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-                    SegmentedButton(
-                        selected = isFolder,
-                        onClick = {
-                            isFolder = true
-                            if (selectedStyleId == null) selectedStyleId = FitzgeraldPresets.STYLE_FOLDER
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+                }
+
+                if (tileKind == NewTileKind.OPEN_APP) {
+                    FilledTonalButton(
+                        onClick = { showAppPicker = true },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(stringResource(R.string.add_tile_type_folder), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = selectedAppLabel?.let { stringResource(R.string.add_tile_selected_app, it) }
+                                ?: stringResource(R.string.add_tile_choose_app),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
 
@@ -132,7 +157,7 @@ fun AddTileDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                if (!isFolder) {
+                if (tileKind != NewTileKind.FOLDER) {
                     OutlinedTextField(
                         value = spokenText,
                         onValueChange = { spokenText = it },
@@ -173,40 +198,70 @@ fun AddTileDialog(
 
                 HorizontalDivider()
 
-                if (isFolder) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        OutlinedButton(
-                            onClick = { onCreate(displayLabel, null, selectedStyleId, true, false) },
-                            enabled = displayLabel.isNotBlank(),
-                            modifier = Modifier.weight(1f)
+                when (tileKind) {
+                    NewTileKind.FOLDER -> {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(stringResource(R.string.add_tile_create_folder), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Button(
-                            onClick = { onCreate(displayLabel, null, selectedStyleId, true, true) },
-                            enabled = displayLabel.isNotBlank(),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.add_tile_create_and_open_folder), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            OutlinedButton(
+                                onClick = { onCreate(displayLabel, null, selectedStyleId, true, false, null) },
+                                enabled = displayLabel.isNotBlank(),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(stringResource(R.string.add_tile_create_folder), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Button(
+                                onClick = { onCreate(displayLabel, null, selectedStyleId, true, true, null) },
+                                enabled = displayLabel.isNotBlank(),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(stringResource(R.string.add_tile_create_and_open_folder), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
-                } else {
-                    Button(
-                        onClick = { onCreate(displayLabel, spokenText, selectedStyleId, false, false) },
-                        enabled = displayLabel.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.add_tile_create_word))
+
+                    NewTileKind.OPEN_APP -> {
+                        Button(
+                            onClick = { onCreate(displayLabel, spokenText, selectedStyleId, false, false, selectedAppPkg) },
+                            enabled = displayLabel.isNotBlank() && !selectedAppPkg.isNullOrBlank(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.add_tile_create_app))
+                        }
+                    }
+
+                    NewTileKind.WORD -> {
+                        Button(
+                            onClick = { onCreate(displayLabel, spokenText, selectedStyleId, false, false, null) },
+                            enabled = displayLabel.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.add_tile_create_word))
+                        }
                     }
                 }
             }
         }
+    }
+
+    if (showAppPicker) {
+        AppPickerDialog(
+            onSelectApp = { app ->
+                selectedAppPkg = app.packageName
+                selectedAppLabel = app.label
+                if (displayLabel.isBlank()) {
+                    displayLabel = app.label
+                }
+                showAppPicker = false
+            },
+            onDismiss = { showAppPicker = false }
+        )
     }
 }

@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
 import org.hermestalk.aac.R
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
+import org.hermestalk.aac.symbols.BatchApplyOptions
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.ui.components.FlippedBannerOverlay
@@ -61,11 +62,13 @@ import org.hermestalk.aac.ui.screen.settings.CaregiverSettingsScreen
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
 import org.hermestalk.aac.ui.state.CommunicatorUiState
 import org.hermestalk.aac.ui.state.LabelPosition
+import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
 
 @Composable
 fun CommunicatorScreen(
     uiState: CommunicatorUiState,
+    lockdownStatus: LockdownStatus,
     onTileTapped: (ObfButton, ObfBoard, Boolean) -> Unit,
     onNavigateBack: () -> Unit,
     onBoardPageChanged: (String, Int) -> Unit,
@@ -83,20 +86,27 @@ fun CommunicatorScreen(
     onExitEditMode: () -> Unit,
     onEmptySlotTapped: (boardId: String, row: Int, col: Int) -> Unit,
     onOpenFolderFromEditSheet: () -> Unit,
-    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?) -> Unit,
+    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?) -> Unit,
     onDeleteEditingTile: () -> Unit,
     onOpenPicturePickerForEditingTile: () -> Unit,
     onToggleEditingTileVisibility: () -> Unit,
     onDismissTileEditSheet: () -> Unit,
     onPickPictureForAddDialog: (initialQuery: String) -> Unit,
     onClearPictureForAddDialog: () -> Unit,
-    onCreateTileAtOpenSlot: (displayLabel: String, spokenTextOverride: String?, styleId: String?, isFolder: Boolean, openCreatedFolder: Boolean) -> Unit,
+    onCreateTileAtOpenSlot: (displayLabel: String, spokenTextOverride: String?, styleId: String?, isFolder: Boolean, openCreatedFolder: Boolean, launchPackageName: String?) -> Unit,
     onDismissAddTileDialog: () -> Unit,
+    onToggleScreenPinning: () -> Unit,
+    onEnableDedicatedHome: () -> Unit,
+    onSwitchDefaultHomeApp: () -> Unit,
+    onDisableHomeMode: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onConfirmImportBackup: () -> Unit,
     onDismissImportPreview: () -> Unit,
     onResetToDefaultBoard: () -> Unit,
+    onApplySymbolPackToBoard: (BatchApplyOptions) -> Unit,
+    onUndoBatchSymbolApply: () -> Unit,
+    onDismissBatchApplySummary: () -> Unit,
     onBrowseSymbols: () -> Unit,
     onSymbolSearchQueryChange: (String) -> Unit,
     onSymbolPackFilterChange: (String?) -> Unit,
@@ -330,6 +340,9 @@ fun CommunicatorScreen(
                 pocketPackState = uiState.pocketPackState,
                 isPocketRamEligible = uiState.isPocketRamEligible,
                 symbolPacks = uiState.symbolPacks,
+                batchApplyProgress = uiState.batchApplyProgress,
+                batchApplySummary = uiState.batchApplySummary,
+                lockdownStatus = lockdownStatus,
                 prewarmProgress = uiState.prewarmProgress,
                 cacheSizeBytes = uiState.cacheSizeBytes,
                 lastLatency = uiState.lastSynthesisLatency,
@@ -339,6 +352,10 @@ fun CommunicatorScreen(
                 onSelectTab = onSelectCaregiverTab,
                 onDismiss = onCloseCaregiverSheet,
                 onEnterEditMode = onEnterEditMode,
+                onToggleScreenPinning = onToggleScreenPinning,
+                onEnableDedicatedHome = onEnableDedicatedHome,
+                onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
+                onDisableHomeMode = onDisableHomeMode,
                 onExportBackup = onExportBackup,
                 onImportBackup = onImportBackup,
                 onConfirmImportBackup = onConfirmImportBackup,
@@ -348,6 +365,9 @@ fun CommunicatorScreen(
                 onStartSymbolPackDownload = onStartSymbolPackDownload,
                 onCancelSymbolPackDownload = onCancelSymbolPackDownload,
                 onDeleteSymbolPack = onDeleteSymbolPack,
+                onApplySymbolPackToBoard = onApplySymbolPackToBoard,
+                onUndoBatchSymbolApply = onUndoBatchSymbolApply,
+                onDismissBatchApplySummary = onDismissBatchApplySummary,
                 onPagingModeChange = onPagingModeChange,
                 onLabelPositionChange = onLabelPositionChange,
                 onSpeakOnTapChange = onSpeakOnTapChange,

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Collections
@@ -52,11 +53,15 @@ import org.hermestalk.aac.audio.PrewarmProgress
 import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.VoicePackUiState
 import org.hermestalk.aac.data.repository.ObzImportPreview
+import org.hermestalk.aac.symbols.BatchApplyOptions
+import org.hermestalk.aac.symbols.BatchApplyProgress
+import org.hermestalk.aac.symbols.BatchApplySummary
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
 import org.hermestalk.aac.ui.state.LabelPosition
+import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
 
 private data class SettingsNavItem(
@@ -69,6 +74,7 @@ private val SETTINGS_NAV_ITEMS = listOf(
     SettingsNavItem(CaregiverSettingsTab.BOARD_DISPLAY, R.string.settings_tab_board, Icons.Rounded.GridView),
     SettingsNavItem(CaregiverSettingsTab.VOICES_SPEECH, R.string.settings_tab_voices, Icons.AutoMirrored.Rounded.VolumeUp),
     SettingsNavItem(CaregiverSettingsTab.SYMBOLS, R.string.settings_tab_symbols, Icons.Rounded.Collections),
+    SettingsNavItem(CaregiverSettingsTab.HELP_GUIDE, R.string.settings_tab_help, Icons.AutoMirrored.Rounded.HelpOutline),
     SettingsNavItem(CaregiverSettingsTab.CHANGELOG, R.string.settings_tab_changelog, Icons.Rounded.History),
     SettingsNavItem(CaregiverSettingsTab.CREDITS_LICENSES, R.string.settings_tab_credits, Icons.Rounded.Gavel)
 )
@@ -85,6 +91,9 @@ fun CaregiverSettingsScreen(
     pocketPackState: VoicePackUiState,
     isPocketRamEligible: Boolean,
     symbolPacks: SymbolPacksSnapshot,
+    batchApplyProgress: BatchApplyProgress,
+    batchApplySummary: BatchApplySummary?,
+    lockdownStatus: LockdownStatus,
     prewarmProgress: PrewarmProgress,
     cacheSizeBytes: Long,
     lastLatency: SynthesisLatencyInfo?,
@@ -94,6 +103,10 @@ fun CaregiverSettingsScreen(
     onSelectTab: (CaregiverSettingsTab) -> Unit,
     onDismiss: () -> Unit,
     onEnterEditMode: () -> Unit,
+    onToggleScreenPinning: () -> Unit,
+    onEnableDedicatedHome: () -> Unit,
+    onSwitchDefaultHomeApp: () -> Unit,
+    onDisableHomeMode: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onConfirmImportBackup: () -> Unit,
@@ -103,6 +116,9 @@ fun CaregiverSettingsScreen(
     onStartSymbolPackDownload: (String) -> Unit,
     onCancelSymbolPackDownload: (String) -> Unit,
     onDeleteSymbolPack: (String) -> Unit,
+    onApplySymbolPackToBoard: (BatchApplyOptions) -> Unit,
+    onUndoBatchSymbolApply: () -> Unit,
+    onDismissBatchApplySummary: () -> Unit,
     onPagingModeChange: (PagingMode) -> Unit,
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
@@ -175,9 +191,14 @@ fun CaregiverSettingsScreen(
                             when (selectedTab) {
                                 CaregiverSettingsTab.BOARD_DISPLAY -> BoardDisplayTab(
                                     settings = settings,
+                                    lockdownStatus = lockdownStatus,
                                     isBackupBusy = isBackupBusy,
                                     backupFeedback = backupFeedback,
                                     onEnterEditMode = onEnterEditMode,
+                                    onToggleScreenPinning = onToggleScreenPinning,
+                                    onEnableDedicatedHome = onEnableDedicatedHome,
+                                    onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
+                                    onDisableHomeMode = onDisableHomeMode,
                                     onExportBackup = onExportBackup,
                                     onImportBackup = onImportBackup,
                                     onResetToDefaultBoard = onResetToDefaultBoard,
@@ -220,11 +241,18 @@ fun CaregiverSettingsScreen(
 
                                 CaregiverSettingsTab.SYMBOLS -> SymbolsTab(
                                     symbolPacks = symbolPacks,
+                                    batchApplyProgress = batchApplyProgress,
+                                    batchApplySummary = batchApplySummary,
                                     onBrowseSymbols = onBrowseSymbols,
                                     onStartDownload = onStartSymbolPackDownload,
                                     onCancelDownload = onCancelSymbolPackDownload,
-                                    onDeletePack = onDeleteSymbolPack
+                                    onDeletePack = onDeleteSymbolPack,
+                                    onApplyPackToBoard = onApplySymbolPackToBoard,
+                                    onUndoBatchApply = onUndoBatchSymbolApply,
+                                    onDismissBatchSummary = onDismissBatchApplySummary
                                 )
+
+                                CaregiverSettingsTab.HELP_GUIDE -> HelpGuideTab()
 
                                 CaregiverSettingsTab.CHANGELOG -> ChangelogTab()
 
