@@ -66,8 +66,15 @@ fun resolveTileAccent(
     styleDef: TileStyleDef?,
     isFolder: Boolean,
     palette: FitzgeraldPalette,
-    darkTheme: Boolean
+    darkTheme: Boolean,
+    styleId: String? = null,
+    borderColorHex: String? = null
 ): FitzgeraldAccent {
+    // 1. Check built-in Fitzgerald Key preset IDs first so user edits & OBZ imports look crisp in Light & Dark
+    val preset = FitzgeraldPresets.forStyleId(styleId)
+    if (preset != null && preset.styleId != null) {
+        return preset.accentFor(palette)
+    }
     if (styleDef != null) {
         val hexBorder = if (darkTheme) styleDef.darkBorder else styleDef.lightBorder
         val hexAccent = if (darkTheme) styleDef.darkAccent else styleDef.lightAccent
@@ -82,8 +89,15 @@ fun resolveTileAccent(
             "noun" -> palette.noun
             "descriptor" -> palette.descriptor
             "social" -> palette.social
+            "question" -> palette.question
             "folder" -> palette.folder
             else -> palette.neutral
+        }
+    }
+    if (!borderColorHex.isNullOrBlank()) {
+        val parsed = parseHexColor(borderColorHex)
+        if (parsed != null) {
+            return FitzgeraldAccent(border = parsed, accent = parsed)
         }
     }
     return if (isFolder) palette.folder else palette.neutral

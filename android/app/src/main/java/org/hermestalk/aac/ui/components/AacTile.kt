@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -71,17 +72,34 @@ fun AacTile(
     modifier: Modifier = Modifier,
     symbolOverride: TileSymbolOverride? = null,
     isHidden: Boolean = false,
-    isEditMode: Boolean = false
+    isEditMode: Boolean = false,
+    onEmptySlotTap: (() -> Unit)? = null
 ) {
+    val tileShape = RoundedCornerShape(14.dp)
+    val editAmber = Color(0xFFD97706)
+
     // Fixed-slot progressive disclosure masking (SPEC 1.2 & ADR-001):
-    // null or hidden cells render an immovable empty spacer in normal mode so coordinates never shift.
-    if (button == null || (isHidden && !isEditMode)) {
+    // In normal mode, unoccupied or hidden cells render an immovable empty spacer.
+    // In Edit Mode, unoccupied cells render a subtle dashed '+' slot card to add new tiles/folders.
+    if (button == null) {
+        if (isEditMode && onEmptySlotTap != null) {
+            EmptySlotAddTile(
+                tileShape = tileShape,
+                accentColor = editAmber,
+                onTap = onEmptySlotTap,
+                modifier = modifier
+            )
+        } else {
+            Spacer(modifier = modifier)
+        }
+        return
+    }
+
+    if (isHidden && !isEditMode) {
         Spacer(modifier = modifier)
         return
     }
 
-    val tileShape = RoundedCornerShape(14.dp)
-    val editAmber = Color(0xFFD97706)
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -109,7 +127,9 @@ fun AacTile(
         styleDef = styleDef,
         isFolder = button.isFolder,
         palette = palette,
-        darkTheme = isDark
+        darkTheme = isDark,
+        styleId = button.extHermesStyleId,
+        borderColorHex = button.borderColor
     )
 
     val effectiveTextPosition = when (button.extHermesTextPosition) {
@@ -356,6 +376,53 @@ private fun HiddenSlotEditTile(
                     color = editAmber
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun EmptySlotAddTile(
+    tileShape: RoundedCornerShape,
+    accentColor: Color,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val dashColor = accentColor.copy(alpha = 0.55f)
+    val addDesc = stringResource(R.string.edit_mode_add_slot_cd)
+    Surface(
+        shape = tileShape,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        modifier = modifier
+            .clip(tileShape)
+            .combinedClickable(
+                onClick = onTap,
+                onLongClick = onTap
+            )
+            .semantics {
+                role = Role.Button
+                contentDescription = addDesc
+            }
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawRoundRect(
+                    color = dashColor,
+                    cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                    style = Stroke(
+                        width = 1.75.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
+                    )
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = null,
+                tint = accentColor.copy(alpha = 0.85f),
+                modifier = Modifier.size(30.dp)
+            )
         }
     }
 }

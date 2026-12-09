@@ -1,0 +1,307 @@
+package org.hermestalk.aac.ui.state
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.hermestalk.aac.data.model.ObfButton
+import org.hermestalk.aac.data.repository.BoardsetEditorEngine
+import org.hermestalk.aac.data.repository.LoadedBoardset
+import org.hermestalk.aac.symbols.SymbolLibraryController
+import org.hermestalk.aac.symbols.SymbolSearchHit
+import org.hermestalk.aac.symbols.TileSymbolOverride
+import org.hermestalk.aac.symbols.TileSymbolOverrideStore
+
+/**
+ * Handles Caregiver-gated Edit Mode, Tile & Folder CRUD, and 5-pack Symbol Picker state (F02 / F44).
+ */
+internal class TileEditorHandler(
+    private val scope: CoroutineScope,
+    private val uiState: MutableStateFlow<CommunicatorUiState>,
+    private val symbolLibrary: SymbolLibraryController?,
+    private val resolveTargetBoardId: (ObfButton, LoadedBoardset) -> String?,
+    private val onNavigateToBoard: (String) -> Unit,
+    private val onPersistBoardset: (LoadedBoardset) -> Unit,
+    private val onPersistCustomizations: () -> Unit
+) {
+    private var symbolSearchJob: Job? = null
+
+    fun enterEditMode() = uiState.update {
+        it.copy(isCaregiverSheetOpen = false, isEditMode = true, isBannerFlipped = false)
+    }
+
+    fun exitEditMode() {
+        symbolSearchJob?.cancel()
+        uiState.update {
+            it.copy(
+                isEditMode = false,
+                tileEditSheetTarget = null,
+                addTileSlotTarget = null,
+                symbolPicker = if (it.symbolPicker.isBrowseOnly) it.symbolPicker else SymbolPickerState()
+            )
+        }
+    }
+
+    fun openTileEditSheet(boardId: String, button: ObfButton) {
+        val state = uiState.value
+        if (!state.isEditMode) return
+        val boardset = state.boardset ?: return
+        val key = TileSymbolOverrideStore.keyFor(boardId, button.id)
+        val isHidden = TileSymbolOverrideStore.isTileHidden(button, boardId, state.tileVisibilityOverrides)
+        val linkedFolderId = resolveTargetBoardId(button, boardset)
+        uiState.update {
+            it.copy(
+                tileEditSheetTarget = EditingTileTarget(
+                    boardId = boardId,
+                    buttonId = button.id,
+                    tileLabel = button.label,
+                    vocalization = button.vocalization,
+                    styleId = button.extHermesStyleId,
+                    isFolder = button.isFolder,
+                    linkedFolderBoardId = linkedFolderId,
+                    isCurrentlyHidden = isHidden,
+                    hasCustomSymbol = state.tileSymbolOverrides.containsKey(key)
+                )
+            )
+        }
+    }
+
+    fun dismissTileEditSheet() = uiState.update { it.copy(tileEditSheetTarget = null) }
+
+    fun openFolderFromEditSheet() {
+        val folderId = uiState.value.tileEditSheetTarget?.linkedFolderBoardId ?: return
+        uiState.update { it.copy(tileEditSheetTarget = null) }
+        onNavigateToBoard(folderId)
+    }
+
+    fun saveEditingTileDetails(displayLabel: String, spokenTextOverride: String?, styleId: String?) {
+        val state = uiState.value
+        val target = state.tileEditSheetTarget ?: return
+        val boardset = state.boardset ?: return
+        val updated = BoardsetEditorEngine.updateTile(
+            boardset = boardset,
+            boardId = target.boardId,
+            buttonId = target.buttonId,
+            displayLabel = displayLabel,
+            spokenTextOverride = spokenTextOverride,
+            styleId = styleId
+        )
+        uiState.update { it.copy(boardset = updated, tileEditSheetTarget = null) }
+        onPersistBoardset(updated)
+    }
+
+    fun deleteEditingTile() {
+        val state = uiState.value
+        val target = state.tileEditSheetTarget ?: return
+        val boardset = state.boardset ?: return
+        val result = BoardsetEditorEngine.deleteTile(boardset, target.boardId, target.buttonId)
+        val nextStack = state.boardStack.filter { it in result.boardset.boardsById }
+            .ifEmpty { listOf(result.boardset.rootBoardId) }
+        uiState.update {
+            it.copy(
+                boardset = result.boardset,
+                boardStack = nextStack,
+                tileEditSheetTarget = null,
+                tileSymbolOverrides = it.tileSymbolOverrides - result.removedOverrideKeys,
+                tileVisibilityOverrides = it.tileVisibilityOverrides - result.removedOverrideKeys
+            )
+        }
+        onPersistBoardset(result.boardset)
+        onPersistCustomizations()
+    }
+
+    fun openAddTileSlot(boardId: String, row: Int, col: Int) {
+        if (!uiState.value.isEditMode) return
+        uiState.update { it.copy(addTileSlotTarget = AddTileSlotTarget(boardId = boardId, row = row, col = col)) }
+    }
+
+    fun dismissAddTileDialog() = uiState.update { it.copy(addTileSlotTarget = null) }
+
+    fun clearPendingSymbolForAddDialog() = uiState.update {
+        it.copy(addTileSlotTarget = it.addTileSlotTarget?.copy(selectedSymbol = null))
+    }
+
+    fun openPicturePickerForAddDialog(initialQuery: String) {
+        val cleanQuery = initialQuery.trim()
+        uiState.update {
+            it.copy(
+                symbolPicker = SymbolPickerState(
+                    isOpen = true,
+                    purpose = SymbolPickerPurpose.ADD_NEW_TILE,
+                    query = cleanQuery,
+                    isSearching = true
+                )
+            )
+        }
+        runSymbolSearch(cleanQuery, packFilter = null)
+    }
+
+    fun createTileAtOpenSlot(
+        displayLabel: String,
+        spokenTextOverride: String?,
+        styleId: String?,
+        isFolder: Boolean,
+        openCreatedFolder: Boolean = false
+    ) {
+        val state = uiState.value
+        val slot = state.addTileSlotTarget ?: return
+        val boardset = state.boardset ?: return
+        val pendingOverride = slot.selectedSymbol?.let { TileSymbolOverride(it.packId, it.symbolId) }
+        val result = BoardsetEditorEngine.addTileAtSlot(
+            boardset = boardset,
+            boardId = slot.boardId,
+            row = slot.row,
+            col = slot.col,
+            displayLabel = displayLabel,
+            spokenTextOverride = spokenTextOverride,
+            styleId = styleId,
+            isFolder = isFolder,
+            symbolOverride = pendingOverride
+        )
+        val createdBtnId = result.createdButtonId ?: return
+        val nextOverrides = if (pendingOverride != null) {
+            state.tileSymbolOverrides + (TileSymbolOverrideStore.keyFor(slot.boardId, createdBtnId) to pendingOverride)
+        } else {
+            state.tileSymbolOverrides
+        }
+        uiState.update {
+            it.copy(
+                boardset = result.boardset,
+                addTileSlotTarget = null,
+                tileSymbolOverrides = nextOverrides
+            )
+        }
+        onPersistBoardset(result.boardset)
+        if (pendingOverride != null) onPersistCustomizations()
+        if (openCreatedFolder && result.createdFolderBoardId != null) {
+            onNavigateToBoard(result.createdFolderBoardId)
+        }
+    }
+
+    fun openPicturePickerForEditingTile() {
+        val target = uiState.value.tileEditSheetTarget ?: return
+        val initialQuery = target.tileLabel.trim()
+        uiState.update {
+            it.copy(
+                tileEditSheetTarget = null,
+                symbolPicker = SymbolPickerState(
+                    isOpen = true,
+                    purpose = SymbolPickerPurpose.EDIT_EXISTING_TILE,
+                    editingTarget = target,
+                    query = initialQuery,
+                    isSearching = true
+                )
+            )
+        }
+        runSymbolSearch(initialQuery, packFilter = null)
+    }
+
+    fun toggleEditingTileVisibility() {
+        val state = uiState.value
+        val target = state.tileEditSheetTarget ?: return
+        val boardset = state.boardset ?: return
+        val nextHidden = !target.isCurrentlyHidden
+        val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
+        val updatedBoardset = BoardsetEditorEngine.setTileHidden(boardset, target.boardId, target.buttonId, nextHidden)
+        uiState.update {
+            it.copy(
+                boardset = updatedBoardset,
+                tileVisibilityOverrides = it.tileVisibilityOverrides + (key to nextHidden),
+                tileEditSheetTarget = null
+            )
+        }
+        onPersistBoardset(updatedBoardset)
+        onPersistCustomizations()
+    }
+
+    fun resetEditingTileSymbol() {
+        val target = uiState.value.tileEditSheetTarget ?: uiState.value.symbolPicker.editingTarget ?: return
+        val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
+        uiState.update {
+            it.copy(
+                tileSymbolOverrides = it.tileSymbolOverrides - key,
+                tileEditSheetTarget = null,
+                symbolPicker = SymbolPickerState()
+            )
+        }
+        onPersistCustomizations()
+    }
+
+    fun openSymbolBrowser() {
+        uiState.update {
+            it.copy(
+                isCaregiverSheetOpen = false,
+                symbolPicker = SymbolPickerState(
+                    isOpen = true,
+                    purpose = SymbolPickerPurpose.BROWSE_ONLY,
+                    query = "",
+                    isSearching = true
+                )
+            )
+        }
+        runSymbolSearch("", packFilter = null)
+    }
+
+    fun closeSymbolPicker() {
+        symbolSearchJob?.cancel()
+        uiState.update { it.copy(symbolPicker = SymbolPickerState()) }
+    }
+
+    fun updateSymbolSearchQuery(query: String) {
+        val filter = uiState.value.symbolPicker.packFilter
+        uiState.update { it.copy(symbolPicker = it.symbolPicker.copy(query = query, isSearching = true)) }
+        runSymbolSearch(query, filter)
+    }
+
+    fun updateSymbolPackFilter(packFilter: String?) {
+        val query = uiState.value.symbolPicker.query
+        uiState.update { it.copy(symbolPicker = it.symbolPicker.copy(packFilter = packFilter, isSearching = true)) }
+        runSymbolSearch(query, packFilter)
+    }
+
+    fun assignSymbolToEditingTile(hit: SymbolSearchHit) {
+        val picker = uiState.value.symbolPicker
+        if (picker.purpose == SymbolPickerPurpose.ADD_NEW_TILE) {
+            uiState.update {
+                it.copy(
+                    addTileSlotTarget = it.addTileSlotTarget?.copy(selectedSymbol = hit),
+                    symbolPicker = SymbolPickerState()
+                )
+            }
+            return
+        }
+        val target = picker.editingTarget ?: return
+        val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
+        val override = TileSymbolOverride(symbolPackId = hit.packId, symbolId = hit.symbolId)
+        uiState.update {
+            it.copy(tileSymbolOverrides = it.tileSymbolOverrides + (key to override), symbolPicker = SymbolPickerState())
+        }
+        onPersistCustomizations()
+    }
+
+    fun refreshActiveSearchIfOpen() {
+        val picker = uiState.value.symbolPicker
+        if (picker.isOpen) runSymbolSearch(picker.query, picker.packFilter)
+    }
+
+    fun cancelSearch() {
+        symbolSearchJob?.cancel()
+    }
+
+    private fun runSymbolSearch(query: String, packFilter: String?) {
+        val lib = symbolLibrary
+        if (lib == null || !lib.packsState.value.hasAnyInstalledPack) {
+            uiState.update { it.copy(symbolPicker = it.symbolPicker.copy(results = emptyList(), isSearching = false)) }
+            return
+        }
+        symbolSearchJob?.cancel()
+        symbolSearchJob = scope.launch {
+            val hits = runCatching { lib.search(query = query, packFilter = packFilter) }.getOrDefault(emptyList())
+            uiState.update { state ->
+                if (state.symbolPicker.isOpen) state.copy(symbolPicker = state.symbolPicker.copy(results = hits, isSearching = false))
+                else state
+            }
+        }
+    }
+}

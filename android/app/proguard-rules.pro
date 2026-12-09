@@ -20,9 +20,13 @@
 }
 -keep @kotlinx.serialization.Serializable class org.hermestalk.aac.** { *; }
 -keep,includedescriptorclasses class org.hermestalk.aac.data.model.**$$serializer { *; }
+-keep,includedescriptorclasses class org.hermestalk.aac.data.repository.**$$serializer { *; }
 -keep,includedescriptorclasses class org.hermestalk.aac.audio.**$$serializer { *; }
 -keep,includedescriptorclasses class org.hermestalk.aac.symbols.**$$serializer { *; }
 -keepclassmembers class org.hermestalk.aac.data.model.** {
+    *** Companion;
+}
+-keepclassmembers class org.hermestalk.aac.data.repository.** {
     *** Companion;
 }
 -keepclassmembers class org.hermestalk.aac.audio.** {

@@ -1,7 +1,12 @@
 package org.hermestalk.aac.ui.components
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import androidx.annotation.DrawableRes
+import com.caverock.androidsvg.SVG
+import java.io.ByteArrayInputStream
+import java.util.zip.GZIPInputStream
 import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
@@ -83,9 +88,15 @@ fun SymbolImage(
     LaunchedEffect(imagePath, boardsetDir) {
         fileBitmap = if (imagePath != null && boardsetDir != null && !imagePath.startsWith("drawable/")) {
             withContext(Dispatchers.IO) {
-                val file = File(boardsetDir, imagePath)
-                if (file.exists()) {
-                    BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
+                val candidates = listOfNotNull(
+                    File(boardsetDir, imagePath),
+                    boardsetDir.parentFile?.parentFile?.parentFile?.let { filesRoot ->
+                        File(filesRoot, imagePath)
+                    }
+                )
+                val file = candidates.firstOrNull { it.isFile }
+                if (file != null) {
+                    decodeLocalImageFile(file)?.asImageBitmap()
                 } else {
                     null
                 }
@@ -140,3 +151,25 @@ private fun resolveBundledDrawable(name: String): Int? = when (name) {
     "sym_car" -> R.drawable.sym_car
     else -> null
 }
+
+private fun decodeLocalImageFile(file: File): Bitmap? = runCatching {
+    val name = file.name.lowercase()
+    if (name.endsWith(".svg") || name.endsWith(".svgz")) {
+        val raw = file.readBytes()
+        val svgStream = if (name.endsWith(".svgz") || (raw.size >= 2 && raw[0] == 0x1f.toByte() && raw[1] == 0x8b.toByte())) {
+            GZIPInputStream(ByteArrayInputStream(raw))
+        } else {
+            ByteArrayInputStream(raw)
+        }
+        val svg = svgStream.use { SVG.getFromInputStream(it) } ?: return null
+        val sizePx = 256
+        svg.setDocumentWidth(sizePx.toFloat())
+        svg.setDocumentHeight(sizePx.toFloat())
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        svg.renderToCanvas(canvas)
+        bitmap
+    } else {
+        BitmapFactory.decodeFile(file.absolutePath)
+    }
+}.getOrNull()

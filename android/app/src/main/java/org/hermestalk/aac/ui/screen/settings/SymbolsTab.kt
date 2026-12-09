@@ -1,5 +1,6 @@
 package org.hermestalk.aac.ui.screen.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,10 +34,58 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
 import org.hermestalk.aac.symbols.SymbolPackCatalog
+import org.hermestalk.aac.symbols.SymbolPackErrorCode
+import org.hermestalk.aac.symbols.SymbolPackId
 import org.hermestalk.aac.symbols.SymbolPackStatus
 import org.hermestalk.aac.symbols.SymbolPackUiState
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import java.util.Locale
+
+private data class LocalizedPackSpec(
+    val packId: String,
+    @StringRes val titleRes: Int,
+    @StringRes val shortNameRes: Int,
+    @StringRes val licenseRes: Int,
+    @StringRes val downloadRes: Int
+)
+
+private val LOCALIZED_PACK_SPECS = listOf(
+    LocalizedPackSpec(
+        packId = SymbolPackId.ARASAAC_EL,
+        titleRes = R.string.symbols_arasaac_title,
+        shortNameRes = R.string.picker_filter_arasaac,
+        licenseRes = R.string.symbols_arasaac_notice,
+        downloadRes = R.string.symbols_arasaac_download
+    ),
+    LocalizedPackSpec(
+        packId = SymbolPackId.MULBERRY,
+        titleRes = R.string.symbols_mulberry_title,
+        shortNameRes = R.string.picker_filter_mulberry,
+        licenseRes = R.string.symbols_mulberry_notice,
+        downloadRes = R.string.symbols_mulberry_download
+    ),
+    LocalizedPackSpec(
+        packId = SymbolPackId.PICOM_REALISTIC,
+        titleRes = R.string.symbols_picom_realistic_title,
+        shortNameRes = R.string.picker_filter_picom_realistic,
+        licenseRes = R.string.symbols_picom_notice,
+        downloadRes = R.string.symbols_picom_realistic_download
+    ),
+    LocalizedPackSpec(
+        packId = SymbolPackId.PICOM_CARTOON,
+        titleRes = R.string.symbols_picom_cartoon_title,
+        shortNameRes = R.string.picker_filter_picom_cartoon,
+        licenseRes = R.string.symbols_picom_notice,
+        downloadRes = R.string.symbols_picom_cartoon_download
+    ),
+    LocalizedPackSpec(
+        packId = SymbolPackId.PICOM_CUTE,
+        titleRes = R.string.symbols_picom_cute_title,
+        shortNameRes = R.string.picker_filter_picom_cute,
+        licenseRes = R.string.symbols_picom_notice,
+        downloadRes = R.string.symbols_picom_cute_download
+    )
+)
 
 @Composable
 fun SymbolsTab(
@@ -67,29 +116,20 @@ fun SymbolsTab(
             }
         }
 
-        LocalizedSymbolPackCard(
-            title = stringResource(R.string.symbols_arasaac_title),
-            shortName = stringResource(R.string.picker_filter_arasaac),
-            licenseNotice = stringResource(R.string.symbols_arasaac_notice),
-            downloadButtonLabel = stringResource(R.string.symbols_arasaac_download),
-            approxSizeLabel = SymbolPackCatalog.ARASAAC_EL_PACK.approxSizeLabel,
-            state = symbolPacks.arasaacState,
-            onStartDownload = { onStartDownload(SymbolPackCatalog.ARASAAC_EL_PACK.packId) },
-            onCancelDownload = { onCancelDownload(SymbolPackCatalog.ARASAAC_EL_PACK.packId) },
-            onDeletePack = { onDeletePack(SymbolPackCatalog.ARASAAC_EL_PACK.packId) }
-        )
-
-        LocalizedSymbolPackCard(
-            title = stringResource(R.string.symbols_mulberry_title),
-            shortName = stringResource(R.string.picker_filter_mulberry),
-            licenseNotice = stringResource(R.string.symbols_mulberry_notice),
-            downloadButtonLabel = stringResource(R.string.symbols_mulberry_download),
-            approxSizeLabel = SymbolPackCatalog.MULBERRY_PACK.approxSizeLabel,
-            state = symbolPacks.mulberryState,
-            onStartDownload = { onStartDownload(SymbolPackCatalog.MULBERRY_PACK.packId) },
-            onCancelDownload = { onCancelDownload(SymbolPackCatalog.MULBERRY_PACK.packId) },
-            onDeletePack = { onDeletePack(SymbolPackCatalog.MULBERRY_PACK.packId) }
-        )
+        LOCALIZED_PACK_SPECS.forEach { spec ->
+            val definition = SymbolPackCatalog.definitionFor(spec.packId)
+            LocalizedSymbolPackCard(
+                title = stringResource(spec.titleRes),
+                shortName = stringResource(spec.shortNameRes),
+                licenseNotice = stringResource(spec.licenseRes),
+                downloadButtonLabel = stringResource(spec.downloadRes),
+                approxSizeLabel = definition.approxSizeLabel,
+                state = symbolPacks.stateFor(spec.packId),
+                onStartDownload = { onStartDownload(spec.packId) },
+                onCancelDownload = { onCancelDownload(spec.packId) },
+                onDeletePack = { onDeletePack(spec.packId) }
+            )
+        }
     }
 }
 
@@ -182,9 +222,18 @@ private fun LocalizedSymbolPackCard(
                         )
                     }
 
-                    if (!state.errorMessage.isNullOrBlank()) {
+                    val localizedError = when (state.errorCode) {
+                        SymbolPackErrorCode.INSUFFICIENT_STORAGE -> stringResource(
+                            R.string.symbols_error_low_storage,
+                            state.requiredStorageMb ?: 260
+                        )
+                        SymbolPackErrorCode.CHECKSUM_MISMATCH -> stringResource(R.string.symbols_error_checksum)
+                        SymbolPackErrorCode.DOWNLOAD_FAILED -> stringResource(R.string.symbols_error_generic)
+                        null -> state.errorMessage
+                    }
+                    if (!localizedError.isNullOrBlank()) {
                         Text(
-                            text = state.errorMessage,
+                            text = localizedError,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )

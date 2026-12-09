@@ -10,6 +10,7 @@ import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.audio.VoicePackUiState
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.repository.LoadedBoardset
+import org.hermestalk.aac.data.repository.ObzImportPreview
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverride
@@ -30,6 +31,22 @@ enum class CaregiverSettingsTab {
     SYMBOLS,
     CHANGELOG,
     CREDITS_LICENSES
+}
+
+enum class SymbolPickerPurpose {
+    BROWSE_ONLY,
+    EDIT_EXISTING_TILE,
+    ADD_NEW_TILE
+}
+
+enum class BackupFeedbackKind {
+    EXPORT_SUCCESS,
+    IMPORT_SUCCESS,
+    RESET_SUCCESS,
+    ERROR_ZIP_SLIP,
+    ERROR_TOO_LARGE,
+    ERROR_INVALID_FORMAT,
+    ERROR_IO
 }
 
 /**
@@ -66,12 +83,24 @@ data class EditingTileTarget(
     val boardId: String,
     val buttonId: String,
     val tileLabel: String,
+    val vocalization: String? = null,
+    val styleId: String? = null,
+    val isFolder: Boolean = false,
+    val linkedFolderBoardId: String? = null,
     val isCurrentlyHidden: Boolean = false,
     val hasCustomSymbol: Boolean = false
 )
 
+data class AddTileSlotTarget(
+    val boardId: String,
+    val row: Int,
+    val col: Int,
+    val selectedSymbol: SymbolSearchHit? = null
+)
+
 data class SymbolPickerState(
     val isOpen: Boolean = false,
+    val purpose: SymbolPickerPurpose = SymbolPickerPurpose.BROWSE_ONLY,
     val editingTarget: EditingTileTarget? = null,
     val query: String = "",
     val packFilter: String? = null,
@@ -79,7 +108,7 @@ data class SymbolPickerState(
     val isSearching: Boolean = false
 ) {
     val isBrowseOnly: Boolean
-        get() = editingTarget == null
+        get() = purpose == SymbolPickerPurpose.BROWSE_ONLY
 }
 
 data class CaregiverRuntimeSettings(
@@ -110,10 +139,14 @@ data class CommunicatorUiState(
     // Always defaults OFF and never persisted across restarts (F44)
     val isEditMode: Boolean = false,
     val tileEditSheetTarget: EditingTileTarget? = null,
+    val addTileSlotTarget: AddTileSlotTarget? = null,
     val tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
     val tileVisibilityOverrides: Map<String, Boolean> = emptyMap(),
     val symbolPacks: SymbolPacksSnapshot = SymbolPacksSnapshot(),
     val symbolPicker: SymbolPickerState = SymbolPickerState(),
+    val pendingImportPreview: ObzImportPreview? = null,
+    val isBackupBusy: Boolean = false,
+    val backupFeedback: BackupFeedbackKind? = null,
     val settings: CaregiverRuntimeSettings = CaregiverRuntimeSettings(),
     val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING,
     val availableGreekVoices: List<GreekVoiceInfo> = emptyList(),

@@ -68,7 +68,8 @@ fun FringeGridPane(
     isPortrait: Boolean = false,
     tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
     tileVisibilityOverrides: Map<String, Boolean> = emptyMap(),
-    isEditMode: Boolean = false
+    isEditMode: Boolean = false,
+    onEmptySlotTapped: ((row: Int, col: Int) -> Unit)? = null
 ) {
     val buttonMap = remember(board) { board.buttonMap() }
     val imageMap = remember(board) { board.imageMap() }
@@ -157,6 +158,7 @@ fun FringeGridPane(
                             tileVisibilityOverrides = tileVisibilityOverrides,
                             isEditMode = isEditMode,
                             onTileTapped = onTileTapped,
+                            onEmptySlotTapped = onEmptySlotTapped,
                             onPageChanged = onPageChanged
                         )
                     }
@@ -191,7 +193,9 @@ fun FringeGridPane(
                         itemsIndexed(
                             items = flatIds,
                             key = { index, id -> "${board.id}_${index}_${id ?: "empty"}" }
-                        ) { _, buttonId ->
+                        ) { index, buttonId ->
+                            val rowIdx = index / columns
+                            val colIdx = index % columns
                             val button = buttonId?.let { buttonMap[it] }
                             val imagePath = button?.imageId?.let { imgId ->
                                 imageMap[imgId]?.path ?: manifest.paths.images[imgId]
@@ -212,6 +216,7 @@ fun FringeGridPane(
                                 symbolOverride = symbolOverride,
                                 isHidden = isHidden,
                                 isEditMode = isEditMode,
+                                onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(rowIdx, colIdx) } },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(rowHeight)
@@ -241,6 +246,7 @@ private fun VerticalSnapBoardContent(
     tileVisibilityOverrides: Map<String, Boolean>,
     isEditMode: Boolean,
     onTileTapped: (ObfButton) -> Unit,
+    onEmptySlotTapped: ((row: Int, col: Int) -> Unit)?,
     onPageChanged: (Int) -> Unit
 ) {
     if (pages.isEmpty()) return
@@ -268,7 +274,8 @@ private fun VerticalSnapBoardContent(
                 verticalArrangement = Arrangement.spacedBy(cellGap),
                 modifier = Modifier.fillMaxSize()
             ) {
-                page.rows.forEach { rowIds ->
+                page.rows.forEachIndexed { localRowIdx, rowIds ->
+                    val globalRowIdx = page.pageIndex * page.rowCount + localRowIdx
                     val rowModifier = if (fixedRowHeight != null) {
                         Modifier
                             .fillMaxWidth()
@@ -282,7 +289,7 @@ private fun VerticalSnapBoardContent(
                         horizontalArrangement = Arrangement.spacedBy(cellGap),
                         modifier = rowModifier
                     ) {
-                        rowIds.forEach { buttonId ->
+                        rowIds.forEachIndexed { colIdx, buttonId ->
                             val button = buttonId?.let { buttonMap[it] }
                             val imagePath = button?.imageId?.let { imgId ->
                                 imageMap[imgId]?.path ?: manifest.paths.images[imgId]
@@ -303,6 +310,7 @@ private fun VerticalSnapBoardContent(
                                 symbolOverride = symbolOverride,
                                 isHidden = isHidden,
                                 isEditMode = isEditMode,
+                                onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(globalRowIdx, colIdx) } },
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxSize()

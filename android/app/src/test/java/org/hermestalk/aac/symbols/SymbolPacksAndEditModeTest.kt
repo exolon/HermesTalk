@@ -212,12 +212,7 @@ class SymbolPacksAndEditModeTest {
         private val hits: List<SymbolSearchHit>
     ) : SymbolLibraryController {
         override val packsState: StateFlow<SymbolPacksSnapshot> = MutableStateFlow(
-            SymbolPacksSnapshot(
-                arasaacState = SymbolPackUiState(
-                    packId = SymbolPackId.ARASAAC_EL,
-                    status = SymbolPackStatus.INSTALLED
-                )
-            )
+            SymbolPacksSnapshot.singleInstalled(SymbolPackId.ARASAAC_EL)
         )
         override val bitmapLoader: SymbolBitmapLoader? = null
 

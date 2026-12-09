@@ -20,6 +20,8 @@ import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -31,6 +33,7 @@ import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -48,7 +51,9 @@ import org.hermestalk.aac.audio.GreekVoiceStatus
 import org.hermestalk.aac.audio.PrewarmProgress
 import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.VoicePackUiState
+import org.hermestalk.aac.data.repository.ObzImportPreview
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
+import org.hermestalk.aac.ui.state.BackupFeedbackKind
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
 import org.hermestalk.aac.ui.state.LabelPosition
@@ -83,9 +88,17 @@ fun CaregiverSettingsScreen(
     prewarmProgress: PrewarmProgress,
     cacheSizeBytes: Long,
     lastLatency: SynthesisLatencyInfo?,
+    isBackupBusy: Boolean,
+    backupFeedback: BackupFeedbackKind?,
+    pendingImportPreview: ObzImportPreview?,
     onSelectTab: (CaregiverSettingsTab) -> Unit,
     onDismiss: () -> Unit,
     onEnterEditMode: () -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
+    onConfirmImportBackup: () -> Unit,
+    onDismissImportPreview: () -> Unit,
+    onResetToDefaultBoard: () -> Unit,
     onBrowseSymbols: () -> Unit,
     onStartSymbolPackDownload: (String) -> Unit,
     onCancelSymbolPackDownload: (String) -> Unit,
@@ -162,7 +175,12 @@ fun CaregiverSettingsScreen(
                             when (selectedTab) {
                                 CaregiverSettingsTab.BOARD_DISPLAY -> BoardDisplayTab(
                                     settings = settings,
+                                    isBackupBusy = isBackupBusy,
+                                    backupFeedback = backupFeedback,
                                     onEnterEditMode = onEnterEditMode,
+                                    onExportBackup = onExportBackup,
+                                    onImportBackup = onImportBackup,
+                                    onResetToDefaultBoard = onResetToDefaultBoard,
                                     onPagingModeChange = onPagingModeChange,
                                     onLabelPositionChange = onLabelPositionChange,
                                     onSpeakOnTapChange = onSpeakOnTapChange,
@@ -282,5 +300,32 @@ fun CaregiverSettingsScreen(
                 }
             }
         }
+    }
+
+    if (pendingImportPreview != null) {
+        AlertDialog(
+            onDismissRequest = onDismissImportPreview,
+            title = { Text(stringResource(R.string.backup_import_confirm_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.backup_import_confirm_body,
+                        pendingImportPreview.boardCount,
+                        pendingImportPreview.tileCount,
+                        pendingImportPreview.rootBoardName
+                    )
+                )
+            },
+            confirmButton = {
+                Button(onClick = onConfirmImportBackup) {
+                    Text(stringResource(R.string.backup_import_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissImportPreview) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }

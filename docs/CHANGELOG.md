@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-09 (Build 8)
+
+### Added
+- Wired the three published `CC BY-SA 4.0` PiCom AI offline symbol libraries (`picom-ai-realistic-v1` ~210.3 MB, `picom-ai-cartoon-v1` ~54.1 MB, `picom-ai-cute-v1` ~39.6 MB) into `SymbolPackManager`, `SymbolRepository`, horizontally scrollable Symbol Picker filter chips, and localized Credits & Licenses.
+- Added a pre-flight `expectedBytes + 50 MB` free-storage guard (`SymbolStorageGuard`) in `SymbolPackManager` with localized low-storage feedback.
+- Upgraded Caregiver-gated Edit Mode into a full on-device Tile & Folder Editor (`F02` + `F44`): edit Display Label, optional Spoken Text Override (`vocalization`), 8 accessible Fitzgerald Key color presets (Light + Dark), Open Folder to Edit Inside, dashed `+` empty slots to add new Word Tiles or Folders with linked child sub-boards, and slot-preserving Delete Tile confirmation.
+- Added full Open Board Format 0.1 `.obz` / `.obf` Backup & Restore (`Q11`) via Storage Access Framework (`CreateDocument` / `OpenDocument`) with lossless `ext_hermestalk_*` metadata, embedded custom WebP/SVG artwork, Zip Slip / 50 MB / 2,000-entry security guards, confirmation preview dialog, automatic pre-import / pre-reset safety snapshots, and Reset to Default Board.
+
 ## [0.5.0] - 2026-12-09 (Build 7)
 
 ### Added
