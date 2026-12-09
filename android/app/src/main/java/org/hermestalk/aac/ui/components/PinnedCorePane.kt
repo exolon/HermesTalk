@@ -22,6 +22,8 @@ import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.data.repository.GridPagerSlicer
+import org.hermestalk.aac.symbols.TileSymbolOverride
+import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.ui.state.LabelPosition
 import java.io.File
 
@@ -34,7 +36,9 @@ fun PinnedCorePane(
     globalLabelPosition: LabelPosition,
     onTileTapped: (ObfButton) -> Unit,
     modifier: Modifier = Modifier,
-    isHorizontalStrip: Boolean = false
+    isHorizontalStrip: Boolean = false,
+    tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
+    isEditMode: Boolean = false
 ) {
     val buttonMap = remember(coreBoard) { coreBoard.buttonMap() }
     val imageMap = remember(coreBoard) { coreBoard.imageMap() }
@@ -81,6 +85,9 @@ fun PinnedCorePane(
                             val imagePath = button?.imageId?.let { imgId ->
                                 imageMap[imgId]?.path ?: manifest.paths.images[imgId]
                             }
+                            val symbolOverride = button?.let {
+                                tileSymbolOverrides[TileSymbolOverrideStore.keyFor(coreBoard.id, it.id)]
+                            }
                             AacTile(
                                 button = button,
                                 imagePath = imagePath,
@@ -88,6 +95,8 @@ fun PinnedCorePane(
                                 boardsetDir = boardsetDir,
                                 globalLabelPosition = globalLabelPosition,
                                 onTap = onTileTapped,
+                                symbolOverride = symbolOverride,
+                                isEditMode = isEditMode,
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxSize()
@@ -127,6 +136,9 @@ fun PinnedCorePane(
                     val imagePath = button?.imageId?.let { imgId ->
                         imageMap[imgId]?.path ?: manifest.paths.images[imgId]
                     }
+                    val symbolOverride = button?.let {
+                        tileSymbolOverrides[TileSymbolOverrideStore.keyFor(coreBoard.id, it.id)]
+                    }
                     AacTile(
                         button = button,
                         imagePath = imagePath,
@@ -134,6 +146,8 @@ fun PinnedCorePane(
                         boardsetDir = boardsetDir,
                         globalLabelPosition = globalLabelPosition,
                         onTap = onTileTapped,
+                        symbolOverride = symbolOverride,
+                        isEditMode = isEditMode,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize()

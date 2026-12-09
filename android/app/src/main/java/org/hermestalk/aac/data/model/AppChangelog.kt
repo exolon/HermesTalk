@@ -10,6 +10,14 @@ data class ChangelogEntry(
 object AppChangelog {
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.4.0",
+            buildNumber = 6,
+            date = "2026-12-09",
+            highlights = listOf(
+                "Added downloadable offline symbol libraries (ARASAAC Greek and Mulberry), offline Greek and English symbol search, a locked Caregiver Edit Mode to swap tile pictures on the tablet, and fixed Pocket TTS Greek downloads."
+            )
+        ),
+        ChangelogEntry(
             version = "0.3.0",
             buildNumber = 5,
             date = "2026-12-08",

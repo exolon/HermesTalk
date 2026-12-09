@@ -42,6 +42,7 @@ import org.hermestalk.aac.audio.GreekVoiceStatus
 import org.hermestalk.aac.audio.PrewarmProgress
 import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.VoicePackUiState
+import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.PagingMode
@@ -56,10 +57,16 @@ fun CaregiverQuickSheet(
     supertonicPackState: VoicePackUiState,
     pocketPackState: VoicePackUiState,
     isPocketRamEligible: Boolean,
+    symbolPacks: SymbolPacksSnapshot,
     prewarmProgress: PrewarmProgress,
     cacheSizeBytes: Long,
     lastLatency: SynthesisLatencyInfo?,
     onDismiss: () -> Unit,
+    onEnterEditMode: () -> Unit,
+    onBrowseSymbols: () -> Unit,
+    onStartSymbolPackDownload: (String) -> Unit,
+    onCancelSymbolPackDownload: (String) -> Unit,
+    onDeleteSymbolPack: (String) -> Unit,
     onPagingModeChange: (PagingMode) -> Unit,
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
@@ -149,6 +156,15 @@ fun CaregiverQuickSheet(
             )
 
             HorizontalDivider()
+
+            SymbolPacksSection(
+                symbolPacks = symbolPacks,
+                onEnterEditMode = onEnterEditMode,
+                onBrowseSymbols = onBrowseSymbols,
+                onStartDownload = onStartSymbolPackDownload,
+                onCancelDownload = onCancelSymbolPackDownload,
+                onDeletePack = onDeleteSymbolPack
+            )
 
             NeuralVoiceSection(
                 activeEngineId = settings.speechEngineId,

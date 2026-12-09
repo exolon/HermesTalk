@@ -21,7 +21,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,14 +39,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
+import org.hermestalk.aac.symbols.SymbolSearchHit
+import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.ui.components.FlippedBannerOverlay
 import org.hermestalk.aac.ui.components.FringeGridPane
 import org.hermestalk.aac.ui.components.MessageStrip
@@ -66,6 +74,18 @@ fun CommunicatorScreen(
     onDismissFlipBanner: () -> Unit,
     onOpenCaregiverSheet: () -> Unit,
     onCloseCaregiverSheet: () -> Unit,
+    onEnterEditMode: () -> Unit,
+    onExitEditMode: () -> Unit,
+    onBrowseSymbols: () -> Unit,
+    onSymbolSearchQueryChange: (String) -> Unit,
+    onSymbolPackFilterChange: (String?) -> Unit,
+    onAssignSymbolToTile: (SymbolSearchHit) -> Unit,
+    onResetTileSymbol: () -> Unit,
+    onJumpToSymbolPacks: () -> Unit,
+    onDismissSymbolPicker: () -> Unit,
+    onStartSymbolPackDownload: (String) -> Unit,
+    onCancelSymbolPackDownload: (String) -> Unit,
+    onDeleteSymbolPack: (String) -> Unit,
     onPagingModeChange: (PagingMode) -> Unit,
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
@@ -130,6 +150,11 @@ fun CommunicatorScreen(
                         .fillMaxSize()
                         .padding(outerPadding)
                 ) {
+                    if (uiState.isEditMode) {
+                        EditModeBannerBar(onDone = onExitEditMode)
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+
                     // Top Message Strip + subtle corner Caregiver Hold-to-Unlock button
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -177,6 +202,8 @@ fun CommunicatorScreen(
                                         globalLabelPosition = uiState.settings.labelPosition,
                                         onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
                                         isHorizontalStrip = true,
+                                        tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                        isEditMode = uiState.isEditMode,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     Spacer(modifier = Modifier.height(10.dp))
@@ -197,6 +224,8 @@ fun CommunicatorScreen(
                                         onBoardPageChanged(currentBoard.id, pageIdx)
                                     },
                                     isPortrait = true,
+                                    tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                    isEditMode = uiState.isEditMode,
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxWidth()
@@ -214,6 +243,8 @@ fun CommunicatorScreen(
                                         globalLabelPosition = uiState.settings.labelPosition,
                                         onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
                                         isHorizontalStrip = false,
+                                        tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                        isEditMode = uiState.isEditMode,
                                         modifier = Modifier
                                             .weight(0.32f)
                                             .fillMaxHeight()
@@ -236,6 +267,8 @@ fun CommunicatorScreen(
                                         onBoardPageChanged(currentBoard.id, pageIdx)
                                     },
                                     isPortrait = false,
+                                    tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                    isEditMode = uiState.isEditMode,
                                     modifier = Modifier
                                         .weight(if (pinnedCore != null) 0.68f else 1f)
                                         .fillMaxHeight()
@@ -266,10 +299,16 @@ fun CommunicatorScreen(
                 supertonicPackState = uiState.supertonicPackState,
                 pocketPackState = uiState.pocketPackState,
                 isPocketRamEligible = uiState.isPocketRamEligible,
+                symbolPacks = uiState.symbolPacks,
                 prewarmProgress = uiState.prewarmProgress,
                 cacheSizeBytes = uiState.cacheSizeBytes,
                 lastLatency = uiState.lastSynthesisLatency,
                 onDismiss = onCloseCaregiverSheet,
+                onEnterEditMode = onEnterEditMode,
+                onBrowseSymbols = onBrowseSymbols,
+                onStartSymbolPackDownload = onStartSymbolPackDownload,
+                onCancelSymbolPackDownload = onCancelSymbolPackDownload,
+                onDeleteSymbolPack = onDeleteSymbolPack,
                 onPagingModeChange = onPagingModeChange,
                 onLabelPositionChange = onLabelPositionChange,
                 onSpeakOnTapChange = onSpeakOnTapChange,
@@ -288,6 +327,71 @@ fun CommunicatorScreen(
                 onResetSpeechTuning = onResetSpeechTuning,
                 onTestGreekVoice = onTestGreekVoice
             )
+        }
+
+        if (uiState.symbolPicker.isOpen) {
+            val target = uiState.symbolPicker.editingTarget
+            val hasCustomOverride = target != null && uiState.tileSymbolOverrides.containsKey(
+                TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
+            )
+            TileSymbolPickerDialog(
+                pickerState = uiState.symbolPicker,
+                symbolPacks = uiState.symbolPacks,
+                hasCustomOverride = hasCustomOverride,
+                onQueryChange = onSymbolSearchQueryChange,
+                onPackFilterChange = onSymbolPackFilterChange,
+                onSelectSymbol = onAssignSymbolToTile,
+                onResetToDefault = onResetTileSymbol,
+                onJumpToSymbolPacks = onJumpToSymbolPacks,
+                onDismiss = onDismissSymbolPicker
+            )
+        }
+    }
+}
+
+@Composable
+private fun EditModeBannerBar(onDone: () -> Unit) {
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        color = Color(0xFFFEF3C7),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFD97706)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Edit,
+                    contentDescription = null,
+                    tint = Color(0xFF92400E),
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "Edit Mode Active — tap a tile to change its picture",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = Color(0xFF78350F)
+                )
+            }
+            Button(
+                onClick = onDone,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFD97706),
+                    contentColor = Color.White
+                )
+            ) {
+                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Done")
+            }
         }
     }
 }

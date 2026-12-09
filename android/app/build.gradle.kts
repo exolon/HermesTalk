@@ -93,8 +93,8 @@ android {
         applicationId = "org.hermestalk.aac"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.3.0"
+        versionCode = 6
+        versionName = "0.4.0"
 
         buildConfigField("String", "GIT_SHA", "\"${gitShaProvider.get()}\"")
 
@@ -157,6 +157,7 @@ dependencies {
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.caverock.androidsvg)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

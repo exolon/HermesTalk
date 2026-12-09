@@ -45,6 +45,8 @@ import org.hermestalk.aac.data.model.ObfImage
 import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.data.repository.BoardPage
 import org.hermestalk.aac.data.repository.GridPagerSlicer
+import org.hermestalk.aac.symbols.TileSymbolOverride
+import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.PagingMode
 import java.io.File
@@ -63,7 +65,9 @@ fun FringeGridPane(
     onNavigateBack: () -> Unit,
     onPageChanged: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    isPortrait: Boolean = false
+    isPortrait: Boolean = false,
+    tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
+    isEditMode: Boolean = false
 ) {
     val buttonMap = remember(board) { board.buttonMap() }
     val imageMap = remember(board) { board.imageMap() }
@@ -137,6 +141,7 @@ fun FringeGridPane(
                     }
                     key(board.id) {
                         VerticalSnapBoardContent(
+                            boardId = board.id,
                             pages = pages,
                             initialPageIndex = savedPageIndex,
                             fixedRowHeight = portraitRowHeightDp,
@@ -147,6 +152,8 @@ fun FringeGridPane(
                             boardsetDir = boardsetDir,
                             globalLabelPosition = globalLabelPosition,
                             cellGap = cellGap,
+                            tileSymbolOverrides = tileSymbolOverrides,
+                            isEditMode = isEditMode,
                             onTileTapped = onTileTapped,
                             onPageChanged = onPageChanged
                         )
@@ -187,6 +194,9 @@ fun FringeGridPane(
                             val imagePath = button?.imageId?.let { imgId ->
                                 imageMap[imgId]?.path ?: manifest.paths.images[imgId]
                             }
+                            val symbolOverride = button?.let {
+                                tileSymbolOverrides[TileSymbolOverrideStore.keyFor(board.id, it.id)]
+                            }
                             AacTile(
                                 button = button,
                                 imagePath = imagePath,
@@ -194,6 +204,8 @@ fun FringeGridPane(
                                 boardsetDir = boardsetDir,
                                 globalLabelPosition = globalLabelPosition,
                                 onTap = onTileTapped,
+                                symbolOverride = symbolOverride,
+                                isEditMode = isEditMode,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(rowHeight)
@@ -208,6 +220,7 @@ fun FringeGridPane(
 
 @Composable
 private fun VerticalSnapBoardContent(
+    boardId: String,
     pages: List<BoardPage>,
     initialPageIndex: Int,
     fixedRowHeight: Dp?,
@@ -218,6 +231,8 @@ private fun VerticalSnapBoardContent(
     boardsetDir: File?,
     globalLabelPosition: LabelPosition,
     cellGap: Dp,
+    tileSymbolOverrides: Map<String, TileSymbolOverride>,
+    isEditMode: Boolean,
     onTileTapped: (ObfButton) -> Unit,
     onPageChanged: (Int) -> Unit
 ) {
@@ -265,6 +280,9 @@ private fun VerticalSnapBoardContent(
                             val imagePath = button?.imageId?.let { imgId ->
                                 imageMap[imgId]?.path ?: manifest.paths.images[imgId]
                             }
+                            val symbolOverride = button?.let {
+                                tileSymbolOverrides[TileSymbolOverrideStore.keyFor(boardId, it.id)]
+                            }
                             AacTile(
                                 button = button,
                                 imagePath = imagePath,
@@ -272,6 +290,8 @@ private fun VerticalSnapBoardContent(
                                 boardsetDir = boardsetDir,
                                 globalLabelPosition = globalLabelPosition,
                                 onTap = onTileTapped,
+                                symbolOverride = symbolOverride,
+                                isEditMode = isEditMode,
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxSize()

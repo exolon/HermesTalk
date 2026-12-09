@@ -10,6 +10,9 @@ import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.audio.VoicePackUiState
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.repository.LoadedBoardset
+import org.hermestalk.aac.symbols.SymbolPacksSnapshot
+import org.hermestalk.aac.symbols.SymbolSearchHit
+import org.hermestalk.aac.symbols.TileSymbolOverride
 
 enum class PagingMode {
     VERTICAL_SNAP,
@@ -19,6 +22,24 @@ enum class PagingMode {
 enum class LabelPosition {
     ABOVE,
     BELOW
+}
+
+data class EditingTileTarget(
+    val boardId: String,
+    val buttonId: String,
+    val tileLabel: String
+)
+
+data class SymbolPickerState(
+    val isOpen: Boolean = false,
+    val editingTarget: EditingTileTarget? = null,
+    val query: String = "",
+    val packFilter: String? = null, // null = All, or SymbolPackId
+    val results: List<SymbolSearchHit> = emptyList(),
+    val isSearching: Boolean = false
+) {
+    val isBrowseOnly: Boolean
+        get() = editingTarget == null
 }
 
 data class CaregiverRuntimeSettings(
@@ -45,6 +66,11 @@ data class CommunicatorUiState(
     val activeSpokenWordIndex: Int? = null,
     val isBannerFlipped: Boolean = false,
     val isCaregiverSheetOpen: Boolean = false,
+    // Always defaults OFF and never persisted across restarts (F44)
+    val isEditMode: Boolean = false,
+    val tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
+    val symbolPacks: SymbolPacksSnapshot = SymbolPacksSnapshot(),
+    val symbolPicker: SymbolPickerState = SymbolPickerState(),
     val settings: CaregiverRuntimeSettings = CaregiverRuntimeSettings(),
     val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING,
     val availableGreekVoices: List<GreekVoiceInfo> = emptyList(),

@@ -246,7 +246,7 @@ class VoicePackManager(
                 instanceFollowRedirects = false
                 connectTimeout = 20_000
                 readTimeout = 60_000
-                setRequestProperty("User-Agent", "HermesTalk-Android/0.3.0")
+                setRequestProperty("User-Agent", "HermesTalk-Android/0.4.0")
             }
             val status = conn.responseCode
             if (status in listOf(301, 302, 303, 307, 308)) {
