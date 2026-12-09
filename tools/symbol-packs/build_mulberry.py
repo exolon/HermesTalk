@@ -5,12 +5,11 @@ from __future__ import annotations
 import csv
 import gzip
 import io
-import json
 import re
 import time
 import zipfile
+from collections import Counter
 from pathlib import Path
-from typing import Any
 
 import httpx
 
@@ -20,6 +19,14 @@ from build_arasaac import (
     CACHE_DIR as ARASAAC_CACHE_DIR,
     fetch_json_cached,
     load_core_overrides,
+)
+from greek_enricher import (
+    ENRICHMENT_ATTRIBUTION,
+    EnrichmentResult,
+    GreekEnricher,
+    MarianMtGreekTranslator,
+    OmwGreekIndex,
+    pos_hint_from_mulberry_grammar,
 )
 from greek_norm import (
     build_normalized_search,
@@ -53,6 +60,7 @@ PACK_META = {
         "Mulberry Symbols v3.6.1, Copyright 2018-2026 Steve Lee "
         "(https://mulberrysymbols.org), distributed under CC BY-SA 4.0."
     ),
+    "enrichment_attribution": ENRICHMENT_ATTRIBUTION,
     "source_url": "https://mulberrysymbols.org",
     "image_format": "svg+gzip",
 }
@@ -61,7 +69,7 @@ _VIEWBOX_RE = re.compile(r'viewBox\s*=\s*["\']\s*[-.\d]+\s+[-.\d]+\s+([.\d]+)\s+
 _WIDTH_RE = re.compile(r'\bwidth\s*=\s*["\']\s*([.\d]+)')
 _HEIGHT_RE = re.compile(r'\bheight\s*=\s*["\']\s*([.\d]+)')
 _SUFFIX_NOISE_RE = re.compile(
-    r"\s*,?\s*\b(to|a|an|the|parent|female|male|1a|1b|2a|2b|1|2|3|4|5)\b$",
+    r"\s*,?\s*\b(to|a|an|the|parent|female|male|lady|ladies|man|mans|woman|boy|girl|person|1a|1b|2a|2b|1|2|3|4|5)\b$",
     re.IGNORECASE,
 )
 
@@ -90,8 +98,8 @@ def download_verified(url: str, dest: Path, expected_sha256: str) -> Path:
     return dest
 
 
-def build_en_to_el_dictionary() -> dict[str, list[str]]:
-    """Builds a deterministic normalized English -> Greek keywords map from ARASAAC en<->el."""
+def build_arasaac_en_to_el() -> dict[str, list[str]]:
+    """Builds a deterministic English -> Greek dictionary from upstream ARASAAC en<->el."""
     el_list = fetch_json_cached(ARASAAC_API_EL, ARASAAC_CACHE_DIR / "pictograms_el.json")
     en_list = fetch_json_cached(ARASAAC_API_EN, ARASAAC_CACHE_DIR / "pictograms_en.json")
 
@@ -123,7 +131,7 @@ def build_en_to_el_dictionary() -> dict[str, list[str]]:
 
 
 def _english_lookup_candidates(raw_name: str, tags: list[str]) -> list[str]:
-    """Produces ordered English lookup lemmas for a Mulberry symbol name (e.g. 'water_,_to' -> 'water')."""
+    """Produces ordered English lookup lemmas for a Mulberry symbol name."""
     candidates: list[str] = []
 
     def add(s: str) -> None:
@@ -131,7 +139,6 @@ def _english_lookup_candidates(raw_name: str, tags: list[str]) -> list[str]:
         if norm and norm not in candidates:
             candidates.append(norm)
 
-    # Split Mulberry comma-tagged forms like "eat_,_to" or "apple_,_an"
     base_part = raw_name.split("_,_")[0]
     add(base_part)
     add(raw_name)
@@ -144,7 +151,6 @@ def _english_lookup_candidates(raw_name: str, tags: list[str]) -> list[str]:
         add(next_s)
         stripped = next_s
 
-    # Simple singularization fallback for plural Mulberry nouns (e.g. "apples" -> "apple")
     for cand in list(candidates):
         if len(cand) > 3 and cand.endswith("s") and not cand.endswith("ss"):
             add(cand[:-1])
@@ -171,14 +177,10 @@ def _parse_svg_dimensions(svg_bytes: bytes) -> tuple[int, int]:
 def _read_symbol_info_csv(csv_path: Path) -> list[dict[str, str]]:
     text = csv_path.read_text(encoding="utf-8-sig")
     reader = csv.DictReader(io.StringIO(text))
-    rows: list[dict[str, str]] = []
-    for row in reader:
-        cleaned = {
-            (k.strip().lower() if k else ""): (v.strip() if v else "")
-            for k, v in row.items()
-        }
-        rows.append(cleaned)
-    return rows
+    return [
+        {(k.strip().lower() if k else ""): (v.strip() if v else "") for k, v in row.items()}
+        for row in reader
+    ]
 
 
 def main() -> None:
@@ -187,29 +189,21 @@ def main() -> None:
     csv_path = download_verified(MULBERRY_CSV_URL, CACHE_DIR / "symbol-info.csv", MULBERRY_CSV_SHA256)
 
     overrides = load_core_overrides()
-    en_to_el = build_en_to_el_dictionary()
-    csv_rows = _read_symbol_info_csv(csv_path)
-    print(f"[mulberry] Loaded {len(csv_rows)} CSV rows, {len(en_to_el)} ARASAAC en->el entries, {len(overrides)} core overrides")
+    arasaac_en_to_el = build_arasaac_en_to_el()
+    omw_index = OmwGreekIndex.load()
+    mt_translator = MarianMtGreekTranslator()
+    enricher = GreekEnricher(overrides=overrides, omw_index=omw_index, mt_translator=mt_translator)
 
-    # Index CSV metadata by normalized symbol name (lowercase stem without .svg)
+    csv_rows = _read_symbol_info_csv(csv_path)
     meta_by_stem: dict[str, dict[str, str]] = {}
     for row in csv_rows:
-        name = (
-            row.get("symbol-en")
-            or row.get("symbol")
-            or row.get("name")
-            or row.get("filename")
-            or ""
-        )
+        name = row.get("symbol-en") or row.get("symbol") or row.get("name") or row.get("filename") or ""
         stem = Path(name).stem.lower()
         if stem:
             meta_by_stem[stem] = row
 
-    db_path = DIST_DIR / "mulberry-v1.sqlite"
-    builder = SymbolPackBuilder(db_path)
-
-    records: list[SymbolRecord] = []
-    greek_indexed = 0
+    staged_items: list[dict[str, object]] = []
+    mt_targets: list[str] = []
     seen_ids: set[str] = set()
 
     with zipfile.ZipFile(zip_path, "r") as zf:
@@ -217,7 +211,7 @@ def main() -> None:
             [info for info in zf.infolist() if not info.is_dir() and info.filename.lower().endswith(".svg")],
             key=lambda i: i.filename.lower(),
         )
-        print(f"[mulberry] Extracting and packaging {len(svg_members)} original SVGs ...")
+        print(f"[mulberry] Reading {len(svg_members)} SVGs + resolving Tiers 1 & 2 ...")
 
         for info in svg_members:
             stem = Path(info.filename).stem
@@ -232,69 +226,120 @@ def main() -> None:
             gz_blob = gzip.compress(svg_bytes, compresslevel=9, mtime=0)
 
             row = meta_by_stem.get(stem_lower, {})
-            raw_en_label = (
-                row.get("symbol-en")
-                or row.get("symbol")
-                or stem
-            )
+            raw_en_label = row.get("symbol-en") or row.get("symbol") or stem
             display_en = normalize_english_lemma(raw_en_label.split("_,_")[0]) or normalize_english_lemma(stem)
             tags = [t.strip() for t in re.split(r"[\s,;/]+", row.get("tags", "")) if t.strip()]
             raw_cat = row.get("category-en", "") or row.get("category", "") or row.get("categories", "")
             cats = [c.strip() for c in re.split(r"[,;/]+", raw_cat) if c.strip()]
+            pos_hint = pos_hint_from_mulberry_grammar(row.get("grammar"))
 
             kws_en = dedupe_preserve_order([display_en, normalize_english_lemma(stem), *tags])
+            name_candidates = _english_lookup_candidates(raw_en_label, [])
 
-            # Deterministic Greek keyword bootstrap: curated overrides first, then ARASAAC en<->el
-            candidates = _english_lookup_candidates(raw_en_label, tags)
-            matched_el: list[str] = []
-            # Check exact base lemma in overrides first for clean primary Greek label
-            base_lemma = candidates[0] if candidates else ""
-            if base_lemma in overrides:
-                matched_el.extend(overrides[base_lemma])
-            if base_lemma in en_to_el:
-                matched_el.extend(en_to_el[base_lemma])
-            for cand in candidates[1:]:
+            # Tier 1a: curated core_el_overrides on symbol name candidates
+            override_hits: list[str] = []
+            for cand in name_candidates:
                 if cand in overrides:
-                    matched_el.extend(overrides[cand])
-                if cand in en_to_el and len(matched_el) < 6:
-                    matched_el.extend(en_to_el[cand][:3])
+                    override_hits.extend(overrides[cand])
 
-            kws_el = dedupe_preserve_order(matched_el)[:10]
-            primary_el = kws_el[0] if kws_el else ""
-            if primary_el:
-                greek_indexed += 1
+            # Tier 1b: upstream ARASAAC en<->el exact match on primary base lemma
+            arasaac_el_hits: list[str] = []
+            for cand in name_candidates[:3]:
+                if cand in arasaac_en_to_el:
+                    arasaac_el_hits.extend(arasaac_en_to_el[cand][:3])
+                    break
 
-            keywords_el_str = ", ".join(kws_el)
-            keywords_en_str = ", ".join(kws_en)
-            categories_str = ", ".join(dedupe_preserve_order(cats))
-            norm_search = build_normalized_search(primary_el, kws_el, display_en, kws_en)
-
-            records.append(
-                SymbolRecord(
-                    symbol_id=symbol_id,
-                    primary_label_el=primary_el,
-                    primary_label_en=display_en,
-                    keywords_el=keywords_el_str,
-                    keywords_en=keywords_en_str,
-                    categories=categories_str,
-                    normalized_search=norm_search,
-                    mime_type="image/svg+xml+gzip",
-                    width=width,
-                    height=height,
-                    blob=gz_blob,
+            if override_hits:
+                t12 = EnrichmentResult(
+                    keywords_el=dedupe_preserve_order([*override_hits, *arasaac_el_hits])[:10],
+                    el_source="override",
                 )
+            elif arasaac_el_hits:
+                t12 = EnrichmentResult(
+                    keywords_el=dedupe_preserve_order(arasaac_el_hits)[:10],
+                    el_source="upstream",
+                )
+            else:
+                t12 = enricher.resolve_tier1_and_tier2([], name_candidates, pos_hint=pos_hint)
+
+            # Clean primary MT prompt (base English without Mulberry '_,_to' or trailing variant suffixes)
+            mt_prompt = display_en
+            while True:
+                trimmed = _SUFFIX_NOISE_RE.sub("", mt_prompt).strip()
+                if not trimmed or trimmed == mt_prompt:
+                    break
+                mt_prompt = trimmed
+            if not t12.keywords_el and mt_prompt:
+                mt_targets.append(mt_prompt)
+
+            staged_items.append(
+                {
+                    "symbol_id": symbol_id,
+                    "display_en": display_en,
+                    "mt_prompt": mt_prompt,
+                    "kws_en": kws_en,
+                    "cats": cats,
+                    "width": width,
+                    "height": height,
+                    "gz_blob": gz_blob,
+                    "t12": t12,
+                }
             )
 
+    # Tier 3: Batched local OPUS-MT translation for unmatched Mulberry labels
+    mt_translator.translate_missing(mt_targets, batch_size=64, max_new_tokens=32)
+
+    db_path = DIST_DIR / "mulberry-v1.sqlite"
+    builder = SymbolPackBuilder(db_path)
+    records: list[SymbolRecord] = []
+    source_counts: Counter[str] = Counter()
+
+    for item in staged_items:
+        t12 = item["t12"]
+        assert isinstance(t12, EnrichmentResult)
+        mt_prompt = str(item["mt_prompt"])
+        final = enricher.resolve_with_mt_fallback(t12, mt_prompt)
+        source_counts[final.el_source] += 1
+
+        kws_el = final.keywords_el
+        primary_el = kws_el[0] if kws_el else ""
+        display_en = str(item["display_en"])
+        kws_en = list(item["kws_en"])  # type: ignore[arg-type]
+        cats = list(item["cats"])  # type: ignore[arg-type]
+
+        norm_search = build_normalized_search(primary_el, kws_el, display_en, kws_en)
+        records.append(
+            SymbolRecord(
+                symbol_id=str(item["symbol_id"]),
+                primary_label_el=primary_el,
+                primary_label_en=display_en,
+                keywords_el=", ".join(kws_el),
+                keywords_en=", ".join(kws_en),
+                categories=", ".join(dedupe_preserve_order(cats)),
+                normalized_search=norm_search,
+                mime_type="image/svg+xml+gzip",
+                width=int(item["width"]),  # type: ignore[arg-type]
+                height=int(item["height"]),  # type: ignore[arg-type]
+                blob=bytes(item["gz_blob"]),  # type: ignore[arg-type]
+                el_source=final.el_source,
+            )
+        )
+
     builder.insert_symbols(records)
+    greek_indexed = builder.symbol_count - source_counts.get("none", 0)
+    el_counts_dict = {
+        k: source_counts.get(k, 0) for k in ("upstream", "override", "omw", "mt", "none")
+    }
     meta = builder.finalize(PACK_META)
-    manifest_path = write_pack_manifest(db_path, meta, greek_indexed)
+    manifest_path = write_pack_manifest(db_path, meta, greek_indexed, el_counts_dict)
 
     elapsed = time.perf_counter() - t0
     size_mb = db_path.stat().st_size / (1024 * 1024)
-    pct = (100.0 * greek_indexed / builder.symbol_count) if builder.symbol_count else 0.0
+    pct = 100.0 * greek_indexed / max(1, builder.symbol_count)
     print(
         f"[mulberry] Done in {elapsed:.1f}s -> {db_path} ({size_mb:.2f} MB) | "
-        f"symbols={builder.symbol_count}, greek={greek_indexed} ({pct:.1f}%) | manifest={manifest_path}"
+        f"symbols={builder.symbol_count}, greek={greek_indexed} ({pct:.1f}%), "
+        f"sources={el_counts_dict} | manifest={manifest_path}"
     )
 
 

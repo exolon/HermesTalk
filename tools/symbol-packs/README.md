@@ -15,16 +15,25 @@ Reproducible build pipeline that packages official open AAC symbol libraries int
 
 2. **Mulberry Symbols v3.6.1 (`mulberry-v1`)**
    - Source: Official GitHub release `v3.6.1` (`mulberry-symbols.zip` + `symbol-info.csv`, SHA-256 verified). Original SVGs are preserved unchanged and stored gzip-compressed (`image/svg+xml+gzip`).
-   - Greek search keywords are deterministically bootstrapped from `core_el_overrides.json` + the ARASAAC `en <-> el` dictionary while retaining all native English keywords and tags.
    - Output: `dist/mulberry-v1/mulberry-v1.sqlite` + `manifest.json`.
    - License & Attribution: **CC BY-SA 4.0** — *Mulberry Symbols v3.6.1, Copyright 2018-2026 Steve Lee (https://mulberrysymbols.org), distributed under CC BY-SA 4.0.*
 
 ---
 
+## 3-Tier Greek Keyword Enrichment (`greek_enricher.py`)
+
+Every symbol records its exact Greek provenance in `symbols.el_source`:
+
+1. **Tier 1 (`upstream` / `override`)** — Authoritative upstream ARASAAC Greek keywords and curated AAC core/fringe overrides in `core_el_overrides.json` (never overwritten).
+2. **Tier 2 (`omw`)** — Open Multilingual WordNet (`omw-en:1.4` + `omw-el:1.4`, **Apache 2.0**) synset-linked Greek lemmas using POS hints (`n`/`v`/`a`/`r`) and multi-word/singular fallbacks.
+3. **Tier 3 (`mt`)** — Local batched `Helsinki-NLP/opus-mt-en-grk` (**Apache 2.0**, `>>ell<<` target prefix) translation strictly for symbols still unmatched after Tiers 1–2, persisted in `.cache/mt_en_el.json` and filtered to reject Latin leakage, empty strings, >4× word expansion, and repeated-token loops.
+
+---
+
 ## SQLite Pack Schema (Read-Only, `page_size=8192`, `journal_mode=DELETE`)
 
-- `pack_meta(key TEXT PRIMARY KEY, value TEXT)` — `pack_id`, `version`, `display_name`, `license_id`, `attribution`, `source_url`, `symbol_count`, `image_format`, `built_at`.
-- `symbols(id TEXT PRIMARY KEY, primary_label_el, primary_label_en, keywords_el, keywords_en, categories, normalized_search, mime_type, width, height)` — metadata table separated from BLOBs so search queries never scan image pages.
+- `pack_meta(key TEXT PRIMARY KEY, value TEXT)` — `pack_id`, `version`, `display_name`, `license_id`, `attribution`, `enrichment_attribution`, `source_url`, `symbol_count`, `image_format`, `built_at`.
+- `symbols(id TEXT PRIMARY KEY, primary_label_el, primary_label_en, keywords_el, keywords_en, categories, normalized_search, mime_type, width, height, el_source)` — metadata separated from BLOBs so search queries never scan image pages.
 - `symbol_blobs(symbol_id TEXT PRIMARY KEY, data BLOB NOT NULL)` — lossless WebP/PNG or gzipped SVG payload.
 - `symbols_fts` — `FTS5` virtual table (`tokenize='unicode61 remove_diacritics 2'`) indexing Greek labels/keywords, English labels/keywords, and `normalized_search` (accent-stripped, lowercase, final sigma `ς -> σ`).
 
@@ -38,15 +47,15 @@ uv venv tools/symbol-packs/.venv
 uv pip install --python tools/symbol-packs/.venv/bin/python -r tools/symbol-packs/requirements.txt
 # (Windows python path: tools\symbol-packs\.venv\Scripts\python.exe)
 
-# Run normalizer unit tests
-tools/symbol-packs/.venv/bin/python -m unittest discover -s tools/symbol-packs -p "test_*.py"
+# Run normalizer and enricher unit tests
+tools/symbol-packs/.venv/bin/python -m unittest discover -s tools/symbol-packs -p "test_*.py" -v
 
-# 1. Build ARASAAC Greek pack (resumable; polite 10-worker HTTP/2 downloads)
+# 1. Build ARASAAC Greek pack (reuses cached PNGs; runs OMW + local OPUS-MT enrichment)
 tools/symbol-packs/.venv/bin/python tools/symbol-packs/build_arasaac.py
 
-# 2. Build Mulberry v3.6.1 pack (SHA-256 verified release assets)
+# 2. Build Mulberry v3.6.1 pack (reuses cached ZIP/CSV and mt_en_el.json)
 tools/symbol-packs/.venv/bin/python tools/symbol-packs/build_mulberry.py
 
-# 3. Verify both read-only packs (schema, FTS5 Greek/English search, BLOB decoding, SHA-256)
+# 3. Verify both read-only packs (schema, 32 Greek/English queries, provenance, BLOBs, MT spot-check)
 tools/symbol-packs/.venv/bin/python tools/symbol-packs/verify_packs.py
 ```
