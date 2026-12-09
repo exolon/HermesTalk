@@ -71,6 +71,15 @@ tools/tts-eval/pocket-export/release-v1/
 *.wav
 
 # =============================================================================
+# Offline Symbol Pack Packager (tools/symbol-packs/)
+# =============================================================================
+tools/symbol-packs/.venv/
+tools/symbol-packs/.cache/
+tools/symbol-packs/dist/
+*.sqlite
+*.sqlite-*
+
+# =============================================================================
 # Secrets, Keystores, OAuth & Local Configuration
 # =============================================================================
 *.jks
@@ -111,6 +120,4 @@ $RECYCLE.BIN/
 *.swp
 *.swo
 *~
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
+.vscode/
