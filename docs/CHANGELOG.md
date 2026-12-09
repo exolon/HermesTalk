@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-09 (Build 11)
+
+### Added
+- Custom HermesTalk winged speech-bubble launcher icon (`F51`) generated reproducibly via `tools/generate_launcher_icons.py`:
+  - Full-bleed 512×512 24-bit Play Store icon (`assets/branding/play_store_icon_512.png`, 144.5 KB, zero alpha).
+  - Android Adaptive Icon (`mipmap-anydpi-v26/ic_launcher*.xml`, diagonal royal-blue gradient `drawable/ic_launcher_background.xml`, safe-zone-fitted `mipmap-{mdpi..xxxhdpi}/ic_launcher_foreground.png`, Android 13+ themed `drawable/ic_launcher_monochrome.xml`, and legacy `ic_launcher.png` / `ic_launcher_round.png`).
+  - Official HermesTalk emblem displayed in the Caregiver Settings TopAppBar and About / Credits & Licenses header (`drawable-nodpi/hermestalk_app_emblem.webp`).
+- Self-contained static bilingual (Greek & English) Privacy Policy page (`docs/privacy.html`, `F52`) ready for GitHub Pages (`https://exolon.github.io/HermesTalk/privacy.html`) with zero external fonts, scripts, cookies, or trackers.
+
 ## [0.8.0] - 2026-12-09 (Build 10)
 
 ### Added
