@@ -1,5 +1,16 @@
-# HermesTalk ProGuard rules
--keepattributes *Annotation*, InnerClasses
+# HermesTalk R8 / ProGuard rules
+-keepattributes *Annotation*, InnerClasses, Signature
+
+# sherpa-onnx JNI native bindings (must never be renamed or stripped by R8)
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+-dontwarn com.k2fsa.sherpa.onnx.**
+
+# AndroidSVG vector parsing and rendering entry points
+-keep class com.caverock.androidsvg.** { *; }
+-dontwarn com.caverock.androidsvg.**
+
+# kotlinx.serialization runtime & all HermesTalk JSON models
+# (UserProfile, OBF boards/manifests, tile symbol/visibility overrides, pack manifests)
 -dontnote kotlinx.serialization.AnnotationsKt
 -keepclassmembers class kotlinx.serialization.json.** {
     *** Companion;
@@ -7,10 +18,19 @@
 -keepclasseswithmembers class kotlinx.serialization.json.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+-keep @kotlinx.serialization.Serializable class org.hermestalk.aac.** { *; }
 -keep,includedescriptorclasses class org.hermestalk.aac.data.model.**$$serializer { *; }
+-keep,includedescriptorclasses class org.hermestalk.aac.audio.**$$serializer { *; }
+-keep,includedescriptorclasses class org.hermestalk.aac.symbols.**$$serializer { *; }
 -keepclassmembers class org.hermestalk.aac.data.model.** {
     *** Companion;
 }
--keepclasseswithmembers class org.hermestalk.aac.data.model.** {
+-keepclassmembers class org.hermestalk.aac.audio.** {
+    *** Companion;
+}
+-keepclassmembers class org.hermestalk.aac.symbols.** {
+    *** Companion;
+}
+-keepclasseswithmembers class org.hermestalk.aac.** {
     kotlinx.serialization.KSerializer serializer(...);
 }

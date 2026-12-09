@@ -47,12 +47,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import org.hermestalk.aac.R
 import org.hermestalk.aac.symbols.SymbolPackId
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.symbols.SymbolSearchHit
@@ -95,8 +97,8 @@ fun TileSymbolPickerDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     val title = pickerState.editingTarget?.let { target ->
-                        "Επιλογή Εικόνας · ${target.tileLabel}"
-                    } ?: "Περιήγηση Συμβόλων (Offline)"
+                        stringResource(R.string.picker_title_for_tile, target.tileLabel)
+                    } ?: stringResource(R.string.picker_title_browse)
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
@@ -106,7 +108,10 @@ fun TileSymbolPickerDialog(
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Κλείσιμο")
+                        Icon(
+                            Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.action_close)
+                        )
                     }
                 }
 
@@ -124,12 +129,15 @@ fun TileSymbolPickerDialog(
                     value = pickerState.query,
                     onValueChange = onQueryChange,
                     singleLine = true,
-                    placeholder = { Text("Αναζήτηση στα Ελληνικά ή Αγγλικά (π.χ. νερό, σκύλος, water)") },
+                    placeholder = { Text(stringResource(R.string.picker_search_placeholder)) },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                     trailingIcon = {
                         if (pickerState.query.isNotEmpty()) {
                             IconButton(onClick = { onQueryChange("") }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Καθαρισμός")
+                                Icon(
+                                    Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.action_clear)
+                                )
                             }
                         }
                     },
@@ -144,19 +152,19 @@ fun TileSymbolPickerDialog(
                     FilterChip(
                         selected = pickerState.packFilter == null,
                         onClick = { onPackFilterChange(null) },
-                        label = { Text("All") }
+                        label = { Text(stringResource(R.string.picker_filter_all)) }
                     )
                     FilterChip(
                         selected = pickerState.packFilter == SymbolPackId.ARASAAC_EL,
                         enabled = symbolPacks.arasaacState.isInstalled,
                         onClick = { onPackFilterChange(SymbolPackId.ARASAAC_EL) },
-                        label = { Text("ARASAAC") }
+                        label = { Text(stringResource(R.string.picker_filter_arasaac)) }
                     )
                     FilterChip(
                         selected = pickerState.packFilter == SymbolPackId.MULBERRY,
                         enabled = symbolPacks.mulberryState.isInstalled,
                         onClick = { onPackFilterChange(SymbolPackId.MULBERRY) },
-                        label = { Text("Mulberry") }
+                        label = { Text(stringResource(R.string.picker_filter_mulberry)) }
                     )
 
                     Spacer(modifier = Modifier.weight(1f))
@@ -169,7 +177,7 @@ fun TileSymbolPickerDialog(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Reset to Default Icon")
+                            Text(stringResource(R.string.tile_edit_reset_icon))
                         }
                     }
                 }
@@ -191,7 +199,7 @@ fun TileSymbolPickerDialog(
                             .fillMaxWidth()
                     ) {
                         Text(
-                            text = "Δεν βρέθηκαν σύμβολα για «${pickerState.query}».",
+                            text = stringResource(R.string.picker_no_results, pickerState.query),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -245,14 +253,14 @@ private fun EmptyPacksPrompt(
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Δεν έχει ληφθεί ακόμα πακέτο συμβόλων (ARASAAC ή Mulberry).",
+            text = stringResource(R.string.picker_empty_title),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Κατεβάστε ένα offline πακέτο συμβόλων από τις Ρυθμίσεις Φροντιστή για να αναζητήσετε και να αλλάξετε εικόνες.",
+            text = stringResource(R.string.picker_empty_desc),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -261,12 +269,12 @@ private fun EmptyPacksPrompt(
         Button(onClick = onJumpToSymbolPacks) {
             Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text("Open Symbol Packs in Settings")
+            Text(stringResource(R.string.picker_open_symbol_packs))
         }
         if (!isBrowseOnly && hasCustomOverride) {
             Spacer(modifier = Modifier.height(10.dp))
             OutlinedButton(onClick = onResetToDefault) {
-                Text("Reset to Default Icon")
+                Text(stringResource(R.string.tile_edit_reset_icon))
             }
         }
     }

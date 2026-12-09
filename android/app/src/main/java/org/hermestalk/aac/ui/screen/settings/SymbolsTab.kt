@@ -1,4 +1,4 @@
-package org.hermestalk.aac.ui.screen
+package org.hermestalk.aac.ui.screen.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Wifi
@@ -29,112 +28,93 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.hermestalk.aac.R
 import org.hermestalk.aac.symbols.SymbolPackCatalog
-import org.hermestalk.aac.symbols.SymbolPackDefinition
 import org.hermestalk.aac.symbols.SymbolPackStatus
 import org.hermestalk.aac.symbols.SymbolPackUiState
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import java.util.Locale
 
 @Composable
-fun SymbolPacksSection(
+fun SymbolsTab(
     symbolPacks: SymbolPacksSnapshot,
-    onEnterEditMode: () -> Unit,
     onBrowseSymbols: () -> Unit,
     onStartDownload: (String) -> Unit,
     onCancelDownload: (String) -> Unit,
-    onDeletePack: (String) -> Unit,
-    modifier: Modifier = Modifier
+    onDeletePack: (String) -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = modifier.fillMaxWidth()
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Text(
-                text = "Πακέτα Συμβόλων & Επεξεργασία (Symbol Packs · Offline)",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
+        Text(
+            text = stringResource(R.string.symbols_intro),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
-            Text(
-                text = "Built-in icons work out of the box. Download optional offline symbol libraries below to search and swap tile pictures on this tablet.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            // Caregiver-gated Edit Mode button (closes Caregiver Sheet and activates amber Edit bar)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+        if (symbolPacks.hasAnyInstalledPack) {
+            FilledTonalButton(
+                onClick = onBrowseSymbols,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Button(
-                    onClick = onEnterEditMode,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Edit,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Edit Mode (Swap Tile Pictures)")
-                }
-
-                if (symbolPacks.hasAnyInstalledPack) {
-                    FilledTonalButton(onClick = onBrowseSymbols) {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Browse / Search")
-                    }
-                }
+                Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.symbols_browse_button))
             }
-
-            SymbolPackCard(
-                definition = SymbolPackCatalog.ARASAAC_EL_PACK,
-                state = symbolPacks.arasaacState,
-                onStartDownload = { onStartDownload(SymbolPackCatalog.ARASAAC_EL_PACK.packId) },
-                onCancelDownload = { onCancelDownload(SymbolPackCatalog.ARASAAC_EL_PACK.packId) },
-                onDeletePack = { onDeletePack(SymbolPackCatalog.ARASAAC_EL_PACK.packId) }
-            )
-
-            SymbolPackCard(
-                definition = SymbolPackCatalog.MULBERRY_PACK,
-                state = symbolPacks.mulberryState,
-                onStartDownload = { onStartDownload(SymbolPackCatalog.MULBERRY_PACK.packId) },
-                onCancelDownload = { onCancelDownload(SymbolPackCatalog.MULBERRY_PACK.packId) },
-                onDeletePack = { onDeletePack(SymbolPackCatalog.MULBERRY_PACK.packId) }
-            )
         }
+
+        LocalizedSymbolPackCard(
+            title = stringResource(R.string.symbols_arasaac_title),
+            shortName = stringResource(R.string.picker_filter_arasaac),
+            licenseNotice = stringResource(R.string.symbols_arasaac_notice),
+            downloadButtonLabel = stringResource(R.string.symbols_arasaac_download),
+            approxSizeLabel = SymbolPackCatalog.ARASAAC_EL_PACK.approxSizeLabel,
+            state = symbolPacks.arasaacState,
+            onStartDownload = { onStartDownload(SymbolPackCatalog.ARASAAC_EL_PACK.packId) },
+            onCancelDownload = { onCancelDownload(SymbolPackCatalog.ARASAAC_EL_PACK.packId) },
+            onDeletePack = { onDeletePack(SymbolPackCatalog.ARASAAC_EL_PACK.packId) }
+        )
+
+        LocalizedSymbolPackCard(
+            title = stringResource(R.string.symbols_mulberry_title),
+            shortName = stringResource(R.string.picker_filter_mulberry),
+            licenseNotice = stringResource(R.string.symbols_mulberry_notice),
+            downloadButtonLabel = stringResource(R.string.symbols_mulberry_download),
+            approxSizeLabel = SymbolPackCatalog.MULBERRY_PACK.approxSizeLabel,
+            state = symbolPacks.mulberryState,
+            onStartDownload = { onStartDownload(SymbolPackCatalog.MULBERRY_PACK.packId) },
+            onCancelDownload = { onCancelDownload(SymbolPackCatalog.MULBERRY_PACK.packId) },
+            onDeletePack = { onDeletePack(SymbolPackCatalog.MULBERRY_PACK.packId) }
+        )
     }
 }
 
 @Composable
-private fun SymbolPackCard(
-    definition: SymbolPackDefinition,
+private fun LocalizedSymbolPackCard(
+    title: String,
+    shortName: String,
+    licenseNotice: String,
+    downloadButtonLabel: String,
+    approxSizeLabel: String,
     state: SymbolPackUiState,
     onStartDownload: () -> Unit,
     onCancelDownload: () -> Unit,
     onDeletePack: () -> Unit
 ) {
+    val unknownLabel = stringResource(R.string.status_unknown)
+
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(16.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -142,8 +122,8 @@ private fun SymbolPackCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = definition.displayName,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
@@ -153,7 +133,7 @@ private fun SymbolPackCard(
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Text(
-                            text = "Installed",
+                            text = stringResource(R.string.status_installed),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -175,7 +155,7 @@ private fun SymbolPackCard(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = definition.licenseNotice,
+                            text = licenseNotice,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -192,7 +172,11 @@ private fun SymbolPackCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Pack size: ${definition.approxSizeLabel} · Free space: ${formatPackBytes(state.freeStorageBytes)} · Wi-Fi recommended",
+                            text = stringResource(
+                                R.string.voice_pack_size_line,
+                                approxSizeLabel,
+                                formatBytes(state.freeStorageBytes, unknownLabel)
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -206,17 +190,10 @@ private fun SymbolPackCard(
                         )
                     }
 
-                    Button(
-                        onClick = onStartDownload,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Download,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
+                    Button(onClick = onStartDownload, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Download ${definition.shortName} Pack (${definition.approxSizeLabel})")
+                        Text(downloadButtonLabel)
                     }
                 }
 
@@ -229,7 +206,7 @@ private fun SymbolPackCard(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Λήψη & επαλήθευση SHA-256...",
+                            text = stringResource(R.string.symbols_downloading_verifying),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -243,19 +220,16 @@ private fun SymbolPackCard(
                         progress = { state.progressFraction },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedButton(
-                        onClick = onCancelDownload,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    OutlinedButton(onClick = onCancelDownload, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Cancel Download")
+                        Text(stringResource(R.string.action_cancel_download))
                     }
                 }
 
                 SymbolPackStatus.INSTALLED -> {
                     Text(
-                        text = definition.licenseNotice,
+                        text = licenseNotice,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -264,27 +238,18 @@ private fun SymbolPackCard(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Delete ${definition.shortName} Pack (${formatPackBytes(state.totalBytes)})")
+                        Text(
+                            stringResource(
+                                R.string.symbols_delete_pack,
+                                shortName,
+                                formatBytes(state.totalBytes, unknownLabel)
+                            )
+                        )
                     }
                 }
             }
         }
-    }
-}
-
-private fun formatPackBytes(bytes: Long): String {
-    if (bytes <= 0L) return "Unknown"
-    val gb = bytes / (1024.0 * 1024.0 * 1024.0)
-    return if (gb >= 1.0) {
-        String.format(Locale.US, "%.1f GB", gb)
-    } else {
-        val mb = bytes / (1024.0 * 1024.0)
-        String.format(Locale.US, "%.1f MB", mb)
     }
 }

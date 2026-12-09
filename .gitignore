@@ -87,6 +87,7 @@ tools/symbol-packs/dist/
 *.p12
 *.pem
 keystore.properties
+android/keystore.properties
 local.properties
 google-services.json
 client_secret*.json

@@ -10,6 +10,7 @@ import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfJson
 import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.data.model.UserProfile
+import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import java.io.File
@@ -99,6 +100,16 @@ class BoardsetRepository(
             StandardCopyOption.REPLACE_EXISTING
         )
     }
+
+    suspend fun loadTileCustomizations(): TileCustomizations =
+        withContext(Dispatchers.IO) {
+            tileOverrideStore.loadCustomizations()
+        }
+
+    suspend fun saveTileCustomizations(customizations: TileCustomizations) =
+        withContext(Dispatchers.IO) {
+            tileOverrideStore.saveCustomizations(customizations)
+        }
 
     suspend fun loadTileSymbolOverrides(): Map<String, TileSymbolOverride> =
         withContext(Dispatchers.IO) {

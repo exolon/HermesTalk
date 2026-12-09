@@ -20,6 +20,7 @@ import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.symbols.SymbolBitmapLoader
 import org.hermestalk.aac.symbols.SymbolLibraryController
 import org.hermestalk.aac.symbols.SymbolSearchHit
+import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 
@@ -28,8 +29,8 @@ class CommunicatorViewModel(
     private val ttsSpeaker: TtsSpeaker,
     private val saveProfile: suspend (UserProfile) -> Unit = {},
     private val symbolLibrary: SymbolLibraryController? = null,
-    private val loadTileOverrides: suspend () -> Map<String, TileSymbolOverride> = { emptyMap() },
-    private val saveTileOverrides: suspend (Map<String, TileSymbolOverride>) -> Unit = {}
+    private val loadTileCustomizations: suspend () -> TileCustomizations = { TileCustomizations() },
+    private val saveTileCustomizations: suspend (TileCustomizations) -> Unit = {}
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CommunicatorUiState())
@@ -79,88 +80,70 @@ class CommunicatorViewModel(
             lib.packsState.collect { snapshot ->
                 _uiState.update { it.copy(symbolPacks = snapshot) }
                 val picker = _uiState.value.symbolPicker
-                if (picker.isOpen) {
-                    runSymbolSearch(picker.query, picker.packFilter)
-                }
+                if (picker.isOpen) runSymbolSearch(picker.query, picker.packFilter)
             }
         }
     }
 
     private fun loadInitialBoardset() {
         viewModelScope.launch {
-            runCatching { loadBoardset() to loadTileOverrides() }
-                .onSuccess { (loaded, savedOverrides) ->
+            runCatching { loadBoardset() to loadTileCustomizations() }
+                .onSuccess { (loaded, customizations) ->
                     val defaults = loaded.profile.defaults
                     val rootBoard = loaded.boardsById[loaded.rootBoardId]
                     val coreBoard = rootBoard?.extHermesPinnedCoreBoardId?.let { loaded.boardsById[it] }
-                    val initialPaging = if (rootBoard?.extHermesPagingMode == "vertical_scroll") {
-                        PagingMode.VERTICAL_SCROLL
-                    } else {
-                        PagingMode.VERTICAL_SNAP
-                    }
-                    val initialLabelPosition = if (defaults.textPosition == ObfButton.TextPosition.ABOVE) {
-                        LabelPosition.ABOVE
-                    } else {
-                        LabelPosition.BELOW
-                    }
-                    val initialRate = loaded.profile.tts.rate
-                        .coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE)
-                    val initialPitch = loaded.profile.tts.pitch
-                        .coerceIn(TtsSpeaker.MIN_SPEECH_PITCH, TtsSpeaker.MAX_SPEECH_PITCH)
-                    val initialSid = SupertonicSpeakerPresets.clampSpeakerId(
-                        loaded.profile.neuralSpeakerId,
-                        SupertonicSpeakerPresets.presets.size
-                    )
-                    val initialPocketVoice = PocketVoicePresets.sanitizeVoiceId(loaded.profile.pocketVoiceId)
+                    val paging = if (rootBoard?.extHermesPagingMode == "vertical_scroll") PagingMode.VERTICAL_SCROLL else PagingMode.VERTICAL_SNAP
+                    val labelPos = if (defaults.textPosition == ObfButton.TextPosition.ABOVE) LabelPosition.ABOVE else LabelPosition.BELOW
+                    val rate = loaded.profile.tts.rate.coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE)
+                    val pitch = loaded.profile.tts.pitch.coerceIn(TtsSpeaker.MIN_SPEECH_PITCH, TtsSpeaker.MAX_SPEECH_PITCH)
+                    val sid = SupertonicSpeakerPresets.clampSpeakerId(loaded.profile.neuralSpeakerId, SupertonicSpeakerPresets.presets.size)
+                    val pocketVoice = PocketVoicePresets.sanitizeVoiceId(loaded.profile.pocketVoiceId)
 
-                    ttsSpeaker.setSpeechTuning(rate = initialRate, pitch = initialPitch)
+                    ttsSpeaker.setSpeechTuning(rate = rate, pitch = pitch)
                     ttsSpeaker.setPreferredVoice(loaded.profile.ttsVoiceName)
-                    ttsSpeaker.setNeuralSpeaker(initialSid)
-                    ttsSpeaker.setPocketVoice(initialPocketVoice)
+                    ttsSpeaker.setNeuralSpeaker(sid)
+                    ttsSpeaker.setPocketVoice(pocketVoice)
                     ttsSpeaker.setSpeechEngine(loaded.profile.speechEngineId)
                     ttsSpeaker.updatePrewarmBoards(coreBoard = coreBoard, homeBoard = rootBoard)
 
-                    val effectiveEngine = ttsSpeaker.speechState.value.activeEngineId
                     _uiState.update { state ->
                         state.copy(
                             isLoading = false,
                             errorMessage = null,
                             boardset = loaded,
                             boardStack = listOf(loaded.rootBoardId),
-                            tileSymbolOverrides = savedOverrides,
+                            tileSymbolOverrides = customizations.symbolOverrides,
+                            tileVisibilityOverrides = customizations.visibilityOverrides,
                             selectedVoiceName = loaded.profile.ttsVoiceName ?: state.selectedVoiceName,
                             settings = CaregiverRuntimeSettings(
-                                pagingMode = initialPaging,
-                                labelPosition = initialLabelPosition,
+                                pagingMode = paging,
+                                labelPosition = labelPos,
                                 speakOnTap = defaults.speakOnTap,
                                 autoReturnEnabled = defaults.autoReturn,
                                 darkTheme = state.settings.darkTheme,
-                                speechRate = initialRate,
-                                speechPitch = initialPitch,
-                                speechEngineId = effectiveEngine,
-                                neuralSpeakerId = initialSid,
-                                pocketVoiceId = initialPocketVoice
+                                speechRate = rate,
+                                speechPitch = pitch,
+                                speechEngineId = ttsSpeaker.speechState.value.activeEngineId,
+                                neuralSpeakerId = sid,
+                                pocketVoiceId = pocketVoice
                             )
                         )
                     }
                 }
                 .onFailure { err ->
-                    _uiState.update {
-                        it.copy(isLoading = false, errorMessage = err.message ?: "Failed to load boardset")
-                    }
+                    _uiState.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to load boardset") }
                 }
         }
     }
 
     fun onTileTapped(button: ObfButton, sourceBoard: ObfBoard, isFromCorePane: Boolean) {
-        if (button.isHiddenSlot) return
-
         val state = _uiState.value
         if (state.isEditMode) {
-            openTileSymbolPicker(sourceBoard.id, button)
+            openTileEditSheet(sourceBoard.id, button)
             return
         }
 
+        if (TileSymbolOverrideStore.isTileHidden(button, sourceBoard.id, state.tileVisibilityOverrides)) return
         val boardset = state.boardset ?: return
         val targetBoardId = resolveTargetBoardId(button, boardset)
         if (targetBoardId != null) {
@@ -172,7 +155,6 @@ class CommunicatorViewModel(
             sourceBoard.images.firstOrNull { it.id == id }?.path ?: boardset.manifest.paths.images[id]
         }
         val tileOverride = state.tileSymbolOverrides[TileSymbolOverrideStore.keyFor(sourceBoard.id, button.id)]
-
         val item = StripItem(
             buttonId = button.id,
             label = button.label,
@@ -181,7 +163,6 @@ class CommunicatorViewModel(
             imagePath = imagePath,
             symbolOverride = tileOverride
         )
-
         val currentBoard = state.currentBoard
         val shouldReturn = currentBoard != null && AutoReturnPolicy.shouldAutoReturn(
             currentBoard = currentBoard,
@@ -190,31 +171,18 @@ class CommunicatorViewModel(
             button = button,
             globalAutoReturnEnabled = state.settings.autoReturnEnabled
         )
-
         _uiState.update { current ->
-            val nextStack = if (shouldReturn && current.boardset != null) {
-                listOf(current.boardset.rootBoardId)
-            } else {
-                current.boardStack
-            }
+            val nextStack = if (shouldReturn && current.boardset != null) listOf(current.boardset.rootBoardId) else current.boardStack
             current.copy(stripState = current.stripState.append(item), boardStack = nextStack)
         }
-
-        val tileAllowsSpeak = button.extHermesBehavior?.speakOnTap ?: true
-        if (state.settings.speakOnTap && tileAllowsSpeak) {
+        if (state.settings.speakOnTap && (button.extHermesBehavior?.speakOnTap ?: true)) {
             ttsSpeaker.speakWord(button.spokenText)
         }
     }
 
-    // Caregiver-gated Edit Mode & Tile Symbol Swapper (F44)
-    fun enterEditMode() {
-        _uiState.update {
-            it.copy(
-                isCaregiverSheetOpen = false,
-                isEditMode = true,
-                isBannerFlipped = false
-            )
-        }
+    // Caregiver-gated Edit Mode, Tile Edit Sheet & Symbol Swapper (F44 / T23 / T24)
+    fun enterEditMode() = _uiState.update {
+        it.copy(isCaregiverSheetOpen = false, isEditMode = true, isBannerFlipped = false)
     }
 
     fun exitEditMode() {
@@ -222,19 +190,41 @@ class CommunicatorViewModel(
         _uiState.update {
             it.copy(
                 isEditMode = false,
+                tileEditSheetTarget = null,
                 symbolPicker = if (it.symbolPicker.isBrowseOnly) it.symbolPicker else SymbolPickerState()
             )
         }
     }
 
-    fun openTileSymbolPicker(boardId: String, button: ObfButton) {
-        if (!_uiState.value.isEditMode || button.isHiddenSlot) return
-        val initialQuery = button.label.trim()
+    fun openTileEditSheet(boardId: String, button: ObfButton) {
+        val state = _uiState.value
+        if (!state.isEditMode) return
+        val key = TileSymbolOverrideStore.keyFor(boardId, button.id)
+        val isHidden = TileSymbolOverrideStore.isTileHidden(button, boardId, state.tileVisibilityOverrides)
         _uiState.update {
             it.copy(
+                tileEditSheetTarget = EditingTileTarget(
+                    boardId = boardId,
+                    buttonId = button.id,
+                    tileLabel = button.label,
+                    isCurrentlyHidden = isHidden,
+                    hasCustomSymbol = state.tileSymbolOverrides.containsKey(key)
+                )
+            )
+        }
+    }
+
+    fun dismissTileEditSheet() = _uiState.update { it.copy(tileEditSheetTarget = null) }
+
+    fun openPicturePickerForEditingTile() {
+        val target = _uiState.value.tileEditSheetTarget ?: return
+        val initialQuery = target.tileLabel.trim()
+        _uiState.update {
+            it.copy(
+                tileEditSheetTarget = null,
                 symbolPicker = SymbolPickerState(
                     isOpen = true,
-                    editingTarget = EditingTileTarget(boardId, button.id, button.label),
+                    editingTarget = target,
                     query = initialQuery,
                     packFilter = null,
                     isSearching = true
@@ -244,17 +234,32 @@ class CommunicatorViewModel(
         runSymbolSearch(initialQuery, packFilter = null)
     }
 
+    fun toggleEditingTileVisibility() {
+        val target = _uiState.value.tileEditSheetTarget ?: return
+        val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
+        val nextVisibility = _uiState.value.tileVisibilityOverrides + (key to !target.isCurrentlyHidden)
+        _uiState.update { it.copy(tileVisibilityOverrides = nextVisibility, tileEditSheetTarget = null) }
+        persistCurrentCustomizations()
+    }
+
+    fun resetEditingTileSymbol() {
+        val target = _uiState.value.tileEditSheetTarget ?: _uiState.value.symbolPicker.editingTarget ?: return
+        val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
+        _uiState.update {
+            it.copy(
+                tileSymbolOverrides = it.tileSymbolOverrides - key,
+                tileEditSheetTarget = null,
+                symbolPicker = SymbolPickerState()
+            )
+        }
+        persistCurrentCustomizations()
+    }
+
     fun openSymbolBrowser() {
         _uiState.update {
             it.copy(
                 isCaregiverSheetOpen = false,
-                symbolPicker = SymbolPickerState(
-                    isOpen = true,
-                    editingTarget = null,
-                    query = "",
-                    packFilter = null,
-                    isSearching = true
-                )
+                symbolPicker = SymbolPickerState(isOpen = true, editingTarget = null, query = "", isSearching = true)
             )
         }
         runSymbolSearch("", packFilter = null)
@@ -267,7 +272,7 @@ class CommunicatorViewModel(
 
     fun jumpToSymbolPacksFromPicker() {
         closeSymbolPicker()
-        openCaregiverSheet()
+        openCaregiverSheet(CaregiverSettingsTab.SYMBOLS)
     }
 
     fun updateSymbolSearchQuery(query: String) {
@@ -286,32 +291,21 @@ class CommunicatorViewModel(
         val target = _uiState.value.symbolPicker.editingTarget ?: return
         val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
         val override = TileSymbolOverride(symbolPackId = hit.packId, symbolId = hit.symbolId)
-        val updated = _uiState.value.tileSymbolOverrides + (key to override)
         _uiState.update {
-            it.copy(
-                tileSymbolOverrides = updated,
-                symbolPicker = SymbolPickerState()
-            )
+            it.copy(tileSymbolOverrides = it.tileSymbolOverrides + (key to override), symbolPicker = SymbolPickerState())
         }
-        viewModelScope.launch { runCatching { saveTileOverrides(updated) } }
-    }
-
-    fun resetEditingTileSymbol() {
-        val target = _uiState.value.symbolPicker.editingTarget ?: return
-        val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
-        val updated = _uiState.value.tileSymbolOverrides - key
-        _uiState.update {
-            it.copy(
-                tileSymbolOverrides = updated,
-                symbolPicker = SymbolPickerState()
-            )
-        }
-        viewModelScope.launch { runCatching { saveTileOverrides(updated) } }
+        persistCurrentCustomizations()
     }
 
     fun startSymbolPackDownload(packId: String) = symbolLibrary?.startPackDownload(packId) ?: Unit
     fun cancelSymbolPackDownload(packId: String) = symbolLibrary?.cancelPackDownload(packId) ?: Unit
     fun deleteSymbolPack(packId: String) = symbolLibrary?.deletePack(packId) ?: Unit
+
+    private fun persistCurrentCustomizations() {
+        val s = _uiState.value
+        val snapshot = TileCustomizations(s.tileSymbolOverrides, s.tileVisibilityOverrides)
+        viewModelScope.launch { runCatching { saveTileCustomizations(snapshot) } }
+    }
 
     private fun runSymbolSearch(query: String, packFilter: String?) {
         val lib = symbolLibrary
@@ -323,37 +317,20 @@ class CommunicatorViewModel(
         symbolSearchJob = viewModelScope.launch {
             val hits = runCatching { lib.search(query = query, packFilter = packFilter) }.getOrDefault(emptyList())
             _uiState.update { state ->
-                if (state.symbolPicker.isOpen) {
-                    state.copy(symbolPicker = state.symbolPicker.copy(results = hits, isSearching = false))
-                } else {
-                    state
-                }
+                if (state.symbolPicker.isOpen) state.copy(symbolPicker = state.symbolPicker.copy(results = hits, isSearching = false))
+                else state
             }
         }
     }
 
-    fun navigateToBoard(boardId: String) {
-        _uiState.update { state ->
-            if (state.boardset?.boardsById?.containsKey(boardId) != true) return@update state
-            if (state.currentBoardId == boardId) return@update state
-            state.copy(boardStack = state.boardStack + boardId)
-        }
+    fun navigateToBoard(boardId: String) = _uiState.update { s ->
+        if (s.boardset?.boardsById?.containsKey(boardId) != true || s.currentBoardId == boardId) s
+        else s.copy(boardStack = s.boardStack + boardId)
     }
-
-    fun navigateBack() {
-        _uiState.update { state ->
-            if (state.boardStack.size <= 1) return@update state
-            state.copy(boardStack = state.boardStack.dropLast(1))
-        }
+    fun navigateBack() = _uiState.update { s -> if (s.boardStack.size <= 1) s else s.copy(boardStack = s.boardStack.dropLast(1)) }
+    fun onBoardPageChanged(boardId: String, pageIndex: Int) = _uiState.update { s ->
+        if (s.pageIndexByBoardId[boardId] == pageIndex) s else s.copy(pageIndexByBoardId = s.pageIndexByBoardId + (boardId to pageIndex))
     }
-
-    fun onBoardPageChanged(boardId: String, pageIndex: Int) {
-        _uiState.update { state ->
-            if (state.pageIndexByBoardId[boardId] == pageIndex) return@update state
-            state.copy(pageIndexByBoardId = state.pageIndexByBoardId + (boardId to pageIndex))
-        }
-    }
-
     fun backspace() = _uiState.update { it.copy(stripState = it.stripState.backspace()) }
     fun clearStrip() {
         if (_uiState.value.isSpeaking) ttsSpeaker.stop()
@@ -371,26 +348,20 @@ class CommunicatorViewModel(
         if (shouldOpen) speakStrip()
     }
     fun dismissFlipBanner() = _uiState.update { it.copy(isBannerFlipped = false) }
-    fun openCaregiverSheet() {
+    fun openCaregiverSheet(initialTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARD_DISPLAY) {
         ttsSpeaker.refreshVoiceStatus()
         symbolLibrary?.refreshPacks()
-        _uiState.update { it.copy(isCaregiverSheetOpen = true) }
+        _uiState.update { it.copy(isCaregiverSheetOpen = true, caregiverSettingsTab = initialTab) }
     }
+    fun selectCaregiverTab(tab: CaregiverSettingsTab) = _uiState.update { it.copy(caregiverSettingsTab = tab) }
     fun closeCaregiverSheet() = _uiState.update { it.copy(isCaregiverSheetOpen = false) }
     fun setPagingMode(mode: PagingMode) = _uiState.update { it.copy(settings = it.settings.copy(pagingMode = mode)) }
     fun setLabelPosition(position: LabelPosition) = _uiState.update { it.copy(settings = it.settings.copy(labelPosition = position)) }
     fun setSpeakOnTap(enabled: Boolean) = _uiState.update { it.copy(settings = it.settings.copy(speakOnTap = enabled)) }
     fun setAutoReturnEnabled(enabled: Boolean) = _uiState.update { it.copy(settings = it.settings.copy(autoReturnEnabled = enabled)) }
     fun setDarkTheme(enabled: Boolean) = _uiState.update { it.copy(settings = it.settings.copy(darkTheme = enabled)) }
-
-    fun setSpeechRate(rate: Float) = updateSpeechTuning(
-        rate = rate.coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE),
-        pitch = _uiState.value.settings.speechPitch
-    )
-    fun setSpeechPitch(pitch: Float) = updateSpeechTuning(
-        rate = _uiState.value.settings.speechRate,
-        pitch = pitch.coerceIn(TtsSpeaker.MIN_SPEECH_PITCH, TtsSpeaker.MAX_SPEECH_PITCH)
-    )
+    fun setSpeechRate(rate: Float) = updateSpeechTuning(rate.coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE), _uiState.value.settings.speechPitch)
+    fun setSpeechPitch(pitch: Float) = updateSpeechTuning(_uiState.value.settings.speechRate, pitch.coerceIn(TtsSpeaker.MIN_SPEECH_PITCH, TtsSpeaker.MAX_SPEECH_PITCH))
     fun resetSpeechTuning() = updateSpeechTuning(TtsSpeaker.DEFAULT_SPEECH_RATE, TtsSpeaker.DEFAULT_SPEECH_PITCH)
 
     fun selectGreekVoice(voiceName: String) {
@@ -455,9 +426,7 @@ class CommunicatorViewModel(
                 val nextProfile = transformProfile(currentBoardset.profile)
                 updatedProfile = nextProfile
                 nextBase.copy(boardset = currentBoardset.copy(profile = nextProfile))
-            } else {
-                nextBase
-            }
+            } else nextBase
         }
         updatedProfile?.let { profile -> viewModelScope.launch { runCatching { saveProfile(profile) } } }
     }
@@ -475,20 +444,12 @@ class CommunicatorViewModel(
             ttsSpeaker: TtsSpeaker,
             saveProfile: suspend (UserProfile) -> Unit = {},
             symbolLibrary: SymbolLibraryController? = null,
-            loadTileOverrides: suspend () -> Map<String, TileSymbolOverride> = { emptyMap() },
-            saveTileOverrides: suspend (Map<String, TileSymbolOverride>) -> Unit = {}
+            loadTileCustomizations: suspend () -> TileCustomizations = { TileCustomizations() },
+            saveTileCustomizations: suspend (TileCustomizations) -> Unit = {}
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return CommunicatorViewModel(
-                    loadBoardset = loadBoardset,
-                    ttsSpeaker = ttsSpeaker,
-                    saveProfile = saveProfile,
-                    symbolLibrary = symbolLibrary,
-                    loadTileOverrides = loadTileOverrides,
-                    saveTileOverrides = saveTileOverrides
-                ) as T
-            }
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                CommunicatorViewModel(loadBoardset, ttsSpeaker, saveProfile, symbolLibrary, loadTileCustomizations, saveTileCustomizations) as T
         }
     }
 }

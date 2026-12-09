@@ -41,12 +41,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.hermestalk.aac.R
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.symbols.SymbolSearchHit
@@ -55,6 +57,8 @@ import org.hermestalk.aac.ui.components.FlippedBannerOverlay
 import org.hermestalk.aac.ui.components.FringeGridPane
 import org.hermestalk.aac.ui.components.MessageStrip
 import org.hermestalk.aac.ui.components.PinnedCorePane
+import org.hermestalk.aac.ui.screen.settings.CaregiverSettingsScreen
+import org.hermestalk.aac.ui.state.CaregiverSettingsTab
 import org.hermestalk.aac.ui.state.CommunicatorUiState
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.PagingMode
@@ -73,9 +77,13 @@ fun CommunicatorScreen(
     onToggleFlipBanner: () -> Unit,
     onDismissFlipBanner: () -> Unit,
     onOpenCaregiverSheet: () -> Unit,
+    onSelectCaregiverTab: (CaregiverSettingsTab) -> Unit,
     onCloseCaregiverSheet: () -> Unit,
     onEnterEditMode: () -> Unit,
     onExitEditMode: () -> Unit,
+    onOpenPicturePickerForEditingTile: () -> Unit,
+    onToggleEditingTileVisibility: () -> Unit,
+    onDismissTileEditSheet: () -> Unit,
     onBrowseSymbols: () -> Unit,
     onSymbolSearchQueryChange: (String) -> Unit,
     onSymbolPackFilterChange: (String?) -> Unit,
@@ -203,6 +211,7 @@ fun CommunicatorScreen(
                                         onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
                                         isHorizontalStrip = true,
                                         tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                        tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                         isEditMode = uiState.isEditMode,
                                         modifier = Modifier.fillMaxWidth()
                                     )
@@ -225,6 +234,7 @@ fun CommunicatorScreen(
                                     },
                                     isPortrait = true,
                                     tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                    tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                     isEditMode = uiState.isEditMode,
                                     modifier = Modifier
                                         .weight(1f)
@@ -244,6 +254,7 @@ fun CommunicatorScreen(
                                         onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
                                         isHorizontalStrip = false,
                                         tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                        tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                         isEditMode = uiState.isEditMode,
                                         modifier = Modifier
                                             .weight(0.32f)
@@ -268,6 +279,7 @@ fun CommunicatorScreen(
                                     },
                                     isPortrait = false,
                                     tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                    tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                     isEditMode = uiState.isEditMode,
                                     modifier = Modifier
                                         .weight(if (pinnedCore != null) 0.68f else 1f)
@@ -291,7 +303,8 @@ fun CommunicatorScreen(
         }
 
         if (uiState.isCaregiverSheetOpen) {
-            CaregiverQuickSheet(
+            CaregiverSettingsScreen(
+                selectedTab = uiState.caregiverSettingsTab,
                 settings = uiState.settings,
                 voiceStatus = uiState.voiceStatus,
                 availableVoices = uiState.availableGreekVoices,
@@ -303,6 +316,7 @@ fun CommunicatorScreen(
                 prewarmProgress = uiState.prewarmProgress,
                 cacheSizeBytes = uiState.cacheSizeBytes,
                 lastLatency = uiState.lastSynthesisLatency,
+                onSelectTab = onSelectCaregiverTab,
                 onDismiss = onCloseCaregiverSheet,
                 onEnterEditMode = onEnterEditMode,
                 onBrowseSymbols = onBrowseSymbols,
@@ -326,6 +340,17 @@ fun CommunicatorScreen(
                 onSpeechPitchChange = onSpeechPitchChange,
                 onResetSpeechTuning = onResetSpeechTuning,
                 onTestGreekVoice = onTestGreekVoice
+            )
+        }
+
+        val editingTarget = uiState.tileEditSheetTarget
+        if (editingTarget != null) {
+            TileEditSheet(
+                target = editingTarget,
+                onChangePicture = onOpenPicturePickerForEditingTile,
+                onToggleVisibility = onToggleEditingTileVisibility,
+                onResetToDefaultIcon = onResetTileSymbol,
+                onDismiss = onDismissTileEditSheet
             )
         }
 
@@ -376,7 +401,7 @@ private fun EditModeBannerBar(onDone: () -> Unit) {
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "Edit Mode Active — tap a tile to change its picture",
+                    text = stringResource(R.string.edit_mode_banner),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = Color(0xFF78350F)
                 )
@@ -390,7 +415,7 @@ private fun EditModeBannerBar(onDone: () -> Unit) {
             ) {
                 Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Done")
+                Text(stringResource(R.string.action_done))
             }
         }
     }
@@ -408,13 +433,14 @@ private fun CaregiverHoldLockButton(
 ) {
     val scope = rememberCoroutineScope()
     var holdProgress by remember { mutableFloatStateOf(0f) }
+    val lockDescription = stringResource(R.string.settings_lock_cd)
 
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
         modifier = modifier
             .size(44.dp)
-            .semantics { contentDescription = "Κλείδωμα Φροντιστή — κρατήστε πατημένο 2 δευτερόλεπτα" }
+            .semantics { contentDescription = lockDescription }
             .pointerInput(holdDurationMs) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)

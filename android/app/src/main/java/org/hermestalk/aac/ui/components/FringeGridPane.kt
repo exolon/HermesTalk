@@ -67,6 +67,7 @@ fun FringeGridPane(
     modifier: Modifier = Modifier,
     isPortrait: Boolean = false,
     tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
+    tileVisibilityOverrides: Map<String, Boolean> = emptyMap(),
     isEditMode: Boolean = false
 ) {
     val buttonMap = remember(board) { board.buttonMap() }
@@ -153,6 +154,7 @@ fun FringeGridPane(
                             globalLabelPosition = globalLabelPosition,
                             cellGap = cellGap,
                             tileSymbolOverrides = tileSymbolOverrides,
+                            tileVisibilityOverrides = tileVisibilityOverrides,
                             isEditMode = isEditMode,
                             onTileTapped = onTileTapped,
                             onPageChanged = onPageChanged
@@ -197,6 +199,9 @@ fun FringeGridPane(
                             val symbolOverride = button?.let {
                                 tileSymbolOverrides[TileSymbolOverrideStore.keyFor(board.id, it.id)]
                             }
+                            val isHidden = button?.let {
+                                TileSymbolOverrideStore.isTileHidden(it, board.id, tileVisibilityOverrides)
+                            } ?: false
                             AacTile(
                                 button = button,
                                 imagePath = imagePath,
@@ -205,6 +210,7 @@ fun FringeGridPane(
                                 globalLabelPosition = globalLabelPosition,
                                 onTap = onTileTapped,
                                 symbolOverride = symbolOverride,
+                                isHidden = isHidden,
                                 isEditMode = isEditMode,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -232,6 +238,7 @@ private fun VerticalSnapBoardContent(
     globalLabelPosition: LabelPosition,
     cellGap: Dp,
     tileSymbolOverrides: Map<String, TileSymbolOverride>,
+    tileVisibilityOverrides: Map<String, Boolean>,
     isEditMode: Boolean,
     onTileTapped: (ObfButton) -> Unit,
     onPageChanged: (Int) -> Unit
@@ -283,6 +290,9 @@ private fun VerticalSnapBoardContent(
                             val symbolOverride = button?.let {
                                 tileSymbolOverrides[TileSymbolOverrideStore.keyFor(boardId, it.id)]
                             }
+                            val isHidden = button?.let {
+                                TileSymbolOverrideStore.isTileHidden(it, boardId, tileVisibilityOverrides)
+                            } ?: false
                             AacTile(
                                 button = button,
                                 imagePath = imagePath,
@@ -291,6 +301,7 @@ private fun VerticalSnapBoardContent(
                                 globalLabelPosition = globalLabelPosition,
                                 onTap = onTileTapped,
                                 symbolOverride = symbolOverride,
+                                isHidden = isHidden,
                                 isEditMode = isEditMode,
                                 modifier = Modifier
                                     .weight(1f)

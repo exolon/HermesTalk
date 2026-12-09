@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.hermestalk.aac.ui.state.MessageStripState
 import org.hermestalk.aac.ui.state.StripItem
 import java.io.File
@@ -72,13 +73,13 @@ fun MessageStrip(
         shadowElevation = 2.dp,
         modifier = modifier
             .fillMaxWidth()
-            .height(78.dp)
+            .height(88.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 6.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Box(
                 contentAlignment = Alignment.CenterStart,
@@ -134,7 +135,7 @@ fun MessageStrip(
                         ),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                        modifier = Modifier.height(52.dp)
+                        modifier = Modifier.height(56.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Stop,
@@ -148,7 +149,7 @@ fun MessageStrip(
                         enabled = stripState.items.isNotEmpty(),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                        modifier = Modifier.height(52.dp)
+                        modifier = Modifier.height(56.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
@@ -162,7 +163,7 @@ fun MessageStrip(
                     onClick = onBackspace,
                     enabled = stripState.items.isNotEmpty(),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.size(52.dp)
+                    modifier = Modifier.size(56.dp)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Backspace,
@@ -180,7 +181,7 @@ fun MessageStrip(
                         ),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                        modifier = Modifier.height(52.dp)
+                        modifier = Modifier.height(56.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Undo,
@@ -213,7 +214,7 @@ fun MessageStrip(
                     enabled = stripState.items.isNotEmpty(),
                     shape = RoundedCornerShape(12.dp),
                     colors = IconButtonDefaults.filledTonalIconButtonColors(),
-                    modifier = Modifier.size(52.dp)
+                    modifier = Modifier.size(56.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ScreenRotation,
@@ -247,11 +248,11 @@ private fun StripWordChip(
         shape = RoundedCornerShape(12.dp),
         color = containerColor,
         border = border,
-        modifier = Modifier.height(58.dp)
+        modifier = Modifier.height(66.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp)
         ) {
             if (item.imagePath != null || item.symbolOverride != null) {
                 SymbolImage(
@@ -260,13 +261,14 @@ private fun StripWordChip(
                     boardsetDir = boardsetDir,
                     isFolder = false,
                     symbolOverride = item.symbolOverride,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(40.dp)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(8.dp))
             }
             Text(
                 text = item.label,
                 style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 18.sp,
                     fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.SemiBold
                 ),
                 color = if (isHighlighted) {

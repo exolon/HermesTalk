@@ -2,6 +2,7 @@ package org.hermestalk.aac.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,9 +32,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -42,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.hermestalk.aac.R
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.symbols.TileSymbolOverride
@@ -62,12 +70,35 @@ fun AacTile(
     onTap: (ObfButton) -> Unit,
     modifier: Modifier = Modifier,
     symbolOverride: TileSymbolOverride? = null,
+    isHidden: Boolean = false,
     isEditMode: Boolean = false
 ) {
     // Fixed-slot progressive disclosure masking (SPEC 1.2 & ADR-001):
-    // null or hidden_slot cells render an immovable empty spacer so coordinates never shift.
-    if (button == null || button.isHiddenSlot) {
+    // null or hidden cells render an immovable empty spacer in normal mode so coordinates never shift.
+    if (button == null || (isHidden && !isEditMode)) {
         Spacer(modifier = modifier)
+        return
+    }
+
+    val tileShape = RoundedCornerShape(14.dp)
+    val editAmber = Color(0xFFD97706)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        label = "tilePressScale"
+    )
+
+    if (isEditMode && isHidden) {
+        HiddenSlotEditTile(
+            button = button,
+            tileShape = tileShape,
+            editAmber = editAmber,
+            interactionSource = interactionSource,
+            scale = scale,
+            onTap = onTap,
+            modifier = modifier
+        )
         return
     }
 
@@ -79,13 +110,6 @@ fun AacTile(
         isFolder = button.isFolder,
         palette = palette,
         darkTheme = isDark
-    )
-
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.96f else 1f,
-        label = "tilePressScale"
     )
 
     val effectiveTextPosition = when (button.extHermesTextPosition) {
@@ -100,47 +124,16 @@ fun AacTile(
     }
 
     val isTextOnly = button.extHermesVisibility == ObfButton.Visibility.TEXT_ONLY
-    val tileShape = RoundedCornerShape(14.dp)
-    val editAmber = Color(0xFFD97706)
     val tileBorder = if (isEditMode) {
         BorderStroke(2.dp, editAmber)
     } else {
         BorderStroke(1.5.dp, accent.border)
     }
 
-    val clickableModifier = if (isEditMode) {
-        Modifier
-            .clip(tileShape)
-            .combinedClickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = { onTap(button) },
-                onLongClick = { onTap(button) }
-            )
-    } else {
-        Modifier
-    }
-
-    Surface(
-        onClick = { onTap(button) },
-        enabled = !isEditMode,
-        interactionSource = interactionSource,
-        shape = tileShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = tileBorder,
-        tonalElevation = 0.dp,
-        shadowElevation = if (isPressed) 0.dp else 1.5.dp,
-        modifier = modifier
-            .scale(scale)
-            .then(clickableModifier)
-            .semantics {
-                role = Role.Button
-                contentDescription = button.label
-            }
-    ) {
+    val tileBody: @Composable () -> Unit = {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isCompactWidth = maxWidth < 130.dp
-            val horizontalPad = if (isCompactWidth) 5.dp else 8.dp
+            val horizontalPad = if (isCompactWidth) 6.dp else 10.dp
 
             // Calm Fitzgerald Key top accent bar (F18)
             Box(
@@ -167,28 +160,28 @@ fun AacTile(
                         imageVector = Icons.Rounded.Edit,
                         contentDescription = null,
                         tint = editAmber,
-                        modifier = Modifier.size(13.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
             }
 
-            // Subtle folder tab cue for navigation folders
+            // Larger, at-a-glance folder corner badge (F43)
             if (button.isFolder) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 8.dp, end = 8.dp)
                         .background(
-                            color = accent.accent.copy(alpha = 0.16f),
-                            shape = RoundedCornerShape(6.dp)
+                            color = accent.accent.copy(alpha = 0.20f),
+                            shape = RoundedCornerShape(8.dp)
                         )
-                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                        .padding(horizontal = 7.dp, vertical = 4.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Folder,
                         contentDescription = null,
                         tint = accent.accent,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -198,7 +191,7 @@ fun AacTile(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = horizontalPad, vertical = 10.dp)
+                        .padding(horizontal = horizontalPad, vertical = 12.dp)
                 ) {
                     Text(
                         text = button.label,
@@ -215,11 +208,11 @@ fun AacTile(
                     verticalArrangement = Arrangement.Center,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = horizontalPad, end = horizontalPad, top = 12.dp, bottom = 7.dp)
+                        .padding(start = horizontalPad, end = horizontalPad, top = 14.dp, bottom = 10.dp)
                 ) {
                     if (effectiveTextPosition == ObfButton.TextPosition.ABOVE) {
                         TileLabel(text = button.label, isCompact = isCompactWidth)
-                        Spacer(modifier = Modifier.height(3.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                     }
 
                     SymbolImage(
@@ -231,15 +224,137 @@ fun AacTile(
                         symbolOverride = symbolOverride,
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(0.64f)
-                            .padding(vertical = 2.dp)
+                            .fillMaxWidth(0.62f)
+                            .padding(vertical = 3.dp)
                     )
 
                     if (effectiveTextPosition == ObfButton.TextPosition.BELOW) {
-                        Spacer(modifier = Modifier.height(3.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         TileLabel(text = button.label, isCompact = isCompactWidth)
                     }
                 }
+            }
+        }
+    }
+
+    // T23 Fix: In Edit Mode use non-clickable Surface + combinedClickable so both tap and
+    // long-press route reliably to the Tile Edit Sheet without a disabled Surface swallowing events.
+    if (isEditMode) {
+        Surface(
+            shape = tileShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = tileBorder,
+            tonalElevation = 0.dp,
+            shadowElevation = if (isPressed) 0.dp else 1.5.dp,
+            modifier = modifier
+                .scale(scale)
+                .clip(tileShape)
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = { onTap(button) },
+                    onLongClick = { onTap(button) }
+                )
+                .semantics {
+                    role = Role.Button
+                    contentDescription = button.label
+                },
+            content = tileBody
+        )
+    } else {
+        // Normal communicator mode: standard tap only; long-press NEVER opens an editor.
+        Surface(
+            onClick = { onTap(button) },
+            interactionSource = interactionSource,
+            shape = tileShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = tileBorder,
+            tonalElevation = 0.dp,
+            shadowElevation = if (isPressed) 0.dp else 1.5.dp,
+            modifier = modifier
+                .scale(scale)
+                .semantics {
+                    role = Role.Button
+                    contentDescription = button.label
+                },
+            content = tileBody
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HiddenSlotEditTile(
+    button: ObfButton,
+    tileShape: RoundedCornerShape,
+    editAmber: Color,
+    interactionSource: MutableInteractionSource,
+    scale: Float,
+    onTap: (ObfButton) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val dashColor = editAmber.copy(alpha = 0.72f)
+    Surface(
+        shape = tileShape,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        modifier = modifier
+            .scale(scale)
+            .clip(tileShape)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = { onTap(button) },
+                onLongClick = { onTap(button) }
+            )
+            .semantics {
+                role = Role.Button
+                contentDescription = button.label
+            }
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val strokePx = 2.dp.toPx()
+                val cornerPx = 14.dp.toPx()
+                drawRoundRect(
+                    color = dashColor,
+                    cornerRadius = CornerRadius(cornerPx, cornerPx),
+                    style = Stroke(
+                        width = strokePx,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
+                    )
+                )
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp, vertical = 10.dp)
+                    .alpha(0.75f)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.VisibilityOff,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = button.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.tile_edit_hidden_badge),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = editAmber
+                )
             }
         }
     }

@@ -1,0 +1,273 @@
+package org.hermestalk.aac.ui.screen.settings
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import org.hermestalk.aac.BuildConfig
+import org.hermestalk.aac.R
+import org.hermestalk.aac.ui.state.CaregiverLanguage
+import org.hermestalk.aac.ui.state.CaregiverLocaleHelper
+import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
+import org.hermestalk.aac.ui.state.LabelPosition
+import org.hermestalk.aac.ui.state.PagingMode
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BoardDisplayTab(
+    settings: CaregiverRuntimeSettings,
+    onEnterEditMode: () -> Unit,
+    onPagingModeChange: (PagingMode) -> Unit,
+    onLabelPositionChange: (LabelPosition) -> Unit,
+    onSpeakOnTapChange: (Boolean) -> Unit,
+    onAutoReturnChange: (Boolean) -> Unit,
+    onDarkThemeChange: (Boolean) -> Unit,
+    onOpenChangelogTab: () -> Unit
+) {
+    var selectedLanguage by remember { mutableStateOf(CaregiverLocaleHelper.currentSelection()) }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        // Edit Mode card (F44)
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.board_edit_mode_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.board_edit_mode_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                    onClick = onEnterEditMode,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.board_enter_edit_mode))
+                }
+            }
+        }
+
+        // Caregiver UI Language selector (F41 — strictly decoupled from Greek board vocabulary & TTS)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = stringResource(R.string.board_caregiver_language_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.board_caregiver_language_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                val options = listOf(
+                    CaregiverLanguage.SYSTEM to R.string.lang_system,
+                    CaregiverLanguage.GREEK to R.string.lang_greek,
+                    CaregiverLanguage.ENGLISH to R.string.lang_english
+                )
+                options.forEachIndexed { idx, (lang, labelRes) ->
+                    SegmentedButton(
+                        selected = selectedLanguage == lang,
+                        onClick = {
+                            selectedLanguage = lang
+                            CaregiverLocaleHelper.applySelection(lang)
+                        },
+                        shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size)
+                    ) {
+                        Text(
+                            text = stringResource(labelRes),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+
+        // Appearance (Light / Dark)
+        SegmentedSettingRow(
+            title = stringResource(R.string.board_theme_title),
+            leftLabel = stringResource(R.string.board_theme_light),
+            rightLabel = stringResource(R.string.board_theme_dark),
+            isLeftSelected = !settings.darkTheme,
+            onLeftSelected = { onDarkThemeChange(false) },
+            onRightSelected = { onDarkThemeChange(true) }
+        )
+
+        // Label Position (Below / Above)
+        SegmentedSettingRow(
+            title = stringResource(R.string.board_label_position_title),
+            leftLabel = stringResource(R.string.board_label_below),
+            rightLabel = stringResource(R.string.board_label_above),
+            isLeftSelected = settings.labelPosition == LabelPosition.BELOW,
+            onLeftSelected = { onLabelPositionChange(LabelPosition.BELOW) },
+            onRightSelected = { onLabelPositionChange(LabelPosition.ABOVE) }
+        )
+
+        // Grid Navigation (Snap Pages / Continuous Scroll)
+        SegmentedSettingRow(
+            title = stringResource(R.string.board_paging_title),
+            leftLabel = stringResource(R.string.board_paging_snap),
+            rightLabel = stringResource(R.string.board_paging_scroll),
+            isLeftSelected = settings.pagingMode == PagingMode.VERTICAL_SNAP,
+            onLeftSelected = { onPagingModeChange(PagingMode.VERTICAL_SNAP) },
+            onRightSelected = { onPagingModeChange(PagingMode.VERTICAL_SCROLL) }
+        )
+
+        HorizontalDivider()
+
+        SwitchSettingRow(
+            title = stringResource(R.string.board_speak_on_tap_title),
+            subtitle = stringResource(R.string.board_speak_on_tap_desc),
+            checked = settings.speakOnTap,
+            onCheckedChange = onSpeakOnTapChange
+        )
+
+        SwitchSettingRow(
+            title = stringResource(R.string.board_auto_return_title),
+            subtitle = stringResource(R.string.board_auto_return_desc),
+            checked = settings.autoReturnEnabled,
+            onCheckedChange = onAutoReturnChange
+        )
+
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = stringResource(R.string.board_keyguard_tip),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(12.dp)
+            )
+        }
+
+        val buildTag = if (BuildConfig.DEBUG) " [debug]" else ""
+        val versionStamp = "HermesTalk v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE} · ${BuildConfig.GIT_SHA})$buildTag"
+        Text(
+            text = versionStamp,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onOpenChangelogTab)
+                .padding(vertical = 8.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SegmentedSettingRow(
+    title: String,
+    leftLabel: String,
+    rightLabel: String,
+    isLeftSelected: Boolean,
+    onLeftSelected: () -> Unit,
+    onRightSelected: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            SegmentedButton(
+                selected = isLeftSelected,
+                onClick = onLeftSelected,
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
+            ) {
+                Text(leftLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            SegmentedButton(
+                selected = !isLeftSelected,
+                onClick = onRightSelected,
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+            ) {
+                Text(rightLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SwitchSettingRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
