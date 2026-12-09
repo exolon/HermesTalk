@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.R
+import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
 import org.hermestalk.aac.ui.state.CaregiverLanguage
 import org.hermestalk.aac.ui.state.CaregiverLocaleHelper
@@ -59,10 +60,14 @@ import org.hermestalk.aac.ui.state.PagingMode
 @Composable
 fun BoardDisplayTab(
     settings: CaregiverRuntimeSettings,
+    activeStarterId: String,
+    lastAppliedSymbolPackId: String?,
+    symbolPacks: SymbolPacksSnapshot,
     lockdownStatus: LockdownStatus,
     isBackupBusy: Boolean,
     backupFeedback: BackupFeedbackKind?,
     onEnterEditMode: () -> Unit,
+    onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
     onToggleScreenPinning: () -> Unit,
     onEnableDedicatedHome: () -> Unit,
     onSwitchDefaultHomeApp: () -> Unit,
@@ -118,6 +123,16 @@ fun BoardDisplayTab(
                 }
             }
         }
+
+        // Greek Starter Boardset switcher (Q13)
+        StarterBoardsetCard(
+            activeStarterId = activeStarterId,
+            lastAppliedSymbolPackId = lastAppliedSymbolPackId,
+            symbolPacks = symbolPacks,
+            isBusy = isBackupBusy,
+            showSwitchSuccessBanner = backupFeedback == BackupFeedbackKind.STARTER_SWITCH_SUCCESS,
+            onSwitchStarterBoardset = onSwitchStarterBoardset
+        )
 
         // Caregiver UI Language selector (F41 — strictly decoupled from Greek board vocabulary & TTS)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -240,11 +255,13 @@ fun BoardDisplayTab(
                 if (backupFeedback != null) {
                     val isError = backupFeedback != BackupFeedbackKind.EXPORT_SUCCESS &&
                         backupFeedback != BackupFeedbackKind.IMPORT_SUCCESS &&
-                        backupFeedback != BackupFeedbackKind.RESET_SUCCESS
+                        backupFeedback != BackupFeedbackKind.RESET_SUCCESS &&
+                        backupFeedback != BackupFeedbackKind.STARTER_SWITCH_SUCCESS
                     val feedbackText = when (backupFeedback) {
                         BackupFeedbackKind.EXPORT_SUCCESS -> stringResource(R.string.backup_feedback_export_ok)
                         BackupFeedbackKind.IMPORT_SUCCESS -> stringResource(R.string.backup_feedback_import_ok)
                         BackupFeedbackKind.RESET_SUCCESS -> stringResource(R.string.backup_feedback_reset_ok)
+                        BackupFeedbackKind.STARTER_SWITCH_SUCCESS -> stringResource(R.string.starter_switch_feedback_ok)
                         BackupFeedbackKind.ERROR_ZIP_SLIP -> stringResource(R.string.backup_feedback_error_zip_slip)
                         BackupFeedbackKind.ERROR_TOO_LARGE -> stringResource(R.string.backup_feedback_error_too_large)
                         BackupFeedbackKind.ERROR_INVALID_FORMAT -> stringResource(R.string.backup_feedback_error_invalid)

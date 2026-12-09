@@ -63,6 +63,7 @@ class CommunicatorViewModel(
         boardsetOps = boardsetOps,
         loadPackBlob = { p, s -> symbolLibrary?.loadRawBlob(p, s) },
         saveTileCustomizations = saveTileCustomizations,
+        saveProfile = saveProfile,
         onBoardsetReplaced = { loaded, cust -> applyLoadedBoardset(loaded, cust, initializeSpeechFromProfile = false) }
     )
 
@@ -281,6 +282,13 @@ class CommunicatorViewModel(
     fun dismissImportPreview() = _uiState.update { it.copy(pendingImportPreview = null) }
     fun confirmPendingImport() = backupHandler.confirmPendingImport()
     fun resetBoardsetToDefault() = backupHandler.resetToDefault()
+    fun switchStarterBoardset(starterId: String, autoApplyPackId: String?) = backupHandler.switchStarterBoardset(
+        starterId = starterId,
+        autoApplyPackId = autoApplyPackId,
+        searchSinglePack = { packId, query ->
+            symbolLibrary?.search(query = query, packFilter = packId, limit = 12) ?: emptyList()
+        }
+    )
     fun applySymbolPackToBoard(options: BatchApplyOptions) = backupHandler.applySymbolPackToBoard(
         options = options,
         searchSinglePack = { packId, query ->

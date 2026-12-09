@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -84,6 +85,8 @@ private val SETTINGS_NAV_ITEMS = listOf(
 fun CaregiverSettingsScreen(
     selectedTab: CaregiverSettingsTab,
     settings: CaregiverRuntimeSettings,
+    activeStarterId: String,
+    lastAppliedSymbolPackId: String?,
     voiceStatus: GreekVoiceStatus,
     availableVoices: List<GreekVoiceInfo>,
     selectedVoiceName: String?,
@@ -103,6 +106,7 @@ fun CaregiverSettingsScreen(
     onSelectTab: (CaregiverSettingsTab) -> Unit,
     onDismiss: () -> Unit,
     onEnterEditMode: () -> Unit,
+    onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
     onToggleScreenPinning: () -> Unit,
     onEnableDedicatedHome: () -> Unit,
     onSwitchDefaultHomeApp: () -> Unit,
@@ -146,7 +150,9 @@ fun CaregiverSettingsScreen(
     ) {
         Surface(
             color = MaterialTheme.colorScheme.background,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 TopAppBar(
@@ -191,10 +197,14 @@ fun CaregiverSettingsScreen(
                             when (selectedTab) {
                                 CaregiverSettingsTab.BOARD_DISPLAY -> BoardDisplayTab(
                                     settings = settings,
+                                    activeStarterId = activeStarterId,
+                                    lastAppliedSymbolPackId = lastAppliedSymbolPackId,
+                                    symbolPacks = symbolPacks,
                                     lockdownStatus = lockdownStatus,
                                     isBackupBusy = isBackupBusy,
                                     backupFeedback = backupFeedback,
                                     onEnterEditMode = onEnterEditMode,
+                                    onSwitchStarterBoardset = onSwitchStarterBoardset,
                                     onToggleScreenPinning = onToggleScreenPinning,
                                     onEnableDedicatedHome = onEnableDedicatedHome,
                                     onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,

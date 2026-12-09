@@ -87,15 +87,15 @@ val downloadSherpaOnnxAar = tasks.register<DownloadSherpaOnnxAarTask>("downloadS
 
 android {
     namespace = "org.hermestalk.aac"
-    compileSdk = 35
-    buildToolsVersion = "34.0.0"
+    compileSdk = 36
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "org.hermestalk.aac"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 9
-        versionName = "0.7.0"
+        targetSdk = 36
+        versionCode = 10
+        versionName = "0.8.0"
 
         buildConfigField("String", "GIT_SHA", "\"${gitShaProvider.get()}\"")
 
@@ -129,9 +129,15 @@ android {
         }
     }
 
+    val isBundleTaskRequested = gradle.startParameter.taskNames.any { taskName ->
+        taskName.contains("bundle", ignoreCase = true)
+    }
+
     splits {
         abi {
-            isEnable = true
+            // AGP forbids ABI splits during :bundleRelease; disable automatically for AAB tasks
+            // while keeping per-ABI split APKs active for :assembleDebug / :assembleRelease.
+            isEnable = !isBundleTaskRequested
             reset()
             include("arm64-v8a", "armeabi-v7a")
             isUniversalApk = false
@@ -173,6 +179,9 @@ android {
     }
 
     packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }

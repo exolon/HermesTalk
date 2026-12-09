@@ -13,6 +13,8 @@ data class UserProfile(
     @SerialName("neural_speaker_id") val neuralSpeakerId: Int = 0,
     @SerialName("pocket_voice_id") val pocketVoiceId: String = "athina",
     @SerialName("tts_voice_name") val ttsVoiceName: String? = null,
+    @SerialName("active_starter_id") val activeStarterId: String = "starter_el_l2_4x5",
+    @SerialName("last_applied_symbol_pack_id") val lastAppliedSymbolPackId: String? = null,
     val lock: CaregiverLockConfig = CaregiverLockConfig(),
     val tts: TtsConfig = TtsConfig(),
     val touch: TouchConfig = TouchConfig(),

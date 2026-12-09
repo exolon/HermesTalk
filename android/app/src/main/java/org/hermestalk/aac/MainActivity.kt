@@ -118,6 +118,7 @@ class MainActivity : AppCompatActivity() {
                         onCloseCaregiverSheet = viewModel::closeCaregiverSheet,
                         onEnterEditMode = viewModel::enterEditMode,
                         onExitEditMode = viewModel::exitEditMode,
+                        onSwitchStarterBoardset = viewModel::switchStarterBoardset,
                         onEmptySlotTapped = viewModel::openAddTileSlot,
                         onOpenFolderFromEditSheet = viewModel::openFolderFromEditSheet,
                         onSaveEditingTileDetails = viewModel::saveEditingTileDetails,
