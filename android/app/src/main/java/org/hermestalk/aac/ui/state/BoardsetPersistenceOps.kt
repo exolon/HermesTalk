@@ -39,6 +39,13 @@ interface BoardsetPersistenceOps {
         loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
     ): Pair<LoadedBoardset, TileCustomizations> = currentBoardset to currentCustomizations
 
+    suspend fun switchToStarterBoardset(
+        starterId: String,
+        currentBoardset: LoadedBoardset,
+        currentCustomizations: TileCustomizations,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): Pair<LoadedBoardset, TileCustomizations> = currentBoardset to currentCustomizations
+
     suspend fun savePreBatchApplySnapshot(
         boardset: LoadedBoardset,
         customizations: TileCustomizations,
@@ -81,6 +88,14 @@ interface BoardsetPersistenceOps {
                     loadPackBlob: suspend (String, String) -> SymbolBlobPayload?
                 ): Pair<LoadedBoardset, TileCustomizations> =
                     repository.resetToDefaultBoardset(currentBoardset, currentCustomizations, loadPackBlob)
+
+                override suspend fun switchToStarterBoardset(
+                    starterId: String,
+                    currentBoardset: LoadedBoardset,
+                    currentCustomizations: TileCustomizations,
+                    loadPackBlob: suspend (String, String) -> SymbolBlobPayload?
+                ): Pair<LoadedBoardset, TileCustomizations> =
+                    repository.switchToStarterBoardset(starterId, currentBoardset, currentCustomizations, loadPackBlob)
 
                 override suspend fun savePreBatchApplySnapshot(
                     boardset: LoadedBoardset,

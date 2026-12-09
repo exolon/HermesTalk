@@ -1,10 +1,10 @@
 package org.hermestalk.aac.data.repository
 
 import android.content.Context
-import android.content.res.AssetManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
+import org.hermestalk.aac.board.starters.GreekStarterCatalog
 import org.hermestalk.aac.data.model.BoardManifest
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfJson
@@ -30,23 +30,22 @@ data class LoadedBoardset(
     val profile: UserProfile
 )
 
-class BoardsetRepository(
-    private val context: Context
+class BoardsetRepository internal constructor(
+    private val workspaceRoot: File,
+    val importedImagesDir: File,
+    val backupsDir: File
 ) {
-    private val workspaceRoot: File
-        get() = File(context.filesDir, WORKSPACE_DIR)
+    constructor(context: Context) : this(
+        workspaceRoot = File(context.filesDir, WORKSPACE_DIR),
+        importedImagesDir = File(context.filesDir, ObzArchiveManager.IMPORTED_IMAGES_SUBDIR),
+        backupsDir = File(context.filesDir, BACKUPS_DIR)
+    )
 
     private val devBoardsetDir: File
         get() = File(workspaceRoot, "boardsets/$DEV_BOARDSET_ID")
 
     private val defaultProfileFile: File
         get() = File(workspaceRoot, "profiles/$DEFAULT_PROFILE_FILE")
-
-    val importedImagesDir: File
-        get() = File(context.filesDir, ObzArchiveManager.IMPORTED_IMAGES_SUBDIR)
-
-    val backupsDir: File
-        get() = File(context.filesDir, BACKUPS_DIR)
 
     private val tileOverrideStore: TileSymbolOverrideStore
         get() = TileSymbolOverrideStore(File(workspaceRoot, "profiles/${TileSymbolOverrideStore.FILE_NAME}"))
@@ -57,26 +56,7 @@ class BoardsetRepository(
     }
 
     suspend fun saveBoardset(boardset: LoadedBoardset) = withContext(Dispatchers.IO) {
-        val boardsDir = File(devBoardsetDir, "boards").apply { mkdirs() }
-        val activeBoardFiles = mutableSetOf<String>()
-
-        for ((boardId, board) in boardset.boardsById) {
-            val relPath = boardset.manifest.paths.boards[boardId] ?: "boards/$boardId.obf"
-            val targetFile = File(devBoardsetDir, relPath)
-            targetFile.parentFile?.mkdirs()
-            atomicWriteText(targetFile, ObfJson.codec.encodeToString(board))
-            activeBoardFiles.add(targetFile.name)
-        }
-
-        // Clean up deleted child sub-board files
-        boardsDir.listFiles()?.forEach { existing ->
-            if (existing.isFile && existing.name.endsWith(".obf") && existing.name !in activeBoardFiles) {
-                existing.delete()
-            }
-        }
-
-        atomicWriteText(File(devBoardsetDir, "styles.json"), ObfJson.codec.encodeToString(boardset.styles))
-        atomicWriteText(File(devBoardsetDir, "manifest.json"), ObfJson.codec.encodeToString(boardset.manifest))
+        writeBoardsetFiles(boardset)
     }
 
     suspend fun saveProfile(profile: UserProfile) = withContext(Dispatchers.IO) {
@@ -130,7 +110,6 @@ class BoardsetRepository(
         currentCustomizations: TileCustomizations,
         loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
     ): Pair<LoadedBoardset, TileCustomizations> = withContext(Dispatchers.IO) {
-        // Save automatic pre-import safety snapshot first
         saveSafetySnapshot(
             fileName = PRE_IMPORT_BACKUP_FILE,
             boardset = currentBoardset,
@@ -145,7 +124,7 @@ class BoardsetRepository(
             importedImagesDir = importedImagesDir,
             profile = currentBoardset.profile
         )
-        saveBoardset(importedBoardset)
+        writeBoardsetFiles(importedBoardset)
         tileOverrideStore.saveCustomizations(importedCustomizations)
         importedBoardset to importedCustomizations
     }
@@ -176,9 +155,25 @@ class BoardsetRepository(
             importedImagesDir = importedImagesDir,
             profile = currentBoardset.profile
         )
-        saveBoardset(restoredBoardset)
+        writeBoardsetFiles(restoredBoardset)
         tileOverrideStore.saveCustomizations(restoredCustomizations)
         restoredBoardset to restoredCustomizations
+    }
+
+    suspend fun switchToStarterBoardset(
+        starterId: String,
+        currentBoardset: LoadedBoardset,
+        currentCustomizations: TileCustomizations,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): Pair<LoadedBoardset, TileCustomizations> = withContext(Dispatchers.IO) {
+        // Always save an automatic pre-switch .obz snapshot before replacing boards (Q13)
+        saveSafetySnapshot(
+            fileName = PRE_STARTER_SWITCH_BACKUP_FILE,
+            boardset = currentBoardset,
+            customizations = currentCustomizations,
+            loadPackBlob = loadPackBlob
+        )
+        replaceWithStarter(starterId = starterId, baseProfile = currentBoardset.profile)
     }
 
     suspend fun resetToDefaultBoardset(
@@ -186,23 +181,65 @@ class BoardsetRepository(
         currentCustomizations: TileCustomizations,
         loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
     ): Pair<LoadedBoardset, TileCustomizations> = withContext(Dispatchers.IO) {
-        // Save automatic pre-reset safety snapshot first
         saveSafetySnapshot(
             fileName = PRE_RESET_BACKUP_FILE,
             boardset = currentBoardset,
             customizations = currentCustomizations,
             loadPackBlob = loadPackBlob
         )
+        replaceWithStarter(
+            starterId = currentBoardset.profile.activeStarterId,
+            baseProfile = currentBoardset.profile
+        )
+    }
 
+    private fun replaceWithStarter(
+        starterId: String,
+        baseProfile: UserProfile
+    ): Pair<LoadedBoardset, TileCustomizations> {
         File(devBoardsetDir, "boards").deleteRecursively()
         File(devBoardsetDir, "manifest.json").delete()
         File(devBoardsetDir, "styles.json").delete()
         importedImagesDir.deleteRecursively()
 
-        seedBoardsetAssetsOnly()
+        val starterBoardset = GreekStarterCatalog.buildBoardset(
+            starterId = starterId,
+            boardsetId = DEV_BOARDSET_ID,
+            boardsetDir = devBoardsetDir,
+            profile = baseProfile
+        )
+        writeBoardsetFiles(starterBoardset)
+        defaultProfileFile.parentFile?.mkdirs()
+        atomicWriteText(defaultProfileFile, ObfJson.codec.encodeToString(starterBoardset.profile))
+
         val emptyCustomizations = TileCustomizations()
         tileOverrideStore.saveCustomizations(emptyCustomizations)
-        readBoardsetFromDisk() to emptyCustomizations
+        return starterBoardset to emptyCustomizations
+    }
+
+    private fun writeBoardsetFiles(boardset: LoadedBoardset) {
+        val boardsDir = File(devBoardsetDir, "boards").apply { mkdirs() }
+        File(devBoardsetDir, "assets/images").mkdirs()
+        File(devBoardsetDir, "assets/sounds").mkdirs()
+        File(devBoardsetDir, "logs").mkdirs()
+
+        val activeBoardFiles = mutableSetOf<String>()
+        for ((boardId, board) in boardset.boardsById) {
+            val relPath = boardset.manifest.paths.boards[boardId] ?: "boards/$boardId.obf"
+            val targetFile = File(devBoardsetDir, relPath)
+            targetFile.parentFile?.mkdirs()
+            atomicWriteText(targetFile, ObfJson.codec.encodeToString(board))
+            activeBoardFiles.add(targetFile.name)
+        }
+
+        boardsDir.listFiles()?.forEach { existing ->
+            if (existing.isFile && existing.name.endsWith(".obf") && existing.name !in activeBoardFiles) {
+                existing.delete()
+            }
+        }
+
+        atomicWriteText(File(devBoardsetDir, "styles.json"), ObfJson.codec.encodeToString(boardset.styles))
+        atomicWriteText(File(devBoardsetDir, "manifest.json"), ObfJson.codec.encodeToString(boardset.manifest))
     }
 
     private suspend fun saveSafetySnapshot(
@@ -276,43 +313,28 @@ class BoardsetRepository(
     private fun ensureSeeded() {
         val manifestFile = File(devBoardsetDir, "manifest.json")
         if (manifestFile.exists() && defaultProfileFile.exists()) {
+            // Preserve existing user's saved custom boardset untouched on upgrade
             return
         }
         File(workspaceRoot, "profiles").mkdirs()
-        if (!defaultProfileFile.exists()) {
-            copyAssetFile(context.assets, "$ASSET_ROOT/profiles/$DEFAULT_PROFILE_FILE", defaultProfileFile)
+        val profile = if (defaultProfileFile.exists()) {
+            ObfJson.codec.decodeFromString<UserProfile>(defaultProfileFile.readText(Charsets.UTF_8))
+        } else {
+            UserProfile(
+                id = DEFAULT_PROFILE_ID,
+                activeStarterId = GreekStarterCatalog.DEFAULT_STARTER_ID
+            ).also { freshProfile ->
+                atomicWriteText(defaultProfileFile, ObfJson.codec.encodeToString(freshProfile))
+            }
         }
         if (!manifestFile.exists()) {
-            seedBoardsetAssetsOnly()
-        }
-    }
-
-    private fun seedBoardsetAssetsOnly() {
-        val assets = context.assets
-        File(devBoardsetDir, "boards").mkdirs()
-        File(devBoardsetDir, "assets/images").mkdirs()
-        File(devBoardsetDir, "assets/sounds").mkdirs()
-        File(devBoardsetDir, "logs").mkdirs()
-
-        copyAssetFile(assets, "$ASSET_ROOT/manifest.json", File(devBoardsetDir, "manifest.json"))
-        copyAssetFile(assets, "$ASSET_ROOT/styles.json", File(devBoardsetDir, "styles.json"))
-
-        val boardFiles = assets.list("$ASSET_ROOT/boards").orEmpty()
-        for (fileName in boardFiles) {
-            copyAssetFile(
-                assets = assets,
-                assetPath = "$ASSET_ROOT/boards/$fileName",
-                targetFile = File(devBoardsetDir, "boards/$fileName")
+            val defaultStarter = GreekStarterCatalog.buildBoardset(
+                starterId = GreekStarterCatalog.DEFAULT_STARTER_ID,
+                boardsetId = DEV_BOARDSET_ID,
+                boardsetDir = devBoardsetDir,
+                profile = profile
             )
-        }
-    }
-
-    private fun copyAssetFile(assets: AssetManager, assetPath: String, targetFile: File) {
-        targetFile.parentFile?.mkdirs()
-        assets.open(assetPath).use { input ->
-            targetFile.outputStream().use { output ->
-                input.copyTo(output)
-            }
+            writeBoardsetFiles(defaultStarter)
         }
     }
 
@@ -325,12 +347,13 @@ class BoardsetRepository(
 
     companion object {
         private const val WORKSPACE_DIR = "workspace"
-        private const val ASSET_ROOT = "dev_boardset"
         private const val DEV_BOARDSET_ID = "dev-boardset-0001"
+        private const val DEFAULT_PROFILE_ID = "profile-default-0001"
         private const val DEFAULT_PROFILE_FILE = "default.json"
         private const val BACKUPS_DIR = "backups"
         private const val PRE_IMPORT_BACKUP_FILE = "pre_import_backup.obz"
         private const val PRE_RESET_BACKUP_FILE = "pre_reset_backup.obz"
         private const val PRE_BATCH_APPLY_BACKUP_FILE = "pre_batch_apply.obz"
+        const val PRE_STARTER_SWITCH_BACKUP_FILE = "pre_starter_switch.obz"
     }
 }

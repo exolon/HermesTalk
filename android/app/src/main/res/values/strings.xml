@@ -231,8 +231,27 @@
     <string name="help_card6_title">6. Backups &amp; Privacy</string>
     <string name="help_card6_body">Export a complete copy of your boards, folders, colors, and custom pictures to tablet storage or Google Drive in one tap, and restore it anytime on another tablet. HermesTalk requires no account, shows no ads, and never tracks or uploads communication data.</string>
 
+    <!-- Greek Starter Boardsets (Q13) -->
+    <string name="starter_section_title">Greek Starter Boardset</string>
+    <string name="starter_section_desc">Choose a vocabulary level with consistent Pinned Core motor positions. Switching saves a safety backup of your current board first.</string>
+    <string name="starter_l1_title">Level 1 — Early Starter</string>
+    <string name="starter_l1_desc">Large 3×3 fringe tiles with 6 pinned core words and 4 everyday folders (Food, Play, People, Feelings). Ideal for early AAC communicators.</string>
+    <string name="starter_l2_title">Level 2 — Core + Fringe</string>
+    <string name="starter_l2_desc">Balanced 4×5 grid keeping Level 1 motor anchors while adding core verbs, descriptors, social phrases, and 7 themed folders.</string>
+    <string name="starter_l3_title">Level 3 — Expanding Greek</string>
+    <string name="starter_l3_desc">Rich 5×6 grid preserving Level 1–2 anchors while adding pronouns, questions, time words, adjectives, and 9 complete folders.</string>
+    <string name="starter_active_badge">Active</string>
+    <string name="starter_meta_format">%1$d×%2$d grid · %3$d boards · %4$d tiles</string>
+    <string name="starter_switch_confirm_title">Switch to %1$s?</string>
+    <string name="starter_switch_confirm_body">This replaces the active boardset with the selected Greek starter level. A complete backup of your current board is saved automatically on the tablet before switching.</string>
+    <string name="starter_auto_apply_pack_toggle">Auto-apply pictures from %1$s</string>
+    <string name="starter_builtin_icons_note">Off: use built-in icons until you pick pictures from a symbol library.</string>
+    <string name="starter_switch_confirm_action">Switch Boardset</string>
+    <string name="starter_switch_feedback_ok">Starter boardset loaded. A backup of your previous board was saved automatically.</string>
+
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">What is new in HermesTalk</string>
+    <string name="changelog_v080">Added three ready-to-use Greek starter board levels (Early Starter, Core + Fringe, and Expanding Greek) with automatic backup before switching, optional automatic picture matching when changing levels, and compatibility updates for the latest Android tablets.</string>
     <string name="changelog_v070">Added picture-style previews before downloading symbol packs, one-tap board restyling with instant Undo, tiles that can open other apps, optional Dedicated Home Mode and Screen Pinning controls, and a new Help &amp; Guide tab for newcomers.</string>
     <string name="changelog_v060">Added three new PiCom AI picture libraries (Realistic, Cartoon, and Cute), full on-device tile and folder editing (labels, custom spoken text, colors, and adding or deleting tiles), and one-tap board backup and restore.</string>
     <string name="changelog_v050">Reorganized Caregiver Settings into five tabs with separate Changelog and Credits &amp; Licenses screens, added a Greek/English settings switch, fixed tile editing with Hide/Show support, improved folder icons and message bar spacing, and shrunk tablet installs.</string>

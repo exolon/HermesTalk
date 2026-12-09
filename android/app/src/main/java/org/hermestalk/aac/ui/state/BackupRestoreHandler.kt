@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzImportErrorReason
 import org.hermestalk.aac.data.repository.ObzImportException
@@ -27,6 +28,7 @@ internal class BackupRestoreHandler(
     private val boardsetOps: BoardsetPersistenceOps,
     private val loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?,
     private val saveTileCustomizations: suspend (TileCustomizations) -> Unit,
+    private val saveProfile: suspend (UserProfile) -> Unit,
     private val onBoardsetReplaced: (LoadedBoardset, TileCustomizations) -> Unit
 ) {
     fun exportToStream(outputStream: OutputStream) {
@@ -100,6 +102,54 @@ internal class BackupRestoreHandler(
         }
     }
 
+    fun switchStarterBoardset(
+        starterId: String,
+        autoApplyPackId: String?,
+        searchSinglePack: suspend (packId: String, query: String) -> List<SymbolSearchHit>
+    ) {
+        val state = uiState.value
+        val currentBoardset = state.boardset ?: return
+        val currentCustomizations = TileCustomizations(state.tileSymbolOverrides, state.tileVisibilityOverrides)
+        uiState.update { it.copy(isBackupBusy = true, backupFeedback = null) }
+        scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val (switchedBoardset, emptyCustomizations) = boardsetOps.switchToStarterBoardset(
+                        starterId = starterId,
+                        currentBoardset = currentBoardset,
+                        currentCustomizations = currentCustomizations,
+                        loadPackBlob = loadPackBlob
+                    )
+                    if (!autoApplyPackId.isNullOrBlank()) {
+                        val applied = BatchSymbolApplier.applyPackToBoardset(
+                            boardset = switchedBoardset,
+                            currentCustomizations = emptyCustomizations,
+                            options = BatchApplyOptions(
+                                packId = autoApplyPackId,
+                                keepCustomPhotos = true,
+                                includeFallbackMatches = true
+                            ),
+                            searchSinglePack = searchSinglePack
+                        )
+                        val updatedProfile = applied.boardset.profile.copy(lastAppliedSymbolPackId = autoApplyPackId)
+                        val finalBoardset = applied.boardset.copy(profile = updatedProfile)
+                        boardsetOps.saveBoardset(finalBoardset)
+                        saveTileCustomizations(applied.customizations)
+                        saveProfile(updatedProfile)
+                        finalBoardset to applied.customizations
+                    } else {
+                        switchedBoardset to emptyCustomizations
+                    }
+                }
+            }.onSuccess { (switched, customizations) ->
+                onBoardsetReplaced(switched, customizations)
+                uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.STARTER_SWITCH_SUCCESS) }
+            }.onFailure {
+                uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.ERROR_IO) }
+            }
+        }
+    }
+
     fun applySymbolPackToBoard(
         options: BatchApplyOptions,
         searchSinglePack: suspend (packId: String, query: String) -> List<SymbolSearchHit>
@@ -141,9 +191,12 @@ internal class BackupRestoreHandler(
                             }
                         }
                     )
-                    boardsetOps.saveBoardset(result.boardset)
+                    val updatedProfile = result.boardset.profile.copy(lastAppliedSymbolPackId = options.packId)
+                    val finalBoardset = result.boardset.copy(profile = updatedProfile)
+                    boardsetOps.saveBoardset(finalBoardset)
                     saveTileCustomizations(result.customizations)
-                    result
+                    saveProfile(updatedProfile)
+                    result.copy(boardset = finalBoardset)
                 }
             }.onSuccess { result ->
                 onBoardsetReplaced(result.boardset, result.customizations)

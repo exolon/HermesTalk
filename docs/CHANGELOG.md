@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-09 (Build 10)
+
+### Added
+- Three graded Greek starter boardsets (`Q13`) under `board/starters/` with identical Pinned Core motor-planning coordinates (`θέλω`, `όχι`, `ναι`, `κι άλλο`, `σταμάτα`, `βοήθεια`) and Fitzgerald Key styling across all levels:
+  - **Level 1 — Early Starter (`starter_el_l1_3x3`):** 3×3 root board + 4 everyday folders (`Φαγητό`, `Παιχνίδι`, `Άνθρωποι`, `Συναισθήματα`).
+  - **Level 2 — Core + Fringe (`starter_el_l2_4x5`, fresh-install default):** 4×5 root grid preserving Level 1 anchors + core verbs, descriptors, social phrases, and 7 themed folders.
+  - **Level 3 — Expanding Greek (`starter_el_l3_5x6`):** 5×6 root grid preserving Level 1–2 anchors + pronouns, location, question words, time markers, adjectives, and 9 complete folders.
+- Caregiver **Greek Starter Boardset** switcher in Caregiver Settings → Board & Display with automatic pre-switch backup (`filesDir/backups/pre_starter_switch.obz`) and optional automatic picture matching from any installed offline symbol pack (`BatchSymbolApplier`).
+- Zero-dependency 16 KB ELF & ZIP alignment audit script (`tools/check_16kb_alignment.py`) for inspecting `.aab` and `.apk` native shared libraries.
+
+### Changed
+- Fresh installs now seed Level 2 (`starter_el_l2_4x5`) while existing saved user boardsets remain untouched on upgrade; Reset to Default Board resets cleanly to the active starter level after saving a safety snapshot.
+- Upgraded Android compile/target SDK to **Android 16 (API 36)** with AGP `8.9.2` / Gradle `8.11.1`, `packaging.jniLibs.useLegacyPackaging = false`, `.safeDrawingPadding()` inside full-screen Caregiver Settings, and automatic ABI-split guarding so `:app:bundleRelease` builds a signed Google Play `.aab` alongside split Release APKs.
+
 ## [0.7.0] - 2026-12-09 (Build 9)
 
 ### Added
