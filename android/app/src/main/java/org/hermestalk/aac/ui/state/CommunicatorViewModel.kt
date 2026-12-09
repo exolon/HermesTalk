@@ -3,8 +3,11 @@ package org.hermestalk.aac.ui.state
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -17,6 +20,7 @@ import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.data.repository.BoardsetEditorEngine
 import org.hermestalk.aac.data.repository.LoadedBoardset
+import org.hermestalk.aac.symbols.BatchApplyOptions
 import org.hermestalk.aac.symbols.SymbolBitmapLoader
 import org.hermestalk.aac.symbols.SymbolLibraryController
 import org.hermestalk.aac.symbols.SymbolSearchHit
@@ -38,6 +42,9 @@ class CommunicatorViewModel(
     private val _uiState = MutableStateFlow(CommunicatorUiState())
     val uiState: StateFlow<CommunicatorUiState> = _uiState.asStateFlow()
 
+    private val _launchAppEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val launchAppEvents: SharedFlow<String> = _launchAppEvents.asSharedFlow()
+
     val symbolBitmapLoader: SymbolBitmapLoader?
         get() = symbolLibrary?.bitmapLoader
 
@@ -55,6 +62,7 @@ class CommunicatorViewModel(
         uiState = _uiState,
         boardsetOps = boardsetOps,
         loadPackBlob = { p, s -> symbolLibrary?.loadRawBlob(p, s) },
+        saveTileCustomizations = saveTileCustomizations,
         onBoardsetReplaced = { loaded, cust -> applyLoadedBoardset(loaded, cust, initializeSpeechFromProfile = false) }
     )
 
@@ -190,6 +198,16 @@ class CommunicatorViewModel(
             return
         }
 
+        // Open App tile action (F47): speak label/vocalization if Speak-on-Tap is enabled, then launch app
+        val launchPkg = button.extHermestalkLaunchPackage?.takeIf { it.isNotBlank() }
+        if (launchPkg != null) {
+            if (state.settings.speakOnTap && (button.extHermesBehavior?.speakOnTap ?: true)) {
+                ttsSpeaker.speakWord(button.spokenText)
+            }
+            _launchAppEvents.tryEmit(launchPkg)
+            return
+        }
+
         val imagePath = button.imageId?.let { id ->
             sourceBoard.images.firstOrNull { it.id == id }?.path ?: boardset.manifest.paths.images[id]
         }
@@ -225,8 +243,12 @@ class CommunicatorViewModel(
     fun openTileEditSheet(boardId: String, button: ObfButton) = editorHandler.openTileEditSheet(boardId, button)
     fun dismissTileEditSheet() = editorHandler.dismissTileEditSheet()
     fun openFolderFromEditSheet() = editorHandler.openFolderFromEditSheet()
-    fun saveEditingTileDetails(displayLabel: String, spokenTextOverride: String?, styleId: String?) =
-        editorHandler.saveEditingTileDetails(displayLabel, spokenTextOverride, styleId)
+    fun saveEditingTileDetails(
+        displayLabel: String,
+        spokenTextOverride: String?,
+        styleId: String?,
+        launchPackageName: String? = null
+    ) = editorHandler.saveEditingTileDetails(displayLabel, spokenTextOverride, styleId, launchPackageName)
     fun deleteEditingTile() = editorHandler.deleteEditingTile()
     fun openAddTileSlot(boardId: String, row: Int, col: Int) = editorHandler.openAddTileSlot(boardId, row, col)
     fun dismissAddTileDialog() = editorHandler.dismissAddTileDialog()
@@ -237,8 +259,9 @@ class CommunicatorViewModel(
         spokenTextOverride: String?,
         styleId: String?,
         isFolder: Boolean,
-        openCreatedFolder: Boolean = false
-    ) = editorHandler.createTileAtOpenSlot(displayLabel, spokenTextOverride, styleId, isFolder, openCreatedFolder)
+        openCreatedFolder: Boolean = false,
+        launchPackageName: String? = null
+    ) = editorHandler.createTileAtOpenSlot(displayLabel, spokenTextOverride, styleId, isFolder, openCreatedFolder, launchPackageName)
     fun openPicturePickerForEditingTile() = editorHandler.openPicturePickerForEditingTile()
     fun toggleEditingTileVisibility() = editorHandler.toggleEditingTileVisibility()
     fun resetEditingTileSymbol() = editorHandler.resetEditingTileSymbol()
@@ -252,12 +275,20 @@ class CommunicatorViewModel(
     fun updateSymbolPackFilter(packFilter: String?) = editorHandler.updateSymbolPackFilter(packFilter)
     fun assignSymbolToEditingTile(hit: SymbolSearchHit) = editorHandler.assignSymbolToEditingTile(hit)
 
-    // --- Backup, Restore & Reset (.obz / .obf) (Q11) ---
+    // --- Backup, Restore, Reset & Batch Symbol Apply (Q11 / F50) ---
     fun exportBackupToStream(outputStream: OutputStream) = backupHandler.exportToStream(outputStream)
     fun inspectBackupForImport(inputStream: InputStream) = backupHandler.inspectForImport(inputStream)
     fun dismissImportPreview() = _uiState.update { it.copy(pendingImportPreview = null) }
     fun confirmPendingImport() = backupHandler.confirmPendingImport()
     fun resetBoardsetToDefault() = backupHandler.resetToDefault()
+    fun applySymbolPackToBoard(options: BatchApplyOptions) = backupHandler.applySymbolPackToBoard(
+        options = options,
+        searchSinglePack = { packId, query ->
+            symbolLibrary?.search(query = query, packFilter = packId, limit = 12) ?: emptyList()
+        }
+    )
+    fun undoBatchSymbolApply() = backupHandler.undoBatchApply()
+    fun dismissBatchApplySummary() = _uiState.update { it.copy(batchApplySummary = null) }
 
     fun clearBackupFeedback() = _uiState.update { it.copy(backupFeedback = null) }
     fun startSymbolPackDownload(packId: String) = symbolLibrary?.startPackDownload(packId) ?: Unit

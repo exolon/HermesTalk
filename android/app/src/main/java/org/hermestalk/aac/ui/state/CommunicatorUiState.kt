@@ -11,6 +11,8 @@ import org.hermestalk.aac.audio.VoicePackUiState
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzImportPreview
+import org.hermestalk.aac.symbols.BatchApplyProgress
+import org.hermestalk.aac.symbols.BatchApplySummary
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverride
@@ -29,6 +31,7 @@ enum class CaregiverSettingsTab {
     BOARD_DISPLAY,
     VOICES_SPEECH,
     SYMBOLS,
+    HELP_GUIDE,
     CHANGELOG,
     CREDITS_LICENSES
 }
@@ -87,6 +90,7 @@ data class EditingTileTarget(
     val styleId: String? = null,
     val isFolder: Boolean = false,
     val linkedFolderBoardId: String? = null,
+    val launchPackageName: String? = null,
     val isCurrentlyHidden: Boolean = false,
     val hasCustomSymbol: Boolean = false
 )
@@ -144,6 +148,8 @@ data class CommunicatorUiState(
     val tileVisibilityOverrides: Map<String, Boolean> = emptyMap(),
     val symbolPacks: SymbolPacksSnapshot = SymbolPacksSnapshot(),
     val symbolPicker: SymbolPickerState = SymbolPickerState(),
+    val batchApplyProgress: BatchApplyProgress = BatchApplyProgress(),
+    val batchApplySummary: BatchApplySummary? = null,
     val pendingImportPreview: ObzImportPreview? = null,
     val isBackupBusy: Boolean = false,
     val backupFeedback: BackupFeedbackKind? = null,

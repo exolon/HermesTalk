@@ -26,6 +26,7 @@ private val CREDIT_ITEMS = listOf(
     CreditCardSpec(R.string.credits_arasaac_title, R.string.credits_arasaac_body),
     CreditCardSpec(R.string.credits_mulberry_title, R.string.credits_mulberry_body),
     CreditCardSpec(R.string.credits_picom_title, R.string.credits_picom_body),
+    CreditCardSpec(R.string.credits_previews_title, R.string.credits_previews_body),
     CreditCardSpec(R.string.credits_enrichment_title, R.string.credits_enrichment_body),
     CreditCardSpec(R.string.credits_supertonic_title, R.string.credits_supertonic_body),
     CreditCardSpec(R.string.credits_pocket_title, R.string.credits_pocket_body),

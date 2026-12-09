@@ -1,13 +1,16 @@
 package org.hermestalk.aac
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.hermestalk.aac.audio.SpeechCoordinator
 import org.hermestalk.aac.data.repository.BoardsetRepository
@@ -17,6 +20,8 @@ import org.hermestalk.aac.ui.components.LocalSymbolPacksRevision
 import org.hermestalk.aac.ui.screen.CommunicatorScreen
 import org.hermestalk.aac.ui.state.BoardsetPersistenceOps
 import org.hermestalk.aac.ui.state.CommunicatorViewModel
+import org.hermestalk.aac.ui.state.DeviceLockdownManager
+import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.theme.HermesTalkTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -39,6 +44,8 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private val lockdownStatusState = mutableStateOf(LockdownStatus())
+
     // Storage Access Framework launchers for .obz Export and .obz/.obf Import (Q11)
     private val exportObzLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
@@ -60,15 +67,30 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // Default Home / Launcher role & settings return launcher (F48)
+    private val homeSettingsLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        lockdownStatusState.value = DeviceLockdownManager.queryStatus(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // Keep screenOrientation non-blocking on large screens (sw >= 600dp) so Android 16+
         // tablets rotate gracefully without compatibility letterboxing or state loss (T12).
         enableEdgeToEdge()
+        lockdownStatusState.value = DeviceLockdownManager.queryStatus(this)
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val lockdownStatus by lockdownStatusState
+
+            LaunchedEffect(Unit) {
+                viewModel.launchAppEvents.collect { pkgName ->
+                    launchExternalAppSafely(pkgName)
+                }
+            }
 
             CompositionLocalProvider(
                 LocalSymbolBitmapLoader provides viewModel.symbolBitmapLoader,
@@ -77,6 +99,7 @@ class MainActivity : AppCompatActivity() {
                 HermesTalkTheme(darkTheme = uiState.settings.darkTheme) {
                     CommunicatorScreen(
                         uiState = uiState,
+                        lockdownStatus = lockdownStatus,
                         onTileTapped = viewModel::onTileTapped,
                         onNavigateBack = viewModel::navigateBack,
                         onBoardPageChanged = viewModel::onBoardPageChanged,
@@ -87,7 +110,10 @@ class MainActivity : AppCompatActivity() {
                         onUndoClear = viewModel::undoClear,
                         onToggleFlipBanner = viewModel::toggleFlipBanner,
                         onDismissFlipBanner = viewModel::dismissFlipBanner,
-                        onOpenCaregiverSheet = { viewModel.openCaregiverSheet() },
+                        onOpenCaregiverSheet = {
+                            lockdownStatusState.value = DeviceLockdownManager.queryStatus(this@MainActivity)
+                            viewModel.openCaregiverSheet()
+                        },
                         onSelectCaregiverTab = viewModel::selectCaregiverTab,
                         onCloseCaregiverSheet = viewModel::closeCaregiverSheet,
                         onEnterEditMode = viewModel::enterEditMode,
@@ -103,6 +129,21 @@ class MainActivity : AppCompatActivity() {
                         onClearPictureForAddDialog = viewModel::clearPendingSymbolForAddDialog,
                         onCreateTileAtOpenSlot = viewModel::createTileAtOpenSlot,
                         onDismissAddTileDialog = viewModel::dismissAddTileDialog,
+                        onToggleScreenPinning = {
+                            lockdownStatusState.value = DeviceLockdownManager.toggleScreenPinning(this@MainActivity)
+                        },
+                        onEnableDedicatedHome = {
+                            val intent = DeviceLockdownManager.prepareEnableHomeModeIntent(this@MainActivity)
+                            lockdownStatusState.value = DeviceLockdownManager.queryStatus(this@MainActivity)
+                            runCatching { homeSettingsLauncher.launch(intent) }
+                        },
+                        onSwitchDefaultHomeApp = {
+                            runCatching { homeSettingsLauncher.launch(DeviceLockdownManager.homeSettingsIntent()) }
+                        },
+                        onDisableHomeMode = {
+                            DeviceLockdownManager.setHomeAliasEnabled(this@MainActivity, enabled = false)
+                            lockdownStatusState.value = DeviceLockdownManager.queryStatus(this@MainActivity)
+                        },
                         onExportBackup = {
                             val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
                             exportObzLauncher.launch("hermestalk-boardset-$stamp.obz")
@@ -113,6 +154,9 @@ class MainActivity : AppCompatActivity() {
                         onConfirmImportBackup = viewModel::confirmPendingImport,
                         onDismissImportPreview = viewModel::dismissImportPreview,
                         onResetToDefaultBoard = viewModel::resetBoardsetToDefault,
+                        onApplySymbolPackToBoard = viewModel::applySymbolPackToBoard,
+                        onUndoBatchSymbolApply = viewModel::undoBatchSymbolApply,
+                        onDismissBatchApplySummary = viewModel::dismissBatchApplySummary,
                         onBrowseSymbols = viewModel::openSymbolBrowser,
                         onSymbolSearchQueryChange = viewModel::updateSymbolSearchQuery,
                         onSymbolPackFilterChange = viewModel::updateSymbolPackFilter,
@@ -148,6 +192,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        lockdownStatusState.value = DeviceLockdownManager.queryStatus(this)
         viewModel.refreshVoiceStatus()
     }
 
@@ -155,5 +200,16 @@ class MainActivity : AppCompatActivity() {
         // Automatically lock Edit Mode OFF whenever the app is backgrounded or screen is locked (F44)
         viewModel.exitEditMode()
         super.onStop()
+    }
+
+    private fun launchExternalAppSafely(packageName: String) {
+        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+        if (launchIntent == null) {
+            Toast.makeText(this, getString(R.string.open_app_not_installed), Toast.LENGTH_SHORT).show()
+            return
+        }
+        runCatching { startActivity(launchIntent) }.onFailure {
+            Toast.makeText(this, getString(R.string.open_app_not_installed), Toast.LENGTH_SHORT).show()
+        }
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Folder
@@ -185,7 +186,7 @@ fun AacTile(
                 }
             }
 
-            // Larger, at-a-glance folder corner badge (F43)
+            // Larger, at-a-glance folder corner badge (F43) or distinct Open App badge (F47)
             if (button.isFolder) {
                 Box(
                     modifier = Modifier
@@ -202,6 +203,24 @@ fun AacTile(
                         contentDescription = null,
                         tint = accent.accent,
                         modifier = Modifier.size(20.dp)
+                    )
+                }
+            } else if (button.isLaunchApp) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 8.dp, end = 8.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }

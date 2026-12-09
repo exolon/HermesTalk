@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-09 (Build 9)
+
+### Added
+- Pre-download symbol library style preview thumbnails (`F49`) exported from the shared concept `apple` / `μήλο` across all 5 packs (`pack_preview_*.webp`, 19.55 KB combined) via `tools/symbol-packs/export_pack_previews.py` and rendered beside each pack in Caregiver Settings → Symbols.
+- One-tap **"Apply to Board"** batch symbol switcher (`F50`) on every installed symbol pack card with disclaimer, custom/imported photo protection (default ON), optional broader MT fallback toggle (default ON), automatic pre-apply `.obz` snapshot (`filesDir/backups/pre_batch_apply.obz`), live progress indicator, exact post-apply summary counts, and 1-tap **Undo**.
+- Third-party **"Open App"** tile actions (`F47`) using only a targeted `MAIN`/`LAUNCHER` `<queries>` manifest entry, searchable installed-app picker (`AppPickerDialog`), launch-arrow tile badge, `.obz` lossless serialization (`ext_hermestalk_launch_package`), speak-then-launch behavior, and safe missing-app toast fallback.
+- Optional **Dedicated AAC Home / Launcher Mode & 1-Tap Screen Pinning** (`F48`) via disabled-by-default `.HomeLauncherAlias`, `startLockTask()`/`stopLockTask()`, `RoleManager.ROLE_HOME` / `Settings.ACTION_HOME_SETTINGS`, and an always-visible Exit Dedicated Home Mode path when enabled.
+- New 6th Caregiver Settings tab (**Help & Guide** / **Οδηγός & Βοήθεια**, `F45`) with 6 plain-language newcomer guide cards in English and Greek.
+
 ## [0.6.0] - 2026-12-09 (Build 8)
 
 ### Added

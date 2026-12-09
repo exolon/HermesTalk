@@ -30,12 +30,14 @@ object BoardsetEditorEngine {
         buttonId: String,
         displayLabel: String,
         spokenTextOverride: String?,
-        styleId: String?
+        styleId: String?,
+        launchPackageName: String? = null
     ): LoadedBoardset {
         val board = boardset.boardsById[boardId] ?: return boardset
         val cleanLabel = displayLabel.trim()
         if (cleanLabel.isEmpty()) return boardset
         val cleanVocalization = spokenTextOverride?.trim()?.takeIf { it.isNotEmpty() }
+        val cleanPkg = launchPackageName?.trim()?.takeIf { it.isNotEmpty() }
         val (bgColor, borderColor) = FitzgeraldPresets.obfColorsFor(styleId)
 
         var linkedChildBoardId: String? = null
@@ -44,13 +46,20 @@ object BoardsetEditorEngine {
                 btn
             } else {
                 linkedChildBoardId = btn.loadBoard?.id
+                val isAppTile = !btn.isFolder && cleanPkg != null
                 btn.copy(
                     label = cleanLabel,
                     vocalization = if (btn.isFolder) null else cleanVocalization,
                     extHermesStyleId = styleId,
                     backgroundColor = bgColor,
                     borderColor = borderColor,
-                    loadBoard = btn.loadBoard?.copy(name = cleanLabel)
+                    loadBoard = btn.loadBoard?.copy(name = cleanLabel),
+                    extHermesBehavior = when {
+                        btn.isFolder -> btn.extHermesBehavior
+                        isAppTile -> HermesBehavior(kind = ObfButton.BehaviorKind.LAUNCH_APP, speakOnTap = true)
+                        else -> HermesBehavior(kind = ObfButton.BehaviorKind.WORD, speakOnTap = true)
+                    },
+                    extHermestalkLaunchPackage = if (btn.isFolder) null else cleanPkg
                 )
             }
         }
@@ -79,12 +88,15 @@ object BoardsetEditorEngine {
         styleId: String?,
         isFolder: Boolean,
         symbolOverride: TileSymbolOverride? = null,
+        launchPackageName: String? = null,
         idGenerator: () -> String = { UUID.randomUUID().toString() }
     ): BoardsetMutationResult {
         val board = boardset.boardsById[boardId] ?: return BoardsetMutationResult(boardset)
         val cleanLabel = displayLabel.trim()
         if (cleanLabel.isEmpty() || row < 0 || col < 0) return BoardsetMutationResult(boardset)
 
+        val cleanPkg = if (isFolder) null else launchPackageName?.trim()?.takeIf { it.isNotEmpty() }
+        val isAppTile = !isFolder && cleanPkg != null
         val buttonId = "btn_${idGenerator().take(12)}"
         val effectiveStyleId = styleId ?: if (isFolder) FitzgeraldPresets.STYLE_FOLDER else null
         val (bgColor, borderColor) = FitzgeraldPresets.obfColorsFor(effectiveStyleId)
@@ -134,12 +146,17 @@ object BoardsetEditorEngine {
             extHermesStyleId = effectiveStyleId,
             extHermesVisibility = ObfButton.Visibility.VISIBLE,
             extHermesBehavior = HermesBehavior(
-                kind = if (isFolder) ObfButton.BehaviorKind.FOLDER else ObfButton.BehaviorKind.WORD,
+                kind = when {
+                    isFolder -> ObfButton.BehaviorKind.FOLDER
+                    isAppTile -> ObfButton.BehaviorKind.LAUNCH_APP
+                    else -> ObfButton.BehaviorKind.WORD
+                },
                 speakOnTap = !isFolder
             ),
             extHermestalkHidden = false,
             extHermestalkSymbolPack = symbolOverride?.symbolPackId,
-            extHermestalkSymbolId = symbolOverride?.symbolId
+            extHermestalkSymbolId = symbolOverride?.symbolId,
+            extHermestalkLaunchPackage = cleanPkg
         )
 
         val updatedGrid = placeButtonInGrid(board.grid, row = row, col = col, buttonId = buttonId)

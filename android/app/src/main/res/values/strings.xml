@@ -14,6 +14,7 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
     <string name="action_add">Add</string>
+    <string name="action_undo">Undo</string>
     <string name="status_active">Active</string>
     <string name="status_installed">Installed</string>
     <string name="status_unknown">Unknown</string>
@@ -23,6 +24,7 @@
     <string name="settings_tab_board">Board &amp; Display</string>
     <string name="settings_tab_voices">Voices &amp; Speech</string>
     <string name="settings_tab_symbols">Symbols</string>
+    <string name="settings_tab_help">Help &amp; Guide</string>
     <string name="settings_tab_changelog">Changelog</string>
     <string name="settings_tab_credits">Credits &amp; Licenses</string>
     <string name="settings_lock_cd">Caregiver lock — hold for 2 seconds to open settings</string>
@@ -104,6 +106,16 @@
     <string name="symbols_error_generic">Download failed. Check your connection and try again.</string>
     <string name="symbols_downloading_verifying">Downloading &amp; verifying…</string>
     <string name="symbols_delete_pack">Delete %1$s Pack (%2$s)</string>
+    <string name="symbols_preview_cd">%1$s sample picture preview</string>
+    <string name="symbols_apply_to_board">Apply to Board</string>
+    <string name="symbols_apply_dialog_title">Apply %1$s to Entire Board?</string>
+    <string name="symbols_apply_disclaimer">HermesTalk will search this library for matching pictures across your Home board and all folders. Automatic matching may pick an imperfect picture for some words and will leave unmatched tiles as they are. Your tile text and custom spoken phrases will not change, and a safety backup is saved automatically so you can undo immediately.</string>
+    <string name="symbols_apply_keep_custom_photos">Keep tiles with custom or imported photos</string>
+    <string name="symbols_apply_include_fallbacks">Include broader fallback matches for uncommon words</string>
+    <string name="symbols_apply_confirm">Apply Pictures</string>
+    <string name="symbols_apply_progress">Updating board pictures: %1$d / %2$d</string>
+    <string name="symbols_apply_summary_title">Board Pictures Updated</string>
+    <string name="symbols_apply_summary_body">Updated: %1$d tiles\nSkipped (custom photos): %2$d tiles\nLeft unchanged: %3$d tiles</string>
 
     <!-- Edit Mode, Tile & Folder Editor, Color Presets & Symbol Picker -->
     <string name="edit_mode_banner">Edit Mode Active — tap any tile to edit, or tap + to add a tile or folder</string>
@@ -138,6 +150,16 @@
     <string name="add_tile_title">Add Tile or Folder</string>
     <string name="add_tile_type_word">Word Tile</string>
     <string name="add_tile_type_folder">Folder</string>
+    <string name="add_tile_type_app">Open App</string>
+    <string name="add_tile_choose_app">Choose Installed App</string>
+    <string name="add_tile_selected_app">App: %1$s</string>
+    <string name="add_tile_create_app">Add App Tile</string>
+    <string name="tile_edit_app_section_title">Target App</string>
+    <string name="tile_edit_change_app">Change App</string>
+    <string name="app_picker_title">Choose Installed App</string>
+    <string name="app_picker_search_placeholder">Search apps by name…</string>
+    <string name="app_picker_empty">No matching apps found.</string>
+    <string name="open_app_not_installed">That app is not installed on this tablet.</string>
     <string name="add_tile_pick_picture">Choose Picture (Optional)</string>
     <string name="add_tile_selected_picture">Selected: %1$s</string>
     <string name="add_tile_create_word">Add Word Tile</string>
@@ -179,8 +201,39 @@
     <string name="backup_feedback_error_invalid">Could not read this file as a valid board backup. Your current board was left unchanged.</string>
     <string name="backup_feedback_error_io">Could not complete the backup operation. Please try again.</string>
 
+    <!-- Device Lockdown & Home Mode (F48) -->
+    <string name="lockdown_section_title">Device Lockdown &amp; Home Mode</string>
+    <string name="lockdown_pin_title">Screen Pinning (Single-App Lock)</string>
+    <string name="lockdown_pin_desc">Locks the tablet strictly to HermesTalk so the user cannot leave the app. While pinned, tiles that open other apps cannot launch external apps.</string>
+    <string name="lockdown_pin_button">Pin Screen</string>
+    <string name="lockdown_unpin_button">Unpin Screen</string>
+    <string name="lockdown_home_title">Dedicated Home Mode</string>
+    <string name="lockdown_home_desc">Makes HermesTalk the tablet’s Home screen so pressing Home always returns here, while still allowing Open App tiles to launch helper apps.</string>
+    <string name="lockdown_home_status_active">Status: HermesTalk is the active Home app</string>
+    <string name="lockdown_home_status_enabled">Status: Home Mode enabled (not set as default yet)</string>
+    <string name="lockdown_home_status_off">Status: Off (normal app mode)</string>
+    <string name="lockdown_home_enable_button">Set as Dedicated Home</string>
+    <string name="lockdown_home_switch_launcher">Switch Default Home App</string>
+    <string name="lockdown_home_disable_button">Disable Home Mode</string>
+
+    <!-- Help & Guide Tab (F45 — plain human language, zero technical jargon) -->
+    <string name="help_intro">A quick guide for parents, speech therapists, and teachers getting started with HermesTalk.</string>
+    <string name="help_card1_title">1. Fixed Grids &amp; Motor Memory</string>
+    <string name="help_card1_body">Every symbol stays in the exact same spot so hands learn where words live without having to hunt for them. The most common core words stay pinned on the side, and hiding a word leaves an empty space instead of shifting neighboring tiles around.</string>
+    <string name="help_card2_title">2. Offline Greek Voices</string>
+    <string name="help_card2_body">HermesTalk speaks completely offline once a voice is installed. Android’s built-in Greek voice works right away, and you can download extra natural Greek voices (Supertonic 3 or Pocket TTS Greek on 6 GB+ tablets) and fine-tune speed and pitch in Voices &amp; Speech.</string>
+    <string name="help_card3_title">3. Five Picture Libraries &amp; One-Tap Restyling</string>
+    <string name="help_card3_body">Preview ARASAAC, Mulberry, and three PiCom AI styles (Realistic, Cartoon, and Cute) before downloading. Once installed, search in Greek or English to swap a single tile’s picture, or tap Apply to Board to restyle the whole board in one tap — with instant Undo if you want to switch back.</string>
+    <string name="help_card4_title">4. Child-Safe Editing &amp; App Tiles</string>
+    <string name="help_card4_body">Hold the corner lock for two seconds to open Caregiver Settings. Turning on Edit Mode lets you add words, folders, or Open App tiles, set a different spoken phrase from the short tile label, pick Fitzgerald Key colors, or hide tiles. Edit Mode locks itself off automatically when you tap Done or lock the screen.</string>
+    <string name="help_card5_title">5. Screen Pinning vs. Dedicated Home Mode</string>
+    <string name="help_card5_body">Use Screen Pinning when you want the tablet locked strictly inside HermesTalk. Choose Dedicated Home Mode when you want pressing the Home button to always bring the communicator back to HermesTalk while still letting Open App tiles launch favorite learning or music apps.</string>
+    <string name="help_card6_title">6. Backups &amp; Privacy</string>
+    <string name="help_card6_body">Export a complete copy of your boards, folders, colors, and custom pictures to tablet storage or Google Drive in one tap, and restore it anytime on another tablet. HermesTalk requires no account, shows no ads, and never tracks or uploads communication data.</string>
+
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">What is new in HermesTalk</string>
+    <string name="changelog_v070">Added picture-style previews before downloading symbol packs, one-tap board restyling with instant Undo, tiles that can open other apps, optional Dedicated Home Mode and Screen Pinning controls, and a new Help &amp; Guide tab for newcomers.</string>
     <string name="changelog_v060">Added three new PiCom AI picture libraries (Realistic, Cartoon, and Cute), full on-device tile and folder editing (labels, custom spoken text, colors, and adding or deleting tiles), and one-tap board backup and restore.</string>
     <string name="changelog_v050">Reorganized Caregiver Settings into five tabs with separate Changelog and Credits &amp; Licenses screens, added a Greek/English settings switch, fixed tile editing with Hide/Show support, improved folder icons and message bar spacing, and shrunk tablet installs.</string>
     <string name="changelog_v040">Added downloadable offline symbol libraries (ARASAAC Greek and Mulberry), offline Greek and English symbol search, a locked Caregiver Edit Mode to swap tile pictures on the tablet, and fixed Pocket TTS Greek downloads.</string>
@@ -199,6 +252,8 @@
     <string name="credits_mulberry_body">Mulberry Symbols v3.6.1, Copyright 2018–2026 Steve Lee (https://mulberrysymbols.org), distributed under Creative Commons BY-SA 4.0.</string>
     <string name="credits_picom_title">PiCom AI Symbol Collections (CC BY-SA 4.0)</string>
     <string name="credits_picom_body">PiCom AI Realistic, PiCom AI Cartoon, and PiCom AI Cute symbol sets by Sensory App House with Global Symbols (https://globalsymbols.com), distributed under Creative Commons BY-SA 4.0.</string>
+    <string name="credits_previews_title">Library Preview Sample Icons</string>
+    <string name="credits_previews_body">The small preview icons shown in the Symbols tab are unmodified sample pictures from ARASAAC (CC BY-NC-SA 4.0), Mulberry Symbols (CC BY-SA 4.0), and PiCom AI (CC BY-SA 4.0), included under each library’s respective license.</string>
     <string name="credits_enrichment_title">Greek Search Enrichment (Apache 2.0)</string>
     <string name="credits_enrichment_body">Offline Greek symbol keywords incorporate Open Multilingual WordNet (omw-el:1.4 &amp; omw-en:1.4) and Helsinki-NLP/opus-mt-en-grk, both distributed under the Apache License 2.0.</string>
     <string name="credits_supertonic_title">Supertonic 3 Offline Voices (OpenRAIL-M)</string>
