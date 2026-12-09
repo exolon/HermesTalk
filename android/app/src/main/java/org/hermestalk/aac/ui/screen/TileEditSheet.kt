@@ -1,6 +1,10 @@
 package org.hermestalk.aac.ui.screen
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,14 +13,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -25,29 +37,45 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
 import org.hermestalk.aac.ui.state.EditingTileTarget
+import org.hermestalk.aac.ui.theme.FitzgeraldPresets
+import org.hermestalk.aac.ui.theme.LocalFitzgeraldPalette
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TileEditSheet(
     target: EditingTileTarget,
+    onOpenFolder: () -> Unit,
+    onSaveDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?) -> Unit,
     onChangePicture: () -> Unit,
     onToggleVisibility: () -> Unit,
     onResetToDefaultIcon: () -> Unit,
+    onDeleteTile: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var displayLabel by remember(target.boardId, target.buttonId) { mutableStateOf(target.tileLabel) }
+    var spokenText by remember(target.boardId, target.buttonId) { mutableStateOf(target.vocalization.orEmpty()) }
+    var selectedStyleId by remember(target.boardId, target.buttonId) { mutableStateOf(target.styleId) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -57,6 +85,7 @@ fun TileEditSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp)
         ) {
@@ -92,88 +121,199 @@ fun TileEditSheet(
                     }
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.action_close)
-                    )
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
+                }
+            }
+
+            // Prominent folder navigation button when editing a Folder tile
+            if (target.isFolder && target.linkedFolderBoardId != null) {
+                Button(
+                    onClick = onOpenFolder,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.tile_edit_open_folder))
                 }
             }
 
             HorizontalDivider()
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button(
-                    onClick = onChangePicture,
+            OutlinedTextField(
+                value = displayLabel,
+                onValueChange = { displayLabel = it },
+                label = { Text(stringResource(R.string.tile_edit_display_label)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (!target.isFolder) {
+                OutlinedTextField(
+                    value = spokenText,
+                    onValueChange = { spokenText = it },
+                    label = { Text(stringResource(R.string.tile_edit_spoken_text)) },
+                    supportingText = { Text(stringResource(R.string.tile_edit_spoken_text_hint)) },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ImageSearch,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.tile_edit_change_picture))
-                }
-                Text(
-                    text = stringResource(R.string.tile_edit_change_picture_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FitzgeraldColorSwatchRow(
+                selectedStyleId = selectedStyleId,
+                onSelectStyleId = { selectedStyleId = it }
+            )
+
+            Button(
+                onClick = { onSaveDetails(displayLabel, spokenText, selectedStyleId) },
+                enabled = displayLabel.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.action_save))
+            }
+
+            HorizontalDivider()
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 FilledTonalButton(
-                    onClick = onToggleVisibility,
-                    modifier = Modifier.fillMaxWidth()
+                    onClick = onChangePicture,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = if (target.isCurrentlyHidden) {
-                            Icons.Rounded.Visibility
-                        } else {
-                            Icons.Rounded.VisibilityOff
-                        },
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(
-                            if (target.isCurrentlyHidden) {
-                                R.string.tile_edit_reveal_tile
-                            } else {
-                                R.string.tile_edit_hide_tile
-                            }
-                        )
-                    )
+                    Icon(Icons.Rounded.ImageSearch, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.tile_edit_change_picture), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(
-                    text = stringResource(
-                        if (target.isCurrentlyHidden) {
-                            R.string.tile_edit_reveal_tile_desc
-                        } else {
-                            R.string.tile_edit_hide_tile_desc
-                        }
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                OutlinedButton(
+                    onClick = onResetToDefaultIcon,
+                    enabled = target.hasCustomSymbol,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.tile_edit_reset_icon), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
 
-            OutlinedButton(
-                onClick = onResetToDefaultIcon,
-                enabled = target.hasCustomSymbol,
+            FilledTonalButton(
+                onClick = onToggleVisibility,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.RestartAlt,
+                    imageVector = if (target.isCurrentlyHidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.tile_edit_reset_icon))
+                Text(
+                    stringResource(
+                        if (target.isCurrentlyHidden) R.string.tile_edit_reveal_tile else R.string.tile_edit_hide_tile
+                    )
+                )
+            }
+
+            OutlinedButton(
+                onClick = { showDeleteConfirm = true },
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.tile_edit_delete_tile))
             }
 
             Spacer(modifier = Modifier.height(4.dp))
+        }
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(stringResource(R.string.tile_edit_delete_confirm_title, target.tileLabel)) },
+            text = {
+                Text(
+                    stringResource(
+                        if (target.isFolder) R.string.tile_edit_delete_folder_body else R.string.tile_edit_delete_word_body
+                    )
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDeleteTile()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+internal fun FitzgeraldColorSwatchRow(
+    selectedStyleId: String?,
+    onSelectStyleId: (String?) -> Unit
+) {
+    val palette = LocalFitzgeraldPalette.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.tile_edit_color_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+        ) {
+            FitzgeraldPresets.ALL.forEach { preset ->
+                val isSelected = selectedStyleId == preset.styleId
+                val accent = preset.accentFor(palette)
+                Surface(
+                    onClick = { onSelectStyleId(preset.styleId) },
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                    },
+                    border = BorderStroke(
+                        width = if (isSelected) 2.dp else 1.dp,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else accent.border
+                    )
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(14.dp)
+                                .clip(CircleShape)
+                                .background(accent.accent)
+                        )
+                        Text(
+                            text = stringResource(preset.labelRes),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
         }
     }
 }

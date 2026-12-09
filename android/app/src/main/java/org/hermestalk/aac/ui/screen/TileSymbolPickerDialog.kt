@@ -3,7 +3,9 @@ package org.hermestalk.aac.ui.screen
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,10 +57,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.hermestalk.aac.R
+import org.hermestalk.aac.symbols.SymbolPackCatalog
 import org.hermestalk.aac.symbols.SymbolPackId
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.ui.components.LocalSymbolBitmapLoader
+import org.hermestalk.aac.ui.state.SymbolPickerPurpose
 import org.hermestalk.aac.ui.state.SymbolPickerState
 
 @Composable
@@ -96,9 +100,13 @@ fun TileSymbolPickerDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    val title = pickerState.editingTarget?.let { target ->
-                        stringResource(R.string.picker_title_for_tile, target.tileLabel)
-                    } ?: stringResource(R.string.picker_title_browse)
+                    val title = when (pickerState.purpose) {
+                        SymbolPickerPurpose.EDIT_EXISTING_TILE -> pickerState.editingTarget?.let { target ->
+                            stringResource(R.string.picker_title_for_tile, target.tileLabel)
+                        } ?: stringResource(R.string.picker_title_browse)
+                        SymbolPickerPurpose.ADD_NEW_TILE -> stringResource(R.string.picker_title_for_new_tile)
+                        SymbolPickerPurpose.BROWSE_ONLY -> stringResource(R.string.picker_title_browse)
+                    }
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
@@ -149,27 +157,35 @@ fun TileSymbolPickerDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    FilterChip(
-                        selected = pickerState.packFilter == null,
-                        onClick = { onPackFilterChange(null) },
-                        label = { Text(stringResource(R.string.picker_filter_all)) }
-                    )
-                    FilterChip(
-                        selected = pickerState.packFilter == SymbolPackId.ARASAAC_EL,
-                        enabled = symbolPacks.arasaacState.isInstalled,
-                        onClick = { onPackFilterChange(SymbolPackId.ARASAAC_EL) },
-                        label = { Text(stringResource(R.string.picker_filter_arasaac)) }
-                    )
-                    FilterChip(
-                        selected = pickerState.packFilter == SymbolPackId.MULBERRY,
-                        enabled = symbolPacks.mulberryState.isInstalled,
-                        onClick = { onPackFilterChange(SymbolPackId.MULBERRY) },
-                        label = { Text(stringResource(R.string.picker_filter_mulberry)) }
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState())
+                    ) {
+                        FilterChip(
+                            selected = pickerState.packFilter == null,
+                            onClick = { onPackFilterChange(null) },
+                            label = { Text(stringResource(R.string.picker_filter_all)) }
+                        )
+                        val packChips = listOf(
+                            SymbolPackId.ARASAAC_EL to R.string.picker_filter_arasaac,
+                            SymbolPackId.MULBERRY to R.string.picker_filter_mulberry,
+                            SymbolPackId.PICOM_REALISTIC to R.string.picker_filter_picom_realistic,
+                            SymbolPackId.PICOM_CARTOON to R.string.picker_filter_picom_cartoon,
+                            SymbolPackId.PICOM_CUTE to R.string.picker_filter_picom_cute
+                        )
+                        packChips.forEach { (packId, labelRes) ->
+                            FilterChip(
+                                selected = pickerState.packFilter == packId,
+                                enabled = symbolPacks.isInstalled(packId),
+                                onClick = { onPackFilterChange(packId) },
+                                label = { Text(stringResource(labelRes), maxLines = 1) }
+                            )
+                        }
+                    }
 
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    if (!pickerState.isBrowseOnly && hasCustomOverride) {
+                    if (pickerState.purpose == SymbolPickerPurpose.EDIT_EXISTING_TILE && hasCustomOverride) {
                         OutlinedButton(onClick = onResetToDefault) {
                             Icon(
                                 imageVector = Icons.Rounded.RestartAlt,
@@ -177,7 +193,7 @@ fun TileSymbolPickerDialog(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.tile_edit_reset_icon))
+                            Text(stringResource(R.string.tile_edit_reset_icon), maxLines = 1)
                         }
                     }
                 }
@@ -293,7 +309,14 @@ private fun SymbolResultCard(
         bitmap = loader?.loadBitmap(hit.packId, hit.symbolId)?.asImageBitmap()
     }
 
-    val packTag = if (hit.packId == SymbolPackId.ARASAAC_EL) "ARASAAC" else "Mulberry"
+    val packTag = when (hit.packId) {
+        SymbolPackId.ARASAAC_EL -> stringResource(R.string.picker_filter_arasaac)
+        SymbolPackId.MULBERRY -> stringResource(R.string.picker_filter_mulberry)
+        SymbolPackId.PICOM_REALISTIC -> stringResource(R.string.picker_filter_picom_realistic)
+        SymbolPackId.PICOM_CARTOON -> stringResource(R.string.picker_filter_picom_cartoon)
+        SymbolPackId.PICOM_CUTE -> stringResource(R.string.picker_filter_picom_cute)
+        else -> SymbolPackCatalog.shortNameFor(hit.packId)
+    }
 
     Surface(
         shape = RoundedCornerShape(12.dp),

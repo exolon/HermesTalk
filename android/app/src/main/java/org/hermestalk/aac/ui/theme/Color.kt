@@ -40,6 +40,7 @@ data class FitzgeraldPalette(
     val noun: FitzgeraldAccent,
     val descriptor: FitzgeraldAccent,
     val social: FitzgeraldAccent,
+    val question: FitzgeraldAccent,
     val folder: FitzgeraldAccent
 )
 
@@ -51,7 +52,8 @@ val LightFitzgeraldPalette = FitzgeraldPalette(
     noun = FitzgeraldAccent(border = Color(0xFFE4AF8A), accent = Color(0xFFD97736)),
     descriptor = FitzgeraldAccent(border = Color(0xFF96BCE0), accent = Color(0xFF3B82C4)),
     social = FitzgeraldAccent(border = Color(0xFFDDA2B8), accent = Color(0xFFC45B84)),
-    folder = FitzgeraldAccent(border = Color(0xFFA7B3DA), accent = Color(0xFF5A6FB8))
+    question = FitzgeraldAccent(border = Color(0xFFC4A7E7), accent = Color(0xFF7C4DFF)),
+    folder = FitzgeraldAccent(border = Color(0xFF7EC5C7), accent = Color(0xFF0F8B8D))
 )
 
 val DarkFitzgeraldPalette = FitzgeraldPalette(
@@ -61,5 +63,6 @@ val DarkFitzgeraldPalette = FitzgeraldPalette(
     noun = FitzgeraldAccent(border = Color(0xFF8A5432), accent = Color(0xFFE6965E)),
     descriptor = FitzgeraldAccent(border = Color(0xFF3A648C), accent = Color(0xFF6AAAE6)),
     social = FitzgeraldAccent(border = Color(0xFF82455E), accent = Color(0xFFDE80A5)),
-    folder = FitzgeraldAccent(border = Color(0xFF4B5B8C), accent = Color(0xFF889CE0))
+    question = FitzgeraldAccent(border = Color(0xFF63489A), accent = Color(0xFFB394F7)),
+    folder = FitzgeraldAccent(border = Color(0xFF286B6D), accent = Color(0xFF52C7C9))
 )

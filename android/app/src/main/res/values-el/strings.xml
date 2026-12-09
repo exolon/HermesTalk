@@ -10,6 +10,10 @@
     <string name="action_delete_pack">Διαγραφή πακέτου</string>
     <string name="action_test_voice">Δοκιμή φωνής</string>
     <string name="action_clear">Καθαρισμός</string>
+    <string name="action_save">Αποθήκευση</string>
+    <string name="action_cancel">Ακύρωση</string>
+    <string name="action_delete">Διαγραφή</string>
+    <string name="action_add">Προσθήκη</string>
     <string name="status_active">Ενεργή</string>
     <string name="status_installed">Εγκατεστημένο</string>
     <string name="status_unknown">Άγνωστο</string>
@@ -88,34 +92,96 @@
     <string name="symbols_mulberry_title">Mulberry Symbols v3.6.1 (3.436 σχέδια)</string>
     <string name="symbols_mulberry_notice">CC BY-SA 4.0 — Mulberry Symbols v3.6.1 (Steve Lee, mulberrysymbols.org). Ελληνική αναζήτηση εμπλουτισμένη με Open Multilingual WordNet &amp; OPUS-MT (Apache 2.0).</string>
     <string name="symbols_mulberry_download">Λήψη πακέτου Mulberry (~16 MB)</string>
+    <string name="symbols_picom_realistic_title">PiCom AI Ρεαλιστικές (12.023 εικόνες)</string>
+    <string name="symbols_picom_cartoon_title">PiCom AI Καρτούν (3.029 εικόνες)</string>
+    <string name="symbols_picom_cute_title">PiCom AI Χαριτωμένες (2.651 εικόνες)</string>
+    <string name="symbols_picom_notice">CC BY-SA 4.0 — Sensory App House με Global Symbols (globalsymbols.com). Ελληνική αναζήτηση εμπλουτισμένη με Open Multilingual WordNet &amp; OPUS-MT (Apache 2.0).</string>
+    <string name="symbols_picom_realistic_download">Λήψη PiCom AI Ρεαλιστικές (~210,3 MB)</string>
+    <string name="symbols_picom_cartoon_download">Λήψη PiCom AI Καρτούν (~54,1 MB)</string>
+    <string name="symbols_picom_cute_download">Λήψη PiCom AI Χαριτωμένες (~39,6 MB)</string>
+    <string name="symbols_error_low_storage">Δεν υπάρχει αρκετός ελεύθερος χώρος στο tablet. Απαιτούνται τουλάχιστον %1$d MB ελεύθερου χώρου πριν τη λήψη.</string>
+    <string name="symbols_error_checksum">Απέτυχε η επαλήθευση της λήψης. Δοκιμάστε ξανά σε σταθερή σύνδεση Wi-Fi.</string>
+    <string name="symbols_error_generic">Η λήψη απέτυχε. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
     <string name="symbols_downloading_verifying">Λήψη και επαλήθευση…</string>
     <string name="symbols_delete_pack">Διαγραφή πακέτου %1$s (%2$s)</string>
 
-    <!-- Edit Mode, Tile Edit Sheet & Symbol Picker -->
-    <string name="edit_mode_banner">Λειτουργία Επεξεργασίας — πατήστε ένα πλακίδιο για αλλαγή εικόνας ή απόκρυψη</string>
+    <!-- Edit Mode, Tile & Folder Editor, Color Presets & Symbol Picker -->
+    <string name="edit_mode_banner">Λειτουργία Επεξεργασίας — πατήστε πλακίδιο για επεξεργασία ή + για προσθήκη</string>
+    <string name="edit_mode_add_slot_cd">Προσθήκη πλακιδίου ή φακέλου σε κενή θέση</string>
     <string name="tile_edit_title">Επεξεργασία: %1$s</string>
+    <string name="tile_edit_open_folder">Άνοιγμα φακέλου για επεξεργασία</string>
+    <string name="tile_edit_display_label">Εμφανιζόμενο κείμενο</string>
+    <string name="tile_edit_spoken_text">Προσαρμοσμένη εκφώνηση (προαιρετικό)</string>
+    <string name="tile_edit_spoken_text_hint">Αφήστε το κενό για να εκφωνείται το εμφανιζόμενο κείμενο</string>
+    <string name="tile_edit_color_title">Χρώμα πλακιδίου</string>
+    <string name="color_preset_default">Προεπιλογή</string>
+    <string name="color_preset_yellow">Κίτρινο · Βασικά</string>
+    <string name="color_preset_green">Πράσινο · Ρήματα</string>
+    <string name="color_preset_blue">Μπλε · Περιγραφές</string>
+    <string name="color_preset_orange">Πορτοκαλί · Ουσιαστικά</string>
+    <string name="color_preset_pink">Ροζ · Κοινωνικά</string>
+    <string name="color_preset_purple">Μοβ · Ερωτήσεις</string>
+    <string name="color_preset_teal">Πετρόλ · Φάκελοι</string>
     <string name="tile_edit_change_picture">Αλλαγή εικόνας</string>
-    <string name="tile_edit_change_picture_desc">Επιλέξτε σύμβολο από τα πακέτα ARASAAC ή Mulberry χωρίς να αλλάξει η ελληνική λέξη.</string>
+    <string name="tile_edit_change_picture_desc">Επιλέξτε εικόνα από τις ληφθείσες βιβλιοθήκες χωρίς να αλλάξει η ελληνική λέξη.</string>
     <string name="tile_edit_hide_tile">Απόκρυψη πλακιδίου (κενή θέση)</string>
     <string name="tile_edit_hide_tile_desc">Αφήνει κενό χώρο στον πίνακα ώστε τα διπλανά σύμβολα να μένουν στην ίδια θέση.</string>
     <string name="tile_edit_reveal_tile">Εμφάνιση πλακιδίου</string>
     <string name="tile_edit_reveal_tile_desc">Επαναφέρει το πλακίδιο στην ίδια θέση του πίνακα.</string>
     <string name="tile_edit_reset_icon">Επαναφορά αρχικού εικονιδίου</string>
     <string name="tile_edit_hidden_badge">Κρυφό</string>
+    <string name="tile_edit_delete_tile">Διαγραφή πλακιδίου</string>
+    <string name="tile_edit_delete_confirm_title">Διαγραφή του «%1$s»;</string>
+    <string name="tile_edit_delete_word_body">Η θέση θα μείνει κενή χωρίς να μετακινηθούν τα διπλανά πλακίδια.</string>
+    <string name="tile_edit_delete_folder_body">Η διαγραφή αυτού του φακέλου θα αφαιρέσει και όλα τα πλακίδια που περιέχει. Τα διπλανά πλακίδια θα παραμείνουν στη θέση τους.</string>
+
+    <string name="add_tile_title">Προσθήκη πλακιδίου ή φακέλου</string>
+    <string name="add_tile_type_word">Πλακίδιο λέξης</string>
+    <string name="add_tile_type_folder">Φάκελος</string>
+    <string name="add_tile_pick_picture">Επιλογή εικόνας (προαιρετικό)</string>
+    <string name="add_tile_selected_picture">Επιλεγμένη: %1$s</string>
+    <string name="add_tile_create_word">Προσθήκη πλακιδίου</string>
+    <string name="add_tile_create_folder">Προσθήκη φακέλου</string>
+    <string name="add_tile_create_and_open_folder">Δημιουργία &amp; άνοιγμα</string>
 
     <string name="picker_title_for_tile">Επιλογή εικόνας · %1$s</string>
+    <string name="picker_title_for_new_tile">Επιλογή εικόνας για νέο πλακίδιο</string>
     <string name="picker_title_browse">Περιήγηση συμβόλων εκτός σύνδεσης</string>
     <string name="picker_search_placeholder">Αναζήτηση στα Ελληνικά ή Αγγλικά (π.χ. νερό, σκύλος, water)</string>
     <string name="picker_filter_all">Όλα</string>
     <string name="picker_filter_arasaac">ARASAAC</string>
     <string name="picker_filter_mulberry">Mulberry</string>
+    <string name="picker_filter_picom_realistic">Ρεαλιστικές</string>
+    <string name="picker_filter_picom_cartoon">Καρτούν</string>
+    <string name="picker_filter_picom_cute">Χαριτωμένες</string>
     <string name="picker_no_results">Δεν βρέθηκαν σύμβολα για «%1$s».</string>
     <string name="picker_empty_title">Δεν έχει ληφθεί ακόμα βιβλιοθήκη συμβόλων</string>
-    <string name="picker_empty_desc">Κατεβάστε το πακέτο ARASAAC ή Mulberry από τις Ρυθμίσεις Φροντιστή για να αναζητήσετε και να αλλάξετε εικόνες.</string>
+    <string name="picker_empty_desc">Κατεβάστε βιβλιοθήκες ARASAAC, Mulberry ή PiCom AI από τις Ρυθμίσεις Φροντιστή για να αναζητήσετε και να αλλάξετε εικόνες.</string>
     <string name="picker_open_symbol_packs">Άνοιγμα πακέτων συμβόλων</string>
+
+    <!-- Backup & Restore Card (Board & Display Tab) -->
+    <string name="backup_section_title">Αντίγραφα ασφαλείας &amp; επαναφορά</string>
+    <string name="backup_section_desc">Αποθηκεύστε πλήρες αντίγραφο των πινάκων, φακέλων, χρωμάτων και εικόνων σας ή επαναφέρετε από τη συσκευή ή το Google Drive.</string>
+    <string name="backup_export_button">Εξαγωγή αντιγράφου (.obz)</string>
+    <string name="backup_import_button">Εισαγωγή / επαναφορά (.obz / .obf)</string>
+    <string name="backup_reset_button">Επαναφορά αρχικού πίνακα</string>
+    <string name="backup_import_confirm_title">Επαναφορά αντιγράφου πίνακα;</string>
+    <string name="backup_import_confirm_body">Βρέθηκαν %1$d πίνακες και %2$d πλακίδια (αρχική: «%3$s»). Θα αποθηκευτεί αυτόματα ένα τοπικό αντίγραφο ασφαλείας πριν την επαναφορά.</string>
+    <string name="backup_import_confirm_action">Επαναφορά αντιγράφου</string>
+    <string name="backup_reset_confirm_title">Επαναφορά αρχικού πίνακα;</string>
+    <string name="backup_reset_confirm_body">Θα αποθηκευτεί αυτόματα ένα τοπικό αντίγραφο ασφαλείας του τρέχοντος πίνακα πριν επανέλθει ο αρχικός ελληνικός πίνακας.</string>
+    <string name="backup_reset_confirm_action">Επαναφορά</string>
+    <string name="backup_feedback_export_ok">Το αντίγραφο ασφαλείας αποθηκεύτηκε.</string>
+    <string name="backup_feedback_import_ok">Ο πίνακας επαναφέρθηκε επιτυχώς.</string>
+    <string name="backup_feedback_reset_ok">Επαναφέρθηκε ο αρχικός πίνακας.</string>
+    <string name="backup_feedback_error_zip_slip">Η εισαγωγή ακυρώθηκε: το αρχείο περιέχει μη ασφαλείς διαδρομές.</string>
+    <string name="backup_feedback_error_too_large">Η εισαγωγή ακυρώθηκε: το αρχείο υπερβαίνει το όριο ασφαλείας (50 MB / 2.000 αρχεία).</string>
+    <string name="backup_feedback_error_invalid">Το αρχείο δεν είναι έγκυρο αντίγραφο πίνακα. Ο τρέχων πίνακας παρέμεινε αμετάβλητος.</string>
+    <string name="backup_feedback_error_io">Δεν ήταν δυνατή η ολοκλήρωση της ενέργειας αντιγράφου ασφαλείας. Δοκιμάστε ξανά.</string>
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">Τι νέο υπάρχει στο HermesTalk</string>
+    <string name="changelog_v060">Προστέθηκαν τρεις νέες βιβλιοθήκες εικόνων PiCom AI (Ρεαλιστικές, Καρτούν και Χαριτωμένες), πλήρης επεξεργασία πλακιδίων και φακέλων στη συσκευή (κείμενο, προσαρμοσμένη εκφώνηση, χρώματα, προσθήκη και διαγραφή) καθώς και δημιουργία αντιγράφων ασφαλείας και επαναφορά πινάκων.</string>
     <string name="changelog_v050">Αναδιοργανώθηκαν οι Ρυθμίσεις Φροντιστή σε πέντε καρτέλες με ξεχωριστές οθόνες για Αλλαγές και Άδειες &amp; Μνεία, προστέθηκε επιλογή γλώσσας Ελληνικά/English για τις ρυθμίσεις, διορθώθηκε η επεξεργασία πλακιδίων με απόκρυψη/εμφάνιση, βελτιώθηκαν τα εικονίδια φακέλων και η μπάρα φράσης, και μειώθηκε το μέγεθος εγκατάστασης.</string>
     <string name="changelog_v040">Προστέθηκαν βιβλιοθήκες συμβόλων εκτός σύνδεσης (ARASAAC Ελληνικά και Mulberry), αναζήτηση συμβόλων στα Ελληνικά και Αγγλικά, κλειδωμένη Λειτουργία Επεξεργασίας φροντιστή για αλλαγή εικόνων στο tablet, και διορθώθηκαν οι λήψεις του πακέτου Pocket TTS Ελληνικά.</string>
     <string name="changelog_v030">Προστέθηκε το προαιρετικό πακέτο φωνών Pocket TTS Ελληνικά (7 φυσικές ελληνικές φωνές όπως Αθηνά και Κώστας για tablet με μνήμη 6 GB+), πιο ξεκάθαρα κουμπιά λήψης πακέτων και ταχύτερη επανάληψη φράσεων.</string>
@@ -131,6 +197,8 @@
     <string name="credits_arasaac_body">Τα εικονογράμματα ARASAAC ανήκουν στην Κυβέρνηση της Αραγονίας (CATEDU) και δημιουργήθηκαν από τον Sergio Palao για το ARASAAC (https://arasaac.org), υπό άδεια Creative Commons BY-NC-SA 4.0.</string>
     <string name="credits_mulberry_title">Mulberry Symbols v3.6.1 (CC BY-SA 4.0)</string>
     <string name="credits_mulberry_body">Mulberry Symbols v3.6.1, Πνευματικά δικαιώματα 2018–2026 Steve Lee (https://mulberrysymbols.org), υπό άδεια Creative Commons BY-SA 4.0.</string>
+    <string name="credits_picom_title">Συλλογές εικόνων PiCom AI (CC BY-SA 4.0)</string>
+    <string name="credits_picom_body">Οι συλλογές PiCom AI Ρεαλιστικές, PiCom AI Καρτούν και PiCom AI Χαριτωμένες δημιουργήθηκαν από την Sensory App House με το Global Symbols (https://globalsymbols.com), υπό άδεια Creative Commons BY-SA 4.0.</string>
     <string name="credits_enrichment_title">Εμπλουτισμός ελληνικής αναζήτησης (Apache 2.0)</string>
     <string name="credits_enrichment_body">Οι ελληνικές λέξεις-κλειδιά αναζήτησης αξιοποιούν το Open Multilingual WordNet (omw-el:1.4 &amp; omw-en:1.4) και το Helsinki-NLP/opus-mt-en-grk, αμφότερα με άδεια Apache 2.0.</string>
     <string name="credits_supertonic_title">Φωνές εκτός σύνδεσης Supertonic 3 (OpenRAIL-M)</string>

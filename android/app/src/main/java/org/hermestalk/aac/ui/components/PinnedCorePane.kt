@@ -39,7 +39,8 @@ fun PinnedCorePane(
     isHorizontalStrip: Boolean = false,
     tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
     tileVisibilityOverrides: Map<String, Boolean> = emptyMap(),
-    isEditMode: Boolean = false
+    isEditMode: Boolean = false,
+    onEmptySlotTapped: ((row: Int, col: Int) -> Unit)? = null
 ) {
     val buttonMap = remember(coreBoard) { coreBoard.buttonMap() }
     val imageMap = remember(coreBoard) { coreBoard.imageMap() }
@@ -81,6 +82,9 @@ fun PinnedCorePane(
                     ) {
                         for (colIdx in 0 until stripColumns) {
                             val flatIndex = rowIdx * stripColumns + colIdx
+                            val coreCols = coreBoard.grid.columns.coerceAtLeast(1)
+                            val origRow = flatIndex / coreCols
+                            val origCol = flatIndex % coreCols
                             val buttonId = orderedIds.getOrNull(flatIndex)
                             val button = buttonId?.let { buttonMap[it] }
                             val imagePath = button?.imageId?.let { imgId ->
@@ -102,6 +106,11 @@ fun PinnedCorePane(
                                 symbolOverride = symbolOverride,
                                 isHidden = isHidden,
                                 isEditMode = isEditMode,
+                                onEmptySlotTap = if (flatIndex < orderedIds.size && onEmptySlotTapped != null) {
+                                    { onEmptySlotTapped(origRow, origCol) }
+                                } else {
+                                    null
+                                },
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxSize()
@@ -157,6 +166,7 @@ fun PinnedCorePane(
                         symbolOverride = symbolOverride,
                         isHidden = isHidden,
                         isEditMode = isEditMode,
+                        onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(rowIndex, colIndex) } },
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize()

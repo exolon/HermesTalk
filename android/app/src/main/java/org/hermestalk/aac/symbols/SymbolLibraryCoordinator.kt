@@ -12,17 +12,44 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 data class SymbolPacksSnapshot(
-    val arasaacState: SymbolPackUiState = SymbolPackUiState(packId = SymbolPackId.ARASAAC_EL),
-    val mulberryState: SymbolPackUiState = SymbolPackUiState(packId = SymbolPackId.MULBERRY),
+    val statesByPackId: Map<String, SymbolPackUiState> = SymbolPackCatalog.ALL_PACKS.associate {
+        it.packId to SymbolPackUiState(packId = it.packId)
+    },
     val revision: Int = 0
 ) {
-    val hasAnyInstalledPack: Boolean
-        get() = arasaacState.isInstalled || mulberryState.isInstalled
+    val arasaacState: SymbolPackUiState
+        get() = stateFor(SymbolPackId.ARASAAC_EL)
 
-    fun isInstalled(packId: String): Boolean = when (packId) {
-        SymbolPackId.ARASAAC_EL -> arasaacState.isInstalled
-        SymbolPackId.MULBERRY -> mulberryState.isInstalled
-        else -> false
+    val mulberryState: SymbolPackUiState
+        get() = stateFor(SymbolPackId.MULBERRY)
+
+    val picomRealisticState: SymbolPackUiState
+        get() = stateFor(SymbolPackId.PICOM_REALISTIC)
+
+    val picomCartoonState: SymbolPackUiState
+        get() = stateFor(SymbolPackId.PICOM_CARTOON)
+
+    val picomCuteState: SymbolPackUiState
+        get() = stateFor(SymbolPackId.PICOM_CUTE)
+
+    val hasAnyInstalledPack: Boolean
+        get() = statesByPackId.values.any { it.isInstalled }
+
+    fun stateFor(packId: String): SymbolPackUiState =
+        statesByPackId[packId] ?: SymbolPackUiState(packId = packId)
+
+    fun isInstalled(packId: String): Boolean = stateFor(packId).isInstalled
+
+    companion object {
+        fun singleInstalled(packId: String): SymbolPacksSnapshot {
+            val base = SymbolPackCatalog.ALL_PACKS.associate {
+                it.packId to SymbolPackUiState(
+                    packId = it.packId,
+                    status = if (it.packId == packId) SymbolPackStatus.INSTALLED else SymbolPackStatus.NOT_INSTALLED
+                )
+            }
+            return SymbolPacksSnapshot(statesByPackId = base)
+        }
     }
 }
 
@@ -38,7 +65,13 @@ interface SymbolLibraryController {
 
     fun refreshPacks()
 
-    suspend fun search(query: String, packFilter: String? = null, limit: Int = SymbolRepository.DEFAULT_SEARCH_LIMIT): List<SymbolSearchHit>
+    suspend fun search(
+        query: String,
+        packFilter: String? = null,
+        limit: Int = SymbolRepository.DEFAULT_SEARCH_LIMIT
+    ): List<SymbolSearchHit>
+
+    suspend fun loadRawBlob(packId: String, symbolId: String): SymbolBlobPayload? = null
 
     fun shutdown()
 }
@@ -58,26 +91,21 @@ class SymbolLibraryCoordinator(
     override val bitmapLoader: SymbolBitmapLoader = SymbolBitmapLoader(repository)
 
     private val _revision = MutableStateFlow(0)
-    private val _packsState = MutableStateFlow(
-        SymbolPacksSnapshot(
-            arasaacState = packManager.arasaacState.value,
-            mulberryState = packManager.mulberryState.value
-        )
-    )
+    private val _packsState = MutableStateFlow(currentSnapshot(0))
     override val packsState: StateFlow<SymbolPacksSnapshot> = _packsState.asStateFlow()
 
     init {
         scope.launch {
-            combine(
-                packManager.arasaacState,
-                packManager.mulberryState,
-                _revision
-            ) { arasaac, mulberry, rev ->
-                SymbolPacksSnapshot(
-                    arasaacState = arasaac,
-                    mulberryState = mulberry,
-                    revision = rev
-                )
+            val flows = packManager.allStateFlows() + _revision
+            combine(flows) { values ->
+                val rev = values.last() as Int
+                val map = buildMap<String, SymbolPackUiState> {
+                    for (i in 0 until values.lastIndex) {
+                        val st = values[i] as SymbolPackUiState
+                        put(st.packId, st)
+                    }
+                }
+                SymbolPacksSnapshot(statesByPackId = map, revision = rev)
             }.collect { snapshot ->
                 _packsState.value = snapshot
             }
@@ -117,10 +145,20 @@ class SymbolLibraryCoordinator(
         limit: Int
     ): List<SymbolSearchHit> = repository.search(query = query, packFilter = packFilter, limit = limit)
 
+    override suspend fun loadRawBlob(packId: String, symbolId: String): SymbolBlobPayload? =
+        repository.loadBlob(packId = packId, symbolId = symbolId)
+
     override fun shutdown() {
         packManager.cancelAllDownloads()
         repository.closeAll()
         bitmapLoader.clear()
         scope.cancel()
     }
+
+    private fun currentSnapshot(rev: Int): SymbolPacksSnapshot = SymbolPacksSnapshot(
+        statesByPackId = SymbolPackCatalog.ALL_PACKS.associate { def ->
+            def.packId to packManager.stateFlowFor(def.packId).value
+        },
+        revision = rev
+    )
 }

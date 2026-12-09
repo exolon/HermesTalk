@@ -81,9 +81,22 @@ fun CommunicatorScreen(
     onCloseCaregiverSheet: () -> Unit,
     onEnterEditMode: () -> Unit,
     onExitEditMode: () -> Unit,
+    onEmptySlotTapped: (boardId: String, row: Int, col: Int) -> Unit,
+    onOpenFolderFromEditSheet: () -> Unit,
+    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?) -> Unit,
+    onDeleteEditingTile: () -> Unit,
     onOpenPicturePickerForEditingTile: () -> Unit,
     onToggleEditingTileVisibility: () -> Unit,
     onDismissTileEditSheet: () -> Unit,
+    onPickPictureForAddDialog: (initialQuery: String) -> Unit,
+    onClearPictureForAddDialog: () -> Unit,
+    onCreateTileAtOpenSlot: (displayLabel: String, spokenTextOverride: String?, styleId: String?, isFolder: Boolean, openCreatedFolder: Boolean) -> Unit,
+    onDismissAddTileDialog: () -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
+    onConfirmImportBackup: () -> Unit,
+    onDismissImportPreview: () -> Unit,
+    onResetToDefaultBoard: () -> Unit,
     onBrowseSymbols: () -> Unit,
     onSymbolSearchQueryChange: (String) -> Unit,
     onSymbolPackFilterChange: (String?) -> Unit,
@@ -213,6 +226,7 @@ fun CommunicatorScreen(
                                         tileSymbolOverrides = uiState.tileSymbolOverrides,
                                         tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                         isEditMode = uiState.isEditMode,
+                                        onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     Spacer(modifier = Modifier.height(10.dp))
@@ -236,6 +250,7 @@ fun CommunicatorScreen(
                                     tileSymbolOverrides = uiState.tileSymbolOverrides,
                                     tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                     isEditMode = uiState.isEditMode,
+                                    onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxWidth()
@@ -256,6 +271,7 @@ fun CommunicatorScreen(
                                         tileSymbolOverrides = uiState.tileSymbolOverrides,
                                         tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                         isEditMode = uiState.isEditMode,
+                                        onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
                                         modifier = Modifier
                                             .weight(0.32f)
                                             .fillMaxHeight()
@@ -281,6 +297,7 @@ fun CommunicatorScreen(
                                     tileSymbolOverrides = uiState.tileSymbolOverrides,
                                     tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                     isEditMode = uiState.isEditMode,
+                                    onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
                                     modifier = Modifier
                                         .weight(if (pinnedCore != null) 0.68f else 1f)
                                         .fillMaxHeight()
@@ -316,9 +333,17 @@ fun CommunicatorScreen(
                 prewarmProgress = uiState.prewarmProgress,
                 cacheSizeBytes = uiState.cacheSizeBytes,
                 lastLatency = uiState.lastSynthesisLatency,
+                isBackupBusy = uiState.isBackupBusy,
+                backupFeedback = uiState.backupFeedback,
+                pendingImportPreview = uiState.pendingImportPreview,
                 onSelectTab = onSelectCaregiverTab,
                 onDismiss = onCloseCaregiverSheet,
                 onEnterEditMode = onEnterEditMode,
+                onExportBackup = onExportBackup,
+                onImportBackup = onImportBackup,
+                onConfirmImportBackup = onConfirmImportBackup,
+                onDismissImportPreview = onDismissImportPreview,
+                onResetToDefaultBoard = onResetToDefaultBoard,
                 onBrowseSymbols = onBrowseSymbols,
                 onStartSymbolPackDownload = onStartSymbolPackDownload,
                 onCancelSymbolPackDownload = onCancelSymbolPackDownload,
@@ -347,10 +372,24 @@ fun CommunicatorScreen(
         if (editingTarget != null) {
             TileEditSheet(
                 target = editingTarget,
+                onOpenFolder = onOpenFolderFromEditSheet,
+                onSaveDetails = onSaveEditingTileDetails,
                 onChangePicture = onOpenPicturePickerForEditingTile,
                 onToggleVisibility = onToggleEditingTileVisibility,
                 onResetToDefaultIcon = onResetTileSymbol,
+                onDeleteTile = onDeleteEditingTile,
                 onDismiss = onDismissTileEditSheet
+            )
+        }
+
+        val addSlotTarget = uiState.addTileSlotTarget
+        if (addSlotTarget != null) {
+            AddTileDialog(
+                slot = addSlotTarget,
+                onPickPicture = onPickPictureForAddDialog,
+                onClearPicture = onClearPictureForAddDialog,
+                onCreate = onCreateTileAtOpenSlot,
+                onDismiss = onDismissAddTileDialog
             )
         }
 

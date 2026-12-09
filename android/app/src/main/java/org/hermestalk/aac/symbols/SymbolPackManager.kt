@@ -2,6 +2,7 @@ package org.hermestalk.aac.symbols
 
 import android.os.StatFs
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,12 +24,14 @@ import kotlin.coroutines.coroutineContext
 
 /**
  * Single-file offline SQLite symbol-pack downloader and lifecycle manager.
- * Downloads atomically to `<packId>.sqlite.part` while computing streaming SHA-256,
- * rejects and deletes on checksum mismatch, and renames to `<packId>.sqlite` only after verification.
+ * Verifies free storage (`expectedBytes + 50 MB`) before starting, streams to `<packId>.sqlite.part`
+ * while computing SHA-256, rejects on mismatch, and renames atomically after verification.
  */
 class SymbolPackManager(
     private val filesDir: File,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val freeStorageProvider: () -> Long = { queryStatFsAvailableBytes(filesDir) },
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     val packsDir: File = File(filesDir, "symbol_packs")
 
@@ -37,11 +40,14 @@ class SymbolPackManager(
             def.packId to MutableStateFlow(buildInitialState(def))
         }
 
-    val arasaacState: StateFlow<SymbolPackUiState> =
-        packStates.getValue(SymbolPackId.ARASAAC_EL).asStateFlow()
+    fun stateFlowFor(packId: String): StateFlow<SymbolPackUiState> =
+        packStates.getValue(packId).asStateFlow()
 
-    val mulberryState: StateFlow<SymbolPackUiState> =
-        packStates.getValue(SymbolPackId.MULBERRY).asStateFlow()
+    fun allStateFlows(): List<StateFlow<SymbolPackUiState>> =
+        SymbolPackCatalog.ALL_PACKS.map { stateFlowFor(it.packId) }
+
+    val arasaacState: StateFlow<SymbolPackUiState> = stateFlowFor(SymbolPackId.ARASAAC_EL)
+    val mulberryState: StateFlow<SymbolPackUiState> = stateFlowFor(SymbolPackId.MULBERRY)
 
     private val downloadJobs: MutableMap<String, Job> = mutableMapOf()
 
@@ -70,21 +76,27 @@ class SymbolPackManager(
             return
         }
 
-        downloadJobs[packId] = scope.launch(Dispatchers.IO) {
+        downloadJobs[packId] = scope.launch(ioDispatcher) {
             val target = sqliteFileFor(packId)
             val partFile = File(packsDir, "$packId.sqlite.part")
             try {
                 packsDir.mkdirs()
                 val freeBytes = queryFreeStorageBytes()
-                val requiredBytes = definition.expectedBytes + definition.storageSafetyMarginBytes
-                if (freeBytes in 1 until requiredBytes) {
-                    val reqMb = (requiredBytes / (1024L * 1024L)).toInt()
+                if (!SymbolStorageGuard.hasEnoughFreeSpace(
+                        freeBytes = freeBytes,
+                        expectedBytes = definition.expectedBytes,
+                        marginBytes = definition.storageSafetyMarginBytes
+                    )
+                ) {
+                    val reqMb = SymbolStorageGuard.requiredMegabytes(definition)
                     stateFlow.value = SymbolPackUiState(
                         packId = packId,
                         status = SymbolPackStatus.ERROR,
                         totalBytes = definition.expectedBytes,
-                        freeStorageBytes = freeBytes,
-                        errorMessage = "Δεν υπάρχει αρκετός ελεύθερος χώρος (απαιτούνται ~$reqMb MB)."
+                        freeStorageBytes = freeBytes.coerceAtLeast(0L),
+                        errorCode = SymbolPackErrorCode.INSUFFICIENT_STORAGE,
+                        requiredStorageMb = reqMb,
+                        errorMessage = "Not enough free storage (requires ~$reqMb MB)."
                     )
                     return@launch
                 }
@@ -94,7 +106,7 @@ class SymbolPackManager(
                     status = SymbolPackStatus.DOWNLOADING,
                     downloadedBytes = 0L,
                     totalBytes = definition.expectedBytes,
-                    freeStorageBytes = freeBytes
+                    freeStorageBytes = freeBytes.coerceAtLeast(0L)
                 )
 
                 val actualSha = downloadAndHash(definition, partFile) { bytesDone, totalBytes ->
@@ -110,7 +122,15 @@ class SymbolPackManager(
                 val expectedSha = definition.expectedSha256.lowercase()
                 if (actualSha != expectedSha) {
                     partFile.delete()
-                    throw IOException("Αποτυχία επαλήθευσης SHA-256 για ${definition.shortName}.")
+                    stateFlow.value = SymbolPackUiState(
+                        packId = packId,
+                        status = SymbolPackStatus.ERROR,
+                        totalBytes = definition.expectedBytes,
+                        freeStorageBytes = queryFreeStorageBytes().coerceAtLeast(0L),
+                        errorCode = SymbolPackErrorCode.CHECKSUM_MISMATCH,
+                        errorMessage = "Checksum verification failed for ${definition.shortName}."
+                    )
+                    return@launch
                 }
 
                 Files.move(partFile.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
@@ -120,7 +140,7 @@ class SymbolPackManager(
                     status = SymbolPackStatus.INSTALLED,
                     downloadedBytes = finalSize,
                     totalBytes = finalSize,
-                    freeStorageBytes = queryFreeStorageBytes()
+                    freeStorageBytes = queryFreeStorageBytes().coerceAtLeast(0L)
                 )
                 onInstalled()
             } catch (_: CancellationException) {
@@ -132,8 +152,9 @@ class SymbolPackManager(
                     packId = packId,
                     status = SymbolPackStatus.ERROR,
                     totalBytes = definition.expectedBytes,
-                    freeStorageBytes = queryFreeStorageBytes(),
-                    errorMessage = exc.message ?: "Αποτυχία λήψης πακέτου συμβόλων."
+                    freeStorageBytes = queryFreeStorageBytes().coerceAtLeast(0L),
+                    errorCode = SymbolPackErrorCode.DOWNLOAD_FAILED,
+                    errorMessage = exc.message ?: "Download failed."
                 )
             }
         }
@@ -152,7 +173,7 @@ class SymbolPackManager(
         val definition = SymbolPackCatalog.definitionFor(packId)
         cancelDownload(packId)
         onBeforeDelete()
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             sqliteFileFor(packId).delete()
             File(packsDir, "$packId.sqlite.part").delete()
             File(packsDir, "$packId.sqlite-journal").delete()
@@ -213,7 +234,7 @@ class SymbolPackManager(
                 instanceFollowRedirects = false
                 connectTimeout = 20_000
                 readTimeout = 60_000
-                setRequestProperty("User-Agent", "HermesTalk-Android/0.4.0")
+                setRequestProperty("User-Agent", "HermesTalk-Android/0.6.0")
             }
             val status = conn.responseCode
             if (status in listOf(301, 302, 303, 307, 308)) {
@@ -233,7 +254,7 @@ class SymbolPackManager(
     private fun refreshPackState(definition: SymbolPackDefinition) {
         val file = sqliteFileFor(definition.packId)
         val installed = isPackInstalled(definition.packId)
-        val freeBytes = queryFreeStorageBytes()
+        val freeBytes = queryFreeStorageBytes().coerceAtLeast(0L)
         val diskBytes = if (installed) file.length() else definition.expectedBytes
         packStates.getValue(definition.packId).update { current ->
             if (current.status == SymbolPackStatus.DOWNLOADING) {
@@ -244,8 +265,7 @@ class SymbolPackManager(
                     status = if (installed) SymbolPackStatus.INSTALLED else SymbolPackStatus.NOT_INSTALLED,
                     downloadedBytes = if (installed) diskBytes else 0L,
                     totalBytes = diskBytes,
-                    freeStorageBytes = freeBytes,
-                    errorMessage = null
+                    freeStorageBytes = freeBytes
                 )
             }
         }
@@ -260,18 +280,22 @@ class SymbolPackManager(
             status = if (installed) SymbolPackStatus.INSTALLED else SymbolPackStatus.NOT_INSTALLED,
             downloadedBytes = if (installed) sizeBytes else 0L,
             totalBytes = sizeBytes,
-            freeStorageBytes = queryFreeStorageBytes()
+            freeStorageBytes = queryFreeStorageBytes().coerceAtLeast(0L)
         )
     }
 
     private fun queryFreeStorageBytes(): Long = runCatching {
-        if (!filesDir.exists()) filesDir.mkdirs()
-        StatFs(filesDir.absolutePath).availableBytes
-    }.getOrDefault(0L)
+        freeStorageProvider()
+    }.getOrDefault(-1L)
 
     companion object {
         private const val MIN_VALID_SQLITE_BYTES = 4096L
         private const val MAX_REDIRECTS = 6
         private const val PROGRESS_EMIT_STEP_BYTES = 256L * 1024L
+
+        private fun queryStatFsAvailableBytes(dir: File): Long {
+            if (!dir.exists()) dir.mkdirs()
+            return StatFs(dir.absolutePath).availableBytes
+        }
     }
 }
