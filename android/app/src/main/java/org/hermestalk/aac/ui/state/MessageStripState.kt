@@ -2,6 +2,7 @@ package org.hermestalk.aac.ui.state
 
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
+import org.hermestalk.aac.symbols.TileSymbolOverride
 import java.util.UUID
 
 data class StripItem(
@@ -10,7 +11,8 @@ data class StripItem(
     val label: String,
     val vocalization: String,
     val imageId: String? = null,
-    val imagePath: String? = null
+    val imagePath: String? = null,
+    val symbolOverride: TileSymbolOverride? = null
 )
 
 data class MessageStripState(

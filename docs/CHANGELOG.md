@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09 (Build 6)
+
+### Added
+- Downloadable single-file offline SQLite FTS5 symbol libraries (`arasaac-el-v1` ~134 MB CC BY-NC-SA 4.0 and `mulberry-v1` ~16 MB CC BY-SA 4.0) with streaming SHA-256 verification, free storage checks, progress/Cancel, and 1-tap Delete (`SymbolPackManager`).
+- Offline read-only Greek and English FTS5 symbol search (`SymbolRepository`) with accent/sigma-insensitive Greek normalization, provenance-tier sorting (`upstream` → `override` → `omw` → `mt`), safe `LIKE` fallback, and bounded `LruCache` WebP/PNG + gzipped SVG rasterization (`SymbolBitmapLoader` via `androidsvg-aar:1.4`).
+- Caregiver-gated on-device Edit Mode & Tile Symbol Swapper (`F44`) with an unmistakable amber top banner, automatic lock-off on Done and Activity `ON_STOP`, pack filter chips (`All` / `ARASAAC` / `Mulberry`), Reset to Default Icon, local tile-override persistence (`tile_symbol_overrides.json`), and clean built-in vector fallback if a pack is deleted.
+
+### Fixed
+- Pointed Pack 2 (Pocket TTS Greek) plain per-file downloads to the public `exolon/hermestalk-assets` GitHub Releases mirror using canonical `lm_main.int8.onnx`.
+
 ## [0.3.0] - 2026-12-08 (Build 5)
 
 ### Added

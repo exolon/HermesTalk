@@ -10,6 +10,8 @@ import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfJson
 import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.data.model.UserProfile
+import org.hermestalk.aac.symbols.TileSymbolOverride
+import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -35,6 +37,9 @@ class BoardsetRepository(
 
     private val defaultProfileFile: File
         get() = File(workspaceRoot, "profiles/$DEFAULT_PROFILE_FILE")
+
+    private val tileOverrideStore: TileSymbolOverrideStore
+        get() = TileSymbolOverrideStore(File(workspaceRoot, "profiles/${TileSymbolOverrideStore.FILE_NAME}"))
 
     suspend fun loadActiveBoardset(): LoadedBoardset = withContext(Dispatchers.IO) {
         ensureSeeded()
@@ -94,6 +99,16 @@ class BoardsetRepository(
             StandardCopyOption.REPLACE_EXISTING
         )
     }
+
+    suspend fun loadTileSymbolOverrides(): Map<String, TileSymbolOverride> =
+        withContext(Dispatchers.IO) {
+            tileOverrideStore.load()
+        }
+
+    suspend fun saveTileSymbolOverrides(overrides: Map<String, TileSymbolOverride>) =
+        withContext(Dispatchers.IO) {
+            tileOverrideStore.save(overrides)
+        }
 
     private fun ensureSeeded() {
         val manifestFile = File(devBoardsetDir, "manifest.json")

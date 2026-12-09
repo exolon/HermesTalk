@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -23,7 +24,12 @@ import androidx.compose.ui.res.painterResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.hermestalk.aac.R
+import org.hermestalk.aac.symbols.SymbolBitmapLoader
+import org.hermestalk.aac.symbols.TileSymbolOverride
 import java.io.File
+
+val LocalSymbolBitmapLoader = staticCompositionLocalOf<SymbolBitmapLoader?> { null }
+val LocalSymbolPacksRevision = staticCompositionLocalOf { 0 }
 
 @Composable
 fun SymbolImage(
@@ -32,8 +38,32 @@ fun SymbolImage(
     boardsetDir: File?,
     isFolder: Boolean,
     modifier: Modifier = Modifier,
-    fallbackTint: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    fallbackTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    symbolOverride: TileSymbolOverride? = null
 ) {
+    val loader = LocalSymbolBitmapLoader.current
+    val packsRevision = LocalSymbolPacksRevision.current
+
+    if (symbolOverride != null && loader != null) {
+        var packBitmap by remember(symbolOverride, packsRevision) { mutableStateOf<ImageBitmap?>(null) }
+        LaunchedEffect(symbolOverride, packsRevision) {
+            packBitmap = loader.loadBitmap(
+                packId = symbolOverride.symbolPackId,
+                symbolId = symbolOverride.symbolId
+            )?.asImageBitmap()
+        }
+        val customBitmap = packBitmap
+        if (customBitmap != null) {
+            Image(
+                bitmap = customBitmap,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Fit,
+                modifier = modifier
+            )
+            return
+        }
+    }
+
     if (imagePath != null && imagePath.startsWith("drawable/")) {
         val drawableName = imagePath.removePrefix("drawable/")
         val resId = resolveBundledDrawable(drawableName)

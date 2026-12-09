@@ -253,12 +253,13 @@ private fun StripWordChip(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
         ) {
-            if (item.imagePath != null) {
+            if (item.imagePath != null || item.symbolOverride != null) {
                 SymbolImage(
                     imagePath = item.imagePath,
                     contentDescription = null,
                     boardsetDir = boardsetDir,
                     isFolder = false,
+                    symbolOverride = item.symbolOverride,
                     modifier = Modifier.size(34.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))

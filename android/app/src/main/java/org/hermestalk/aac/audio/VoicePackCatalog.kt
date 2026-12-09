@@ -30,7 +30,7 @@ object VoicePackCatalog {
         "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/main"
 
     const val POCKET_GREEK_BASE_URL =
-        "https://github.com/exolon/HermesTalk/releases/download/voice-pack-pocket-greek-v1"
+        "https://github.com/exolon/hermestalk-assets/releases/download/voice-pack-pocket-greek-v1"
 
     val SUPERTONIC_PACK = VoicePackDefinition(
         packId = SpeechEngineId.SUPERTONIC,
