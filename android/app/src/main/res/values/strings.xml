@@ -251,6 +251,7 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">What is new in HermesTalk</string>
+    <string name="changelog_v090">Added the official HermesTalk winged speech-bubble app icon and a bilingual Privacy Policy page.</string>
     <string name="changelog_v080">Added three ready-to-use Greek starter board levels (Early Starter, Core + Fringe, and Expanding Greek) with automatic backup before switching, optional automatic picture matching when changing levels, and compatibility updates for the latest Android tablets.</string>
     <string name="changelog_v070">Added picture-style previews before downloading symbol packs, one-tap board restyling with instant Undo, tiles that can open other apps, optional Dedicated Home Mode and Screen Pinning controls, and a new Help &amp; Guide tab for newcomers.</string>
     <string name="changelog_v060">Added three new PiCom AI picture libraries (Realistic, Cartoon, and Cute), full on-device tile and folder editing (labels, custom spoken text, colors, and adding or deleting tiles), and one-tap board backup and restore.</string>
