@@ -18,7 +18,7 @@ from schema import sha256_file
 PACK_ROOT = Path(__file__).resolve().parent
 DIST_DIR = PACK_ROOT / "dist"
 
-GREEK_TEST_QUERIES = [
+GREEK_CORE_QUERIES = [
     "θέλω",
     "θελω",
     "νερό",
@@ -34,6 +34,25 @@ GREEK_TEST_QUERIES = [
     "σταμάτα",
     "βοήθεια",
 ]
+
+GREEK_FRINGE_QUERIES = [
+    "παγωτό",
+    "σκύλος",
+    "γάτα",
+    "μπάλα",
+    "γιατρός",
+    "σχολείο",
+    "δέντρο",
+    "ήλιος",
+    "βροχή",
+    "ψωμί",
+    "μήλο",
+    "γάλα",
+    "παπούτσια",
+    "κρεβάτι",
+    "χαρούμενος",
+]
+
 ENGLISH_TEST_QUERIES = ["water", "eat", "sleep"]
 
 REQUIRED_META_KEYS = {
@@ -42,11 +61,14 @@ REQUIRED_META_KEYS = {
     "display_name",
     "license_id",
     "attribution",
+    "enrichment_attribution",
     "source_url",
     "symbol_count",
     "image_format",
     "built_at",
 }
+
+VALID_EL_SOURCES = {"upstream", "override", "omw", "mt", "none"}
 
 
 def _decode_blob(mime_type: str, data: bytes) -> str:
@@ -63,25 +85,33 @@ def _decode_blob(mime_type: str, data: bytes) -> str:
     raise ValueError(f"Unsupported mime_type: {mime_type}")
 
 
-def _fts_query_pack(conn: sqlite3.Connection, query: str) -> list[tuple[str, str, str, str]]:
+def _fts_query_pack(conn: sqlite3.Connection, query: str) -> list[tuple[str, str, str, str, str]]:
     norm = normalize_greek(query)
-    # Use FTS5 token match against normalized_search (plus raw query column matching)
     tokens = norm.split()
     if not tokens:
         return []
     fts_expr = " AND ".join(f'"{t}"' for t in tokens)
     rows = conn.execute(
         """
-        SELECT s.id, s.primary_label_el, s.primary_label_en, s.mime_type
+        SELECT s.id, s.primary_label_el, s.primary_label_en, s.mime_type, s.el_source
         FROM symbols_fts f
         JOIN symbols s ON s.id = f.symbol_id
         WHERE symbols_fts MATCH ?
-        ORDER BY bm25(symbols_fts, 0.0, 5.0, 2.0, 4.0, 1.5, 1.0)
+        ORDER BY
+            CASE WHEN s.normalized_search = ? THEN 0 ELSE 1 END,
+            CASE s.el_source
+                WHEN 'upstream' THEN 0
+                WHEN 'override' THEN 1
+                WHEN 'omw' THEN 2
+                WHEN 'mt' THEN 3
+                ELSE 4
+            END,
+            bm25(symbols_fts, 0.0, 5.0, 2.0, 4.0, 1.5, 1.0)
         LIMIT 5
         """,
-        (fts_expr,),
+        (fts_expr, norm),
     ).fetchall()
-    return [(r[0], r[1], r[2], r[3]) for r in rows]
+    return [(r[0], r[1], r[2], r[3], r[4]) for r in rows]
 
 
 def verify_single_pack(db_path: Path) -> dict[str, Any]:
@@ -114,7 +144,12 @@ def verify_single_pack(db_path: Path) -> dict[str, Any]:
         )
         assert sym_count > 0, f"{db_path.name}: pack is empty"
 
-        # Verify manifest.json matches on-disk SHA-256 and size
+        # Provenance breakdown
+        src_rows = conn.execute("SELECT el_source, COUNT(*) FROM symbols GROUP BY el_source").fetchall()
+        src_counts = {str(k): int(v) for k, v in src_rows}
+        invalid_sources = set(src_counts.keys()) - VALID_EL_SOURCES
+        assert not invalid_sources, f"{db_path.name}: invalid el_source values: {invalid_sources}"
+
         manifest_path = db_path.parent / "manifest.json"
         assert manifest_path.exists(), f"Missing manifest.json next to {db_path}"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -126,26 +161,31 @@ def verify_single_pack(db_path: Path) -> dict[str, Any]:
         print(f"\n=== Verifying {meta['pack_id']} ({meta['display_name']}) ===")
         print(f"License     : {meta['license_id']}")
         print(f"Attribution : {meta['attribution']}")
-        print(f"SQLite      : page_size={page_size}, journal_mode={journal_mode}, size={actual_bytes / (1024 * 1024):.2f} MB")
+        print(f"Enrichment  : {meta['enrichment_attribution']}")
+        print(
+            f"SQLite      : page_size={page_size}, journal_mode={journal_mode}, "
+            f"size={actual_bytes / (1024 * 1024):.2f} MB"
+        )
 
         failed_queries: list[str] = []
         decoded_ids: set[str] = set()
-        for q in [*GREEK_TEST_QUERIES, *ENGLISH_TEST_QUERIES]:
+        all_queries = [*GREEK_CORE_QUERIES, *GREEK_FRINGE_QUERIES, *ENGLISH_TEST_QUERIES]
+        for q in all_queries:
             hits = _fts_query_pack(conn, q)
             if not hits:
                 failed_queries.append(q)
                 print(f"  [FAIL] '{q}' -> 0 hits")
                 continue
-            top_id, lbl_el, lbl_en, mime = hits[0]
+            top_id, lbl_el, lbl_en, mime, src = hits[0]
             blob = conn.execute("SELECT data FROM symbol_blobs WHERE symbol_id = ?", (top_id,)).fetchone()[0]
             decoded_info = _decode_blob(mime, blob)
             decoded_ids.add(top_id)
-            print(f"  [OK]   '{q:8s}' -> {top_id} (el='{lbl_el}', en='{lbl_en}') [{decoded_info}]")
+            print(f"  [OK]   '{q:10s}' -> {top_id} [{src:8s}] (el='{lbl_el}', en='{lbl_en}') [{decoded_info}]")
 
         if failed_queries:
             raise AssertionError(f"{meta['pack_id']}: missing search hits for queries: {failed_queries}")
 
-        # Sample 50 additional evenly spaced blobs across the pack to ensure zero corrupt images
+        # Sample 50 additional evenly spaced blobs across the pack
         step = max(1, sym_count // 50)
         sample_rows = conn.execute(
             """
@@ -161,6 +201,20 @@ def verify_single_pack(db_path: Path) -> dict[str, Any]:
             _decode_blob(mime, data)
             decoded_ids.add(sid)
 
+        # Print 15 random MT-translated pairs for human quality spot-check
+        mt_samples = conn.execute(
+            """
+            SELECT id, primary_label_en, primary_label_el
+            FROM symbols
+            WHERE el_source = 'mt'
+            ORDER BY RANDOM()
+            LIMIT 15
+            """
+        ).fetchall()
+        print(f"\n  --- 15 Random MT Spot-Check Samples ({meta['pack_id']}) ---")
+        for sid, en_lbl, el_lbl in mt_samples:
+            print(f"    {sid:32s} | {en_lbl:28s} -> {el_lbl}")
+
         greek_pct = 100.0 * greek_count / sym_count
         return {
             "pack_id": meta["pack_id"],
@@ -168,6 +222,11 @@ def verify_single_pack(db_path: Path) -> dict[str, Any]:
             "symbol_count": sym_count,
             "greek_count": greek_count,
             "greek_pct": greek_pct,
+            "upstream": src_counts.get("upstream", 0),
+            "override": src_counts.get("override", 0),
+            "omw": src_counts.get("omw", 0),
+            "mt": src_counts.get("mt", 0),
+            "unmatched": src_counts.get("none", 0),
             "size_mb": actual_bytes / (1024 * 1024),
             "sha256": actual_sha,
             "blobs_decoded": len(decoded_ids),
@@ -183,14 +242,20 @@ def main() -> None:
     ]
     summaries = [verify_single_pack(p) for p in targets]
 
-    print("\n=== Symbol Pack Verification Summary ===")
-    print(f"{'Pack ID':16s} | {'Symbols':>8s} | {'Greek Indexed':>16s} | {'Size (MB)':>9s} | {'Blobs OK':>8s} | SHA-256")
-    print("-" * 126)
+    print("\n=== Symbol Pack Verification & Provenance Summary ===")
+    header = (
+        f"{'Pack ID':14s} | {'Symbols':>7s} | {'Greek (%)':>14s} | "
+        f"{'Upstream':>8s} | {'Override':>8s} | {'OMW':>6s} | {'MT':>6s} | {'None':>5s} | "
+        f"{'MB':>6s} | SHA-256"
+    )
+    print(header)
+    print("-" * len(header) + "-" * 58)
     for s in summaries:
         greek_str = f"{s['greek_count']} ({s['greek_pct']:.1f}%)"
         print(
-            f"{s['pack_id']:16s} | {s['symbol_count']:8,d} | {greek_str:>16s} | "
-            f"{s['size_mb']:9.2f} | {s['blobs_decoded']:8d} | {s['sha256']}"
+            f"{s['pack_id']:14s} | {s['symbol_count']:7,d} | {greek_str:>14s} | "
+            f"{s['upstream']:8,d} | {s['override']:8,d} | {s['omw']:6,d} | "
+            f"{s['mt']:6,d} | {s['unmatched']:5,d} | {s['size_mb']:6.2f} | {s['sha256']}"
         )
 
 

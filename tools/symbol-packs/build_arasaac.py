@@ -8,6 +8,7 @@ import io
 import json
 import os
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,14 @@ from typing import Any
 import httpx
 from PIL import Image
 
+from greek_enricher import (
+    ENRICHMENT_ATTRIBUTION,
+    EnrichmentResult,
+    GreekEnricher,
+    MarianMtGreekTranslator,
+    OmwGreekIndex,
+    pos_hint_from_arasaac_entry,
+)
 from greek_norm import (
     build_normalized_search,
     dedupe_preserve_order,
@@ -47,6 +56,7 @@ PACK_META = {
         "and created by Sergio Palao for ARASAAC (https://arasaac.org), "
         "distributed under CC BY-NC-SA 4.0."
     ),
+    "enrichment_attribution": ENRICHMENT_ATTRIBUTION,
     "source_url": "https://arasaac.org",
     "image_format": "webp-lossless",
 }
@@ -190,7 +200,8 @@ def _build_record(
     pid: int,
     el_entry: dict[str, Any] | None,
     en_entry: dict[str, Any] | None,
-    overrides: dict[str, list[str]],
+    kws_en: list[str],
+    enriched: EnrichmentResult,
 ) -> SymbolRecord | None:
     png_path = PNG_CACHE_DIR / f"{pid}.png"
     encoded = _encode_png_to_webp(png_path)
@@ -198,17 +209,7 @@ def _build_record(
         return None
     blob, mime_type, width, height = encoded
 
-    kws_el = _extract_keywords(el_entry)
-    kws_en = _extract_keywords(en_entry)
-
-    # Supplement Greek keywords with curated core overrides when English lemma matches
-    extra_el: list[str] = []
-    for en_kw in kws_en:
-        lemma = normalize_english_lemma(en_kw)
-        if lemma in overrides:
-            extra_el.extend(overrides[lemma])
-    kws_el = dedupe_preserve_order([*kws_el, *extra_el])
-
+    kws_el = enriched.keywords_el
     primary_el = kws_el[0] if kws_el else ""
     primary_en = kws_en[0] if kws_en else ""
     cats = dedupe_preserve_order(
@@ -233,6 +234,7 @@ def _build_record(
         width=width,
         height=height,
         blob=blob,
+        el_source=enriched.el_source,
     )
 
 
@@ -246,6 +248,9 @@ def main() -> None:
     el_list = fetch_json_cached(ARASAAC_API_EL, CACHE_DIR / "pictograms_el.json", args.refresh_meta)
     en_list = fetch_json_cached(ARASAAC_API_EN, CACHE_DIR / "pictograms_en.json", args.refresh_meta)
     overrides = load_core_overrides()
+    omw_index = OmwGreekIndex.load()
+    mt_translator = MarianMtGreekTranslator()
+    enricher = GreekEnricher(overrides=overrides, omw_index=omw_index, mt_translator=mt_translator)
 
     el_by_id = {int(item["_id"]): item for item in el_list if "_id" in item}
     en_by_id = {int(item["_id"]): item for item in en_list if "_id" in item}
@@ -259,26 +264,58 @@ def main() -> None:
 
     asyncio.run(download_all_pngs(all_pids))
 
+    # Pass 1: Tier 1 (upstream ARASAAC / core overrides) + Tier 2 (OMW), gather Tier 3 MT targets
+    kws_en_by_pid: dict[int, list[str]] = {}
+    tier12_by_pid: dict[int, EnrichmentResult] = {}
+    mt_targets: list[str] = []
+
+    for pid in all_pids:
+        el_entry = el_by_id.get(pid)
+        en_entry = en_by_id.get(pid)
+        upstream_el = _extract_keywords(el_entry)
+        kws_en = _extract_keywords(en_entry)
+        kws_en_by_pid[pid] = kws_en
+        pos_hint = pos_hint_from_arasaac_entry(en_entry)
+        t12 = enricher.resolve_tier1_and_tier2(upstream_el, kws_en, pos_hint=pos_hint)
+        tier12_by_pid[pid] = t12
+        if not t12.keywords_el and kws_en:
+            mt_targets.append(kws_en[0])
+
+    # Tier 3: Batched local OPUS-MT translation ONLY for symbols missing Greek after Tiers 1 & 2
+    mt_translator.translate_missing(mt_targets, batch_size=64, max_new_tokens=32)
+
+    enriched_by_pid: dict[int, EnrichmentResult] = {}
+    for pid in all_pids:
+        kws_en = kws_en_by_pid[pid]
+        primary_en = kws_en[0] if kws_en else ""
+        enriched_by_pid[pid] = enricher.resolve_with_mt_fallback(tier12_by_pid[pid], primary_en)
+
     print(f"[arasaac] Encoding lossless WebP + building SQLite with {os.cpu_count() or 4} threads ...")
     db_path = DIST_DIR / "arasaac-el-v1.sqlite"
     builder = SymbolPackBuilder(db_path)
 
-    greek_indexed = 0
+    source_counts: Counter[str] = Counter()
     webp_count = 0
     png_fallback = 0
     batch: list[SymbolRecord] = []
 
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
         futures = [
-            pool.submit(_build_record, pid, el_by_id.get(pid), en_by_id.get(pid), overrides)
+            pool.submit(
+                _build_record,
+                pid,
+                el_by_id.get(pid),
+                en_by_id.get(pid),
+                kws_en_by_pid[pid],
+                enriched_by_pid[pid],
+            )
             for pid in all_pids
         ]
         for idx, fut in enumerate(futures, start=1):
             rec = fut.result()
             if rec is None:
                 continue
-            if rec.primary_label_el:
-                greek_indexed += 1
+            source_counts[rec.el_source] += 1
             if rec.mime_type == "image/webp":
                 webp_count += 1
             else:
@@ -293,14 +330,20 @@ def main() -> None:
     if batch:
         builder.insert_symbols(batch)
 
+    greek_indexed = builder.symbol_count - source_counts.get("none", 0)
+    el_counts_dict = {
+        k: source_counts.get(k, 0) for k in ("upstream", "override", "omw", "mt", "none")
+    }
     meta = builder.finalize(PACK_META)
-    manifest_path = write_pack_manifest(db_path, meta, greek_indexed)
+    manifest_path = write_pack_manifest(db_path, meta, greek_indexed, el_counts_dict)
     elapsed = time.perf_counter() - t0
     size_mb = db_path.stat().st_size / (1024 * 1024)
+    pct = 100.0 * greek_indexed / max(1, builder.symbol_count)
     print(
         f"[arasaac] Done in {elapsed:.1f}s -> {db_path} ({size_mb:.2f} MB) | "
-        f"symbols={builder.symbol_count}, greek={greek_indexed}, "
-        f"webp={webp_count}, png_fallback={png_fallback} | manifest={manifest_path}"
+        f"symbols={builder.symbol_count}, greek={greek_indexed} ({pct:.1f}%), "
+        f"sources={el_counts_dict}, webp={webp_count}, png_fallback={png_fallback} | "
+        f"manifest={manifest_path}"
     )
 
 
