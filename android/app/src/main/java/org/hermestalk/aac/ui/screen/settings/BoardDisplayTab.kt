@@ -47,6 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.R
+import org.hermestalk.aac.keyboard.GreekKeyboardLayout
+import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
 import org.hermestalk.aac.ui.state.CaregiverLanguage
@@ -83,6 +85,9 @@ fun BoardDisplayTab(
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
     onFullScreenChange: (Boolean) -> Unit,
+    onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
+    onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
+    onKeyboardSpeakOnSpaceChange: (Boolean) -> Unit,
     onOpenChangelogTab: () -> Unit
 ) {
     var selectedLanguage by remember { mutableStateOf(CaregiverLocaleHelper.currentSelection()) }
@@ -253,6 +258,32 @@ fun BoardDisplayTab(
             subtitle = stringResource(R.string.board_auto_return_desc),
             checked = settings.autoReturnEnabled,
             onCheckedChange = onAutoReturnChange
+        )
+
+        HorizontalDivider()
+
+        // In-App Greek Keyboard Settings (F54)
+        SegmentedSettingRow(
+            title = stringResource(R.string.board_keyboard_layout_title),
+            leftLabel = "QWERTY",
+            rightLabel = "ΑΒΓ (ABC)",
+            isLeftSelected = settings.keyboardLayout == GreekKeyboardLayout.QWERTY,
+            onLeftSelected = { onKeyboardLayoutChange(GreekKeyboardLayout.QWERTY) },
+            onRightSelected = { onKeyboardLayoutChange(GreekKeyboardLayout.ABC) }
+        )
+        SegmentedSettingRow(
+            title = stringResource(R.string.board_keyboard_mode_title),
+            leftLabel = stringResource(R.string.keyboard_mode_typing_short),
+            rightLabel = stringResource(R.string.keyboard_mode_learning_short),
+            isLeftSelected = settings.keyboardMode == GreekKeyboardMode.TYPING,
+            onLeftSelected = { onKeyboardModeChange(GreekKeyboardMode.TYPING) },
+            onRightSelected = { onKeyboardModeChange(GreekKeyboardMode.LEARNING) }
+        )
+        SwitchSettingRow(
+            title = stringResource(R.string.board_keyboard_speak_space_title),
+            subtitle = stringResource(R.string.board_keyboard_speak_space_desc),
+            checked = settings.keyboardSpeakWordOnSpace,
+            onCheckedChange = onKeyboardSpeakOnSpaceChange
         )
 
         HorizontalDivider()

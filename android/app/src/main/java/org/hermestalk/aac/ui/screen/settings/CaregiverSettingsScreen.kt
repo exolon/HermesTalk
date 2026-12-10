@@ -60,6 +60,8 @@ import org.hermestalk.aac.audio.PrewarmProgress
 import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.VoicePackUiState
 import org.hermestalk.aac.data.repository.ObzImportPreview
+import org.hermestalk.aac.keyboard.GreekKeyboardLayout
+import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.symbols.BatchApplyOptions
 import org.hermestalk.aac.symbols.BatchApplyProgress
 import org.hermestalk.aac.symbols.BatchApplySummary
@@ -139,6 +141,10 @@ fun CaregiverSettingsScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
     onFullScreenChange: (Boolean) -> Unit,
+    onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
+    onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
+    onKeyboardSpeakOnSpaceChange: (Boolean) -> Unit,
+    onRunSetupWizard: () -> Unit,
     onFolderNavSoundChange: (Boolean) -> Unit,
     onSelectVoice: (String) -> Unit,
     onSelectSpeechEngine: (String) -> Unit,
@@ -247,6 +253,9 @@ fun CaregiverSettingsScreen(
                                     onThemeModeChange = onThemeModeChange,
                                     onOledTrueBlackChange = onOledTrueBlackChange,
                                     onFullScreenChange = onFullScreenChange,
+                                    onKeyboardLayoutChange = onKeyboardLayoutChange,
+                                    onKeyboardModeChange = onKeyboardModeChange,
+                                    onKeyboardSpeakOnSpaceChange = onKeyboardSpeakOnSpaceChange,
                                     onOpenChangelogTab = { onSelectTab(CaregiverSettingsTab.CHANGELOG) }
                                 )
 
@@ -294,7 +303,9 @@ fun CaregiverSettingsScreen(
                                     onDismissBatchSummary = onDismissBatchApplySummary
                                 )
 
-                                CaregiverSettingsTab.HELP_GUIDE -> HelpGuideTab()
+                                CaregiverSettingsTab.HELP_GUIDE -> HelpGuideTab(
+                                    onRunSetupWizard = onRunSetupWizard
+                                )
 
                                 CaregiverSettingsTab.CHANGELOG -> ChangelogTab()
 

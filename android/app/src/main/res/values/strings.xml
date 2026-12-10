@@ -257,8 +257,59 @@
     <string name="starter_switch_confirm_action">Switch Boardset</string>
     <string name="starter_switch_feedback_ok">Starter boardset loaded. A backup of your previous board was saved automatically.</string>
 
+    <!-- In-App Greek Keyboard (F54) -->
+    <string name="keyboard_toggle_cd">Switch between Symbols and Greek Keyboard</string>
+    <string name="keyboard_draft_placeholder">Type Greek letters…</string>
+    <string name="keyboard_mode_typing_short">Typing</string>
+    <string name="keyboard_mode_learning_short">Learning</string>
+    <string name="keyboard_back_to_symbols">Symbols</string>
+    <string name="keyboard_space_label">Space</string>
+    <string name="keyboard_speak_button">Speak</string>
+    <string name="keyboard_backspace_cd">Delete letter</string>
+    <string name="board_keyboard_layout_title">Greek Keyboard Layout</string>
+    <string name="board_keyboard_mode_title">Greek Keyboard Mode</string>
+    <string name="board_keyboard_speak_space_title">Speak Word on Space</string>
+    <string name="board_keyboard_speak_space_desc">Read each typed word aloud automatically when tapping Space</string>
+
+    <!-- Photo Import, Camera & 1:1 Cropper (F55 / F04) -->
+    <string name="tile_edit_take_photo">Take Photo</string>
+    <string name="tile_edit_gallery_photo">Gallery</string>
+    <string name="add_tile_selected_photo">Photo selected (cropped)</string>
+    <string name="photo_crop_title">Crop Square Photo</string>
+    <string name="photo_crop_hint">Pinch or slide to zoom and drag to frame the picture inside the square.</string>
+    <string name="photo_crop_load_error">Could not open this image. Please try another photo.</string>
+    <string name="photo_crop_use_button">Use Photo</string>
+    <string name="share_photo_title">Save Photo to Tile</string>
+    <string name="share_photo_choose_board">Choose board or folder</string>
+    <string name="share_photo_mode_existing">Existing Tile</string>
+    <string name="share_photo_mode_new">New Tile</string>
+
+    <!-- First-Run Setup & Onboarding Wizard (F38) -->
+    <string name="help_run_setup_wizard">Run Setup Wizard</string>
+    <string name="onboarding_step_counter">Step %1$d of %2$d</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_finish">Start Communicating</string>
+    <string name="onboarding_step1_title">Welcome to HermesTalk</string>
+    <string name="onboarding_step1_subtitle">Choose your preferred language for caregiver menus. Communication boards stay in Greek.</string>
+    <string name="onboarding_lang_greek_hint">Ρυθμίσεις και οδηγοί στα Ελληνικά</string>
+    <string name="onboarding_lang_english_hint">Caregiver menus and guides in English</string>
+    <string name="onboarding_step2_title">Choose a Greek Starter Level</string>
+    <string name="onboarding_step2_subtitle">All three levels keep the 6 core words in the exact same positions so motor memory grows smoothly.</string>
+    <string name="onboarding_step3_title">Check Your Greek Voice</string>
+    <string name="onboarding_step3_subtitle">Tap below to make sure offline Greek speech is working right away.</string>
+    <string name="onboarding_test_voice_button">Test Greek Voice</string>
+    <string name="onboarding_step3_neural_note">Tip: You can also download optional extra offline Greek voices anytime in Caregiver Settings → Voices &amp; Speech.</string>
+    <string name="onboarding_step4_title">Child-Safe Settings &amp; Screen Pinning</string>
+    <string name="onboarding_lock_tip_title">Caregiver Lock (2-Second Hold)</string>
+    <string name="onboarding_lock_tip_body">Press and hold the small lock button in the top-right corner for two seconds to open Caregiver Settings or Edit Mode.</string>
+    <string name="onboarding_pinning_tip_title">Android Screen Pinning</string>
+    <string name="onboarding_pinning_tip_body">You can pin HermesTalk on screen or enable Dedicated Home Mode inside Caregiver Settings → Board &amp; Display to prevent accidental exits.</string>
+
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">What is new in HermesTalk</string>
+    <string name="changelog_v093">Added a built-in large-key Greek keyboard (QWERTY and ABC layouts with Typing and Learning modes), direct camera photos and Share-to-HermesTalk image importing with a 1:1 square cropper and automatic 1024px sizing, and a skippable first-run Setup Wizard.</string>
     <string name="changelog_v092">Improved portrait tablet and phone grid proportions with full-height board tiles, added an automatic blank page and Add Tile banner button in Edit Mode so you can always add new tiles even on full boards, upgraded Greek symbol matching for core words and compound folder names, and polished phone text auto-sizing and Settings tabs.</string>
     <string name="changelog_v091">Added Auto (System) theme with optional True Black (OLED) dark mode, Full Screen status-bar hiding, a soft folder navigation sound, and smooth animated folder transitions with a tinted folder header bar and brief tile highlight before Auto-Return.</string>
     <string name="changelog_v090">Added the official HermesTalk winged speech-bubble app icon and a bilingual Privacy Policy page.</string>

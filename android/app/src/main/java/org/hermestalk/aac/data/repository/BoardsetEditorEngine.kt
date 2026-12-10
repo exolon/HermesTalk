@@ -5,6 +5,7 @@ import org.hermestalk.aac.data.model.LoadBoardRef
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.ObfGrid
+import org.hermestalk.aac.data.model.ObfImage
 import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
@@ -248,6 +249,60 @@ object BoardsetEditorEngine {
         return boardset.copy(
             boardsById = boardset.boardsById + (boardId to board.copy(buttons = updatedButtons))
         )
+    }
+
+    /**
+     * Attaches a cropped local photo (`imported_images/photo_...webp`) to an existing tile,
+     * clearing pack-symbol extension keys so custom photos display immediately and survive `.obz` export.
+     */
+    fun assignLocalPhotoToTile(
+        boardset: LoadedBoardset,
+        boardId: String,
+        buttonId: String,
+        relativeImagePath: String
+    ): LoadedBoardset {
+        val board = boardset.boardsById[boardId] ?: return boardset
+        val imgId = "img_${relativeImagePath.substringAfterLast('/').substringBeforeLast('.')}"
+        val photoImg = ObfImage(id = imgId, path = relativeImagePath, contentType = "image/webp")
+        val updatedImages = board.images.filterNot { it.id == imgId } + photoImg
+        val updatedButtons = board.buttons.map { btn ->
+            if (btn.id != buttonId) btn
+            else btn.copy(
+                imageId = imgId,
+                extHermestalkSymbolPack = null,
+                extHermestalkSymbolId = null
+            )
+        }
+        val updatedManifest = boardset.manifest.copy(
+            paths = boardset.manifest.paths.copy(
+                images = boardset.manifest.paths.images + (imgId to relativeImagePath)
+            )
+        )
+        return boardset.copy(
+            manifest = updatedManifest,
+            boardsById = boardset.boardsById + (boardId to board.copy(buttons = updatedButtons, images = updatedImages))
+        )
+    }
+
+    /**
+     * Returns the first open `(row, col)` slot on [board], or `(nextPageRow, 0)` if every slot is occupied.
+     */
+    fun findFirstOpenSlotForBoard(board: ObfBoard): Pair<Int, Int> {
+        val pages = GridPagerSlicer.sliceGridIntoPages(
+            grid = board.grid,
+            pageRows = board.extHermesPageRows,
+            appendVirtualTrailingPageIfFull = true
+        )
+        for (page in pages) {
+            page.rows.forEachIndexed { localRow, rowIds ->
+                rowIds.forEachIndexed { col, cellId ->
+                    if (cellId == null) {
+                        return (page.pageIndex * page.rowCount + localRow) to col
+                    }
+                }
+            }
+        }
+        return maxOf(board.grid.rows, board.grid.order.size) to 0
     }
 
     /**

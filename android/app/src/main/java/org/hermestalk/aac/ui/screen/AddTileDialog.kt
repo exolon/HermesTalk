@@ -17,6 +17,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.ImageSearch
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -56,6 +58,8 @@ private enum class NewTileKind { WORD, FOLDER, OPEN_APP }
 fun AddTileDialog(
     slot: AddTileSlotTarget,
     onPickPicture: (initialQuery: String) -> Unit,
+    onTakePhoto: () -> Unit,
+    onPickGalleryPhoto: () -> Unit,
     onClearPicture: () -> Unit,
     onCreate: (
         displayLabel: String,
@@ -184,15 +188,39 @@ fun AddTileDialog(
                     ) {
                         Icon(Icons.Rounded.ImageSearch, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        val label = slot.selectedSymbol?.let { hit ->
-                            stringResource(R.string.add_tile_selected_picture, hit.displayLabel)
-                        } ?: stringResource(R.string.add_tile_pick_picture)
+                        val label = when {
+                            slot.selectedLocalPhotoPath != null -> stringResource(R.string.add_tile_selected_photo)
+                            slot.selectedSymbol != null -> stringResource(R.string.add_tile_selected_picture, slot.selectedSymbol.displayLabel)
+                            else -> stringResource(R.string.add_tile_pick_picture)
+                        }
                         Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (slot.selectedSymbol != null) {
+                    if (slot.selectedSymbol != null || slot.selectedLocalPhotoPath != null) {
                         IconButton(onClick = onClearPicture) {
                             Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_clear))
                         }
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedButton(
+                        onClick = onTakePhoto,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.tile_edit_take_photo), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    OutlinedButton(
+                        onClick = onPickGalleryPhoto,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.tile_edit_gallery_photo), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 

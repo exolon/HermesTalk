@@ -9,6 +9,8 @@ import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SupertonicSpeakerPresets
 import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.data.model.UserProfile
+import org.hermestalk.aac.keyboard.GreekKeyboardLayout
+import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 
 /**
@@ -51,6 +53,26 @@ internal class SettingsPreferencesHandler(
     fun setFolderNavSoundEnabled(enabled: Boolean) = persistProfileUpdate(
         transformProfile = { it.copy(folderNavSoundEnabled = enabled) },
         transformState = { it.copy(settings = it.settings.copy(folderNavSoundEnabled = enabled)) }
+    )
+
+    fun setKeyboardLayout(layout: GreekKeyboardLayout) = persistProfileUpdate(
+        transformProfile = { it.copy(keyboardLayout = layout.persistedValue) },
+        transformState = { it.copy(settings = it.settings.copy(keyboardLayout = layout)) }
+    )
+
+    fun setKeyboardMode(mode: GreekKeyboardMode) = persistProfileUpdate(
+        transformProfile = { it.copy(keyboardMode = mode.persistedValue) },
+        transformState = { it.copy(settings = it.settings.copy(keyboardMode = mode)) }
+    )
+
+    fun setKeyboardSpeakWordOnSpace(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(keyboardSpeakWordOnSpace = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(keyboardSpeakWordOnSpace = enabled)) }
+    )
+
+    fun markOnboardingCompleted() = persistProfileUpdate(
+        transformProfile = { it.copy(onboardingCompleted = true) },
+        transformState = { it.copy(isOnboardingOpen = false) }
     )
 
     fun setSpeechRate(rate: Float) = updateSpeechTuning(

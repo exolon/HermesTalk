@@ -257,8 +257,59 @@
     <string name="starter_switch_confirm_action">Αλλαγή πίνακα</string>
     <string name="starter_switch_feedback_ok">Ο πίνακας εκκίνησης φορτώθηκε. Αποθηκεύτηκε αυτόματα αντίγραφο ασφαλείας του προηγούμενου πίνακα.</string>
 
+    <!-- In-App Greek Keyboard (F54) -->
+    <string name="keyboard_toggle_cd">Εναλλαγή μεταξύ Συμβόλων και Ελληνικού Πληκτρολογίου</string>
+    <string name="keyboard_draft_placeholder">Πληκτρολογήστε ελληνικά γράμματα…</string>
+    <string name="keyboard_mode_typing_short">Πληκτρολόγηση</string>
+    <string name="keyboard_mode_learning_short">Εκμάθηση</string>
+    <string name="keyboard_back_to_symbols">Σύμβολα</string>
+    <string name="keyboard_space_label">Διάστημα</string>
+    <string name="keyboard_speak_button">Εκφώνηση</string>
+    <string name="keyboard_backspace_cd">Διαγραφή γράμματος</string>
+    <string name="board_keyboard_layout_title">Διάταξη ελληνικού πληκτρολογίου</string>
+    <string name="board_keyboard_mode_title">Λειτουργία ελληνικού πληκτρολογίου</string>
+    <string name="board_keyboard_speak_space_title">Εκφώνηση λέξης στο Διάστημα</string>
+    <string name="board_keyboard_speak_space_desc">Διαβάζει αυτόματα κάθε λέξη μόλις πατηθεί το πλήκτρο Διαστήματος</string>
+
+    <!-- Photo Import, Camera & 1:1 Cropper (F55 / F04) -->
+    <string name="tile_edit_take_photo">Φωτογραφία</string>
+    <string name="tile_edit_gallery_photo">Συλλογή</string>
+    <string name="add_tile_selected_photo">Επιλέχθηκε φωτογραφία (1:1)</string>
+    <string name="photo_crop_title">Περικοπή φωτογραφίας 1:1</string>
+    <string name="photo_crop_hint">Κάντε ζουμ και μετακινήστε την εικόνα ώστε να πλαισιωθεί στο τετράγωνο.</string>
+    <string name="photo_crop_load_error">Δεν ήταν δυνατό το άνοιγμα της εικόνας. Δοκιμάστε άλλη φωτογραφία.</string>
+    <string name="photo_crop_use_button">Χρήση εικόνας</string>
+    <string name="share_photo_title">Αποθήκευση φωτογραφίας σε πλακίδιο</string>
+    <string name="share_photo_choose_board">Επιλέξτε πίνακα ή φάκελο</string>
+    <string name="share_photo_mode_existing">Υπάρχον πλακίδιο</string>
+    <string name="share_photo_mode_new">Νέο πλακίδιο</string>
+
+    <!-- First-Run Setup & Onboarding Wizard (F38) -->
+    <string name="help_run_setup_wizard">Οδηγός Αρχικής Ρύθμισης</string>
+    <string name="onboarding_step_counter">Βήμα %1$d από %2$d</string>
+    <string name="onboarding_skip">Παράλειψη</string>
+    <string name="onboarding_back">Πίσω</string>
+    <string name="onboarding_next">Επόμενο</string>
+    <string name="onboarding_finish">Έναρξη επικοινωνίας</string>
+    <string name="onboarding_step1_title">Καλώς ήρθατε στο HermesTalk</string>
+    <string name="onboarding_step1_subtitle">Επιλέξτε τη γλώσσα για τα μενού φροντιστή. Οι πίνακες επικοινωνίας παραμένουν στα Ελληνικά.</string>
+    <string name="onboarding_lang_greek_hint">Ρυθμίσεις και οδηγοί στα Ελληνικά</string>
+    <string name="onboarding_lang_english_hint">Caregiver menus and guides in English</string>
+    <string name="onboarding_step2_title">Επιλέξτε επίπεδο εκκίνησης</string>
+    <string name="onboarding_step2_subtitle">Και τα τρία επίπεδα κρατούν τις 6 βασικές λέξεις στις ίδιες θέσεις για σταθερή κινητική μνήμη.</string>
+    <string name="onboarding_step3_title">Έλεγχος ελληνικής φωνής</string>
+    <string name="onboarding_step3_subtitle">Πατήστε παρακάτω για να βεβαιωθείτε ότι η ελληνική ομιλία εκτός σύνδεσης λειτουργεί αμέσως.</string>
+    <string name="onboarding_test_voice_button">Δοκιμή ελληνικής φωνής</string>
+    <string name="onboarding_step3_neural_note">Συμβουλή: Μπορείτε να κατεβάσετε προαιρετικά επιπλέον ελληνικές φωνές εκτός σύνδεσης στις Ρυθμίσεις Φροντιστή → Φωνές &amp; Ομιλία.</string>
+    <string name="onboarding_step4_title">Ασφάλεια &amp; Καρφίτσωμα Οθόνης</string>
+    <string name="onboarding_lock_tip_title">Κλείδωμα Φροντιστή (2 δευτερόλεπτα)</string>
+    <string name="onboarding_lock_tip_body">Κρατήστε πατημένο το μικρό λουκέτο στην επάνω δεξιά γωνία για δύο δευτερόλεπτα για να ανοίξετε τις Ρυθμίσεις Φροντιστή ή τη Λειτουργία Επεξεργασίας.</string>
+    <string name="onboarding_pinning_tip_title">Καρφίτσωμα Οθόνης Android</string>
+    <string name="onboarding_pinning_tip_body">Μπορείτε να καρφιτσώσετε το HermesTalk στην οθόνη ή να ενεργοποιήσετε τη Λειτουργία Αρχικής Οθόνης στις Ρυθμίσεις Φροντιστή → Πίνακας &amp; Εμφάνιση.</string>
+
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">Τι νέο υπάρχει στο HermesTalk</string>
+    <string name="changelog_v093">Προστέθηκε ενσωματωμένο ελληνικό πληκτρολόγιο με μεγάλα πλήκτρα (QWERTY και ΑΒΓ με λειτουργίες Πληκτρολόγησης και Εκμάθησης), λήψη φωτογραφίας από κάμερα και εισαγωγή μέσω κοινοποίησης με περικοπή 1:1 και αυτόματη προσαρμογή έως 1024px, καθώς και Οδηγός Αρχικής Ρύθμισης.</string>
     <string name="changelog_v092">Βελτιώθηκαν οι αναλογίες του πλέγματος σε κατακόρυφα tablet και κινητά με πλακίδια πλήρους ύψους, προστέθηκε αυτόματη κενή σελίδα και κουμπί «Προσθήκη» στη Λειτουργία Επεξεργασίας ακόμη και σε γεμάτους πίνακες, βελτιώθηκε η αντιστοίχιση ελληνικών συμβόλων για βασικές λέξεις και σύνθετους φακέλους, και τελειοποιήθηκε η αυτόματη προσαρμογή κειμένου και οι καρτέλες ρυθμίσεων σε κινητά.</string>
     <string name="changelog_v091">Προστέθηκε Αυτόματο θέμα (Σύστημα) με επιλογή Απόλυτο Μαύρο (OLED), λειτουργία Πλήρους Οθόνης με απόκρυψη της γραμμής κατάστασης, απαλός ήχος πλοήγησης φακέλων και ομαλές μεταβάσεις φακέλων με χρωματιστή κεφαλίδα και σύντομη επισήμανση πλακιδίου πριν την Αυτόματη Επιστροφή.</string>
     <string name="changelog_v090">Προστέθηκε το επίσημο εικονίδιο του HermesTalk με τα φτερά και το συννεφάκι ομιλίας, καθώς και δίγλωσση σελίδα Πολιτικής Απορρήτου.</string>
