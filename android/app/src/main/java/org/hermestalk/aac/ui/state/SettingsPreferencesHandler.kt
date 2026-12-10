@@ -70,6 +70,11 @@ internal class SettingsPreferencesHandler(
         transformState = { it.copy(settings = it.settings.copy(keyboardSpeakWordOnSpace = enabled)) }
     )
 
+    fun setKeyboardUppercaseKeycaps(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(keyboardUppercaseKeycaps = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(keyboardUppercaseKeycaps = enabled)) }
+    )
+
     fun markOnboardingCompleted() = persistProfileUpdate(
         transformProfile = { it.copy(onboardingCompleted = true) },
         transformState = { it.copy(isOnboardingOpen = false) }

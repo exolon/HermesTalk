@@ -144,6 +144,7 @@ fun CaregiverSettingsScreen(
     onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
     onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
     onKeyboardSpeakOnSpaceChange: (Boolean) -> Unit,
+    onKeyboardUppercaseKeycapsChange: (Boolean) -> Unit,
     onRunSetupWizard: () -> Unit,
     onFolderNavSoundChange: (Boolean) -> Unit,
     onSelectVoice: (String) -> Unit,
@@ -256,6 +257,7 @@ fun CaregiverSettingsScreen(
                                     onKeyboardLayoutChange = onKeyboardLayoutChange,
                                     onKeyboardModeChange = onKeyboardModeChange,
                                     onKeyboardSpeakOnSpaceChange = onKeyboardSpeakOnSpaceChange,
+                                    onKeyboardUppercaseKeycapsChange = onKeyboardUppercaseKeycapsChange,
                                     onOpenChangelogTab = { onSelectTab(CaregiverSettingsTab.CHANGELOG) }
                                 )
 

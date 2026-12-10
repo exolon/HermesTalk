@@ -23,6 +23,10 @@
 -keep,includedescriptorclasses class org.hermestalk.aac.data.repository.**$$serializer { *; }
 -keep,includedescriptorclasses class org.hermestalk.aac.audio.**$$serializer { *; }
 -keep,includedescriptorclasses class org.hermestalk.aac.symbols.**$$serializer { *; }
+-keep,includedescriptorclasses class org.hermestalk.aac.keyboard.**$$serializer { *; }
+-keepclassmembers class org.hermestalk.aac.keyboard.** {
+    *** Companion;
+}
 -keepclassmembers class org.hermestalk.aac.data.model.** {
     *** Companion;
 }

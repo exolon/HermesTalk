@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-12-10 (Build 15)
+
+### Fixed
+- **Camera Capture State Persistence Across Activity Recreation (`T52` / `F55`):** Moved `isEditMode`, active board/page coordinates, target tile ID / add-slot coordinates, `pendingCameraUriString`, and `pendingCropUriString` into `SavedStateHandle` (`EditPhotoSavedState` / `PhotoSessionHandler`), prevented `MainActivity.onStop()` from exiting Edit Mode while waiting on an external camera/gallery capture, bound explicit crop target coordinates in `SquareImageCropperDialog`, updated `TileEditSheet` to stay open in Edit Mode with a live photo thumbnail preview on confirmation, and deferred temporary `cacheDir/camera_captures/` cleanup strictly until after persistent WebP write succeeds.
+
+### Added
+- **Offline Greek Autocomplete, Spell Correction & Tonos Auto-Restore (`F54`):** Bundled a compact 110.6 KB gzipped 20,000-word offline Greek frequency dictionary (`assets/lexicon/el_freq_20k.tsv.gz`, generated via `tools/build_greek_freq_dict.py`), accent-insensitive prefix autocomplete chips (`θελ` → `θέλω`, `θέλει`, `θέλουμε`), Greek QWERTY adjacency-weighted 1–2 edit-distance spell correction (`θςλω` → `θέλω`, `νρρο` → `νερό`, `βοηθια` → `βοήθεια`), safe unambiguous tonos auto-restore on Space (leaving ambiguous homographs like `ποτε` and unknown proper names untouched unless tapped), 6 one-tap emergency Quick Phrases when the typing buffer is empty, and device-local personal word frequency boosting (`PersonalWordFrequencyStore`).
+- **Large Uppercase Keycaps (`F54`):** Rendered Greek keycaps in bold uppercase (`Α..Ω`, `34sp` tablets / `24sp` phones, keeping final sigma `ς` distinct) by default while outputting properly accented lowercase Greek to the Message Strip, with a persisted **Uppercase Keycaps (`Α / α`)** toggle in Caregiver Settings → Board & Display.
+- **Learning Mode Giant Letter Spotlight (`F54`):** Added `LearningSpotlightCard` displaying the uppercase/lowercase pair (`Α α`), Greek letter name (`άλφα`), and tap-to-replay audio cue in both portrait upper zone and landscape left 30% panel (hiding autocomplete chips in Learning Mode).
+
+### Changed
+- **Ergonomic Portrait & Landscape Keyboard Layouts (`F54`):** Bottom-docked the portrait keyboard with bounded row heights (`54–62dp` phone, `64–74dp` tablet, capped at `<= 46%` viewport height via `KeyboardLayoutMetrics`) below an enlarged Composing & Suggestions / Quick Phrases card (or Spotlight card in Learning Mode); expanded Landscape Typing Mode to 100% screen width (removing the left Pinned Core sidebar); removed duplicate Symbols and Speak controls from the keyboard header bar.
+
 ## [0.9.3] - 2026-12-10 (Build 14)
 
 ### Added

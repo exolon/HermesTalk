@@ -30,18 +30,25 @@ object LocalPhotoStore {
 
     fun createCameraCaptureUri(context: Context): Uri {
         val dir = File(context.cacheDir, CAMERA_CACHE_SUBDIR).apply { mkdirs() }
-        // Keep cache tidy by removing older temporary captures
-        dir.listFiles()?.forEach { file ->
-            if (file.isFile && System.currentTimeMillis() - file.lastModified() > 30 * 60 * 1000L) {
-                runCatching { file.delete() }
-            }
-        }
         val captureFile = File(dir, "capture_${UUID.randomUUID().toString().take(8)}.jpg")
         return FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
             captureFile
         )
+    }
+
+    /**
+     * Deletes a temporary camera capture file inside `cacheDir/camera_captures/` ONLY after
+     * the cropped image has been safely written to persistent storage (T52).
+     */
+    fun cleanupTempCameraCapture(context: Context, sourceUri: Uri) {
+        if (sourceUri.authority != "${context.packageName}.fileprovider") return
+        val fileName = sourceUri.lastPathSegment?.substringAfterLast('/') ?: return
+        val candidate = File(File(context.cacheDir, CAMERA_CACHE_SUBDIR), fileName)
+        if (candidate.isFile) {
+            runCatching { candidate.delete() }
+        }
     }
 
     suspend fun loadOrientedPreviewBitmap(
@@ -108,6 +115,8 @@ object LocalPhotoStore {
             tmpFile.writeBytes(encodedBytes)
             Files.move(tmpFile.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
+        // Clean up temporary camera cache file ONLY after persistent WebP write succeeds
+        cleanupTempCameraCapture(context, sourceUri)
         "${ObzArchiveManager.IMPORTED_IMAGES_SUBDIR}/$fileName"
     }
 

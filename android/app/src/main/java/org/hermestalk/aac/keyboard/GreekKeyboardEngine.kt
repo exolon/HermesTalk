@@ -90,7 +90,8 @@ data class KeyboardDraftState(
 data class KeyboardKeyOutcome(
     val nextState: KeyboardDraftState,
     val committedWord: String? = null,
-    val speechCue: String? = null
+    val speechCue: String? = null,
+    val resolvedLetter: Char? = null
 )
 
 /**
@@ -158,6 +159,30 @@ object GreekKeyboardEngine {
 
     fun isAccentableVowel(char: Char): Boolean = TONOS_MAP.containsKey(char)
 
+    /**
+     * Formats a Greek letter keycap for visual display. When [uppercaseKeycaps] is true,
+     * letters render in bold uppercase (`Α..Ω`, or `Ά..Ώ` when tonos is armed), while final
+     * sigma (`ς`) remains `ς` so learners clearly distinguish medial `Σ` from final `ς`.
+     * Typed output in [KeyboardDraftState.draftWord] always remains lowercase Greek.
+     */
+    fun displayGlyphForKey(
+        char: Char,
+        isTonosArmed: Boolean,
+        uppercaseKeycaps: Boolean
+    ): String {
+        val base = if (isTonosArmed) applyTonos(char) else char
+        if (!uppercaseKeycaps || base == 'ς') return base.toString()
+        return base.uppercaseChar().toString()
+    }
+
+    /**
+     * Returns the spotlight pair (`"Α α"` or `"ς"` for final sigma) for Learning Mode.
+     */
+    fun learningSpotlightPair(char: Char): String {
+        val lower = char.lowercaseChar()
+        return if (lower == 'ς') "Σ ς" else "${lower.uppercaseChar()} $lower"
+    }
+
     fun onKeyPressed(
         state: KeyboardDraftState,
         key: KeyboardKey,
@@ -189,7 +214,8 @@ object GreekKeyboardEngine {
             }
             KeyboardKeyOutcome(
                 nextState = KeyboardDraftState(draftWord = nextDraft, isTonosArmed = false),
-                speechCue = cue
+                speechCue = cue,
+                resolvedLetter = resolvedChar
             )
         }
     }

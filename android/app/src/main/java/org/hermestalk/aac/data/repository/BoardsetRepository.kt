@@ -10,6 +10,8 @@ import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfJson
 import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.data.model.UserProfile
+import org.hermestalk.aac.keyboard.GreekAutocompleteEngine
+import org.hermestalk.aac.keyboard.PersonalWordFrequencyStore
 import org.hermestalk.aac.symbols.SymbolBlobPayload
 import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverride
@@ -49,6 +51,19 @@ class BoardsetRepository internal constructor(
 
     private val tileOverrideStore: TileSymbolOverrideStore
         get() = TileSymbolOverrideStore(File(workspaceRoot, "profiles/${TileSymbolOverrideStore.FILE_NAME}"))
+
+    private val personalWordFreqStore: PersonalWordFrequencyStore
+        get() = PersonalWordFrequencyStore(File(workspaceRoot, "profiles/${PersonalWordFrequencyStore.FILE_NAME}"))
+
+    suspend fun loadPersonalWordFrequencies(): Map<String, Int> =
+        withContext(Dispatchers.IO) {
+            personalWordFreqStore.load()
+        }
+
+    suspend fun savePersonalWordFrequencies(counts: Map<String, Int>) =
+        withContext(Dispatchers.IO) {
+            personalWordFreqStore.save(counts)
+        }
 
     suspend fun loadActiveBoardset(): LoadedBoardset = withContext(Dispatchers.IO) {
         ensureSeeded()
@@ -357,5 +372,15 @@ class BoardsetRepository internal constructor(
         private const val PRE_RESET_BACKUP_FILE = "pre_reset_backup.obz"
         private const val PRE_BATCH_APPLY_BACKUP_FILE = "pre_batch_apply.obz"
         const val PRE_STARTER_SWITCH_BACKUP_FILE = "pre_starter_switch.obz"
+        private const val GREEK_FREQ_ASSET_PATH = "lexicon/el_freq_20k.tsv.gz"
+
+        suspend fun loadGreekAutocompleteEngine(context: Context): GreekAutocompleteEngine =
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    context.assets.open(GREEK_FREQ_ASSET_PATH).use { stream ->
+                        GreekAutocompleteEngine.fromGzipTsvStream(stream)
+                    }
+                }.getOrDefault(GreekAutocompleteEngine.EMPTY)
+            }
     }
 }

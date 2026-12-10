@@ -73,6 +73,10 @@ internal class TileEditorHandler(
         val key = TileSymbolOverrideStore.keyFor(boardId, button.id)
         val isHidden = TileSymbolOverrideStore.isTileHidden(button, boardId, state.tileVisibilityOverrides)
         val linkedFolderId = resolveTargetBoardId(button, boardset)
+        val board = boardset.boardsById[boardId]
+        val imagePath = button.imageId?.let { id ->
+            board?.images?.firstOrNull { it.id == id }?.path ?: boardset.manifest.paths.images[id]
+        }
         uiState.update {
             it.copy(
                 tileEditSheetTarget = EditingTileTarget(
@@ -85,7 +89,8 @@ internal class TileEditorHandler(
                     linkedFolderBoardId = linkedFolderId,
                     launchPackageName = button.extHermestalkLaunchPackage,
                     isCurrentlyHidden = isHidden,
-                    hasCustomSymbol = state.tileSymbolOverrides.containsKey(key)
+                    hasCustomSymbol = state.tileSymbolOverrides.containsKey(key),
+                    tileImagePath = imagePath
                 )
             )
         }
@@ -169,10 +174,15 @@ internal class TileEditorHandler(
     fun assignLocalPhotoToEditingTile(relativePhotoPath: String) {
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
-        assignLocalPhotoToTile(target.boardId, target.buttonId, relativePhotoPath)
+        assignLocalPhotoToTile(target.boardId, target.buttonId, relativePhotoPath, keepEditSheetOpen = true)
     }
 
-    fun assignLocalPhotoToTile(boardId: String, buttonId: String, relativePhotoPath: String) {
+    fun assignLocalPhotoToTile(
+        boardId: String,
+        buttonId: String,
+        relativePhotoPath: String,
+        keepEditSheetOpen: Boolean = false
+    ) {
         val state = uiState.value
         val boardset = state.boardset ?: return
         val key = TileSymbolOverrideStore.keyFor(boardId, buttonId)
@@ -182,11 +192,36 @@ internal class TileEditorHandler(
             buttonId = buttonId,
             relativeImagePath = relativePhotoPath
         )
+        val refreshedTarget = if (keepEditSheetOpen) {
+            val board = updatedBoardset.boardsById[boardId]
+            val button = board?.buttons?.firstOrNull { it.id == buttonId }
+            if (button != null) {
+                val isHidden = TileSymbolOverrideStore.isTileHidden(button, boardId, state.tileVisibilityOverrides)
+                EditingTileTarget(
+                    boardId = boardId,
+                    buttonId = button.id,
+                    tileLabel = button.label,
+                    vocalization = button.vocalization,
+                    styleId = button.extHermesStyleId,
+                    isFolder = button.isFolder,
+                    linkedFolderBoardId = resolveTargetBoardId(button, updatedBoardset),
+                    launchPackageName = button.extHermestalkLaunchPackage,
+                    isCurrentlyHidden = isHidden,
+                    hasCustomSymbol = false,
+                    tileImagePath = relativePhotoPath
+                )
+            } else {
+                state.tileEditSheetTarget?.copy(hasCustomSymbol = false, tileImagePath = relativePhotoPath)
+            }
+        } else {
+            null
+        }
         uiState.update {
             it.copy(
                 boardset = updatedBoardset,
+                isEditMode = if (keepEditSheetOpen) true else it.isEditMode,
                 tileSymbolOverrides = it.tileSymbolOverrides - key,
-                tileEditSheetTarget = null,
+                tileEditSheetTarget = refreshedTarget,
                 pendingCroppedSharedPhotoPath = null
             )
         }
