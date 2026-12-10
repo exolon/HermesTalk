@@ -26,9 +26,11 @@ import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.data.repository.BoardsetEditorEngine
+import org.hermestalk.aac.data.repository.HistoryPhraseEntry
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.SentenceHistoryData
 import org.hermestalk.aac.data.repository.SentenceHistoryReducer
+import org.hermestalk.aac.data.repository.SpokenToken
 import org.hermestalk.aac.data.repository.TileAudioBoardBinder
 import org.hermestalk.aac.keyboard.GreekAutocompleteEngine
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
@@ -67,6 +69,7 @@ class CommunicatorViewModel(
 ) : ViewModel() {
 
     private var pendingAutoReturnJob: Job? = null
+    private var modelingHaloJob: Job? = null
 
     private val _uiState = MutableStateFlow(CommunicatorUiState())
     val uiState: StateFlow<CommunicatorUiState> = _uiState.asStateFlow()
@@ -247,6 +250,7 @@ class CommunicatorViewModel(
                         keyboardMode = kbMode,
                         keyboardSpeakWordOnSpace = loaded.profile.keyboardSpeakWordOnSpace,
                         keyboardUppercaseKeycaps = loaded.profile.keyboardUppercaseKeycaps,
+                        modelingHaloEnabled = loaded.profile.modelingHaloEnabled,
                         speechRate = rate,
                         speechPitch = pitch,
                         speechEngineId = ttsSpeaker.speechState.value.activeEngineId,
@@ -282,7 +286,11 @@ class CommunicatorViewModel(
             openTileEditSheet(sourceBoard.id, button)
             return
         }
-        if (TileSymbolOverrideStore.isTileHidden(button, sourceBoard.id, state.tileVisibilityOverrides)) return
+        val isHidden = TileSymbolOverrideStore.isTileHidden(button, sourceBoard.id, state.tileVisibilityOverrides)
+        if (isHidden && !state.isExploreMode) return
+        if (state.settings.modelingHaloEnabled) {
+            triggerModelingHalo(button.id)
+        }
         val boardset = state.boardset ?: return
         val targetBoardId = resolveTargetBoardId(button, boardset)
         if (targetBoardId != null) {
@@ -349,12 +357,22 @@ class CommunicatorViewModel(
         }
     }
 
-    // --- Caregiver-Gated Edit Mode, Tile & Folder Editor (F02 / F44 / T52) ---
+    // --- Caregiver-Gated Edit Mode, Explore Mode, Tile & Folder Editor (F02 / F06 / F44 / T52) ---
     fun enterEditMode() {
         cancelPendingAutoReturn()
+        _uiState.update { it.copy(isExploreMode = false) }
         editorHandler.enterEditMode()
         photoHandler.syncEnterEditMode(_uiState.value.currentBoardId, _uiState.value.currentBoardPageIndex)
     }
+    fun setExploreMode(enabled: Boolean) {
+        _uiState.update { state ->
+            state.copy(
+                isExploreMode = enabled && !state.isEditMode,
+                isCaregiverSheetOpen = if (enabled) false else state.isCaregiverSheetOpen
+            )
+        }
+    }
+    fun toggleExploreMode() = setExploreMode(!_uiState.value.isExploreMode)
     fun exitEditMode() {
         photoHandler.syncExitEditMode()
         editorHandler.exitEditMode()
@@ -572,19 +590,30 @@ class CommunicatorViewModel(
         val items = _uiState.value.stripState.items
         if (items.isNotEmpty()) {
             val joinedPhrase = items.joinToString(" ") { it.vocalization }
-            recordSpokenPhraseToHistory(joinedPhrase)
+            val structuredTokens = items.map { item ->
+                SpokenToken(
+                    label = item.label,
+                    spokenText = item.vocalization,
+                    customAudioPath = item.soundPath
+                )
+            }
+            recordSpokenPhraseToHistory(joinedPhrase, structuredTokens)
             ttsSpeaker.speakMixedSequence(items)
         }
     }
     fun playAttentionChime() = folderSoundPlayer.playAttentionChime()
     fun openHistorySheet() = _uiState.update { it.copy(isHistorySheetOpen = true) }
     fun closeHistorySheet() = _uiState.update { it.copy(isHistorySheetOpen = false) }
-    fun speakAndLoadHistoryPhrase(phraseText: String) {
-        val clean = phraseText.trim()
-        if (clean.isEmpty()) return
-        val tokens = clean.split(Regex("\\s+")).filter { it.isNotBlank() }
+    fun speakAndLoadHistoryEntry(entry: HistoryPhraseEntry) {
+        val tokens = entry.resolvedTokens()
+        if (tokens.isEmpty()) return
         val loadedItems = tokens.mapIndexed { idx, token ->
-            StripItem(buttonId = "hist_${idx}_$token", label = token, vocalization = token)
+            StripItem(
+                buttonId = "hist_${idx}_${token.label}",
+                label = token.label,
+                vocalization = token.spokenText,
+                soundPath = token.customAudioPath
+            )
         }
         _uiState.update { current ->
             current.copy(
@@ -593,11 +622,20 @@ class CommunicatorViewModel(
                 keyboardSuggestions = emptyList()
             )
         }
-        recordSpokenPhraseToHistory(clean)
-        ttsSpeaker.speakSequence(tokens)
+        recordSpokenPhraseToHistory(entry.text, tokens)
+        ttsSpeaker.speakMixedSequence(loadedItems)
     }
-    fun toggleFavoritePhrase(phraseText: String) {
-        val updated = SentenceHistoryReducer.toggleFavorite(_uiState.value.sentenceHistory, phraseText)
+    fun speakAndLoadHistoryPhrase(phraseText: String) {
+        val clean = phraseText.trim()
+        if (clean.isEmpty()) return
+        speakAndLoadHistoryEntry(HistoryPhraseEntry(text = clean))
+    }
+    fun toggleFavoritePhrase(phraseText: String, tokens: List<SpokenToken> = emptyList()) {
+        val updated = SentenceHistoryReducer.toggleFavorite(
+            data = _uiState.value.sentenceHistory,
+            phraseText = phraseText,
+            tokens = tokens
+        )
         _uiState.update { it.copy(sentenceHistory = updated) }
         viewModelScope.launch { runCatching { saveSentenceHistory(updated) } }
     }
@@ -606,11 +644,26 @@ class CommunicatorViewModel(
         _uiState.update { it.copy(sentenceHistory = updated) }
         viewModelScope.launch { runCatching { saveSentenceHistory(updated) } }
     }
-    private fun recordSpokenPhraseToHistory(phraseText: String) {
-        val updated = SentenceHistoryReducer.recordSpoken(_uiState.value.sentenceHistory, phraseText)
+    private fun recordSpokenPhraseToHistory(phraseText: String, tokens: List<SpokenToken> = emptyList()) {
+        val updated = SentenceHistoryReducer.recordSpoken(
+            data = _uiState.value.sentenceHistory,
+            phraseText = phraseText,
+            tokens = tokens
+        )
         if (updated == _uiState.value.sentenceHistory) return
         _uiState.update { it.copy(sentenceHistory = updated) }
         viewModelScope.launch { runCatching { saveSentenceHistory(updated) } }
+    }
+    private fun triggerModelingHalo(buttonId: String) {
+        modelingHaloJob?.cancel()
+        _uiState.update { it.copy(modelingHaloTileId = buttonId) }
+        modelingHaloJob = viewModelScope.launch {
+            delay(MODELING_HALO_DURATION_MS)
+            _uiState.update { state ->
+                if (state.modelingHaloTileId == buttonId) state.copy(modelingHaloTileId = null) else state
+            }
+            modelingHaloJob = null
+        }
     }
     private fun playTileVoiceOrTts(soundPath: String?, spokenText: String) {
         if (!soundPath.isNullOrBlank()) {
@@ -648,6 +701,7 @@ class CommunicatorViewModel(
     }
     fun setKeyboardSpeakWordOnSpace(enabled: Boolean) = settingsHandler.setKeyboardSpeakWordOnSpace(enabled)
     fun setKeyboardUppercaseKeycaps(enabled: Boolean) = settingsHandler.setKeyboardUppercaseKeycaps(enabled)
+    fun setModelingHaloEnabled(enabled: Boolean) = settingsHandler.setModelingHaloEnabled(enabled)
     fun setSpeechRate(rate: Float) = settingsHandler.setSpeechRate(rate)
     fun setSpeechPitch(pitch: Float) = settingsHandler.setSpeechPitch(pitch)
     fun resetSpeechTuning() = settingsHandler.resetSpeechTuning()
@@ -667,6 +721,7 @@ class CommunicatorViewModel(
 
     override fun onCleared() {
         cancelPendingAutoReturn()
+        modelingHaloJob?.cancel()
         editorHandler.cancelSearch()
         ttsSpeaker.shutdown()
         folderSoundPlayer.release()
@@ -728,6 +783,7 @@ class CommunicatorViewModel(
 
     companion object {
         const val DEFAULT_AUTO_RETURN_DWELL_MS: Long = 250L
+        const val MODELING_HALO_DURATION_MS: Long = 450L
 
         fun factory(
             loadBoardset: suspend () -> LoadedBoardset,

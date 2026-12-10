@@ -75,6 +75,11 @@ internal class SettingsPreferencesHandler(
         transformState = { it.copy(settings = it.settings.copy(keyboardUppercaseKeycaps = enabled)) }
     )
 
+    fun setModelingHaloEnabled(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(modelingHaloEnabled = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(modelingHaloEnabled = enabled)) }
+    )
+
     fun markOnboardingCompleted() = persistProfileUpdate(
         transformProfile = { it.copy(onboardingCompleted = true) },
         transformState = { it.copy(isOnboardingOpen = false) }

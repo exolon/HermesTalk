@@ -78,7 +78,9 @@ fun AacTile(
     symbolOverride: TileSymbolOverride? = null,
     isHidden: Boolean = false,
     isEditMode: Boolean = false,
+    isExploreMode: Boolean = false,
     isHighlighted: Boolean = false,
+    isModelingHaloActive: Boolean = false,
     onEmptySlotTap: (() -> Unit)? = null
 ) {
     val tileShape = RoundedCornerShape(14.dp)
@@ -101,7 +103,7 @@ fun AacTile(
         return
     }
 
-    if (isHidden && !isEditMode) {
+    if (isHidden && !isEditMode && !isExploreMode) {
         Spacer(modifier = modifier)
         return
     }
@@ -152,22 +154,62 @@ fun AacTile(
         }
     }
 
+    val isExploreHidden = isHidden && isExploreMode && !isEditMode
     val isTextOnly = button.extHermesVisibility == ObfButton.Visibility.TEXT_ONLY
+    val haloBorderColor = if (isOledBlack || isDark) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        accent.accent
+    }
     val tileBorder = when {
         isEditMode -> BorderStroke(2.dp, editAmber)
+        isModelingHaloActive -> BorderStroke(3.5.dp, haloBorderColor)
         isHighlighted -> BorderStroke(2.5.dp, accent.accent)
+        isExploreHidden -> null
         else -> BorderStroke(1.5.dp, accent.border)
     }
-    val tileSurfaceColor = if (isHighlighted && !isEditMode) {
-        accent.accent.copy(alpha = if (isDark) 0.24f else 0.14f)
-    } else {
-        MaterialTheme.colorScheme.surface
+    val tileSurfaceColor = when {
+        isModelingHaloActive && !isEditMode -> haloBorderColor.copy(alpha = if (isDark) 0.28f else 0.16f)
+        isHighlighted && !isEditMode -> accent.accent.copy(alpha = if (isDark) 0.24f else 0.14f)
+        isExploreHidden -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        else -> MaterialTheme.colorScheme.surface
     }
 
     val tileBody: @Composable () -> Unit = {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(if (isExploreHidden) 0.72f else 1f)
+        ) {
             val isCompactWidth = maxWidth < 130.dp
             val horizontalPad = if (isCompactWidth) 6.dp else 10.dp
+
+            // Dashed border overlay for hidden tiles previewed inside Explore Mode (F06)
+            if (isExploreHidden) {
+                val dashColor = accent.accent.copy(alpha = 0.75f)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawRoundRect(
+                        color = dashColor,
+                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                        style = Stroke(
+                            width = 2.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
+                        )
+                    )
+                }
+            }
+
+            // Soft outer glow inner ring when Modeling Halo is active (F28)
+            if (isModelingHaloActive && !isEditMode) {
+                val glowColor = haloBorderColor.copy(alpha = if (isDark) 0.42f else 0.30f)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawRoundRect(
+                        color = glowColor,
+                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                        style = Stroke(width = 6.dp.toPx())
+                    )
+                }
+            }
 
             // Calm Fitzgerald Key top accent bar (F18)
             Box(
@@ -178,7 +220,7 @@ fun AacTile(
                     .align(Alignment.TopCenter)
             )
 
-            // Subtle edit cue when Caregiver Edit Mode is active
+            // Subtle edit cue when Caregiver Edit Mode is active, or eye-off cue in Explore Mode (F06)
             if (isEditMode) {
                 Box(
                     modifier = Modifier
@@ -194,6 +236,24 @@ fun AacTile(
                         imageVector = Icons.Rounded.Edit,
                         contentDescription = null,
                         tint = editAmber,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            } else if (isExploreHidden) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(top = 8.dp, start = 8.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = RoundedCornerShape(6.dp)
+                        )
+                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VisibilityOff,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(14.dp)
                     )
                 }

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -52,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
 import org.hermestalk.aac.data.repository.HistoryPhraseEntry
 import org.hermestalk.aac.data.repository.SentenceHistoryData
+import org.hermestalk.aac.data.repository.SpokenToken
 
 private enum class HistorySheetTab { RECENT, FAVORITES }
 
@@ -64,8 +67,9 @@ private enum class HistorySheetTab { RECENT, FAVORITES }
 fun HistoryFavoritesSheet(
     history: SentenceHistoryData,
     currentStripPhrase: String,
-    onSpeakPhrase: (String) -> Unit,
-    onToggleFavorite: (String) -> Unit,
+    currentStripTokens: List<SpokenToken> = emptyList(),
+    onSpeakEntry: (HistoryPhraseEntry) -> Unit,
+    onToggleFavorite: (phraseText: String, tokens: List<SpokenToken>) -> Unit,
     onClearHistory: () -> Unit,
     onSharePlainText: (includeRecent: Boolean) -> Unit,
     onDismiss: () -> Unit
@@ -85,6 +89,8 @@ fun HistoryFavoritesSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp)
         ) {
@@ -117,7 +123,7 @@ fun HistoryFavoritesSheet(
             // Quick action to star/unstar the currently composed Message Strip sentence
             if (cleanCurrent.isNotEmpty()) {
                 Surface(
-                    onClick = { onToggleFavorite(cleanCurrent) },
+                    onClick = { onToggleFavorite(cleanCurrent, currentStripTokens) },
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
@@ -211,10 +217,10 @@ fun HistoryFavoritesSheet(
                             entry = entry,
                             isFavorited = history.isPhraseFavorited(entry.text),
                             onSpeak = {
-                                onSpeakPhrase(entry.text)
+                                onSpeakEntry(entry)
                                 onDismiss()
                             },
-                            onToggleFavorite = { onToggleFavorite(entry.text) }
+                            onToggleFavorite = { onToggleFavorite(entry.text, entry.resolvedTokens()) }
                         )
                     }
                 }

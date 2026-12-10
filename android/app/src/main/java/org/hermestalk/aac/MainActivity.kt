@@ -17,13 +17,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import org.hermestalk.aac.audio.SoundPoolFolderSoundPlayer
 import org.hermestalk.aac.audio.SpeechCoordinator
 import org.hermestalk.aac.audio.TileVoiceRecorder
 import org.hermestalk.aac.data.repository.BoardsetRepository
 import org.hermestalk.aac.data.repository.SentenceHistoryReducer
+import org.hermestalk.aac.export.BoardPdfExporter
+import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.media.LocalPhotoStore
 import org.hermestalk.aac.symbols.SymbolLibraryCoordinator
 import org.hermestalk.aac.ui.components.LocalSymbolBitmapLoader
@@ -70,6 +75,7 @@ class MainActivity : AppCompatActivity() {
     private val lockdownStatusState = mutableStateOf(LockdownStatus())
     private val isRecordingTileAudioState = mutableStateOf(false)
     private val micPermissionDeniedState = mutableStateOf(false)
+    private val isPdfExportBusyState = mutableStateOf(false)
     private var isAwaitingMicPermission: Boolean = false
     private val tileVoiceRecorder: TileVoiceRecorder by lazy { TileVoiceRecorder(applicationContext) }
 
@@ -180,7 +186,7 @@ class MainActivity : AppCompatActivity() {
                         onPlayAttentionChime = viewModel::playAttentionChime,
                         onOpenHistorySheet = viewModel::openHistorySheet,
                         onCloseHistorySheet = viewModel::closeHistorySheet,
-                        onSpeakHistoryPhrase = viewModel::speakAndLoadHistoryPhrase,
+                        onSpeakHistoryEntry = viewModel::speakAndLoadHistoryEntry,
                         onToggleFavoritePhrase = viewModel::toggleFavoritePhrase,
                         onClearSentenceHistory = viewModel::clearSentenceHistory,
                         onShareHistoryPlainText = { includeRecent ->
@@ -197,6 +203,7 @@ class MainActivity : AppCompatActivity() {
                             cancelActiveVoiceRecording()
                             viewModel.exitEditMode()
                         },
+                        onExploreModeChange = viewModel::setExploreMode,
                         onSwitchStarterBoardset = viewModel::switchStarterBoardset,
                         onEmptySlotTapped = viewModel::openAddTileSlot,
                         onOpenFolderFromEditSheet = {
@@ -254,6 +261,10 @@ class MainActivity : AppCompatActivity() {
                         onImportBackup = {
                             importObzLauncher.launch(arrayOf("*/*"))
                         },
+                        isPdfExportBusy = isPdfExportBusyState.value,
+                        onExportPdf = { layout, includeSubFolders ->
+                            exportPrintableBoardPdf(layout, includeSubFolders)
+                        },
                         onConfirmImportBackup = viewModel::confirmPendingImport,
                         onDismissImportPreview = viewModel::dismissImportPreview,
                         onResetToDefaultBoard = viewModel::resetBoardsetToDefault,
@@ -274,6 +285,7 @@ class MainActivity : AppCompatActivity() {
                         onLabelPositionChange = viewModel::setLabelPosition,
                         onSpeakOnTapChange = viewModel::setSpeakOnTap,
                         onAutoReturnChange = viewModel::setAutoReturnEnabled,
+                        onModelingHaloChange = viewModel::setModelingHaloEnabled,
                         onThemeModeChange = viewModel::setThemeMode,
                         onOledTrueBlackChange = viewModel::setOledTrueBlack,
                         onFullScreenChange = viewModel::setFullScreenHideStatusBar,
@@ -429,6 +441,47 @@ class MainActivity : AppCompatActivity() {
         }
         runCatching {
             startActivity(Intent.createChooser(shareIntent, getString(R.string.history_share_export_button)))
+        }
+    }
+
+    private fun exportPrintableBoardPdf(layout: PdfExportLayout, includeSubFolders: Boolean) {
+        val state = viewModel.uiState.value
+        val boardset = state.boardset ?: return
+        val activeBoardId = state.currentBoardId ?: boardset.rootBoardId
+        if (isPdfExportBusyState.value) return
+        isPdfExportBusyState.value = true
+        lifecycleScope.launch {
+            val result = runCatching {
+                BoardPdfExporter.exportPdf(
+                    context = applicationContext,
+                    boardset = boardset,
+                    activeBoardId = activeBoardId,
+                    layout = layout,
+                    includeSubFolders = includeSubFolders,
+                    tileSymbolOverrides = state.tileSymbolOverrides,
+                    tileVisibilityOverrides = state.tileVisibilityOverrides,
+                    symbolBitmapLoader = viewModel.symbolBitmapLoader
+                )
+            }
+            isPdfExportBusyState.value = false
+            result.onSuccess { pdfFile ->
+                val uri = FileProvider.getUriForFile(
+                    this@MainActivity,
+                    "${applicationContext.packageName}.fileprovider",
+                    pdfFile
+                )
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/pdf"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_SUBJECT, getString(R.string.pdf_export_dialog_title))
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                runCatching {
+                    startActivity(Intent.createChooser(shareIntent, getString(R.string.pdf_export_button)))
+                }
+            }.onFailure {
+                Toast.makeText(this@MainActivity, getString(R.string.pdf_export_error), Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

@@ -9,13 +9,38 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
 
+/**
+ * Structured token inside a spoken History or Favorite phrase so replaying a phrase
+ * preserves per-tile custom voice recordings (`customAudioPath`) alongside TTS words (T59 / F01 / F05).
+ */
+@Serializable
+data class SpokenToken(
+    val label: String,
+    @SerialName("spoken_text") val spokenText: String = label,
+    @SerialName("custom_audio_path") val customAudioPath: String? = null
+)
+
 @Serializable
 data class HistoryPhraseEntry(
     val id: String = UUID.randomUUID().toString(),
     val text: String,
     @SerialName("timestamp_ms") val timestampMs: Long = 0L,
-    @SerialName("is_favorite") val isFavorite: Boolean = false
-)
+    @SerialName("is_favorite") val isFavorite: Boolean = false,
+    // Backward-compatible with v0.9.6 plain-text JSON records (defaults empty and falls back to splitting text)
+    val tokens: List<SpokenToken> = emptyList()
+) {
+    /**
+     * Returns the persisted structured tokens, or synthesizes plain-text tokens from [text]
+     * for legacy v0.9.6 records that had no `tokens` array.
+     */
+    fun resolvedTokens(): List<SpokenToken> {
+        if (tokens.isNotEmpty()) return tokens
+        return text.trim()
+            .split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+            .map { word -> SpokenToken(label = word, spokenText = word, customAudioPath = null) }
+    }
+}
 
 @Serializable
 data class SentenceHistoryData(
@@ -36,19 +61,20 @@ data class SentenceHistoryData(
 
 /**
  * Pure JVM reducer and UTF-8 plain-text exporter for Sentence History ("Say Again")
- * and Saved Favorite Phrases (F05).
+ * and Saved Favorite Phrases (F05 / T59).
  */
 object SentenceHistoryReducer {
     const val MAX_RECENT_ITEMS: Int = 30
 
     /**
-     * Records a spoken Message Strip phrase at the top of [SentenceHistoryData.recent],
-     * deduplicating consecutive identical entries and capping history at [MAX_RECENT_ITEMS].
+     * Records a spoken Message Strip phrase (and its structured [tokens]) at the top of
+     * [SentenceHistoryData.recent], deduplicating consecutive identical entries and capping at [MAX_RECENT_ITEMS].
      */
     fun recordSpoken(
         data: SentenceHistoryData,
         phraseText: String,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        tokens: List<SpokenToken> = emptyList()
     ): SentenceHistoryData {
         val clean = SentenceHistoryData.normalizePhrase(phraseText)
         if (clean.isEmpty()) return data
@@ -56,12 +82,21 @@ object SentenceHistoryReducer {
         val isFav = data.isPhraseFavorited(clean)
         val first = data.recent.firstOrNull()
         val updatedRecent = if (first != null && SentenceHistoryData.normalizePhrase(first.text) == clean) {
-            listOf(first.copy(text = clean, timestampMs = nowMs, isFavorite = isFav)) + data.recent.drop(1)
+            val effectiveTokens = tokens.ifEmpty { first.tokens }
+            listOf(
+                first.copy(
+                    text = clean,
+                    timestampMs = nowMs,
+                    isFavorite = isFav,
+                    tokens = effectiveTokens
+                )
+            ) + data.recent.drop(1)
         } else {
             val newEntry = HistoryPhraseEntry(
                 text = clean,
                 timestampMs = nowMs,
-                isFavorite = isFav
+                isFavorite = isFav,
+                tokens = tokens
             )
             (listOf(newEntry) + data.recent).take(MAX_RECENT_ITEMS)
         }
@@ -69,18 +104,25 @@ object SentenceHistoryReducer {
     }
 
     /**
-     * Stars or unstars [phraseText] in [SentenceHistoryData.favorites] and keeps
-     * [HistoryPhraseEntry.isFavorite] flags synchronized across [SentenceHistoryData.recent].
+     * Stars or unstars [phraseText] in [SentenceHistoryData.favorites] (preserving structured
+     * [tokens] including custom tile audio paths) and synchronizes [HistoryPhraseEntry.isFavorite].
      */
     fun toggleFavorite(
         data: SentenceHistoryData,
         phraseText: String,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        tokens: List<SpokenToken> = emptyList()
     ): SentenceHistoryData {
         val clean = SentenceHistoryData.normalizePhrase(phraseText)
         if (clean.isEmpty()) return data
 
         val alreadyFav = data.isPhraseFavorited(clean)
+        val matchingRecentTokens = data.recent
+            .firstOrNull { SentenceHistoryData.normalizePhrase(it.text) == clean && it.tokens.isNotEmpty() }
+            ?.tokens
+            .orEmpty()
+        val effectiveTokens = tokens.ifEmpty { matchingRecentTokens }
+
         val nextFavorites = if (alreadyFav) {
             data.favorites.filterNot { SentenceHistoryData.normalizePhrase(it.text) == clean }
         } else {
@@ -88,14 +130,18 @@ object SentenceHistoryReducer {
                 HistoryPhraseEntry(
                     text = clean,
                     timestampMs = nowMs,
-                    isFavorite = true
+                    isFavorite = true,
+                    tokens = effectiveTokens
                 )
             ) + data.favorites
         }
         val nextFavoriteState = !alreadyFav
         val syncedRecent = data.recent.map { entry ->
             if (SentenceHistoryData.normalizePhrase(entry.text) == clean) {
-                entry.copy(isFavorite = nextFavoriteState)
+                entry.copy(
+                    isFavorite = nextFavoriteState,
+                    tokens = entry.tokens.ifEmpty { effectiveTokens }
+                )
             } else {
                 entry
             }

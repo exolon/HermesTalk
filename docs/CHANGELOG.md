@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.7] - 2026-12-10 (Build 18)
+
+### Fixed
+- **Custom Voice Replay in Sentence History & Favorites (`T59`):** Upgraded `HistoryPhraseEntry` (`SentenceHistoryStore.kt`) to persist structured `SpokenToken(label, spokenText, customAudioPath)` lists alongside display text while keeping 100% backward-compatible deserialization for `v0.9.6` plain-text JSON records. Replaying any History or Favorite entry now routes through `TtsSpeaker.speakMixedSequence` so recorded parent audio clips play in exact order alongside TTS tokens, falling back seamlessly to TTS if an audio clip was deleted.
+- **Compact Phone Caregiver Settings & Message Strip Layout:** Made Caregiver Settings and modal sheets/dialogs (`TileEditSheet`, `AddTileDialog`, `HistoryFavoritesSheet`, `TileSymbolPickerDialog`) fully viewport-safe across compact phone portrait & landscape (`screenWidthDp < 600` or `screenHeightDp < 500`) with slim phone-landscape header bar, `imePadding()`, `navigationBarsPadding()`, and wrapping `FlowRow` actions; split the compact phone (`< 600dp`) top bar into a wide full-width Message Strip (phrase + Speak + Backspace) above a slim 40dp Utility Strip (Clear/Undo, History, Attention Chime, 180° Flip, Keyboard toggle, Explore indicator, Caregiver Lock).
+
+### Added
+- **Hidden-Slot Progressive Disclosure & Caregiver Explore Mode (`F06`):** Added Caregiver **Explore Mode** in Board & Display plus a 1-tap active indicator chip on the board. While active, hidden tiles appear dimmed with dashed borders and eye-off badges and speak aloud on tap for SLP/parent modeling without opening Edit Mode or shifting surrounding grid coordinates.
+- **Native Offline Printable PDF Export (`F08`):** Added `BoardPdfLayoutMath` and `BoardPdfExporter` using Android's native `PdfDocument` (zero external libraries) supporting **Full-Board Grid (A4 Landscape)** (with optional linked sub-folders) and **24-Card Cut-Out Sheets (A4 Portrait, 4×6)** with dashed cut guides, Fitzgerald borders, symbols/photos, and Greek labels, shared via `FileProvider` from `cacheDir/exports/`.
+- **Expanded Bilingual Handbook, Partner Coaching & Modeling Halo (`F28`, `F45`):** Extracted structured 6-section bilingual documentation (`InAppDocumentation.kt`) with category filter chips and collapsible cards in `HelpGuideTab`, including Aided Language Stimulation **Partner Coaching** tips and an opt-in **Modeling Halo** (450 ms soft high-contrast outer tile pulse, default OFF, persisted in `UserProfile`).
+
 ## [0.9.6] - 2026-12-10 (Build 17)
 
 ### Added

@@ -24,6 +24,7 @@ data class UserProfile(
     @SerialName("keyboard_mode") val keyboardMode: String = "typing",
     @SerialName("keyboard_speak_word_on_space") val keyboardSpeakWordOnSpace: Boolean = true,
     @SerialName("keyboard_uppercase_keycaps") val keyboardUppercaseKeycaps: Boolean = true,
+    @SerialName("modeling_halo_enabled") val modelingHaloEnabled: Boolean = false,
     // Defaults true so legacy Builds 1-13 upgrades never interrupt existing users; fresh installs set false explicitly.
     @SerialName("onboarding_completed") val onboardingCompleted: Boolean = true,
     val lock: CaregiverLockConfig = CaregiverLockConfig(),

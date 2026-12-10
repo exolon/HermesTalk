@@ -103,11 +103,13 @@ fun FringeGridPane(
     tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
     tileVisibilityOverrides: Map<String, Boolean> = emptyMap(),
     isEditMode: Boolean = false,
+    isExploreMode: Boolean = false,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)? = null,
     folderAccentStyleId: String? = null,
     folderBorderColorHex: String? = null,
     folderTransitionDirection: FolderTransitionDirection = FolderTransitionDirection.NONE,
     autoReturnHighlightedTileId: String? = null,
+    modelingHaloTileId: String? = null,
     isReducedMotion: Boolean = false,
     scrollToPageRequest: PageScrollRequest? = null
 ) {
@@ -163,8 +165,10 @@ fun FringeGridPane(
             tileSymbolOverrides = tileSymbolOverrides,
             tileVisibilityOverrides = tileVisibilityOverrides,
             isEditMode = isEditMode,
+            isExploreMode = isExploreMode,
             onEmptySlotTapped = onEmptySlotTapped,
             autoReturnHighlightedTileId = autoReturnHighlightedTileId,
+            modelingHaloTileId = modelingHaloTileId,
             scrollToPageRequest = scrollToPageRequest
         )
     }
@@ -189,8 +193,10 @@ private fun FringeBoardBody(
     tileSymbolOverrides: Map<String, TileSymbolOverride>,
     tileVisibilityOverrides: Map<String, Boolean>,
     isEditMode: Boolean,
+    isExploreMode: Boolean,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)?,
     autoReturnHighlightedTileId: String?,
+    modelingHaloTileId: String?,
     scrollToPageRequest: PageScrollRequest?
 ) {
     val buttonMap = remember(board) { board.buttonMap() }
@@ -265,7 +271,9 @@ private fun FringeBoardBody(
                             tileSymbolOverrides = tileSymbolOverrides,
                             tileVisibilityOverrides = tileVisibilityOverrides,
                             isEditMode = isEditMode,
+                            isExploreMode = isExploreMode,
                             autoReturnHighlightedTileId = autoReturnHighlightedTileId,
+                            modelingHaloTileId = modelingHaloTileId,
                             scrollToPageRequest = scrollToPageRequest,
                             onTileTapped = onTileTapped,
                             onEmptySlotTapped = onEmptySlotTapped,
@@ -339,7 +347,9 @@ private fun FringeBoardBody(
                                 symbolOverride = symbolOverride,
                                 isHidden = isHidden,
                                 isEditMode = isEditMode,
+                                isExploreMode = isExploreMode,
                                 isHighlighted = button?.id != null && button.id == autoReturnHighlightedTileId,
+                                isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
                                 onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(rowIdx, colIdx) } },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -434,7 +444,9 @@ private fun VerticalSnapBoardContent(
     tileSymbolOverrides: Map<String, TileSymbolOverride>,
     tileVisibilityOverrides: Map<String, Boolean>,
     isEditMode: Boolean,
+    isExploreMode: Boolean,
     autoReturnHighlightedTileId: String?,
+    modelingHaloTileId: String?,
     scrollToPageRequest: PageScrollRequest?,
     onTileTapped: (ObfButton) -> Unit,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)?,
@@ -508,7 +520,9 @@ private fun VerticalSnapBoardContent(
                                 symbolOverride = symbolOverride,
                                 isHidden = isHidden,
                                 isEditMode = isEditMode,
+                                isExploreMode = isExploreMode,
                                 isHighlighted = button?.id != null && button.id == autoReturnHighlightedTileId,
+                                isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
                                 onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(globalRowIdx, colIdx) } },
                                 modifier = Modifier
                                     .weight(1f)

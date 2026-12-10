@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -92,8 +95,11 @@ fun AddTileDialog(
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 4.dp,
             modifier = Modifier
-                .fillMaxWidth(0.88f)
-                .padding(vertical = 24.dp)
+                .fillMaxWidth(0.94f)
+                .safeDrawingPadding()
+                .imePadding()
+                .navigationBarsPadding()
+                .padding(vertical = 12.dp)
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
