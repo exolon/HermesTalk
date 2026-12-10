@@ -1,8 +1,11 @@
 package org.hermestalk.aac.ui.state
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,11 +27,10 @@ import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.data.repository.BoardsetEditorEngine
 import org.hermestalk.aac.data.repository.LoadedBoardset
-import org.hermestalk.aac.keyboard.GreekKeyboardEngine
+import org.hermestalk.aac.keyboard.GreekAutocompleteEngine
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.keyboard.KeyAudioProvider
-import org.hermestalk.aac.keyboard.KeyboardDraftState
 import org.hermestalk.aac.keyboard.KeyboardKey
 import org.hermestalk.aac.keyboard.TtsGreekLetterAudioProvider
 import org.hermestalk.aac.symbols.BatchApplyOptions
@@ -51,7 +53,11 @@ class CommunicatorViewModel(
     private val boardsetOps: BoardsetPersistenceOps = BoardsetPersistenceOps.NoOp,
     private val folderSoundPlayer: FolderNavigationSoundPlayer = NoOpFolderNavigationSoundPlayer,
     private val autoReturnDwellMs: Long = DEFAULT_AUTO_RETURN_DWELL_MS,
-    private val keyAudioProvider: KeyAudioProvider = TtsGreekLetterAudioProvider
+    private val keyAudioProvider: KeyAudioProvider = TtsGreekLetterAudioProvider,
+    savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    loadAutocompleteEngine: suspend () -> GreekAutocompleteEngine = { GreekAutocompleteEngine.EMPTY },
+    loadPersonalWordFrequencies: suspend () -> Map<String, Int> = { emptyMap() },
+    savePersonalWordFrequencies: suspend (Map<String, Int>) -> Unit = {}
 ) : ViewModel() {
 
     private var pendingAutoReturnJob: Job? = null
@@ -89,10 +95,33 @@ class CommunicatorViewModel(
         ttsSpeaker = ttsSpeaker,
         saveProfile = saveProfile
     )
+    private val keyboardHandler = KeyboardSessionHandler(
+        scope = viewModelScope,
+        uiState = _uiState,
+        ttsSpeaker = ttsSpeaker,
+        keyAudioProvider = keyAudioProvider,
+        loadAutocompleteEngine = loadAutocompleteEngine,
+        loadPersonalWordFrequencies = loadPersonalWordFrequencies,
+        savePersonalWordFrequencies = savePersonalWordFrequencies
+    )
+    private val photoHandler = PhotoSessionHandler(
+        savedStateHandle = savedStateHandle,
+        uiState = _uiState,
+        resolveTargetBoardId = ::resolveTargetBoardId,
+        onAssignLocalPhotoToExistingTile = { boardId, buttonId, relPath ->
+            editorHandler.assignLocalPhotoToTile(
+                boardId = boardId,
+                buttonId = buttonId,
+                relativePhotoPath = relPath,
+                keepEditSheetOpen = true
+            )
+        }
+    )
 
     init {
         observeSpeechState()
         observeSymbolPacks()
+        keyboardHandler.initializeAsync()
         loadInitialBoardset()
     }
 
@@ -178,7 +207,7 @@ class CommunicatorViewModel(
                 onboardingCompleted = loaded.profile.onboardingCompleted
             )
             _uiState.update { state ->
-                state.copy(
+                val base = state.copy(
                     isLoading = false,
                     errorMessage = null,
                     boardset = loaded,
@@ -202,6 +231,7 @@ class CommunicatorViewModel(
                         keyboardLayout = kbLayout,
                         keyboardMode = kbMode,
                         keyboardSpeakWordOnSpace = loaded.profile.keyboardSpeakWordOnSpace,
+                        keyboardUppercaseKeycaps = loaded.profile.keyboardUppercaseKeycaps,
                         speechRate = rate,
                         speechPitch = pitch,
                         speechEngineId = ttsSpeaker.speechState.value.activeEngineId,
@@ -209,6 +239,7 @@ class CommunicatorViewModel(
                         pocketVoiceId = pocketVoice
                     )
                 )
+                photoHandler.applyRestoredState(loaded, customizations, base)
             }
         } else {
             cancelPendingAutoReturn()
@@ -300,24 +331,53 @@ class CommunicatorViewModel(
         }
     }
 
-    // --- Caregiver-Gated Edit Mode, Tile & Folder Editor (F02 / F44) ---
+    // --- Caregiver-Gated Edit Mode, Tile & Folder Editor (F02 / F44 / T52) ---
     fun enterEditMode() {
         cancelPendingAutoReturn()
         editorHandler.enterEditMode()
+        photoHandler.syncEnterEditMode(_uiState.value.currentBoardId, _uiState.value.currentBoardPageIndex)
     }
-    fun exitEditMode() = editorHandler.exitEditMode()
-    fun openTileEditSheet(boardId: String, button: ObfButton) = editorHandler.openTileEditSheet(boardId, button)
-    fun dismissTileEditSheet() = editorHandler.dismissTileEditSheet()
-    fun openFolderFromEditSheet() = editorHandler.openFolderFromEditSheet()
+    fun exitEditMode() {
+        photoHandler.syncExitEditMode()
+        editorHandler.exitEditMode()
+    }
+    fun openTileEditSheet(boardId: String, button: ObfButton) {
+        editorHandler.openTileEditSheet(boardId, button)
+        if (_uiState.value.tileEditSheetTarget != null) {
+            photoHandler.syncOpenEditingTile(boardId, button.id)
+        }
+    }
+    fun dismissTileEditSheet() {
+        photoHandler.syncDismissEditingTile()
+        editorHandler.dismissTileEditSheet()
+    }
+    fun openFolderFromEditSheet() {
+        photoHandler.syncDismissEditingTile()
+        editorHandler.openFolderFromEditSheet()
+    }
     fun saveEditingTileDetails(
         displayLabel: String,
         spokenTextOverride: String?,
         styleId: String?,
         launchPackageName: String? = null
-    ) = editorHandler.saveEditingTileDetails(displayLabel, spokenTextOverride, styleId, launchPackageName)
-    fun deleteEditingTile() = editorHandler.deleteEditingTile()
-    fun openAddTileSlot(boardId: String, row: Int, col: Int) = editorHandler.openAddTileSlot(boardId, row, col)
-    fun dismissAddTileDialog() = editorHandler.dismissAddTileDialog()
+    ) {
+        photoHandler.syncDismissEditingTile()
+        editorHandler.saveEditingTileDetails(displayLabel, spokenTextOverride, styleId, launchPackageName)
+    }
+    fun deleteEditingTile() {
+        photoHandler.syncDismissEditingTile()
+        editorHandler.deleteEditingTile()
+    }
+    fun openAddTileSlot(boardId: String, row: Int, col: Int) {
+        editorHandler.openAddTileSlot(boardId, row, col)
+        if (_uiState.value.addTileSlotTarget != null) {
+            photoHandler.syncOpenAddSlot(boardId, row, col)
+        }
+    }
+    fun dismissAddTileDialog() {
+        photoHandler.syncDismissAddSlot()
+        editorHandler.dismissAddTileDialog()
+    }
     fun clearPendingSymbolForAddDialog() = editorHandler.clearPendingSymbolForAddDialog()
     fun openPicturePickerForAddDialog(initialQuery: String) = editorHandler.openPicturePickerForAddDialog(initialQuery)
     fun createTileAtOpenSlot(
@@ -327,9 +387,15 @@ class CommunicatorViewModel(
         isFolder: Boolean,
         openCreatedFolder: Boolean = false,
         launchPackageName: String? = null
-    ) = editorHandler.createTileAtOpenSlot(displayLabel, spokenTextOverride, styleId, isFolder, openCreatedFolder, launchPackageName)
+    ) {
+        photoHandler.syncDismissAddSlot()
+        editorHandler.createTileAtOpenSlot(displayLabel, spokenTextOverride, styleId, isFolder, openCreatedFolder, launchPackageName)
+    }
     fun openPicturePickerForEditingTile() = editorHandler.openPicturePickerForEditingTile()
-    fun toggleEditingTileVisibility() = editorHandler.toggleEditingTileVisibility()
+    fun toggleEditingTileVisibility() {
+        photoHandler.syncDismissEditingTile()
+        editorHandler.toggleEditingTileVisibility()
+    }
     fun resetEditingTileSymbol() = editorHandler.resetEditingTileSymbol()
     fun openSymbolBrowser() = editorHandler.openSymbolBrowser()
     fun closeSymbolPicker() = editorHandler.closeSymbolPicker()
@@ -345,42 +411,31 @@ class CommunicatorViewModel(
     fun onSharedPhotoCropped(relativePhotoPath: String) = _uiState.update { it.copy(pendingCroppedSharedPhotoPath = relativePhotoPath) }
     fun dismissSharedPhotoDialog() = _uiState.update { it.copy(pendingCroppedSharedPhotoPath = null) }
     fun assignSharedPhotoToExistingTile(boardId: String, buttonId: String, relativePhotoPath: String) =
-        editorHandler.assignLocalPhotoToTile(boardId, buttonId, relativePhotoPath)
+        editorHandler.assignLocalPhotoToTile(boardId, buttonId, relativePhotoPath, keepEditSheetOpen = false)
     fun createTileFromSharedPhoto(boardId: String, displayLabel: String, styleId: String?, relativePhotoPath: String) =
         editorHandler.createTileFromSharedPhoto(boardId, displayLabel, styleId, relativePhotoPath)
 
-    // --- In-App Greek Keyboard (F54) ---
-    fun toggleKeyboard() = _uiState.update {
-        val nextOpen = !it.isKeyboardOpen && !it.isEditMode
-        it.copy(isKeyboardOpen = nextOpen)
-    }
-    fun closeKeyboard() = _uiState.update { it.copy(isKeyboardOpen = false) }
-    fun onKeyboardKeyPressed(key: KeyboardKey) {
-        val state = _uiState.value
-        val outcome = GreekKeyboardEngine.onKeyPressed(
-            state = state.keyboardDraft,
-            key = key,
-            mode = state.settings.keyboardMode,
-            audioProvider = keyAudioProvider
-        )
-        _uiState.update { it.copy(keyboardDraft = outcome.nextState) }
-        outcome.speechCue?.let { ttsSpeaker.speakWord(it) }
-    }
-    fun onKeyboardSpacePressed() {
-        val state = _uiState.value
-        val outcome = GreekKeyboardEngine.onSpacePressed(
-            state = state.keyboardDraft,
-            mode = state.settings.keyboardMode,
-            speakWordOnSpace = state.settings.keyboardSpeakWordOnSpace
-        )
-        _uiState.update { current ->
-            val nextStrip = outcome.committedWord?.let { word ->
-                current.stripState.append(StripItem(buttonId = "kb_$word", label = word, vocalization = word))
-            } ?: current.stripState
-            current.copy(keyboardDraft = outcome.nextState, stripState = nextStrip)
-        }
-        outcome.speechCue?.let { ttsSpeaker.speakWord(it) }
-    }
+    // --- SavedStateHandle-Backed Camera / Gallery / Share Photo Flow (T52 / F55) ---
+    fun isAwaitingExternalPhotoFlow(): Boolean = photoHandler.isAwaitingExternalPhotoFlow()
+    fun prepareCameraCapture(uriString: String, destination: PhotoCaptureDestination) =
+        photoHandler.prepareCameraCapture(uriString, destination)
+    fun prepareGalleryPick(destination: PhotoCaptureDestination) =
+        photoHandler.prepareGalleryPick(destination)
+    fun onCameraCaptureResult(success: Boolean) = photoHandler.onCameraCaptureResult(success)
+    fun onGalleryImagePicked(uriString: String?) = photoHandler.onGalleryImagePicked(uriString)
+    fun onIncomingShareImage(uriString: String) = photoHandler.onIncomingShareImage(uriString)
+    fun onPhotoCropConfirmed(relativePhotoPath: String, target: PendingPhotoCropTarget) =
+        photoHandler.onPhotoCropConfirmed(relativePhotoPath, target)
+    fun dismissPhotoCrop() = photoHandler.dismissPhotoCrop()
+
+    // --- In-App Greek Keyboard, Autocomplete & Learning Mode (F54) ---
+    fun toggleKeyboard() = keyboardHandler.toggleKeyboard()
+    fun closeKeyboard() = keyboardHandler.closeKeyboard()
+    fun onKeyboardKeyPressed(key: KeyboardKey) = keyboardHandler.onKeyboardKeyPressed(key)
+    fun onKeyboardSpacePressed() = keyboardHandler.onKeyboardSpacePressed()
+    fun onAutocompleteSuggestionTapped(word: String) = keyboardHandler.onAutocompleteSuggestionTapped(word)
+    fun onQuickPhraseTapped(phrase: String) = keyboardHandler.onQuickPhraseTapped(phrase)
+    fun replayLearningLetter() = keyboardHandler.replayLearningLetter()
     fun toggleKeyboardLayout() {
         val next = if (_uiState.value.settings.keyboardLayout == GreekKeyboardLayout.QWERTY) {
             GreekKeyboardLayout.ABC
@@ -395,7 +450,7 @@ class CommunicatorViewModel(
         } else {
             GreekKeyboardMode.TYPING
         }
-        settingsHandler.setKeyboardMode(next)
+        setKeyboardMode(next)
     }
 
     // --- First-Run Onboarding Setup Wizard (F38) ---
@@ -444,6 +499,7 @@ class CommunicatorViewModel(
                 folderTransitionDirection = FolderTransitionDirection.ENTER_FOLDER
             )
         }
+        photoHandler.syncActiveBoard(_uiState.value.currentBoardId, _uiState.value.currentBoardPageIndex)
     }
 
     fun navigateBack() {
@@ -460,29 +516,28 @@ class CommunicatorViewModel(
                 folderTransitionDirection = FolderTransitionDirection.RETURN_HOME
             )
         }
+        photoHandler.syncActiveBoard(_uiState.value.currentBoardId, _uiState.value.currentBoardPageIndex)
     }
-    fun onBoardPageChanged(boardId: String, pageIndex: Int) = _uiState.update { s ->
-        if (s.pageIndexByBoardId[boardId] == pageIndex) s else s.copy(pageIndexByBoardId = s.pageIndexByBoardId + (boardId to pageIndex))
+    fun onBoardPageChanged(boardId: String, pageIndex: Int) {
+        _uiState.update { s ->
+            if (s.pageIndexByBoardId[boardId] == pageIndex) s else s.copy(pageIndexByBoardId = s.pageIndexByBoardId + (boardId to pageIndex))
+        }
+        photoHandler.syncPageIndex(pageIndex)
     }
     fun backspace() = _uiState.update { it.copy(stripState = it.stripState.backspace()) }
     fun clearStrip() {
         if (_uiState.value.isSpeaking) ttsSpeaker.stop()
-        _uiState.update { it.copy(stripState = it.stripState.clear()) }
+        _uiState.update {
+            it.copy(
+                stripState = it.stripState.clear(),
+                keyboardDraft = org.hermestalk.aac.keyboard.KeyboardDraftState(),
+                keyboardSuggestions = emptyList()
+            )
+        }
     }
     fun undoClear() = _uiState.update { it.copy(stripState = it.stripState.undoClear()) }
     fun speakStrip() {
-        // Commit any in-progress typed keyboard draft word cleanly before speaking the full sentence
-        val pendingDraft = _uiState.value.keyboardDraft.draftWord.trim()
-        if (pendingDraft.isNotEmpty()) {
-            _uiState.update { current ->
-                current.copy(
-                    keyboardDraft = KeyboardDraftState(),
-                    stripState = current.stripState.append(
-                        StripItem(buttonId = "kb_$pendingDraft", label = pendingDraft, vocalization = pendingDraft)
-                    )
-                )
-            }
-        }
+        keyboardHandler.commitPendingDraftBeforeSpeak()
         val items = _uiState.value.stripState.items
         if (items.isNotEmpty()) ttsSpeaker.speakSequence(items.map { it.vocalization })
     }
@@ -509,8 +564,12 @@ class CommunicatorViewModel(
     fun setFullScreenHideStatusBar(enabled: Boolean) = settingsHandler.setFullScreenHideStatusBar(enabled)
     fun setFolderNavSoundEnabled(enabled: Boolean) = settingsHandler.setFolderNavSoundEnabled(enabled)
     fun setKeyboardLayout(layout: GreekKeyboardLayout) = settingsHandler.setKeyboardLayout(layout)
-    fun setKeyboardMode(mode: GreekKeyboardMode) = settingsHandler.setKeyboardMode(mode)
+    fun setKeyboardMode(mode: GreekKeyboardMode) {
+        settingsHandler.setKeyboardMode(mode)
+        keyboardHandler.onKeyboardModeChanged(mode)
+    }
     fun setKeyboardSpeakWordOnSpace(enabled: Boolean) = settingsHandler.setKeyboardSpeakWordOnSpace(enabled)
+    fun setKeyboardUppercaseKeycaps(enabled: Boolean) = settingsHandler.setKeyboardUppercaseKeycaps(enabled)
     fun setSpeechRate(rate: Float) = settingsHandler.setSpeechRate(rate)
     fun setSpeechPitch(pitch: Float) = settingsHandler.setSpeechPitch(pitch)
     fun resetSpeechTuning() = settingsHandler.resetSpeechTuning()
@@ -600,8 +659,27 @@ class CommunicatorViewModel(
             loadTileCustomizations: suspend () -> TileCustomizations = { TileCustomizations() },
             saveTileCustomizations: suspend (TileCustomizations) -> Unit = {},
             boardsetOps: BoardsetPersistenceOps = BoardsetPersistenceOps.NoOp,
-            folderSoundPlayer: FolderNavigationSoundPlayer = NoOpFolderNavigationSoundPlayer
+            folderSoundPlayer: FolderNavigationSoundPlayer = NoOpFolderNavigationSoundPlayer,
+            loadAutocompleteEngine: suspend () -> GreekAutocompleteEngine = { GreekAutocompleteEngine.EMPTY },
+            loadPersonalWordFrequencies: suspend () -> Map<String, Int> = { emptyMap() },
+            savePersonalWordFrequencies: suspend (Map<String, Int>) -> Unit = {}
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = CommunicatorViewModel(
+                loadBoardset = loadBoardset,
+                ttsSpeaker = ttsSpeaker,
+                saveProfile = saveProfile,
+                symbolLibrary = symbolLibrary,
+                loadTileCustomizations = loadTileCustomizations,
+                saveTileCustomizations = saveTileCustomizations,
+                boardsetOps = boardsetOps,
+                folderSoundPlayer = folderSoundPlayer,
+                savedStateHandle = extras.createSavedStateHandle(),
+                loadAutocompleteEngine = loadAutocompleteEngine,
+                loadPersonalWordFrequencies = loadPersonalWordFrequencies,
+                savePersonalWordFrequencies = savePersonalWordFrequencies
+            ) as T
+
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = CommunicatorViewModel(
                 loadBoardset = loadBoardset,
@@ -611,7 +689,11 @@ class CommunicatorViewModel(
                 loadTileCustomizations = loadTileCustomizations,
                 saveTileCustomizations = saveTileCustomizations,
                 boardsetOps = boardsetOps,
-                folderSoundPlayer = folderSoundPlayer
+                folderSoundPlayer = folderSoundPlayer,
+                savedStateHandle = SavedStateHandle(),
+                loadAutocompleteEngine = loadAutocompleteEngine,
+                loadPersonalWordFrequencies = loadPersonalWordFrequencies,
+                savePersonalWordFrequencies = savePersonalWordFrequencies
             ) as T
         }
     }

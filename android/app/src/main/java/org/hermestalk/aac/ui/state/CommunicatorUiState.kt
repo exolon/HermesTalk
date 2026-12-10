@@ -104,7 +104,8 @@ data class EditingTileTarget(
     val linkedFolderBoardId: String? = null,
     val launchPackageName: String? = null,
     val isCurrentlyHidden: Boolean = false,
-    val hasCustomSymbol: Boolean = false
+    val hasCustomSymbol: Boolean = false,
+    val tileImagePath: String? = null
 )
 
 data class AddTileSlotTarget(
@@ -140,6 +141,7 @@ data class CaregiverRuntimeSettings(
     val keyboardLayout: GreekKeyboardLayout = GreekKeyboardLayout.QWERTY,
     val keyboardMode: GreekKeyboardMode = GreekKeyboardMode.TYPING,
     val keyboardSpeakWordOnSpace: Boolean = true,
+    val keyboardUppercaseKeycaps: Boolean = true,
     val speechRate: Float = TtsSpeaker.DEFAULT_SPEECH_RATE,
     val speechPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH,
     val speechEngineId: String = SpeechEngineId.SYSTEM,
@@ -163,7 +165,11 @@ data class CommunicatorUiState(
     val caregiverSettingsTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARD_DISPLAY,
     val isKeyboardOpen: Boolean = false,
     val keyboardDraft: KeyboardDraftState = KeyboardDraftState(),
+    val keyboardSuggestions: List<String> = emptyList(),
+    val lastLearningLetter: Char? = null,
+    val learningSpotlightPulseNonce: Long = 0L,
     val isOnboardingOpen: Boolean = false,
+    val pendingPhotoCrop: PendingPhotoCropTarget? = null,
     val pendingCroppedSharedPhotoPath: String? = null,
     // Always defaults OFF and never persisted across restarts (F44)
     val isEditMode: Boolean = false,

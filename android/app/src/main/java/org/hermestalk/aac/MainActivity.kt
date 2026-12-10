@@ -30,6 +30,7 @@ import org.hermestalk.aac.ui.state.BoardsetPersistenceOps
 import org.hermestalk.aac.ui.state.CommunicatorViewModel
 import org.hermestalk.aac.ui.state.DeviceLockdownManager
 import org.hermestalk.aac.ui.state.LockdownStatus
+import org.hermestalk.aac.ui.state.PhotoCaptureDestination
 import org.hermestalk.aac.ui.state.SystemBarVisibilityPolicy
 import org.hermestalk.aac.ui.theme.HermesTalkTheme
 import java.text.SimpleDateFormat
@@ -51,38 +52,25 @@ class MainActivity : AppCompatActivity() {
             loadTileCustomizations = { repository.loadTileCustomizations() },
             saveTileCustomizations = { customizations -> repository.saveTileCustomizations(customizations) },
             boardsetOps = BoardsetPersistenceOps.fromRepository(repository),
-            folderSoundPlayer = folderSoundPlayer
+            folderSoundPlayer = folderSoundPlayer,
+            loadAutocompleteEngine = { BoardsetRepository.loadGreekAutocompleteEngine(applicationContext) },
+            loadPersonalWordFrequencies = { repository.loadPersonalWordFrequencies() },
+            savePersonalWordFrequencies = { counts -> repository.savePersonalWordFrequencies(counts) }
         )
     }
 
-    private enum class PhotoCropDestination { EDIT_EXISTING_TILE, ADD_NEW_TILE, SHARED_INTENT }
-
-    private data class PendingPhotoCrop(
-        val sourceUri: Uri,
-        val destination: PhotoCropDestination
-    )
-
     private val lockdownStatusState = mutableStateOf(LockdownStatus())
-    private val pendingPhotoCropState = mutableStateOf<PendingPhotoCrop?>(null)
-    private var pendingPhotoDestination: PhotoCropDestination = PhotoCropDestination.EDIT_EXISTING_TILE
-    private var pendingCameraUri: Uri? = null
 
     private val pickGalleryPhotoLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri ->
-        if (uri != null) {
-            pendingPhotoCropState.value = PendingPhotoCrop(uri, pendingPhotoDestination)
-        }
+        viewModel.onGalleryImagePicked(uri?.toString())
     }
 
     private val takePictureLauncher = registerForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
-        val uri = pendingCameraUri
-        pendingCameraUri = null
-        if (success && uri != null) {
-            pendingPhotoCropState.value = PendingPhotoCrop(uri, pendingPhotoDestination)
-        }
+        viewModel.onCameraCaptureResult(success)
     }
 
     // Storage Access Framework launchers for .obz Export and .obz/.obf Import (Q11)
@@ -125,7 +113,6 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val lockdownStatus by lockdownStatusState
-            val pendingCrop by pendingPhotoCropState
 
             LaunchedEffect(Unit) {
                 viewModel.launchAppEvents.collect { pkgName ->
@@ -179,13 +166,13 @@ class MainActivity : AppCompatActivity() {
                         onSaveEditingTileDetails = viewModel::saveEditingTileDetails,
                         onDeleteEditingTile = viewModel::deleteEditingTile,
                         onOpenPicturePickerForEditingTile = viewModel::openPicturePickerForEditingTile,
-                        onTakePhotoForEditingTile = { launchCameraCapture(PhotoCropDestination.EDIT_EXISTING_TILE) },
-                        onPickGalleryPhotoForEditingTile = { launchGalleryPick(PhotoCropDestination.EDIT_EXISTING_TILE) },
+                        onTakePhotoForEditingTile = { launchCameraCapture(PhotoCaptureDestination.EDIT_EXISTING_TILE) },
+                        onPickGalleryPhotoForEditingTile = { launchGalleryPick(PhotoCaptureDestination.EDIT_EXISTING_TILE) },
                         onToggleEditingTileVisibility = viewModel::toggleEditingTileVisibility,
                         onDismissTileEditSheet = viewModel::dismissTileEditSheet,
                         onPickPictureForAddDialog = viewModel::openPicturePickerForAddDialog,
-                        onTakePhotoForAddDialog = { launchCameraCapture(PhotoCropDestination.ADD_NEW_TILE) },
-                        onPickGalleryPhotoForAddDialog = { launchGalleryPick(PhotoCropDestination.ADD_NEW_TILE) },
+                        onTakePhotoForAddDialog = { launchCameraCapture(PhotoCaptureDestination.ADD_NEW_TILE) },
+                        onPickGalleryPhotoForAddDialog = { launchGalleryPick(PhotoCaptureDestination.ADD_NEW_TILE) },
                         onClearPictureForAddDialog = viewModel::clearPendingSymbolForAddDialog,
                         onCreateTileAtOpenSlot = viewModel::createTileAtOpenSlot,
                         onDismissAddTileDialog = viewModel::dismissAddTileDialog,
@@ -237,10 +224,13 @@ class MainActivity : AppCompatActivity() {
                         onKeyboardLayoutChange = viewModel::setKeyboardLayout,
                         onKeyboardModeChange = viewModel::setKeyboardMode,
                         onKeyboardSpeakOnSpaceChange = viewModel::setKeyboardSpeakWordOnSpace,
+                        onKeyboardUppercaseKeycapsChange = viewModel::setKeyboardUppercaseKeycaps,
                         onToggleKeyboard = viewModel::toggleKeyboard,
-                        onCloseKeyboard = viewModel::closeKeyboard,
                         onKeyboardKeyPressed = viewModel::onKeyboardKeyPressed,
                         onKeyboardSpacePressed = viewModel::onKeyboardSpacePressed,
+                        onAutocompleteSuggestionTapped = viewModel::onAutocompleteSuggestionTapped,
+                        onQuickPhraseTapped = viewModel::onQuickPhraseTapped,
+                        onReplayLearningLetter = viewModel::replayLearningLetter,
                         onToggleKeyboardLayout = viewModel::toggleKeyboardLayout,
                         onToggleKeyboardMode = viewModel::toggleKeyboardMode,
                         onAssignSharedPhotoToExistingTile = viewModel::assignSharedPhotoToExistingTile,
@@ -266,22 +256,14 @@ class MainActivity : AppCompatActivity() {
                         onTestGreekVoice = viewModel::testGreekVoice
                     )
 
-                    val activeCrop = pendingCrop
+                    val activeCrop = uiState.pendingPhotoCrop
                     if (activeCrop != null) {
                         SquareImageCropperDialog(
-                            sourceUri = activeCrop.sourceUri,
+                            sourceUri = Uri.parse(activeCrop.sourceUriString),
                             onCroppedSaved = { relativePath ->
-                                pendingPhotoCropState.value = null
-                                when (activeCrop.destination) {
-                                    PhotoCropDestination.EDIT_EXISTING_TILE ->
-                                        viewModel.assignLocalPhotoToEditingTile(relativePath)
-                                    PhotoCropDestination.ADD_NEW_TILE ->
-                                        viewModel.assignLocalPhotoToAddSlot(relativePath)
-                                    PhotoCropDestination.SHARED_INTENT ->
-                                        viewModel.onSharedPhotoCropped(relativePath)
-                                }
+                                viewModel.onPhotoCropConfirmed(relativePath, activeCrop)
                             },
-                            onDismiss = { pendingPhotoCropState.value = null }
+                            onDismiss = viewModel::dismissPhotoCrop
                         )
                     }
                 }
@@ -302,23 +284,22 @@ class MainActivity : AppCompatActivity() {
         val streamUri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: return
         // Consume intent action so configuration changes do not re-trigger the cropper
         intent.action = null
-        pendingPhotoCropState.value = PendingPhotoCrop(
-            sourceUri = streamUri,
-            destination = PhotoCropDestination.SHARED_INTENT
-        )
+        viewModel.onIncomingShareImage(streamUri.toString())
     }
 
-    private fun launchGalleryPick(destination: PhotoCropDestination) {
-        pendingPhotoDestination = destination
+    private fun launchGalleryPick(destination: PhotoCaptureDestination) {
+        viewModel.prepareGalleryPick(destination)
         runCatching { pickGalleryPhotoLauncher.launch("image/*") }
+            .onFailure { viewModel.onGalleryImagePicked(null) }
     }
 
-    private fun launchCameraCapture(destination: PhotoCropDestination) {
-        pendingPhotoDestination = destination
+    private fun launchCameraCapture(destination: PhotoCaptureDestination) {
         runCatching {
             val uri = LocalPhotoStore.createCameraCaptureUri(this)
-            pendingCameraUri = uri
+            viewModel.prepareCameraCapture(uri.toString(), destination)
             takePictureLauncher.launch(uri)
+        }.onFailure {
+            viewModel.onCameraCaptureResult(false)
         }
     }
 
@@ -329,8 +310,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
-        // Automatically lock Edit Mode OFF whenever the app is backgrounded or screen is locked (F44)
-        viewModel.exitEditMode()
+        // Automatically lock Edit Mode OFF whenever the app is backgrounded or screen is locked (F44),
+        // EXCEPT while waiting for an external Camera/Gallery capture or in-flight photo cropper (T52).
+        if (!viewModel.isAwaitingExternalPhotoFlow()) {
+            viewModel.exitEditMode()
+        }
         super.onStop()
     }
 

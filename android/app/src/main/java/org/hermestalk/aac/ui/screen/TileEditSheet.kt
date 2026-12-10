@@ -60,15 +60,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
 import org.hermestalk.aac.data.DeviceAppCatalog
+import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.ui.components.AppPickerDialog
+import org.hermestalk.aac.ui.components.SymbolImage
 import org.hermestalk.aac.ui.state.EditingTileTarget
 import org.hermestalk.aac.ui.theme.FitzgeraldPresets
 import org.hermestalk.aac.ui.theme.LocalFitzgeraldPalette
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TileEditSheet(
     target: EditingTileTarget,
+    boardsetDir: File? = null,
+    symbolOverride: TileSymbolOverride? = null,
     onOpenFolder: () -> Unit,
     onSaveDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?) -> Unit,
     onChangePicture: () -> Unit,
@@ -110,15 +115,33 @@ fun TileEditSheet(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        SymbolImage(
+                            imagePath = target.tileImagePath,
+                            contentDescription = target.tileLabel,
+                            boardsetDir = boardsetDir,
+                            isFolder = target.isFolder,
+                            symbolOverride = symbolOverride,
+                            modifier = Modifier
+                                .size(46.dp)
+                                .padding(4.dp)
+                        )
+                    }
                     Text(
                         text = stringResource(R.string.tile_edit_title, target.tileLabel),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     if (target.isCurrentlyHidden) {
                         Surface(

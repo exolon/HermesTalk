@@ -1,6 +1,7 @@
 package org.hermestalk.aac.data.repository
 
 import android.content.Context
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -10,6 +11,8 @@ import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfJson
 import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.data.model.UserProfile
+import org.hermestalk.aac.keyboard.GreekAutocompleteEngine
+import org.hermestalk.aac.keyboard.PersonalWordFrequencyStore
 import org.hermestalk.aac.symbols.SymbolBlobPayload
 import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverride
@@ -49,6 +52,19 @@ class BoardsetRepository internal constructor(
 
     private val tileOverrideStore: TileSymbolOverrideStore
         get() = TileSymbolOverrideStore(File(workspaceRoot, "profiles/${TileSymbolOverrideStore.FILE_NAME}"))
+
+    private val personalWordFreqStore: PersonalWordFrequencyStore
+        get() = PersonalWordFrequencyStore(File(workspaceRoot, "profiles/${PersonalWordFrequencyStore.FILE_NAME}"))
+
+    suspend fun loadPersonalWordFrequencies(): Map<String, Int> =
+        withContext(Dispatchers.IO) {
+            personalWordFreqStore.load()
+        }
+
+    suspend fun savePersonalWordFrequencies(counts: Map<String, Int>) =
+        withContext(Dispatchers.IO) {
+            personalWordFreqStore.save(counts)
+        }
 
     suspend fun loadActiveBoardset(): LoadedBoardset = withContext(Dispatchers.IO) {
         ensureSeeded()
@@ -357,5 +373,35 @@ class BoardsetRepository internal constructor(
         private const val PRE_RESET_BACKUP_FILE = "pre_reset_backup.obz"
         private const val PRE_BATCH_APPLY_BACKUP_FILE = "pre_batch_apply.obz"
         const val PRE_STARTER_SWITCH_BACKUP_FILE = "pre_starter_switch.obz"
+        private const val TAG = "BoardsetRepository"
+
+        suspend fun loadGreekAutocompleteEngine(context: Context): GreekAutocompleteEngine =
+            withContext(Dispatchers.IO) {
+                try {
+                    val engine = context.assets.open(GreekAutocompleteEngine.ASSET_PATH).use { stream ->
+                        GreekAutocompleteEngine.fromTsvStream(stream)
+                    }
+                    if (engine.size < GreekAutocompleteEngine.MIN_HEALTHY_ENTRY_COUNT) {
+                        Log.e(
+                            TAG,
+                            "Greek dictionary asset '${GreekAutocompleteEngine.ASSET_PATH}' parsed only " +
+                                "${engine.size} entries (< ${GreekAutocompleteEngine.MIN_HEALTHY_ENTRY_COUNT}); " +
+                                "falling back to embedded 500-word Greek lexicon."
+                        )
+                        GreekAutocompleteEngine.fallback()
+                    } else {
+                        Log.i(TAG, "Loaded offline Greek dictionary: ${engine.size} words from ${GreekAutocompleteEngine.ASSET_PATH}")
+                        engine
+                    }
+                } catch (e: Exception) {
+                    Log.e(
+                        TAG,
+                        "Failed to load Greek dictionary asset '${GreekAutocompleteEngine.ASSET_PATH}'; " +
+                            "falling back to embedded 500-word Greek lexicon.",
+                        e
+                    )
+                    GreekAutocompleteEngine.fallback()
+                }
+            }
     }
 }

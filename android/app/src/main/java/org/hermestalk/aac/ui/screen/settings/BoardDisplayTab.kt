@@ -88,6 +88,7 @@ fun BoardDisplayTab(
     onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
     onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
     onKeyboardSpeakOnSpaceChange: (Boolean) -> Unit,
+    onKeyboardUppercaseKeycapsChange: (Boolean) -> Unit,
     onOpenChangelogTab: () -> Unit
 ) {
     var selectedLanguage by remember { mutableStateOf(CaregiverLocaleHelper.currentSelection()) }
@@ -284,6 +285,12 @@ fun BoardDisplayTab(
             subtitle = stringResource(R.string.board_keyboard_speak_space_desc),
             checked = settings.keyboardSpeakWordOnSpace,
             onCheckedChange = onKeyboardSpeakOnSpaceChange
+        )
+        SwitchSettingRow(
+            title = stringResource(R.string.board_keyboard_uppercase_title),
+            subtitle = stringResource(R.string.board_keyboard_uppercase_desc),
+            checked = settings.keyboardUppercaseKeycaps,
+            onCheckedChange = onKeyboardUppercaseKeycapsChange
         )
 
         HorizontalDivider()
