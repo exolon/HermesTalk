@@ -9,6 +9,9 @@
 -keep class com.caverock.androidsvg.** { *; }
 -dontwarn com.caverock.androidsvg.**
 
+# Google Play In-App Updates (isolated behind AppUpdateChecker)
+-dontwarn com.google.android.play.core.**
+
 # kotlinx.serialization runtime & all HermesTalk JSON models
 # (UserProfile, OBF boards/manifests, tile symbol/visibility overrides, pack manifests)
 -dontnote kotlinx.serialization.AnnotationsKt

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.8] - 2026-12-10 (Build 19)
+
+### Added
+- **Caregiver-Gated In-App Update Checker & Offline "What's New" (`F60`):** Added a Play-isolated `AppUpdateChecker` architecture (`NoOpAppUpdateChecker` offline/FOSS fallback + `PlayStoreAppUpdateChecker` using `com.google.android.play:app-update-ktx` `AppUpdateType.FLEXIBLE`) surfaced strictly inside **Caregiver Settings** with zero child-screen distractions. Passive checks on opening Caregiver Settings gate automatic update prompts behind `>= 14` staleness days and fail silently when offline or sideloaded; a manual **Check for Updates** card in **Credits & Licenses** runs an immediate check and supports flexible background download + **Restart to finish updating** (`completeUpdate()`). Persisted `lastSeenVersionCode` in `UserProfile` (`BoardsetRepository` initializes fresh installs to `BuildConfig.VERSION_CODE`) so upgrading caregivers see a 100% offline dismissible **"What's New"** card populated from `AppChangelog`.
+- **Quokka Independent Security Audit Credit:** Added a clean monochrome/adaptive `ic_quokka_logo.xml` vector slot and a dedicated **Independent Security Audit** card inside Caregiver Settings → **Credits & Licenses** (behind the 2-second Caregiver Lock, linking to `https://quokka.io`), plus a matching bilingual privacy & audit note in `InAppDocumentation.kt`.
+
+### Fixed
+- **Play Console 12-Device Hardware Filtering Warning:** Explicitly declared `<uses-feature>` entries with `android:required="false"` for `android.hardware.camera`, `android.hardware.camera.autofocus`, and `android.hardware.microphone` in `AndroidManifest.xml` so tablets, Chromebooks, and dedicated AAC devices without a camera or microphone remain fully eligible on Google Play.
+
 ## [0.9.7] - 2026-12-10 (Build 18)
 
 ### Fixed

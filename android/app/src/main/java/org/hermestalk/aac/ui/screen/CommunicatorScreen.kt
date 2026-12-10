@@ -206,6 +206,11 @@ fun CommunicatorScreen(
     onSpeechPitchChange: (Float) -> Unit,
     onResetSpeechTuning: () -> Unit,
     onTestGreekVoice: () -> Unit,
+    onDismissWhatsNewBanner: () -> Unit = {},
+    onCheckForUpdates: () -> Unit = {},
+    onStartUpdateDownload: () -> Unit = {},
+    onCompleteAppUpdate: () -> Unit = {},
+    onOpenExternalUrl: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val boardset = uiState.boardset
@@ -643,7 +648,14 @@ fun CommunicatorScreen(
                 onSpeechRateChange = onSpeechRateChange,
                 onSpeechPitchChange = onSpeechPitchChange,
                 onResetSpeechTuning = onResetSpeechTuning,
-                onTestGreekVoice = onTestGreekVoice
+                onTestGreekVoice = onTestGreekVoice,
+                showWhatsNewBanner = uiState.showWhatsNewBanner,
+                appUpdateState = uiState.appUpdateState,
+                onDismissWhatsNewBanner = onDismissWhatsNewBanner,
+                onCheckForUpdates = onCheckForUpdates,
+                onStartUpdateDownload = onStartUpdateDownload,
+                onCompleteAppUpdate = onCompleteAppUpdate,
+                onOpenExternalUrl = onOpenExternalUrl
             )
         }
 

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Quokka (quokka.io) Independent Mobile Security Audit emblem slot.
+    ASSET-SWAP NOTE: Replace this vector drawable (or add a PNG/WebP with the same
+    resource name `ic_quokka_logo`) whenever Quokka's final approved SVG/PNG logo is supplied.
+    Uses adaptive tint-friendly strokes/fills so it renders crisply on Light, Dark, and OLED True Black themes.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <!-- Outer security shield outline -->
+    <path
+        android:fillColor="#18000000"
+        android:strokeColor="#FF1B6B6D"
+        android:strokeWidth="2.6"
+        android:strokeLineJoin="round"
+        android:pathData="M24,4 L40,10.5 L40,23.5 C40,33.5 33.2,40.8 24,44 C14.8,40.8 8,33.5 8,23.5 L8,10.5 Z" />
+
+    <!-- Stylized monochrome-friendly 'Q' ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF1B6B6D"
+        android:strokeWidth="3.2"
+        android:pathData="M24,14 A9,9 0 1,0 24,32 A9,9 0 1,0 24,14 Z" />
+
+    <!-- Stylized 'Q' tail / verification tick -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF1B6B6D"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M27.5,27.5 L33.5,33.5" />
+</vector>

@@ -22,6 +22,7 @@ import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.ui.theme.ThemeMode
+import org.hermestalk.aac.update.AppUpdateState
 
 enum class PagingMode {
     VERTICAL_SNAP,
@@ -201,7 +202,9 @@ data class CommunicatorUiState(
     val isPocketRamEligible: Boolean = true,
     val prewarmProgress: PrewarmProgress = PrewarmProgress(),
     val cacheSizeBytes: Long = 0L,
-    val lastSynthesisLatency: SynthesisLatencyInfo? = null
+    val lastSynthesisLatency: SynthesisLatencyInfo? = null,
+    val showWhatsNewBanner: Boolean = false,
+    val appUpdateState: AppUpdateState = AppUpdateState()
 ) {
     val currentBoardId: String?
         get() = boardStack.lastOrNull() ?: boardset?.rootBoardId

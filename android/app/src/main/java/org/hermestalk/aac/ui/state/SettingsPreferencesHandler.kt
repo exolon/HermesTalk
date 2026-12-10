@@ -85,6 +85,11 @@ internal class SettingsPreferencesHandler(
         transformState = { it.copy(isOnboardingOpen = false) }
     )
 
+    fun dismissWhatsNewBanner(currentVersionCode: Int) = persistProfileUpdate(
+        transformProfile = { it.copy(lastSeenVersionCode = currentVersionCode) },
+        transformState = { it.copy(showWhatsNewBanner = false) }
+    )
+
     fun setSpeechRate(rate: Float) = updateSpeechTuning(
         rate = rate.coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE),
         pitch = uiState.value.settings.speechPitch

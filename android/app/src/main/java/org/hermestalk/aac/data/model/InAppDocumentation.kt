@@ -143,6 +143,12 @@ object InAppDocumentation {
                     headingEl = "Αντίγραφα .obz & Εκτυπώσιμα PDF A4 Εκτός Σύνδεσης",
                     bodyEn = "Export complete .obz backups (including custom photos and voice recordings) to share across tablets. Generate offline Printable PDFs as an A4 Landscape Full Board or A4 Portrait 24-Card laminated cut-out sheets.",
                     bodyEl = "Εξαγάγετε πλήρη αντίγραφα .obz (μαζί με φωτογραφίες και ηχογραφήσεις) για μεταφορά σε άλλο tablet. Δημιουργήστε εκτυπώσιμα PDF εκτός σύνδεσης ως πλήρη πίνακα A4 ή φύλλα 24 καρτών κοπής για πλαστικοποίηση."
+                ),
+                DocTopic(
+                    headingEn = "Privacy & Independent Security Audit (Quokka)",
+                    headingEl = "Ιδιωτικότητα & Ανεξάρτητος Έλεγχος Ασφάλειας (Quokka)",
+                    bodyEn = "HermesTalk collects zero personal data, analytics, crash telemetry, or location. An independent mobile application security audit by Quokka (quokka.io) verified static, dynamic, and supply-chain (SBOM) safety with zero data leakage.",
+                    bodyEl = "Το HermesTalk δεν συλλέγει προσωπικά δεδομένα, αναλυτικά στοιχεία ή τοποθεσία. Ανεξάρτητος έλεγχος ασφάλειας εφαρμογής από την Quokka (quokka.io) επιβεβαίωσε μέσω στατικής, δυναμικής ανάλυσης και ελέγχου εξαρτήσεων (SBOM) την πλήρη προστασία δεδομένων."
                 )
             )
         ),
