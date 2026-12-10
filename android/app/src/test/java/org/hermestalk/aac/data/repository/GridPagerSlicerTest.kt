@@ -113,15 +113,15 @@ class GridPagerSlicerTest {
     }
 
     @Test
-    fun portraitRowHeightCapsAtRoughlyTileWidthTimesOnePointFifteen() {
+    fun portraitRowHeightCapsAtRoughlyTileWidthTimesOnePointThirtyFive() {
         val twoPageGrid = ObfGrid(
             rows = 6,
             columns = 3,
             order = List(6) { row -> listOf("id_${row}_0", "id_${row}_1", "id_${row}_2") }
         )
 
-        // Tall portrait tablet viewport: 616dp wide x 1120dp tall, 3 cols, 8dp gap
-        // tileWidth = (616 - 16) / 3 = 200dp -> capped row height = 200 * 1.15 = 230dp
+        // Tall portrait viewport: 616dp wide x 1120dp tall, 3 cols, 8dp gap
+        // tileWidth = (616 - 16) / 3 = 200dp -> capped row height = 200 * 1.35 = 270dp
         // Uncapped natural row height would be (1120 - 16) / 3 = 368dp (skinny vertical rectangles)
         val portraitCapped = GridPagerSlicer.calculateContinuousScrollMetrics(
             viewportHeightDp = 1120f,
@@ -132,7 +132,8 @@ class GridPagerSlicerTest {
             viewportWidthDp = 616f
         )
 
-        assertEquals(230f, portraitCapped.rowHeightDp, 0.01f)
+        assertEquals(270f, portraitCapped.rowHeightDp, 0.01f)
+        assertTrue(portraitCapped.isAspectRatioClamped)
         assertTrue(portraitCapped.rowHeightDp < 368f)
         assertTrue(portraitCapped.totalContentHeightDp > 1120f)
     }

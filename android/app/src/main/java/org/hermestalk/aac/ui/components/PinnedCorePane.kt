@@ -59,7 +59,7 @@ fun PinnedCorePane(
                 )
                 .padding(8.dp)
         ) {
-            // Single compact horizontal row on portrait tablets; 2x3 strip when width is tight
+            // Generous 1x6 core strip on wider portrait tablets; comfortable 2x3 strip on compact phones
             val useSingleRow = maxWidth >= 540.dp || orderedIds.size <= 4
             val stripColumns = if (useSingleRow) {
                 orderedIds.size.coerceAtLeast(1)
@@ -67,7 +67,13 @@ fun PinnedCorePane(
                 3
             }
             val stripRows = ((orderedIds.size + stripColumns - 1) / stripColumns).coerceAtLeast(1)
-            val rowHeight = if (useSingleRow) 96.dp else 78.dp
+            val horizontalGaps = cellGap * (stripColumns - 1).coerceAtLeast(0)
+            val tileWidth = ((maxWidth - horizontalGaps) / stripColumns.toFloat()).coerceAtLeast(48.dp)
+            val rowHeight = if (useSingleRow) {
+                (tileWidth * 1.05f).coerceIn(112.dp, 138.dp)
+            } else {
+                (tileWidth * 0.72f).coerceIn(76.dp, 96.dp)
+            }
 
             Column(
                 verticalArrangement = Arrangement.spacedBy(cellGap),

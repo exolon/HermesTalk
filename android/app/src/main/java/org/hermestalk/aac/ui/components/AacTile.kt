@@ -31,7 +31,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -46,6 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -456,17 +459,45 @@ private fun EmptySlotAddTile(
 @Composable
 private fun TileLabel(text: String, isCompact: Boolean) {
     val baseStyle = MaterialTheme.typography.labelLarge
-    val adaptedStyle = if (isCompact) {
-        baseStyle.copy(fontSize = 13.sp, lineHeight = 16.sp)
-    } else {
-        baseStyle
-    }
+    val startSizeSp = if (isCompact) 12.5f else baseStyle.fontSize.value.coerceAtLeast(13.5f)
+    val minSizeSp = 8.5f
+    var fontSizeSp by remember(text, isCompact) { mutableFloatStateOf(startSizeSp) }
+
+    val adaptedStyle = baseStyle.copy(
+        fontSize = fontSizeSp.sp,
+        lineHeight = (fontSizeSp * 1.18f).sp
+    )
     Text(
         text = text,
         style = adaptedStyle,
         color = MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.Center,
         maxLines = 2,
-        overflow = TextOverflow.Ellipsis
+        softWrap = true,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = { layoutResult ->
+            if (fontSizeSp > minSizeSp && shouldShrinkTileLabel(text, layoutResult)) {
+                fontSizeSp = (fontSizeSp - 0.75f).coerceAtLeast(minSizeSp)
+            }
+        }
     )
+}
+
+private fun shouldShrinkTileLabel(text: String, layoutResult: TextLayoutResult): Boolean {
+    if (layoutResult.hasVisualOverflow) return true
+    val trimmed = text.trim()
+    if (trimmed.isEmpty()) return false
+    // Prevent single Greek words (e.g. "Συναισθήματα", "ευχαριστώ") from breaking mid-syllable
+    if (!trimmed.any { it.isWhitespace() } && layoutResult.lineCount > 1) return true
+    for (lineIdx in 0 until layoutResult.lineCount - 1) {
+        val lineEnd = layoutResult.getLineEnd(lineIdx, visibleEnd = true)
+        if (lineEnd > 0 && lineEnd < text.length) {
+            val prevChar = text[lineEnd - 1]
+            val nextChar = text[lineEnd]
+            if (!prevChar.isWhitespace() && !nextChar.isWhitespace() && prevChar != '-' && prevChar != '/') {
+                return true
+            }
+        }
+    }
+    return false
 }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.BoardsetEditorEngine
+import org.hermestalk.aac.data.repository.GridPagerSlicer
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.symbols.SymbolLibraryController
 import org.hermestalk.aac.symbols.SymbolSearchHit
@@ -33,13 +34,35 @@ internal class TileEditorHandler(
 
     fun exitEditMode() {
         symbolSearchJob?.cancel()
-        uiState.update {
-            it.copy(
+        val currentBoardset = uiState.value.boardset
+        val prunedBoardset = currentBoardset?.let { BoardsetEditorEngine.pruneTrailingEmptyPages(it) }
+        val didPrune = prunedBoardset != null && prunedBoardset !== currentBoardset
+        uiState.update { state ->
+            val nextBoardset = prunedBoardset ?: state.boardset
+            val clampedPageIndices = if (nextBoardset != null) {
+                state.pageIndexByBoardId.mapValues { (boardId, idx) ->
+                    val board = nextBoardset.boardsById[boardId] ?: return@mapValues 0
+                    val pageCount = GridPagerSlicer.sliceGridIntoPages(
+                        grid = board.grid,
+                        pageRows = board.extHermesPageRows,
+                        appendVirtualTrailingPageIfFull = false
+                    ).size
+                    idx.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+                }
+            } else {
+                state.pageIndexByBoardId
+            }
+            state.copy(
+                boardset = nextBoardset,
+                pageIndexByBoardId = clampedPageIndices,
                 isEditMode = false,
                 tileEditSheetTarget = null,
                 addTileSlotTarget = null,
-                symbolPicker = if (it.symbolPicker.isBrowseOnly) it.symbolPicker else SymbolPickerState()
+                symbolPicker = if (state.symbolPicker.isBrowseOnly) state.symbolPicker else SymbolPickerState()
             )
+        }
+        if (didPrune) {
+            onPersistBoardset(prunedBoardset)
         }
     }
 

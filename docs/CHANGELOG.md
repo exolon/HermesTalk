@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-10 (Build 13)
+
+### Added
+- Automatic virtual trailing blank `+` page in Caregiver Edit Mode whenever the last page of Home or any folder has zero open slots, automatic pruning of completely empty trailing pages on Edit Mode exit (without ever shifting existing `(page, row, col)` coordinates), and a compact **`+ Add Tile`** / **`+ Προσθήκη`** shortcut in the Edit Mode banner when the current page is full.
+- Curated Greek core-word disambiguation rules (`GreekSymbolMatcherRules`) and compound folder fallback (`&`, `/`, `,`) for `BatchSymbolApplier` and `SymbolRepository`, eliminating exact-vs-prefix collisions (`πού` ≠ bird) and English homonym traps (`βλέπω` ≠ wristwatch) while matching folders such as `Φαγητό & Ποτό`, `Παιχνίδι & Χόμπι`, and `Σώμα & Υγεία`.
+
+### Changed
+- Updated portrait fringe row sizing to fill the viewport cleanly while clamping maximum tile `height / width` at `1.35f` on narrow `20:9` phones (keeping `(row, col)` strictly fixed across orientations), and gave the portrait Pinned Core strip proportional vertical breathing room on tablets and phones.
+- Added word-safe auto-shrinking tile labels in `AacTile` so long Greek words (`Συναισθήματα`, `ευχαριστώ`) shrink smoothly without breaking mid-syllable on narrow phone tiles, and fixed portrait Caregiver Settings `ScrollableTabRow` tabs so tab titles never clip mid-word.
+
 ## [0.9.1] - 2026-12-10 (Build 12)
 
 ### Added

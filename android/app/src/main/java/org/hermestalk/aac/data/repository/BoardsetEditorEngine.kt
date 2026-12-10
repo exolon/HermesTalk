@@ -159,7 +159,13 @@ object BoardsetEditorEngine {
             extHermestalkLaunchPackage = cleanPkg
         )
 
-        val updatedGrid = placeButtonInGrid(board.grid, row = row, col = col, buttonId = buttonId)
+        val updatedGrid = placeButtonInGrid(
+            grid = board.grid,
+            row = row,
+            col = col,
+            buttonId = buttonId,
+            pageRows = board.extHermesPageRows
+        )
         updatedBoards[boardId] = board.copy(
             buttons = board.buttons + newButton,
             grid = updatedGrid
@@ -244,6 +250,48 @@ object BoardsetEditorEngine {
         )
     }
 
+    /**
+     * Removes any completely empty trailing pages (beyond page 0) from boards when exiting Edit Mode.
+     * Never drops page 0 and never shifts any existing tile's `(page, row, col)` coordinate.
+     */
+    fun pruneTrailingEmptyPages(boardset: LoadedBoardset): LoadedBoardset {
+        var changed = false
+        val updatedBoards = linkedMapOf<String, ObfBoard>()
+
+        for ((boardId, board) in boardset.boardsById) {
+            val effectivePageRows = (board.extHermesPageRows?.takeIf { it > 0 } ?: board.grid.rows).coerceAtLeast(1)
+            val pages = GridPagerSlicer.sliceGridIntoPages(
+                grid = board.grid,
+                pageRows = effectivePageRows,
+                appendVirtualTrailingPageIfFull = false
+            )
+            if (pages.size <= 1) {
+                updatedBoards[boardId] = board
+                continue
+            }
+
+            var keepCount = pages.size
+            while (keepCount > 1 && pages[keepCount - 1].isCompletelyEmpty()) {
+                keepCount -= 1
+            }
+
+            if (keepCount < pages.size) {
+                changed = true
+                val keptRows = pages.take(keepCount).flatMap { it.rows }
+                updatedBoards[boardId] = board.copy(
+                    grid = board.grid.copy(
+                        rows = keptRows.size,
+                        order = keptRows
+                    )
+                )
+            } else {
+                updatedBoards[boardId] = board
+            }
+        }
+
+        return if (changed) boardset.copy(boardsById = updatedBoards) else boardset
+    }
+
     fun countTotalTiles(boardset: LoadedBoardset): Int =
         boardset.boardsById.values.sumOf { it.buttons.size }
 
@@ -276,9 +324,21 @@ object BoardsetEditorEngine {
         )
     }
 
-    private fun placeButtonInGrid(grid: ObfGrid, row: Int, col: Int, buttonId: String): ObfGrid {
+    private fun placeButtonInGrid(
+        grid: ObfGrid,
+        row: Int,
+        col: Int,
+        buttonId: String,
+        pageRows: Int? = null
+    ): ObfGrid {
         val targetCols = maxOf(grid.columns, col + 1)
-        val targetRows = maxOf(grid.rows, grid.order.size, row + 1)
+        val minRowsNeeded = maxOf(grid.rows, grid.order.size, row + 1)
+        val effectivePageRows = pageRows?.takeIf { it > 0 }
+        val targetRows = if (effectivePageRows != null && row >= maxOf(grid.rows, grid.order.size)) {
+            ((minRowsNeeded + effectivePageRows - 1) / effectivePageRows) * effectivePageRows
+        } else {
+            minRowsNeeded
+        }
         val newOrder = (0 until targetRows).map { r ->
             val existingRow = grid.order.getOrNull(r).orEmpty()
             (0 until targetCols).map { c ->

@@ -33,27 +33,27 @@ class SymbolRepository(
             SymbolPackCatalog.ALL_PACKS.map { it.packId }
         }
 
-        val perPackLimit = if (candidatePacks.size > 1) limit else limit
+        val fetchLimit = maxOf(limit, MIN_RANKING_FETCH_LIMIT)
         val combined = mutableListOf<SymbolSearchHit>()
 
         for (packId in candidatePacks) {
             val db = openReadOnly(packId) ?: continue
-            val hits = querySingleDb(db, packId, query, perPackLimit)
+            val hits = querySingleDb(db, packId, query, fetchLimit)
             combined.addAll(hits)
         }
 
-        if (candidatePacks.size <= 1) {
+        val normQuery = GreekQueryNormalizer.normalize(query)
+        if (normQuery.isEmpty()) {
             combined.take(limit)
         } else {
-            val normQuery = GreekQueryNormalizer.normalize(query)
             combined
                 .sortedWith(
                     compareBy<SymbolSearchHit> { hit ->
-                        val exactEl = normQuery.isNotEmpty() &&
-                            GreekQueryNormalizer.normalize(hit.primaryLabelEl) == normQuery
-                        if (exactEl) 0 else 1
+                        GreekSymbolMatcherRules.matchTier(normQuery, hit)
                     }.thenBy { hit ->
                         GreekQueryNormalizer.provenanceRank(hit.elSource)
+                    }.thenBy { hit ->
+                        hit.primaryLabelEl.length
                     }
                 )
                 .take(limit)
@@ -147,7 +147,7 @@ class SymbolRepository(
         limit: Int
     ): List<SymbolSearchHit> {
         val sql = """
-            SELECT s.id, s.primary_label_el, s.primary_label_en, s.mime_type, s.el_source
+            SELECT s.id, s.primary_label_el, s.primary_label_en, s.mime_type, s.el_source, s.keywords_el
             FROM symbols_fts f
             JOIN symbols s ON s.id = f.symbol_id
             WHERE symbols_fts MATCH ?
@@ -172,7 +172,8 @@ class SymbolRepository(
                         primaryLabelEl = cursor.getString(1) ?: "",
                         primaryLabelEn = cursor.getString(2) ?: "",
                         mimeType = cursor.getString(3) ?: "",
-                        elSource = cursor.getString(4) ?: "none"
+                        elSource = cursor.getString(4) ?: "none",
+                        keywordsEl = cursor.getString(5) ?: ""
                     )
                 )
             }
@@ -192,7 +193,7 @@ class SymbolRepository(
         val args = tokens.map { "%$it%" }.toMutableList().apply { add(limit.toString()) }
 
         val sql = """
-            SELECT id, primary_label_el, primary_label_en, mime_type, el_source
+            SELECT id, primary_label_el, primary_label_en, mime_type, el_source, keywords_el
             FROM symbols
             WHERE $whereClause
             ORDER BY
@@ -217,7 +218,8 @@ class SymbolRepository(
                             primaryLabelEl = cursor.getString(1) ?: "",
                             primaryLabelEn = cursor.getString(2) ?: "",
                             mimeType = cursor.getString(3) ?: "",
-                            elSource = cursor.getString(4) ?: "none"
+                            elSource = cursor.getString(4) ?: "none",
+                            keywordsEl = cursor.getString(5) ?: ""
                         )
                     )
                 }
@@ -268,5 +270,6 @@ class SymbolRepository(
 
     companion object {
         const val DEFAULT_SEARCH_LIMIT = 60
+        private const val MIN_RANKING_FETCH_LIMIT = 48
     }
 }

@@ -342,22 +342,33 @@ fun CaregiverSettingsScreen(
                                 .coerceAtLeast(0)
                             ScrollableTabRow(
                                 selectedTabIndex = selectedIndex,
-                                edgePadding = 12.dp
+                                edgePadding = 16.dp
                             ) {
                                 SETTINGS_NAV_ITEMS.forEach { item ->
                                     val label = stringResource(item.labelRes)
                                     Tab(
                                         selected = selectedTab == item.tab,
-                                        onClick = { onSelectTab(item.tab) },
-                                        text = { Text(label, maxLines = 1) },
-                                        icon = {
+                                        onClick = { onSelectTab(item.tab) }
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                                        ) {
                                             Icon(
                                                 imageVector = item.icon,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(18.dp)
                                             )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = label,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Visible,
+                                                style = MaterialTheme.typography.labelLarge
+                                            )
                                         }
-                                    )
+                                    }
                                 }
                             }
                             detailPane(

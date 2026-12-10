@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Lock
@@ -29,11 +30,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -51,12 +55,14 @@ import kotlinx.coroutines.launch
 import org.hermestalk.aac.R
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
+import org.hermestalk.aac.data.repository.GridPagerSlicer
 import org.hermestalk.aac.symbols.BatchApplyOptions
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.ui.components.FlippedBannerOverlay
 import org.hermestalk.aac.ui.components.FringeGridPane
 import org.hermestalk.aac.ui.components.MessageStrip
+import org.hermestalk.aac.ui.components.PageScrollRequest
 import org.hermestalk.aac.ui.components.PinnedCorePane
 import org.hermestalk.aac.ui.screen.settings.CaregiverSettingsScreen
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
@@ -148,6 +154,8 @@ fun CommunicatorScreen(
     val currentFolderTile = uiState.currentFolderTile
     val isReducedMotion = rememberSystemReducedMotion()
     val holdDurationMs = boardset?.profile?.lock?.holdMs ?: 2000
+    var scrollToPageRequest by remember { mutableStateOf<PageScrollRequest?>(null) }
+    var scrollRequestNonce by remember { mutableLongStateOf(0L) }
 
     Box(
         modifier = modifier
@@ -190,7 +198,32 @@ fun CommunicatorScreen(
                         .padding(outerPadding)
                 ) {
                     if (uiState.isEditMode) {
-                        EditModeBannerBar(onDone = onExitEditMode)
+                        val editPages = remember(currentBoard) {
+                            GridPagerSlicer.sliceGridIntoPages(
+                                grid = currentBoard.grid,
+                                pageRows = currentBoard.extHermesPageRows,
+                                appendVirtualTrailingPageIfFull = true
+                            )
+                        }
+                        val currentPageHasOpenSlot = GridPagerSlicer.pageHasOpenSlot(
+                            pages = editPages,
+                            pageIndex = uiState.currentBoardPageIndex
+                        )
+                        val firstOpenSlotPage = GridPagerSlicer.findFirstPageWithOpenSlot(editPages)
+                        EditModeBannerBar(
+                            showAddTileJump = !currentPageHasOpenSlot && firstOpenSlotPage != null,
+                            onJumpToAddTilePage = {
+                                if (firstOpenSlotPage != null) {
+                                    scrollRequestNonce += 1L
+                                    scrollToPageRequest = PageScrollRequest(
+                                        boardId = currentBoard.id,
+                                        pageIndex = firstOpenSlotPage,
+                                        nonce = scrollRequestNonce
+                                    )
+                                }
+                            },
+                            onDone = onExitEditMode
+                        )
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
@@ -274,6 +307,7 @@ fun CommunicatorScreen(
                                     folderTransitionDirection = uiState.folderTransitionDirection,
                                     autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
                                     isReducedMotion = isReducedMotion,
+                                    scrollToPageRequest = scrollToPageRequest,
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxWidth()
@@ -326,6 +360,7 @@ fun CommunicatorScreen(
                                     folderTransitionDirection = uiState.folderTransitionDirection,
                                     autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
                                     isReducedMotion = isReducedMotion,
+                                    scrollToPageRequest = scrollToPageRequest,
                                     modifier = Modifier
                                         .weight(if (pinnedCore != null) 0.68f else 1f)
                                         .fillMaxHeight()
@@ -458,7 +493,11 @@ fun CommunicatorScreen(
 }
 
 @Composable
-private fun EditModeBannerBar(onDone: () -> Unit) {
+private fun EditModeBannerBar(
+    showAddTileJump: Boolean,
+    onJumpToAddTilePage: () -> Unit,
+    onDone: () -> Unit
+) {
     Surface(
         shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
         color = Color(0xFFFEF3C7),
@@ -467,10 +506,10 @@ private fun EditModeBannerBar(onDone: () -> Unit) {
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -489,12 +528,25 @@ private fun EditModeBannerBar(onDone: () -> Unit) {
                     color = Color(0xFF78350F)
                 )
             }
+            if (showAddTileJump) {
+                OutlinedButton(
+                    onClick = onJumpToAddTilePage,
+                    border = androidx.compose.foundation.BorderStroke(1.25.dp, Color(0xFFD97706)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF92400E)),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.edit_mode_add_tile_shortcut))
+                }
+            }
             Button(
                 onClick = onDone,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFFD97706),
                     contentColor = Color.White
-                )
+                ),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
