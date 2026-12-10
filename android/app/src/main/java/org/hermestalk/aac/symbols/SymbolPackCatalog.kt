@@ -89,7 +89,8 @@ data class SymbolSearchHit(
     val primaryLabelEl: String,
     val primaryLabelEn: String,
     val mimeType: String,
-    val elSource: String
+    val elSource: String,
+    val keywordsEl: String = ""
 ) {
     val displayLabel: String
         get() = primaryLabelEl.ifBlank { primaryLabelEn }.ifBlank { symbolId }

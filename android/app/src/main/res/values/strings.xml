@@ -126,6 +126,7 @@
 
     <!-- Edit Mode, Tile & Folder Editor, Color Presets & Symbol Picker -->
     <string name="edit_mode_banner">Edit Mode Active — tap any tile to edit, or tap + to add a tile or folder</string>
+    <string name="edit_mode_add_tile_shortcut">Add Tile</string>
     <string name="edit_mode_add_slot_cd">Add tile or folder in empty slot</string>
     <string name="tile_edit_title">Edit Tile: %1$s</string>
     <string name="tile_edit_open_folder">Open Folder to Edit Inside</string>
@@ -258,6 +259,7 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">What is new in HermesTalk</string>
+    <string name="changelog_v092">Improved portrait tablet and phone grid proportions with full-height board tiles, added an automatic blank page and Add Tile banner button in Edit Mode so you can always add new tiles even on full boards, upgraded Greek symbol matching for core words and compound folder names, and polished phone text auto-sizing and Settings tabs.</string>
     <string name="changelog_v091">Added Auto (System) theme with optional True Black (OLED) dark mode, Full Screen status-bar hiding, a soft folder navigation sound, and smooth animated folder transitions with a tinted folder header bar and brief tile highlight before Auto-Return.</string>
     <string name="changelog_v090">Added the official HermesTalk winged speech-bubble app icon and a bilingual Privacy Policy page.</string>
     <string name="changelog_v080">Added three ready-to-use Greek starter board levels (Early Starter, Core + Fringe, and Expanding Greek) with automatic backup before switching, optional automatic picture matching when changing levels, and compatibility updates for the latest Android tablets.</string>

@@ -72,6 +72,12 @@ import java.io.File
 private const val FOLDER_TRANSITION_MS = 160
 private const val FOLDER_EXIT_FADE_MS = 110
 
+data class PageScrollRequest(
+    val boardId: String,
+    val pageIndex: Int,
+    val nonce: Long
+)
+
 private data class FringeBoardFrame(
     val board: ObfBoard,
     val isAtHome: Boolean,
@@ -102,7 +108,8 @@ fun FringeGridPane(
     folderBorderColorHex: String? = null,
     folderTransitionDirection: FolderTransitionDirection = FolderTransitionDirection.NONE,
     autoReturnHighlightedTileId: String? = null,
-    isReducedMotion: Boolean = false
+    isReducedMotion: Boolean = false,
+    scrollToPageRequest: PageScrollRequest? = null
 ) {
     val targetFrame = FringeBoardFrame(
         board = board,
@@ -157,7 +164,8 @@ fun FringeGridPane(
             tileVisibilityOverrides = tileVisibilityOverrides,
             isEditMode = isEditMode,
             onEmptySlotTapped = onEmptySlotTapped,
-            autoReturnHighlightedTileId = autoReturnHighlightedTileId
+            autoReturnHighlightedTileId = autoReturnHighlightedTileId,
+            scrollToPageRequest = scrollToPageRequest
         )
     }
 }
@@ -182,7 +190,8 @@ private fun FringeBoardBody(
     tileVisibilityOverrides: Map<String, Boolean>,
     isEditMode: Boolean,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)?,
-    autoReturnHighlightedTileId: String?
+    autoReturnHighlightedTileId: String?,
+    scrollToPageRequest: PageScrollRequest?
 ) {
     val buttonMap = remember(board) { board.buttonMap() }
     val imageMap = remember(board) { board.imageMap() }
@@ -211,8 +220,12 @@ private fun FringeBoardBody(
 
             when (pagingMode) {
                 PagingMode.VERTICAL_SNAP -> {
-                    val pages = remember(board) {
-                        GridPagerSlicer.sliceGridIntoPages(board.grid, board.extHermesPageRows)
+                    val pages = remember(board, isEditMode) {
+                        GridPagerSlicer.sliceGridIntoPages(
+                            grid = board.grid,
+                            pageRows = board.extHermesPageRows,
+                            appendVirtualTrailingPageIfFull = isEditMode
+                        )
                     }
                     val snapGridWidthDp = if (pages.size > 1) {
                         (viewportWidthDp - 17f).coerceAtLeast(1f)
@@ -220,7 +233,7 @@ private fun FringeBoardBody(
                         viewportWidthDp
                     }
                     val portraitRowHeightDp: Dp? = if (isPortrait) {
-                        remember(board, viewportHeightDp, snapGridWidthDp, cellGap) {
+                        val metrics = remember(board, viewportHeightDp, snapGridWidthDp, cellGap) {
                             GridPagerSlicer.calculateContinuousScrollMetrics(
                                 viewportHeightDp = viewportHeightDp,
                                 grid = board.grid,
@@ -228,8 +241,11 @@ private fun FringeBoardBody(
                                 cellGapDp = cellGap.value,
                                 isPortrait = true,
                                 viewportWidthDp = snapGridWidthDp
-                            ).rowHeightDp.dp
+                            )
                         }
+                        // Only apply fixed row height when clamped by the 1.35f phone aspect-ratio cap;
+                        // otherwise let weight(1f) fill 100% of the portrait tablet viewport cleanly.
+                        if (metrics.isAspectRatioClamped) metrics.rowHeightDp.dp else null
                     } else {
                         null
                     }
@@ -250,6 +266,7 @@ private fun FringeBoardBody(
                             tileVisibilityOverrides = tileVisibilityOverrides,
                             isEditMode = isEditMode,
                             autoReturnHighlightedTileId = autoReturnHighlightedTileId,
+                            scrollToPageRequest = scrollToPageRequest,
                             onTileTapped = onTileTapped,
                             onEmptySlotTapped = onEmptySlotTapped,
                             onPageChanged = onPageChanged
@@ -258,8 +275,12 @@ private fun FringeBoardBody(
                 }
 
                 PagingMode.VERTICAL_SCROLL -> {
-                    val flatIds = remember(board) {
-                        GridPagerSlicer.flattenGridForContinuousScroll(board.grid)
+                    val flatIds = remember(board, isEditMode) {
+                        GridPagerSlicer.flattenGridForContinuousScroll(
+                            grid = board.grid,
+                            pageRows = board.extHermesPageRows,
+                            appendVirtualTrailingPageIfFull = isEditMode
+                        )
                     }
                     val columns = board.grid.columns.coerceAtLeast(1)
                     val scrollMetrics = remember(board, viewportHeightDp, viewportWidthDp, cellGap, isPortrait) {
@@ -274,6 +295,15 @@ private fun FringeBoardBody(
                     }
                     val rowHeight = scrollMetrics.rowHeightDp.dp
                     val gridState = key(board.id) { rememberLazyGridState() }
+
+                    LaunchedEffect(scrollToPageRequest?.nonce, board.id) {
+                        val req = scrollToPageRequest ?: return@LaunchedEffect
+                        if (req.boardId == board.id) {
+                            val targetItem = (req.pageIndex * scrollMetrics.pageRows * columns)
+                                .coerceIn(0, (flatIds.size - 1).coerceAtLeast(0))
+                            gridState.animateScrollToItem(targetItem)
+                        }
+                    }
 
                     LazyVerticalGrid(
                         state = gridState,
@@ -405,6 +435,7 @@ private fun VerticalSnapBoardContent(
     tileVisibilityOverrides: Map<String, Boolean>,
     isEditMode: Boolean,
     autoReturnHighlightedTileId: String?,
+    scrollToPageRequest: PageScrollRequest?,
     onTileTapped: (ObfButton) -> Unit,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)?,
     onPageChanged: (Int) -> Unit
@@ -419,6 +450,13 @@ private fun VerticalSnapBoardContent(
 
     LaunchedEffect(pagerState.currentPage) {
         onPageChanged(pagerState.currentPage)
+    }
+
+    LaunchedEffect(scrollToPageRequest?.nonce, boardId, pages.size) {
+        val req = scrollToPageRequest ?: return@LaunchedEffect
+        if (req.boardId == boardId) {
+            pagerState.animateScrollToPage(req.pageIndex.coerceIn(0, pages.lastIndex))
+        }
     }
 
     Row(modifier = Modifier.fillMaxSize()) {

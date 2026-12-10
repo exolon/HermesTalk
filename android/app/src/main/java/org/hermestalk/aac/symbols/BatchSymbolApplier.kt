@@ -76,12 +76,11 @@ object BatchSymbolApplier {
                 } else {
                     val query = btn.label.trim()
                     val bestHit = if (query.isNotEmpty()) {
-                        val candidates = searchSinglePack(options.packId, query)
-                        selectBestHit(
-                            query = query,
+                        resolveBestHitForLabel(
+                            rawLabel = query,
                             packId = options.packId,
-                            candidates = candidates,
-                            includeFallbackMatches = options.includeFallbackMatches
+                            includeFallbackMatches = options.includeFallbackMatches,
+                            searchSinglePack = searchSinglePack
                         )
                     } else {
                         null
@@ -146,30 +145,102 @@ object BatchSymbolApplier {
         return resolvedPath.isNotBlank() && !resolvedPath.startsWith("drawable/")
     }
 
+    /**
+     * Resolves the highest-confidence symbol hit for [rawLabel] inside [packId]:
+     * 1. Curated core-word disambiguation rules (preventing English homonyms like `βλέπω` -> wristwatch).
+     * 2. Exact / whole-word normalized match on the full label (blocking prefix collisions like `πού` -> `πουλί`).
+     * 3. Compound folder label fallback splitting on `&`, `/`, or `,` (e.g., `Φαγητό & Ποτό` -> `Φαγητό`).
+     */
+    suspend fun resolveBestHitForLabel(
+        rawLabel: String,
+        packId: String,
+        includeFallbackMatches: Boolean,
+        searchSinglePack: suspend (packId: String, query: String) -> List<SymbolSearchHit>
+    ): SymbolSearchHit? {
+        val rule = GreekSymbolMatcherRules.ruleFor(rawLabel)
+        if (rule != null) {
+            for (preferredQuery in rule.preferredQueries) {
+                val candidates = searchSinglePack(packId, preferredQuery)
+                val hit = selectBestHit(
+                    query = preferredQuery,
+                    packId = packId,
+                    candidates = candidates,
+                    includeFallbackMatches = includeFallbackMatches,
+                    rule = rule
+                )
+                if (hit != null) return hit
+            }
+            return null
+        }
+
+        // Direct full-label match first
+        val directCandidates = searchSinglePack(packId, rawLabel)
+        val directHit = selectBestHit(
+            query = rawLabel,
+            packId = packId,
+            candidates = directCandidates,
+            includeFallbackMatches = includeFallbackMatches
+        )
+        if (directHit != null) return directHit
+
+        // Compound folder label fallback (`&`, `/`, `,`)
+        val parts = GreekSymbolMatcherRules.splitCompoundLabel(rawLabel)
+        for (part in parts) {
+            val partRule = GreekSymbolMatcherRules.ruleFor(part)
+            if (partRule != null) {
+                for (q in partRule.preferredQueries) {
+                    val hit = selectBestHit(
+                        query = q,
+                        packId = packId,
+                        candidates = searchSinglePack(packId, q),
+                        includeFallbackMatches = includeFallbackMatches,
+                        rule = partRule
+                    )
+                    if (hit != null) return hit
+                }
+            } else {
+                val hit = selectBestHit(
+                    query = part,
+                    packId = packId,
+                    candidates = searchSinglePack(packId, part),
+                    includeFallbackMatches = includeFallbackMatches
+                )
+                if (hit != null) return hit
+            }
+        }
+        return null
+    }
+
     fun selectBestHit(
         query: String,
         packId: String,
         candidates: List<SymbolSearchHit>,
-        includeFallbackMatches: Boolean
+        includeFallbackMatches: Boolean,
+        rule: CoreDisambiguationRule? = GreekSymbolMatcherRules.ruleFor(query)
     ): SymbolSearchHit? {
         val normQuery = GreekQueryNormalizer.normalize(query)
         if (normQuery.isEmpty()) return null
 
         val eligible = candidates.filter { hit ->
             if (hit.packId != packId) return@filter false
+            if (GreekSymbolMatcherRules.isRejectedByRule(hit, rule)) return@filter false
             val src = hit.elSource.lowercase()
-            when {
+            val sourceAllowed = when {
                 src in HIGH_CONFIDENCE_SOURCES -> true
                 src == "mt" -> includeFallbackMatches
                 else -> false
             }
+            if (!sourceAllowed) return@filter false
+
+            // Reject prefix-only collisions (e.g., `πού` -> `πουλί` / bird) in batch matching;
+            // require exact or whole-word token match.
+            GreekSymbolMatcherRules.matchTier(normQuery, hit) <= GreekSymbolMatcherRules.TIER_WHOLE_WORD
         }
         if (eligible.isEmpty()) return null
 
         return eligible.minWithOrNull(
             compareBy<SymbolSearchHit> { hit ->
-                val exactEl = GreekQueryNormalizer.normalize(hit.primaryLabelEl) == normQuery
-                if (exactEl) 0 else 1
+                GreekSymbolMatcherRules.matchTier(normQuery, hit)
             }.thenBy { hit ->
                 GreekQueryNormalizer.provenanceRank(hit.elSource)
             }.thenBy { hit ->
