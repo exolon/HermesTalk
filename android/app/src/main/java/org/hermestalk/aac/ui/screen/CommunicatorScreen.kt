@@ -24,11 +24,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -56,11 +60,15 @@ import org.hermestalk.aac.R
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.GridPagerSlicer
+import org.hermestalk.aac.keyboard.GreekKeyboardLayout
+import org.hermestalk.aac.keyboard.GreekKeyboardMode
+import org.hermestalk.aac.keyboard.KeyboardKey
 import org.hermestalk.aac.symbols.BatchApplyOptions
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.ui.components.FlippedBannerOverlay
 import org.hermestalk.aac.ui.components.FringeGridPane
+import org.hermestalk.aac.ui.components.GreekKeyboardPane
 import org.hermestalk.aac.ui.components.MessageStrip
 import org.hermestalk.aac.ui.components.PageScrollRequest
 import org.hermestalk.aac.ui.components.PinnedCorePane
@@ -98,9 +106,13 @@ fun CommunicatorScreen(
     onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?) -> Unit,
     onDeleteEditingTile: () -> Unit,
     onOpenPicturePickerForEditingTile: () -> Unit,
+    onTakePhotoForEditingTile: () -> Unit,
+    onPickGalleryPhotoForEditingTile: () -> Unit,
     onToggleEditingTileVisibility: () -> Unit,
     onDismissTileEditSheet: () -> Unit,
     onPickPictureForAddDialog: (initialQuery: String) -> Unit,
+    onTakePhotoForAddDialog: () -> Unit,
+    onPickGalleryPhotoForAddDialog: () -> Unit,
     onClearPictureForAddDialog: () -> Unit,
     onCreateTileAtOpenSlot: (displayLabel: String, spokenTextOverride: String?, styleId: String?, isFolder: Boolean, openCreatedFolder: Boolean, launchPackageName: String?) -> Unit,
     onDismissAddTileDialog: () -> Unit,
@@ -133,6 +145,23 @@ fun CommunicatorScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
     onFullScreenChange: (Boolean) -> Unit,
+    onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
+    onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
+    onKeyboardSpeakOnSpaceChange: (Boolean) -> Unit,
+    onToggleKeyboard: () -> Unit,
+    onCloseKeyboard: () -> Unit,
+    onKeyboardKeyPressed: (KeyboardKey) -> Unit,
+    onKeyboardSpacePressed: () -> Unit,
+    onToggleKeyboardLayout: () -> Unit,
+    onToggleKeyboardMode: () -> Unit,
+    onAssignSharedPhotoToExistingTile: (boardId: String, buttonId: String, relativePhotoPath: String) -> Unit,
+    onCreateTileFromSharedPhoto: (boardId: String, displayLabel: String, styleId: String?, relativePhotoPath: String) -> Unit,
+    onDismissSharedPhotoDialog: () -> Unit,
+    onRunSetupWizard: () -> Unit,
+    onSelectOnboardingStarterLevel: (String) -> Unit,
+    onTestOnboardingVoice: () -> Unit,
+    onCompleteOnboarding: () -> Unit,
+    onSkipOnboarding: () -> Unit,
     onFolderNavSoundChange: (Boolean) -> Unit,
     onSelectGreekVoice: (String) -> Unit,
     onSelectSpeechEngine: (String) -> Unit,
@@ -247,6 +276,28 @@ fun CommunicatorScreen(
                             modifier = Modifier.weight(1f)
                         )
 
+                        if (!uiState.isEditMode) {
+                            FilledTonalIconButton(
+                                onClick = onToggleKeyboard,
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                                colors = if (uiState.isKeyboardOpen) {
+                                    IconButtonDefaults.filledTonalIconButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                } else {
+                                    IconButtonDefaults.filledTonalIconButtonColors()
+                                },
+                                modifier = Modifier.size(56.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (uiState.isKeyboardOpen) Icons.Rounded.GridView else Icons.Rounded.Keyboard,
+                                    contentDescription = stringResource(R.string.keyboard_toggle_cd),
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                        }
+
                         CaregiverHoldLockButton(
                             holdDurationMs = holdDurationMs,
                             onUnlocked = onOpenCaregiverSheet
@@ -283,35 +334,52 @@ fun CommunicatorScreen(
                                     Spacer(modifier = Modifier.height(10.dp))
                                 }
 
-                                FringeGridPane(
-                                    board = currentBoard,
-                                    isAtHome = uiState.isAtHome,
-                                    savedPageIndex = uiState.currentBoardPageIndex,
-                                    manifest = boardset.manifest,
-                                    styleCatalog = boardset.styles,
-                                    boardsetDir = boardset.boardsetDir,
-                                    pagingMode = uiState.settings.pagingMode,
-                                    globalLabelPosition = uiState.settings.labelPosition,
-                                    onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
-                                    onNavigateBack = onNavigateBack,
-                                    onPageChanged = { pageIdx ->
-                                        onBoardPageChanged(currentBoard.id, pageIdx)
-                                    },
-                                    isPortrait = true,
-                                    tileSymbolOverrides = uiState.tileSymbolOverrides,
-                                    tileVisibilityOverrides = uiState.tileVisibilityOverrides,
-                                    isEditMode = uiState.isEditMode,
-                                    onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
-                                    folderAccentStyleId = currentFolderTile?.extHermesStyleId,
-                                    folderBorderColorHex = currentFolderTile?.borderColor,
-                                    folderTransitionDirection = uiState.folderTransitionDirection,
-                                    autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
-                                    isReducedMotion = isReducedMotion,
-                                    scrollToPageRequest = scrollToPageRequest,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxWidth()
-                                )
+                                if (uiState.isKeyboardOpen && !uiState.isEditMode) {
+                                    GreekKeyboardPane(
+                                        draftState = uiState.keyboardDraft,
+                                        layout = uiState.settings.keyboardLayout,
+                                        mode = uiState.settings.keyboardMode,
+                                        onKeyPressed = onKeyboardKeyPressed,
+                                        onSpacePressed = onKeyboardSpacePressed,
+                                        onSpeakAll = onSpeakStrip,
+                                        onToggleLayout = onToggleKeyboardLayout,
+                                        onToggleMode = onToggleKeyboardMode,
+                                        onReturnToSymbols = onCloseKeyboard,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                    )
+                                } else {
+                                    FringeGridPane(
+                                        board = currentBoard,
+                                        isAtHome = uiState.isAtHome,
+                                        savedPageIndex = uiState.currentBoardPageIndex,
+                                        manifest = boardset.manifest,
+                                        styleCatalog = boardset.styles,
+                                        boardsetDir = boardset.boardsetDir,
+                                        pagingMode = uiState.settings.pagingMode,
+                                        globalLabelPosition = uiState.settings.labelPosition,
+                                        onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
+                                        onNavigateBack = onNavigateBack,
+                                        onPageChanged = { pageIdx ->
+                                            onBoardPageChanged(currentBoard.id, pageIdx)
+                                        },
+                                        isPortrait = true,
+                                        tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                        tileVisibilityOverrides = uiState.tileVisibilityOverrides,
+                                        isEditMode = uiState.isEditMode,
+                                        onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
+                                        folderAccentStyleId = currentFolderTile?.extHermesStyleId,
+                                        folderBorderColorHex = currentFolderTile?.borderColor,
+                                        folderTransitionDirection = uiState.folderTransitionDirection,
+                                        autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
+                                        isReducedMotion = isReducedMotion,
+                                        scrollToPageRequest = scrollToPageRequest,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                    )
+                                }
                             }
                         } else {
                             // Wide/horizontal layout unchanged: Pinned Core (left) + Fringe Grid (right)
@@ -336,35 +404,52 @@ fun CommunicatorScreen(
                                     Spacer(modifier = Modifier.width(10.dp))
                                 }
 
-                                FringeGridPane(
-                                    board = currentBoard,
-                                    isAtHome = uiState.isAtHome,
-                                    savedPageIndex = uiState.currentBoardPageIndex,
-                                    manifest = boardset.manifest,
-                                    styleCatalog = boardset.styles,
-                                    boardsetDir = boardset.boardsetDir,
-                                    pagingMode = uiState.settings.pagingMode,
-                                    globalLabelPosition = uiState.settings.labelPosition,
-                                    onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
-                                    onNavigateBack = onNavigateBack,
-                                    onPageChanged = { pageIdx ->
-                                        onBoardPageChanged(currentBoard.id, pageIdx)
-                                    },
-                                    isPortrait = false,
-                                    tileSymbolOverrides = uiState.tileSymbolOverrides,
-                                    tileVisibilityOverrides = uiState.tileVisibilityOverrides,
-                                    isEditMode = uiState.isEditMode,
-                                    onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
-                                    folderAccentStyleId = currentFolderTile?.extHermesStyleId,
-                                    folderBorderColorHex = currentFolderTile?.borderColor,
-                                    folderTransitionDirection = uiState.folderTransitionDirection,
-                                    autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
-                                    isReducedMotion = isReducedMotion,
-                                    scrollToPageRequest = scrollToPageRequest,
-                                    modifier = Modifier
-                                        .weight(if (pinnedCore != null) 0.68f else 1f)
-                                        .fillMaxHeight()
-                                )
+                                if (uiState.isKeyboardOpen && !uiState.isEditMode) {
+                                    GreekKeyboardPane(
+                                        draftState = uiState.keyboardDraft,
+                                        layout = uiState.settings.keyboardLayout,
+                                        mode = uiState.settings.keyboardMode,
+                                        onKeyPressed = onKeyboardKeyPressed,
+                                        onSpacePressed = onKeyboardSpacePressed,
+                                        onSpeakAll = onSpeakStrip,
+                                        onToggleLayout = onToggleKeyboardLayout,
+                                        onToggleMode = onToggleKeyboardMode,
+                                        onReturnToSymbols = onCloseKeyboard,
+                                        modifier = Modifier
+                                            .weight(if (pinnedCore != null) 0.68f else 1f)
+                                            .fillMaxHeight()
+                                    )
+                                } else {
+                                    FringeGridPane(
+                                        board = currentBoard,
+                                        isAtHome = uiState.isAtHome,
+                                        savedPageIndex = uiState.currentBoardPageIndex,
+                                        manifest = boardset.manifest,
+                                        styleCatalog = boardset.styles,
+                                        boardsetDir = boardset.boardsetDir,
+                                        pagingMode = uiState.settings.pagingMode,
+                                        globalLabelPosition = uiState.settings.labelPosition,
+                                        onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
+                                        onNavigateBack = onNavigateBack,
+                                        onPageChanged = { pageIdx ->
+                                            onBoardPageChanged(currentBoard.id, pageIdx)
+                                        },
+                                        isPortrait = false,
+                                        tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                        tileVisibilityOverrides = uiState.tileVisibilityOverrides,
+                                        isEditMode = uiState.isEditMode,
+                                        onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
+                                        folderAccentStyleId = currentFolderTile?.extHermesStyleId,
+                                        folderBorderColorHex = currentFolderTile?.borderColor,
+                                        folderTransitionDirection = uiState.folderTransitionDirection,
+                                        autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
+                                        isReducedMotion = isReducedMotion,
+                                        scrollToPageRequest = scrollToPageRequest,
+                                        modifier = Modifier
+                                            .weight(if (pinnedCore != null) 0.68f else 1f)
+                                            .fillMaxHeight()
+                                    )
+                                }
                             }
                         }
                     }
@@ -431,6 +516,10 @@ fun CommunicatorScreen(
                 onThemeModeChange = onThemeModeChange,
                 onOledTrueBlackChange = onOledTrueBlackChange,
                 onFullScreenChange = onFullScreenChange,
+                onKeyboardLayoutChange = onKeyboardLayoutChange,
+                onKeyboardModeChange = onKeyboardModeChange,
+                onKeyboardSpeakOnSpaceChange = onKeyboardSpeakOnSpaceChange,
+                onRunSetupWizard = onRunSetupWizard,
                 onFolderNavSoundChange = onFolderNavSoundChange,
                 onSelectVoice = onSelectGreekVoice,
                 onSelectSpeechEngine = onSelectSpeechEngine,
@@ -454,6 +543,8 @@ fun CommunicatorScreen(
                 onOpenFolder = onOpenFolderFromEditSheet,
                 onSaveDetails = onSaveEditingTileDetails,
                 onChangePicture = onOpenPicturePickerForEditingTile,
+                onTakePhoto = onTakePhotoForEditingTile,
+                onPickGalleryPhoto = onPickGalleryPhotoForEditingTile,
                 onToggleVisibility = onToggleEditingTileVisibility,
                 onResetToDefaultIcon = onResetTileSymbol,
                 onDeleteTile = onDeleteEditingTile,
@@ -466,9 +557,32 @@ fun CommunicatorScreen(
             AddTileDialog(
                 slot = addSlotTarget,
                 onPickPicture = onPickPictureForAddDialog,
+                onTakePhoto = onTakePhotoForAddDialog,
+                onPickGalleryPhoto = onPickGalleryPhotoForAddDialog,
                 onClearPicture = onClearPictureForAddDialog,
                 onCreate = onCreateTileAtOpenSlot,
                 onDismiss = onDismissAddTileDialog
+            )
+        }
+
+        val sharedPhotoPath = uiState.pendingCroppedSharedPhotoPath
+        if (sharedPhotoPath != null && boardset != null) {
+            SaveSharedPhotoDialog(
+                relativePhotoPath = sharedPhotoPath,
+                boardset = boardset,
+                onAssignToExistingTile = onAssignSharedPhotoToExistingTile,
+                onCreateNewTileWithPhoto = onCreateTileFromSharedPhoto,
+                onDismiss = onDismissSharedPhotoDialog
+            )
+        }
+
+        if (uiState.isOnboardingOpen && boardset != null) {
+            OnboardingWizardDialog(
+                currentStarterId = boardset.profile.activeStarterId,
+                onSelectStarterLevel = onSelectOnboardingStarterLevel,
+                onTestOnboardingVoice = onTestOnboardingVoice,
+                onComplete = onCompleteOnboarding,
+                onSkip = onSkipOnboarding
             )
         }
 

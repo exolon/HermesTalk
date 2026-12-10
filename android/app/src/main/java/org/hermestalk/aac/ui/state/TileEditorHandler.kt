@@ -29,7 +29,7 @@ internal class TileEditorHandler(
     private var symbolSearchJob: Job? = null
 
     fun enterEditMode() = uiState.update {
-        it.copy(isCaregiverSheetOpen = false, isEditMode = true, isBannerFlipped = false)
+        it.copy(isCaregiverSheetOpen = false, isEditMode = true, isBannerFlipped = false, isKeyboardOpen = false)
     }
 
     fun exitEditMode() {
@@ -149,7 +149,84 @@ internal class TileEditorHandler(
     fun dismissAddTileDialog() = uiState.update { it.copy(addTileSlotTarget = null) }
 
     fun clearPendingSymbolForAddDialog() = uiState.update {
-        it.copy(addTileSlotTarget = it.addTileSlotTarget?.copy(selectedSymbol = null))
+        it.copy(
+            addTileSlotTarget = it.addTileSlotTarget?.copy(
+                selectedSymbol = null,
+                selectedLocalPhotoPath = null
+            )
+        )
+    }
+
+    fun assignLocalPhotoToAddSlot(relativePhotoPath: String) = uiState.update {
+        it.copy(
+            addTileSlotTarget = it.addTileSlotTarget?.copy(
+                selectedSymbol = null,
+                selectedLocalPhotoPath = relativePhotoPath
+            )
+        )
+    }
+
+    fun assignLocalPhotoToEditingTile(relativePhotoPath: String) {
+        val state = uiState.value
+        val target = state.tileEditSheetTarget ?: return
+        assignLocalPhotoToTile(target.boardId, target.buttonId, relativePhotoPath)
+    }
+
+    fun assignLocalPhotoToTile(boardId: String, buttonId: String, relativePhotoPath: String) {
+        val state = uiState.value
+        val boardset = state.boardset ?: return
+        val key = TileSymbolOverrideStore.keyFor(boardId, buttonId)
+        val updatedBoardset = BoardsetEditorEngine.assignLocalPhotoToTile(
+            boardset = boardset,
+            boardId = boardId,
+            buttonId = buttonId,
+            relativeImagePath = relativePhotoPath
+        )
+        uiState.update {
+            it.copy(
+                boardset = updatedBoardset,
+                tileSymbolOverrides = it.tileSymbolOverrides - key,
+                tileEditSheetTarget = null,
+                pendingCroppedSharedPhotoPath = null
+            )
+        }
+        onPersistBoardset(updatedBoardset)
+        onPersistCustomizations()
+    }
+
+    fun createTileFromSharedPhoto(
+        boardId: String,
+        displayLabel: String,
+        styleId: String?,
+        relativePhotoPath: String
+    ) {
+        val boardset = uiState.value.boardset ?: return
+        val targetBoard = boardset.boardsById[boardId] ?: return
+        val (row, col) = BoardsetEditorEngine.findFirstOpenSlotForBoard(targetBoard)
+        val added = BoardsetEditorEngine.addTileAtSlot(
+            boardset = boardset,
+            boardId = boardId,
+            row = row,
+            col = col,
+            displayLabel = displayLabel,
+            spokenTextOverride = null,
+            styleId = styleId,
+            isFolder = false
+        )
+        val createdId = added.createdButtonId ?: return
+        val withPhoto = BoardsetEditorEngine.assignLocalPhotoToTile(
+            boardset = added.boardset,
+            boardId = boardId,
+            buttonId = createdId,
+            relativeImagePath = relativePhotoPath
+        )
+        uiState.update {
+            it.copy(
+                boardset = withPhoto,
+                pendingCroppedSharedPhotoPath = null
+            )
+        }
+        onPersistBoardset(withPhoto)
     }
 
     fun openPicturePickerForAddDialog(initialQuery: String) {
@@ -192,20 +269,30 @@ internal class TileEditorHandler(
             launchPackageName = launchPackageName
         )
         val createdBtnId = result.createdButtonId ?: return
-        val nextOverrides = if (pendingOverride != null) {
+        val finalBoardset = if (!slot.selectedLocalPhotoPath.isNullOrBlank()) {
+            BoardsetEditorEngine.assignLocalPhotoToTile(
+                boardset = result.boardset,
+                boardId = slot.boardId,
+                buttonId = createdBtnId,
+                relativeImagePath = slot.selectedLocalPhotoPath
+            )
+        } else {
+            result.boardset
+        }
+        val nextOverrides = if (pendingOverride != null && slot.selectedLocalPhotoPath.isNullOrBlank()) {
             state.tileSymbolOverrides + (TileSymbolOverrideStore.keyFor(slot.boardId, createdBtnId) to pendingOverride)
         } else {
             state.tileSymbolOverrides
         }
         uiState.update {
             it.copy(
-                boardset = result.boardset,
+                boardset = finalBoardset,
                 addTileSlotTarget = null,
                 tileSymbolOverrides = nextOverrides
             )
         }
-        onPersistBoardset(result.boardset)
-        if (pendingOverride != null) onPersistCustomizations()
+        onPersistBoardset(finalBoardset)
+        if (pendingOverride != null && slot.selectedLocalPhotoPath.isNullOrBlank()) onPersistCustomizations()
         if (openCreatedFolder && result.createdFolderBoardId != null) {
             onNavigateToBoard(result.createdFolderBoardId)
         }
@@ -297,7 +384,7 @@ internal class TileEditorHandler(
         if (picker.purpose == SymbolPickerPurpose.ADD_NEW_TILE) {
             uiState.update {
                 it.copy(
-                    addTileSlotTarget = it.addTileSlotTarget?.copy(selectedSymbol = hit),
+                    addTileSlotTarget = it.addTileSlotTarget?.copy(selectedSymbol = hit, selectedLocalPhotoPath = null),
                     symbolPicker = SymbolPickerState()
                 )
             }

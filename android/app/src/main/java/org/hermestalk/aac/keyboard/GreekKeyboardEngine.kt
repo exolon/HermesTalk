@@ -1,0 +1,213 @@
+package org.hermestalk.aac.keyboard
+
+/**
+ * Keyboard layouts and modes for the 100% offline in-app Greek keyboard (F54).
+ */
+enum class GreekKeyboardLayout(val persistedValue: String) {
+    QWERTY("qwerty"),
+    ABC("abc");
+
+    companion object {
+        fun fromPersisted(raw: String?): GreekKeyboardLayout = when (raw?.trim()?.lowercase()) {
+            "abc" -> ABC
+            else -> QWERTY
+        }
+    }
+}
+
+enum class GreekKeyboardMode(val persistedValue: String) {
+    TYPING("typing"),
+    LEARNING("learning");
+
+    companion object {
+        fun fromPersisted(raw: String?): GreekKeyboardMode = when (raw?.trim()?.lowercase()) {
+            "learning" -> LEARNING
+            else -> TYPING
+        }
+    }
+}
+
+/**
+ * Clean abstraction for Learning Mode key audio feedback so bundled 24-clip phoneme `.wav`
+ * audio files can drop in later without refactoring the keyboard or ViewModel.
+ */
+interface KeyAudioProvider {
+    fun letterSpeechText(letter: Char): String?
+}
+
+object TtsGreekLetterAudioProvider : KeyAudioProvider {
+
+    private val LETTER_NAMES_EL: Map<Char, String> = mapOf(
+        'α' to "άλφα",
+        'ά' to "άλφα",
+        'β' to "βήτα",
+        'γ' to "γάμα",
+        'δ' to "δέλτα",
+        'ε' to "έψιλον",
+        'έ' to "έψιλον",
+        'ζ' to "ζήτα",
+        'η' to "ήτα",
+        'ή' to "ήτα",
+        'θ' to "θήτα",
+        'ι' to "ιώτα",
+        'ί' to "ιώτα",
+        'κ' to "κάππα",
+        'λ' to "λάμδα",
+        'μ' to "μι",
+        'ν' to "νι",
+        'ξ' to "ξι",
+        'ο' to "όμικρον",
+        'ό' to "όμικρον",
+        'π' to "πι",
+        'ρ' to "ρω",
+        'σ' to "σίγμα",
+        'ς' to "σίγμα",
+        'τ' to "ταυ",
+        'υ' to "ύψιλον",
+        'ύ' to "ύψιλον",
+        'φ' to "φι",
+        'χ' to "χι",
+        'ψ' to "ψι",
+        'ω' to "ωμέγα",
+        'ώ' to "ωμέγα"
+    )
+
+    override fun letterSpeechText(letter: Char): String? =
+        LETTER_NAMES_EL[letter.lowercaseChar()]
+}
+
+sealed interface KeyboardKey {
+    data class Letter(val char: Char) : KeyboardKey
+    data object Tonos : KeyboardKey
+    data object Backspace : KeyboardKey
+}
+
+data class KeyboardDraftState(
+    val draftWord: String = "",
+    val isTonosArmed: Boolean = false
+)
+
+data class KeyboardKeyOutcome(
+    val nextState: KeyboardDraftState,
+    val committedWord: String? = null,
+    val speechCue: String? = null
+)
+
+/**
+ * Pure Greek keyboard layouts, tonos dead-key accent composition, and Typing/Learning reducer.
+ */
+object GreekKeyboardEngine {
+
+    val ALL_GREEK_LETTERS: Set<Char> = setOf(
+        'α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ',
+        'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'ς', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω'
+    )
+
+    private val TONOS_MAP: Map<Char, Char> = mapOf(
+        'α' to 'ά', 'Α' to 'Ά',
+        'ε' to 'έ', 'Ε' to 'Έ',
+        'η' to 'ή', 'Η' to 'Ή',
+        'ι' to 'ί', 'Ι' to 'Ί',
+        'ο' to 'ό', 'Ο' to 'Ό',
+        'υ' to 'ύ', 'Υ' to 'Ύ',
+        'ω' to 'ώ', 'Ω' to 'Ώ'
+    )
+
+    val QWERTY_ROWS: List<List<KeyboardKey>> = listOf(
+        listOf('ς', 'ε', 'ρ', 'τ', 'υ', 'θ', 'ι', 'ο', 'π').map { KeyboardKey.Letter(it) },
+        listOf('α', 'σ', 'δ', 'φ', 'γ', 'η', 'ξ', 'κ', 'λ').map { KeyboardKey.Letter(it) },
+        listOf(
+            KeyboardKey.Tonos,
+            KeyboardKey.Letter('ζ'),
+            KeyboardKey.Letter('χ'),
+            KeyboardKey.Letter('ψ'),
+            KeyboardKey.Letter('ω'),
+            KeyboardKey.Letter('β'),
+            KeyboardKey.Letter('ν'),
+            KeyboardKey.Letter('μ'),
+            KeyboardKey.Backspace
+        )
+    )
+
+    val ABC_ROWS: List<List<KeyboardKey>> = listOf(
+        listOf('α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι').map { KeyboardKey.Letter(it) },
+        listOf('κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ').map { KeyboardKey.Letter(it) },
+        listOf(
+            KeyboardKey.Tonos,
+            KeyboardKey.Letter('ς'),
+            KeyboardKey.Letter('τ'),
+            KeyboardKey.Letter('υ'),
+            KeyboardKey.Letter('φ'),
+            KeyboardKey.Letter('χ'),
+            KeyboardKey.Letter('ψ'),
+            KeyboardKey.Letter('ω'),
+            KeyboardKey.Backspace
+        )
+    )
+
+    fun rowsFor(layout: GreekKeyboardLayout): List<List<KeyboardKey>> = when (layout) {
+        GreekKeyboardLayout.QWERTY -> QWERTY_ROWS
+        GreekKeyboardLayout.ABC -> ABC_ROWS
+    }
+
+    /**
+     * Composes a Greek tonos (`΄`) with [char] if it is a Greek vowel (`α ε η ι ο υ ω`),
+     * returning the accented vowel; non-vowels are returned unchanged.
+     */
+    fun applyTonos(char: Char): Char = TONOS_MAP[char] ?: char
+
+    fun isAccentableVowel(char: Char): Boolean = TONOS_MAP.containsKey(char)
+
+    fun onKeyPressed(
+        state: KeyboardDraftState,
+        key: KeyboardKey,
+        mode: GreekKeyboardMode,
+        audioProvider: KeyAudioProvider = TtsGreekLetterAudioProvider
+    ): KeyboardKeyOutcome = when (key) {
+        is KeyboardKey.Tonos -> KeyboardKeyOutcome(
+            nextState = state.copy(isTonosArmed = !state.isTonosArmed)
+        )
+
+        is KeyboardKey.Backspace -> {
+            val nextDraft = if (state.draftWord.isNotEmpty()) {
+                state.draftWord.dropLast(1)
+            } else {
+                ""
+            }
+            KeyboardKeyOutcome(
+                nextState = state.copy(draftWord = nextDraft, isTonosArmed = false)
+            )
+        }
+
+        is KeyboardKey.Letter -> {
+            val resolvedChar = if (state.isTonosArmed) applyTonos(key.char) else key.char
+            val nextDraft = state.draftWord + resolvedChar
+            val cue = if (mode == GreekKeyboardMode.LEARNING) {
+                audioProvider.letterSpeechText(resolvedChar)
+            } else {
+                null
+            }
+            KeyboardKeyOutcome(
+                nextState = KeyboardDraftState(draftWord = nextDraft, isTonosArmed = false),
+                speechCue = cue
+            )
+        }
+    }
+
+    fun onSpacePressed(
+        state: KeyboardDraftState,
+        mode: GreekKeyboardMode,
+        speakWordOnSpace: Boolean
+    ): KeyboardKeyOutcome {
+        val word = state.draftWord.trim()
+        if (word.isEmpty()) {
+            return KeyboardKeyOutcome(nextState = state.copy(isTonosArmed = false))
+        }
+        val shouldSpeak = mode == GreekKeyboardMode.LEARNING || speakWordOnSpace
+        return KeyboardKeyOutcome(
+            nextState = KeyboardDraftState(),
+            committedWord = word,
+            speechCue = if (shouldSpeak) word else null
+        )
+    }
+}

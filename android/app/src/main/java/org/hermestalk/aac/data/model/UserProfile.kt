@@ -20,6 +20,11 @@ data class UserProfile(
     @SerialName("oled_true_black") val oledTrueBlack: Boolean = false,
     @SerialName("full_screen_hide_status_bar") val fullScreenHideStatusBar: Boolean = true,
     @SerialName("folder_nav_sound_enabled") val folderNavSoundEnabled: Boolean = true,
+    @SerialName("keyboard_layout") val keyboardLayout: String = "qwerty",
+    @SerialName("keyboard_mode") val keyboardMode: String = "typing",
+    @SerialName("keyboard_speak_word_on_space") val keyboardSpeakWordOnSpace: Boolean = true,
+    // Defaults true so legacy Builds 1-13 upgrades never interrupt existing users; fresh installs set false explicitly.
+    @SerialName("onboarding_completed") val onboardingCompleted: Boolean = true,
     val lock: CaregiverLockConfig = CaregiverLockConfig(),
     val tts: TtsConfig = TtsConfig(),
     val touch: TouchConfig = TouchConfig(),

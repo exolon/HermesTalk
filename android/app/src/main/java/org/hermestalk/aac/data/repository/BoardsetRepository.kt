@@ -317,12 +317,14 @@ class BoardsetRepository internal constructor(
             return
         }
         File(workspaceRoot, "profiles").mkdirs()
+        val isFreshInstall = !manifestFile.exists() && !defaultProfileFile.exists()
         val profile = if (defaultProfileFile.exists()) {
             ObfJson.codec.decodeFromString<UserProfile>(defaultProfileFile.readText(Charsets.UTF_8))
         } else {
             UserProfile(
                 id = DEFAULT_PROFILE_ID,
-                activeStarterId = GreekStarterCatalog.DEFAULT_STARTER_ID
+                activeStarterId = GreekStarterCatalog.DEFAULT_STARTER_ID,
+                onboardingCompleted = !isFreshInstall
             ).also { freshProfile ->
                 atomicWriteText(defaultProfileFile, ObfJson.codec.encodeToString(freshProfile))
             }

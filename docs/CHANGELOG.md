@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-10 (Build 14)
+
+### Added
+- **In-App Large-Key Greek Keyboard (`F54`):** One-tap keyboard toggle beside the Message Strip keeping the Message Strip and 6-word Pinned Core anchored while replacing only the fringe grid; 100% offline Greek **QWERTY** (default) and **ABC** (`ΑΒΓ`) layouts with dedicated `΄` tonos dead-key vowel composition (`ά έ ή ί ό ύ ώ`) and final sigma (`ς`); **Typing Mode** (with persisted Speak-word-on-Space toggle, default ON) and **Learning Mode** (speaking explicit Greek letter names via the modular `KeyAudioProvider` interface).
+- **Share-to-HermesTalk, Camera Capture, 1:1 Square Cropper & 1024px Auto-Downscaling (`F55` / `F04`):** Registered `ACTION_SEND` (`image/*`) share target and `FileProvider` for permission-free camera capture (`TakePicture`) inside the Tile Editor, built-in pan-and-zoom 1:1 Compose square cropper (`SquareImageCropperDialog`), OOM-safe `inSampleSize` + EXIF rotation correction + <= 1024px WebP storage (`ImageImportMath` / `LocalPhotoStore`) round-tripping cleanly in `.obz`, and a **"Save Photo to Tile"** dialog with Cancel protection.
+- **First-Run Setup & Onboarding Wizard (`F38`):** 4-step bilingual onboarding wizard (Caregiver Language, Starter Grid Level, Voice Check, Caregiver Lock & Screen Pinning) with **Skip** on every step, displayed only on fresh installs (never interrupting upgrades from Builds 1–13) and re-launchable anytime from Caregiver Settings → Help & Guide.
+
 ## [0.9.2] - 2026-12-10 (Build 13)
 
 ### Added

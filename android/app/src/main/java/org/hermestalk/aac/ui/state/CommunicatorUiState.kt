@@ -12,6 +12,9 @@ import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzImportPreview
+import org.hermestalk.aac.keyboard.GreekKeyboardLayout
+import org.hermestalk.aac.keyboard.GreekKeyboardMode
+import org.hermestalk.aac.keyboard.KeyboardDraftState
 import org.hermestalk.aac.symbols.BatchApplyProgress
 import org.hermestalk.aac.symbols.BatchApplySummary
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
@@ -108,7 +111,8 @@ data class AddTileSlotTarget(
     val boardId: String,
     val row: Int,
     val col: Int,
-    val selectedSymbol: SymbolSearchHit? = null
+    val selectedSymbol: SymbolSearchHit? = null,
+    val selectedLocalPhotoPath: String? = null
 )
 
 data class SymbolPickerState(
@@ -133,6 +137,9 @@ data class CaregiverRuntimeSettings(
     val oledTrueBlack: Boolean = false,
     val fullScreenHideStatusBar: Boolean = true,
     val folderNavSoundEnabled: Boolean = true,
+    val keyboardLayout: GreekKeyboardLayout = GreekKeyboardLayout.QWERTY,
+    val keyboardMode: GreekKeyboardMode = GreekKeyboardMode.TYPING,
+    val keyboardSpeakWordOnSpace: Boolean = true,
     val speechRate: Float = TtsSpeaker.DEFAULT_SPEECH_RATE,
     val speechPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH,
     val speechEngineId: String = SpeechEngineId.SYSTEM,
@@ -154,6 +161,10 @@ data class CommunicatorUiState(
     val isBannerFlipped: Boolean = false,
     val isCaregiverSheetOpen: Boolean = false,
     val caregiverSettingsTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARD_DISPLAY,
+    val isKeyboardOpen: Boolean = false,
+    val keyboardDraft: KeyboardDraftState = KeyboardDraftState(),
+    val isOnboardingOpen: Boolean = false,
+    val pendingCroppedSharedPhotoPath: String? = null,
     // Always defaults OFF and never persisted across restarts (F44)
     val isEditMode: Boolean = false,
     val tileEditSheetTarget: EditingTileTarget? = null,

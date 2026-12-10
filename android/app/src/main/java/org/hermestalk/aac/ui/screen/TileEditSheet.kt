@@ -24,6 +24,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.ImageSearch
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -70,6 +72,8 @@ fun TileEditSheet(
     onOpenFolder: () -> Unit,
     onSaveDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?) -> Unit,
     onChangePicture: () -> Unit,
+    onTakePhoto: () -> Unit,
+    onPickGalleryPhoto: () -> Unit,
     onToggleVisibility: () -> Unit,
     onResetToDefaultIcon: () -> Unit,
     onDeleteTile: () -> Unit,
@@ -212,6 +216,28 @@ fun TileEditSheet(
             }
 
             HorizontalDivider()
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                FilledTonalButton(
+                    onClick = onTakePhoto,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.tile_edit_take_photo), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                FilledTonalButton(
+                    onClick = onPickGalleryPhoto,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.tile_edit_gallery_photo), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),

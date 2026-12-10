@@ -24,6 +24,13 @@ import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.data.repository.BoardsetEditorEngine
 import org.hermestalk.aac.data.repository.LoadedBoardset
+import org.hermestalk.aac.keyboard.GreekKeyboardEngine
+import org.hermestalk.aac.keyboard.GreekKeyboardLayout
+import org.hermestalk.aac.keyboard.GreekKeyboardMode
+import org.hermestalk.aac.keyboard.KeyAudioProvider
+import org.hermestalk.aac.keyboard.KeyboardDraftState
+import org.hermestalk.aac.keyboard.KeyboardKey
+import org.hermestalk.aac.keyboard.TtsGreekLetterAudioProvider
 import org.hermestalk.aac.symbols.BatchApplyOptions
 import org.hermestalk.aac.symbols.SymbolBitmapLoader
 import org.hermestalk.aac.symbols.SymbolLibraryController
@@ -43,7 +50,8 @@ class CommunicatorViewModel(
     private val saveTileCustomizations: suspend (TileCustomizations) -> Unit = {},
     private val boardsetOps: BoardsetPersistenceOps = BoardsetPersistenceOps.NoOp,
     private val folderSoundPlayer: FolderNavigationSoundPlayer = NoOpFolderNavigationSoundPlayer,
-    private val autoReturnDwellMs: Long = DEFAULT_AUTO_RETURN_DWELL_MS
+    private val autoReturnDwellMs: Long = DEFAULT_AUTO_RETURN_DWELL_MS,
+    private val keyAudioProvider: KeyAudioProvider = TtsGreekLetterAudioProvider
 ) : ViewModel() {
 
     private var pendingAutoReturnJob: Job? = null
@@ -164,6 +172,11 @@ class CommunicatorViewModel(
                 themeMode = loaded.profile.themeMode,
                 legacyDarkTheme = loaded.profile.legacyDarkTheme
             )
+            val kbLayout = GreekKeyboardLayout.fromPersisted(loaded.profile.keyboardLayout)
+            val kbMode = GreekKeyboardMode.fromPersisted(loaded.profile.keyboardMode)
+            val showWizard = OnboardingPolicy.shouldShowOnStartup(
+                onboardingCompleted = loaded.profile.onboardingCompleted
+            )
             _uiState.update { state ->
                 state.copy(
                     isLoading = false,
@@ -173,6 +186,7 @@ class CommunicatorViewModel(
                     folderTransitionDirection = FolderTransitionDirection.NONE,
                     autoReturnHighlightedTileId = null,
                     pageIndexByBoardId = emptyMap(),
+                    isOnboardingOpen = showWizard,
                     tileSymbolOverrides = customizations.symbolOverrides,
                     tileVisibilityOverrides = customizations.visibilityOverrides,
                     selectedVoiceName = loaded.profile.ttsVoiceName ?: state.selectedVoiceName,
@@ -185,6 +199,9 @@ class CommunicatorViewModel(
                         oledTrueBlack = loaded.profile.oledTrueBlack,
                         fullScreenHideStatusBar = loaded.profile.fullScreenHideStatusBar,
                         folderNavSoundEnabled = loaded.profile.folderNavSoundEnabled,
+                        keyboardLayout = kbLayout,
+                        keyboardMode = kbMode,
+                        keyboardSpeakWordOnSpace = loaded.profile.keyboardSpeakWordOnSpace,
                         speechRate = rate,
                         speechPitch = pitch,
                         speechEngineId = ttsSpeaker.speechState.value.activeEngineId,
@@ -323,6 +340,73 @@ class CommunicatorViewModel(
     fun updateSymbolSearchQuery(query: String) = editorHandler.updateSymbolSearchQuery(query)
     fun updateSymbolPackFilter(packFilter: String?) = editorHandler.updateSymbolPackFilter(packFilter)
     fun assignSymbolToEditingTile(hit: SymbolSearchHit) = editorHandler.assignSymbolToEditingTile(hit)
+    fun assignLocalPhotoToEditingTile(relativePhotoPath: String) = editorHandler.assignLocalPhotoToEditingTile(relativePhotoPath)
+    fun assignLocalPhotoToAddSlot(relativePhotoPath: String) = editorHandler.assignLocalPhotoToAddSlot(relativePhotoPath)
+    fun onSharedPhotoCropped(relativePhotoPath: String) = _uiState.update { it.copy(pendingCroppedSharedPhotoPath = relativePhotoPath) }
+    fun dismissSharedPhotoDialog() = _uiState.update { it.copy(pendingCroppedSharedPhotoPath = null) }
+    fun assignSharedPhotoToExistingTile(boardId: String, buttonId: String, relativePhotoPath: String) =
+        editorHandler.assignLocalPhotoToTile(boardId, buttonId, relativePhotoPath)
+    fun createTileFromSharedPhoto(boardId: String, displayLabel: String, styleId: String?, relativePhotoPath: String) =
+        editorHandler.createTileFromSharedPhoto(boardId, displayLabel, styleId, relativePhotoPath)
+
+    // --- In-App Greek Keyboard (F54) ---
+    fun toggleKeyboard() = _uiState.update {
+        val nextOpen = !it.isKeyboardOpen && !it.isEditMode
+        it.copy(isKeyboardOpen = nextOpen)
+    }
+    fun closeKeyboard() = _uiState.update { it.copy(isKeyboardOpen = false) }
+    fun onKeyboardKeyPressed(key: KeyboardKey) {
+        val state = _uiState.value
+        val outcome = GreekKeyboardEngine.onKeyPressed(
+            state = state.keyboardDraft,
+            key = key,
+            mode = state.settings.keyboardMode,
+            audioProvider = keyAudioProvider
+        )
+        _uiState.update { it.copy(keyboardDraft = outcome.nextState) }
+        outcome.speechCue?.let { ttsSpeaker.speakWord(it) }
+    }
+    fun onKeyboardSpacePressed() {
+        val state = _uiState.value
+        val outcome = GreekKeyboardEngine.onSpacePressed(
+            state = state.keyboardDraft,
+            mode = state.settings.keyboardMode,
+            speakWordOnSpace = state.settings.keyboardSpeakWordOnSpace
+        )
+        _uiState.update { current ->
+            val nextStrip = outcome.committedWord?.let { word ->
+                current.stripState.append(StripItem(buttonId = "kb_$word", label = word, vocalization = word))
+            } ?: current.stripState
+            current.copy(keyboardDraft = outcome.nextState, stripState = nextStrip)
+        }
+        outcome.speechCue?.let { ttsSpeaker.speakWord(it) }
+    }
+    fun toggleKeyboardLayout() {
+        val next = if (_uiState.value.settings.keyboardLayout == GreekKeyboardLayout.QWERTY) {
+            GreekKeyboardLayout.ABC
+        } else {
+            GreekKeyboardLayout.QWERTY
+        }
+        settingsHandler.setKeyboardLayout(next)
+    }
+    fun toggleKeyboardMode() {
+        val next = if (_uiState.value.settings.keyboardMode == GreekKeyboardMode.TYPING) {
+            GreekKeyboardMode.LEARNING
+        } else {
+            GreekKeyboardMode.TYPING
+        }
+        settingsHandler.setKeyboardMode(next)
+    }
+
+    // --- First-Run Onboarding Setup Wizard (F38) ---
+    fun openSetupWizard() = _uiState.update { it.copy(isCaregiverSheetOpen = false, isOnboardingOpen = true) }
+    fun completeOnboarding() = settingsHandler.markOnboardingCompleted()
+    fun skipOnboarding() = settingsHandler.markOnboardingCompleted()
+    fun testOnboardingVoice() = ttsSpeaker.speakWord(OnboardingPolicy.VOICE_CHECK_SAMPLE_EL)
+    fun selectOnboardingStarterLevel(starterId: String) {
+        if (_uiState.value.boardset?.profile?.activeStarterId == starterId) return
+        switchStarterBoardset(starterId = starterId, autoApplyPackId = null)
+    }
 
     // --- Backup, Restore, Reset & Batch Symbol Apply (Q11 / F50) ---
     fun exportBackupToStream(outputStream: OutputStream) = backupHandler.exportToStream(outputStream)
@@ -387,6 +471,18 @@ class CommunicatorViewModel(
     }
     fun undoClear() = _uiState.update { it.copy(stripState = it.stripState.undoClear()) }
     fun speakStrip() {
+        // Commit any in-progress typed keyboard draft word cleanly before speaking the full sentence
+        val pendingDraft = _uiState.value.keyboardDraft.draftWord.trim()
+        if (pendingDraft.isNotEmpty()) {
+            _uiState.update { current ->
+                current.copy(
+                    keyboardDraft = KeyboardDraftState(),
+                    stripState = current.stripState.append(
+                        StripItem(buttonId = "kb_$pendingDraft", label = pendingDraft, vocalization = pendingDraft)
+                    )
+                )
+            }
+        }
         val items = _uiState.value.stripState.items
         if (items.isNotEmpty()) ttsSpeaker.speakSequence(items.map { it.vocalization })
     }
@@ -412,6 +508,9 @@ class CommunicatorViewModel(
     fun setOledTrueBlack(enabled: Boolean) = settingsHandler.setOledTrueBlack(enabled)
     fun setFullScreenHideStatusBar(enabled: Boolean) = settingsHandler.setFullScreenHideStatusBar(enabled)
     fun setFolderNavSoundEnabled(enabled: Boolean) = settingsHandler.setFolderNavSoundEnabled(enabled)
+    fun setKeyboardLayout(layout: GreekKeyboardLayout) = settingsHandler.setKeyboardLayout(layout)
+    fun setKeyboardMode(mode: GreekKeyboardMode) = settingsHandler.setKeyboardMode(mode)
+    fun setKeyboardSpeakWordOnSpace(enabled: Boolean) = settingsHandler.setKeyboardSpeakWordOnSpace(enabled)
     fun setSpeechRate(rate: Float) = settingsHandler.setSpeechRate(rate)
     fun setSpeechPitch(pitch: Float) = settingsHandler.setSpeechPitch(pitch)
     fun resetSpeechTuning() = settingsHandler.resetSpeechTuning()
