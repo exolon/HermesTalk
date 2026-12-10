@@ -2,6 +2,7 @@ package org.hermestalk.aac.audio
 
 import kotlinx.coroutines.flow.StateFlow
 import org.hermestalk.aac.data.model.ObfBoard
+import org.hermestalk.aac.ui.state.StripItem
 
 enum class GreekVoiceStatus {
     INITIALIZING,
@@ -67,6 +68,14 @@ interface TtsSpeaker {
     fun speakWord(text: String)
 
     fun speakSequence(words: List<String>)
+
+    fun playAudioClip(relativePath: String, fallbackText: String = "") {
+        if (fallbackText.isNotBlank()) speakWord(fallbackText)
+    }
+
+    fun speakMixedSequence(items: List<StripItem>) {
+        if (items.isNotEmpty()) speakSequence(items.map { it.vocalization })
+    }
 
     fun stop()
 

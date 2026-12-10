@@ -40,6 +40,8 @@ fun PinnedCorePane(
     tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
     tileVisibilityOverrides: Map<String, Boolean> = emptyMap(),
     isEditMode: Boolean = false,
+    isExploreMode: Boolean = false,
+    modelingHaloTileId: String? = null,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)? = null
 ) {
     val buttonMap = remember(coreBoard) { coreBoard.buttonMap() }
@@ -112,6 +114,8 @@ fun PinnedCorePane(
                                 symbolOverride = symbolOverride,
                                 isHidden = isHidden,
                                 isEditMode = isEditMode,
+                                isExploreMode = isExploreMode,
+                                isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
                                 onEmptySlotTap = if (flatIndex < orderedIds.size && onEmptySlotTapped != null) {
                                     { onEmptySlotTapped(origRow, origCol) }
                                 } else {
@@ -172,6 +176,8 @@ fun PinnedCorePane(
                         symbolOverride = symbolOverride,
                         isHidden = isHidden,
                         isEditMode = isEditMode,
+                        isExploreMode = isExploreMode,
+                        isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
                         onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(rowIndex, colIndex) } },
                         modifier = Modifier
                             .weight(1f)

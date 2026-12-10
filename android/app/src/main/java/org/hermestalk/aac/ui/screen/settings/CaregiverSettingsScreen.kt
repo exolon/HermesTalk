@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -60,6 +63,7 @@ import org.hermestalk.aac.audio.PrewarmProgress
 import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.VoicePackUiState
 import org.hermestalk.aac.data.repository.ObzImportPreview
+import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.symbols.BatchApplyOptions
@@ -96,6 +100,7 @@ private val SETTINGS_NAV_ITEMS = listOf(
 fun CaregiverSettingsScreen(
     selectedTab: CaregiverSettingsTab,
     settings: CaregiverRuntimeSettings,
+    isExploreMode: Boolean,
     activeStarterId: String,
     lastAppliedSymbolPackId: String?,
     voiceStatus: GreekVoiceStatus,
@@ -112,11 +117,13 @@ fun CaregiverSettingsScreen(
     cacheSizeBytes: Long,
     lastLatency: SynthesisLatencyInfo?,
     isBackupBusy: Boolean,
+    isPdfExportBusy: Boolean,
     backupFeedback: BackupFeedbackKind?,
     pendingImportPreview: ObzImportPreview?,
     onSelectTab: (CaregiverSettingsTab) -> Unit,
     onDismiss: () -> Unit,
     onEnterEditMode: () -> Unit,
+    onExploreModeChange: (Boolean) -> Unit,
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
     onToggleScreenPinning: () -> Unit,
     onEnableDedicatedHome: () -> Unit,
@@ -124,6 +131,7 @@ fun CaregiverSettingsScreen(
     onDisableHomeMode: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
+    onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
     onConfirmImportBackup: () -> Unit,
     onDismissImportPreview: () -> Unit,
     onResetToDefaultBoard: () -> Unit,
@@ -138,6 +146,7 @@ fun CaregiverSettingsScreen(
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
+    onModelingHaloChange: (Boolean) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
     onFullScreenChange: (Boolean) -> Unit,
@@ -177,68 +186,110 @@ fun CaregiverSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
+                .imePadding()
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                TopAppBar(
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val isCompactViewport = maxWidth < 600.dp || maxHeight < 500.dp
+                val isShortLandscapePhone = maxHeight < 500.dp
+                val useRail = !isCompactViewport && maxWidth >= 600.dp && maxWidth > maxHeight
+                val horizontalContentPad = if (isCompactViewport) 14.dp else 24.dp
+                val verticalContentPad = if (isShortLandscapePhone) 12.dp else 20.dp
+
+                Column(modifier = Modifier.fillMaxSize()) {
+                    if (isShortLandscapePhone) {
+                        // Slim top bar for phone landscape so maximum vertical scroll viewport remains visible
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .padding(horizontal = 12.dp)
+                        ) {
                             Image(
                                 painter = painterResource(id = R.drawable.hermestalk_app_emblem),
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                                    .size(26.dp)
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.settings_title),
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
+                            FilledTonalButton(
+                                onClick = onDismiss,
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                                modifier = Modifier.height(34.dp)
+                            ) {
+                                Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(stringResource(R.string.action_close), style = MaterialTheme.typography.labelMedium)
+                            }
                         }
-                    },
-                    actions = {
-                        FilledTonalButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.padding(end = 12.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.action_close))
-                        }
+                    } else {
+                        TopAppBar(
+                            title = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.hermestalk_app_emblem),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = stringResource(R.string.settings_title),
+                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            },
+                            actions = {
+                                FilledTonalButton(
+                                    onClick = onDismiss,
+                                    modifier = Modifier.padding(end = 12.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.action_close))
+                                }
+                            }
+                        )
                     }
-                )
-                HorizontalDivider()
-
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                ) {
-                    val useRail = maxWidth >= 600.dp && maxWidth > maxHeight
+                    HorizontalDivider()
 
                     val detailPane: @Composable (Modifier) -> Unit = { paneModifier ->
                         Box(
                             modifier = paneModifier
                                 .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 24.dp, vertical = 20.dp)
+                                .navigationBarsPadding()
+                                .padding(horizontal = horizontalContentPad, vertical = verticalContentPad)
                         ) {
                             when (selectedTab) {
                                 CaregiverSettingsTab.BOARD_DISPLAY -> BoardDisplayTab(
                                     settings = settings,
+                                    isExploreMode = isExploreMode,
                                     activeStarterId = activeStarterId,
                                     lastAppliedSymbolPackId = lastAppliedSymbolPackId,
                                     symbolPacks = symbolPacks,
                                     lockdownStatus = lockdownStatus,
                                     isBackupBusy = isBackupBusy,
+                                    isPdfExportBusy = isPdfExportBusy,
                                     backupFeedback = backupFeedback,
                                     onEnterEditMode = onEnterEditMode,
+                                    onExploreModeChange = onExploreModeChange,
                                     onSwitchStarterBoardset = onSwitchStarterBoardset,
                                     onToggleScreenPinning = onToggleScreenPinning,
                                     onEnableDedicatedHome = onEnableDedicatedHome,
@@ -246,11 +297,13 @@ fun CaregiverSettingsScreen(
                                     onDisableHomeMode = onDisableHomeMode,
                                     onExportBackup = onExportBackup,
                                     onImportBackup = onImportBackup,
+                                    onExportPdf = onExportPdf,
                                     onResetToDefaultBoard = onResetToDefaultBoard,
                                     onPagingModeChange = onPagingModeChange,
                                     onLabelPositionChange = onLabelPositionChange,
                                     onSpeakOnTapChange = onSpeakOnTapChange,
                                     onAutoReturnChange = onAutoReturnChange,
+                                    onModelingHaloChange = onModelingHaloChange,
                                     onThemeModeChange = onThemeModeChange,
                                     onOledTrueBlackChange = onOledTrueBlackChange,
                                     onFullScreenChange = onFullScreenChange,
@@ -317,7 +370,11 @@ fun CaregiverSettingsScreen(
                     }
 
                     if (useRail) {
-                        Row(modifier = Modifier.fillMaxSize()) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        ) {
                             NavigationRail(
                                 containerColor = MaterialTheme.colorScheme.surface,
                                 modifier = Modifier
@@ -349,13 +406,17 @@ fun CaregiverSettingsScreen(
                             )
                         }
                     } else {
-                        Column(modifier = Modifier.fillMaxSize()) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        ) {
                             val selectedIndex = SETTINGS_NAV_ITEMS
                                 .indexOfFirst { it.tab == selectedTab }
                                 .coerceAtLeast(0)
                             ScrollableTabRow(
                                 selectedTabIndex = selectedIndex,
-                                edgePadding = 16.dp
+                                edgePadding = 12.dp
                             ) {
                                 SETTINGS_NAV_ITEMS.forEach { item ->
                                     val label = stringResource(item.labelRes)
@@ -365,7 +426,10 @@ fun CaregiverSettingsScreen(
                                     ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                                            modifier = Modifier.padding(
+                                                horizontal = 12.dp,
+                                                vertical = if (isShortLandscapePhone) 8.dp else 12.dp
+                                            )
                                         ) {
                                             Icon(
                                                 imageVector = item.icon,

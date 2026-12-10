@@ -1,6 +1,8 @@
 package org.hermestalk.aac
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
@@ -14,11 +16,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import org.hermestalk.aac.audio.SoundPoolFolderSoundPlayer
 import org.hermestalk.aac.audio.SpeechCoordinator
+import org.hermestalk.aac.audio.TileVoiceRecorder
 import org.hermestalk.aac.data.repository.BoardsetRepository
+import org.hermestalk.aac.data.repository.SentenceHistoryReducer
+import org.hermestalk.aac.export.BoardPdfExporter
+import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.media.LocalPhotoStore
 import org.hermestalk.aac.symbols.SymbolLibraryCoordinator
 import org.hermestalk.aac.ui.components.LocalSymbolBitmapLoader
@@ -55,11 +65,32 @@ class MainActivity : AppCompatActivity() {
             folderSoundPlayer = folderSoundPlayer,
             loadAutocompleteEngine = { BoardsetRepository.loadGreekAutocompleteEngine(applicationContext) },
             loadPersonalWordFrequencies = { repository.loadPersonalWordFrequencies() },
-            savePersonalWordFrequencies = { counts -> repository.savePersonalWordFrequencies(counts) }
+            savePersonalWordFrequencies = { counts -> repository.savePersonalWordFrequencies(counts) },
+            loadSentenceHistory = { repository.loadSentenceHistory() },
+            saveSentenceHistory = { history -> repository.saveSentenceHistory(history) },
+            deleteOrphanedAudioFile = { relPath -> TileVoiceRecorder.deleteRecordingFile(applicationContext.filesDir, relPath) }
         )
     }
 
     private val lockdownStatusState = mutableStateOf(LockdownStatus())
+    private val isRecordingTileAudioState = mutableStateOf(false)
+    private val micPermissionDeniedState = mutableStateOf(false)
+    private val isPdfExportBusyState = mutableStateOf(false)
+    private var isAwaitingMicPermission: Boolean = false
+    private val tileVoiceRecorder: TileVoiceRecorder by lazy { TileVoiceRecorder(applicationContext) }
+
+    // Requested lazily ONLY when the caregiver taps Record inside the Tile Editor (F01)
+    private val requestMicPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        isAwaitingMicPermission = false
+        if (granted) {
+            micPermissionDeniedState.value = false
+            startTileVoiceRecordingInternal()
+        } else {
+            micPermissionDeniedState.value = true
+        }
+    }
 
     private val pickGalleryPhotoLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
@@ -152,6 +183,15 @@ class MainActivity : AppCompatActivity() {
                         onUndoClear = viewModel::undoClear,
                         onToggleFlipBanner = viewModel::toggleFlipBanner,
                         onDismissFlipBanner = viewModel::dismissFlipBanner,
+                        onPlayAttentionChime = viewModel::playAttentionChime,
+                        onOpenHistorySheet = viewModel::openHistorySheet,
+                        onCloseHistorySheet = viewModel::closeHistorySheet,
+                        onSpeakHistoryEntry = viewModel::speakAndLoadHistoryEntry,
+                        onToggleFavoritePhrase = viewModel::toggleFavoritePhrase,
+                        onClearSentenceHistory = viewModel::clearSentenceHistory,
+                        onShareHistoryPlainText = { includeRecent ->
+                            shareSentenceHistoryPlainText(uiState.sentenceHistory, includeRecent)
+                        },
                         onOpenCaregiverSheet = {
                             lockdownStatusState.value = DeviceLockdownManager.queryStatus(this@MainActivity)
                             viewModel.openCaregiverSheet()
@@ -159,17 +199,40 @@ class MainActivity : AppCompatActivity() {
                         onSelectCaregiverTab = viewModel::selectCaregiverTab,
                         onCloseCaregiverSheet = viewModel::closeCaregiverSheet,
                         onEnterEditMode = viewModel::enterEditMode,
-                        onExitEditMode = viewModel::exitEditMode,
+                        onExitEditMode = {
+                            cancelActiveVoiceRecording()
+                            viewModel.exitEditMode()
+                        },
+                        onExploreModeChange = viewModel::setExploreMode,
                         onSwitchStarterBoardset = viewModel::switchStarterBoardset,
                         onEmptySlotTapped = viewModel::openAddTileSlot,
-                        onOpenFolderFromEditSheet = viewModel::openFolderFromEditSheet,
-                        onSaveEditingTileDetails = viewModel::saveEditingTileDetails,
-                        onDeleteEditingTile = viewModel::deleteEditingTile,
+                        onOpenFolderFromEditSheet = {
+                            cancelActiveVoiceRecording()
+                            viewModel.openFolderFromEditSheet()
+                        },
+                        onSaveEditingTileDetails = { label, spoken, styleId, launchPkg, customHex ->
+                            cancelActiveVoiceRecording()
+                            viewModel.saveEditingTileDetails(label, spoken, styleId, launchPkg, customHex)
+                        },
+                        isRecordingTileAudio = isRecordingTileAudioState.value,
+                        micPermissionDenied = micPermissionDeniedState.value,
+                        onStartTileVoiceRecording = ::requestOrStartTileVoiceRecording,
+                        onStopTileVoiceRecording = ::stopTileVoiceRecordingAndBind,
+                        onPlayTileVoicePreview = viewModel::playEditingTileAudioPreview,
+                        onDeleteTileVoiceRecording = viewModel::deleteCustomAudioFromEditingTile,
+                        onDeleteEditingTile = {
+                            cancelActiveVoiceRecording()
+                            viewModel.deleteEditingTile()
+                        },
                         onOpenPicturePickerForEditingTile = viewModel::openPicturePickerForEditingTile,
                         onTakePhotoForEditingTile = { launchCameraCapture(PhotoCaptureDestination.EDIT_EXISTING_TILE) },
                         onPickGalleryPhotoForEditingTile = { launchGalleryPick(PhotoCaptureDestination.EDIT_EXISTING_TILE) },
                         onToggleEditingTileVisibility = viewModel::toggleEditingTileVisibility,
-                        onDismissTileEditSheet = viewModel::dismissTileEditSheet,
+                        onDismissTileEditSheet = {
+                            cancelActiveVoiceRecording()
+                            micPermissionDeniedState.value = false
+                            viewModel.dismissTileEditSheet()
+                        },
                         onPickPictureForAddDialog = viewModel::openPicturePickerForAddDialog,
                         onTakePhotoForAddDialog = { launchCameraCapture(PhotoCaptureDestination.ADD_NEW_TILE) },
                         onPickGalleryPhotoForAddDialog = { launchGalleryPick(PhotoCaptureDestination.ADD_NEW_TILE) },
@@ -198,6 +261,10 @@ class MainActivity : AppCompatActivity() {
                         onImportBackup = {
                             importObzLauncher.launch(arrayOf("*/*"))
                         },
+                        isPdfExportBusy = isPdfExportBusyState.value,
+                        onExportPdf = { layout, includeSubFolders ->
+                            exportPrintableBoardPdf(layout, includeSubFolders)
+                        },
                         onConfirmImportBackup = viewModel::confirmPendingImport,
                         onDismissImportPreview = viewModel::dismissImportPreview,
                         onResetToDefaultBoard = viewModel::resetBoardsetToDefault,
@@ -218,6 +285,7 @@ class MainActivity : AppCompatActivity() {
                         onLabelPositionChange = viewModel::setLabelPosition,
                         onSpeakOnTapChange = viewModel::setSpeakOnTap,
                         onAutoReturnChange = viewModel::setAutoReturnEnabled,
+                        onModelingHaloChange = viewModel::setModelingHaloEnabled,
                         onThemeModeChange = viewModel::setThemeMode,
                         onOledTrueBlackChange = viewModel::setOledTrueBlack,
                         onFullScreenChange = viewModel::setFullScreenHideStatusBar,
@@ -310,12 +378,111 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        cancelActiveVoiceRecording()
         // Automatically lock Edit Mode OFF whenever the app is backgrounded or screen is locked (F44),
-        // EXCEPT while waiting for an external Camera/Gallery capture or in-flight photo cropper (T52).
-        if (!viewModel.isAwaitingExternalPhotoFlow()) {
+        // EXCEPT while waiting for an external Camera/Gallery capture, in-flight photo cropper, or mic permission dialog.
+        if (!viewModel.isAwaitingExternalPhotoFlow() && !isAwaitingMicPermission) {
             viewModel.exitEditMode()
         }
         super.onStop()
+    }
+
+    private fun requestOrStartTileVoiceRecording() {
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            micPermissionDeniedState.value = false
+            startTileVoiceRecordingInternal()
+        } else {
+            isAwaitingMicPermission = true
+            requestMicPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun startTileVoiceRecordingInternal() {
+        viewModel.stopSpeaking()
+        val started = tileVoiceRecorder.startRecording()
+        isRecordingTileAudioState.value = started
+    }
+
+    private fun stopTileVoiceRecordingAndBind() {
+        val relativePath = tileVoiceRecorder.stopRecording()
+        isRecordingTileAudioState.value = false
+        if (relativePath != null) {
+            viewModel.assignCustomAudioToEditingTile(relativePath)
+        }
+    }
+
+    private fun cancelActiveVoiceRecording() {
+        if (isRecordingTileAudioState.value || tileVoiceRecorder.isRecording) {
+            tileVoiceRecorder.cancelRecording()
+            isRecordingTileAudioState.value = false
+        }
+    }
+
+    private fun shareSentenceHistoryPlainText(
+        history: org.hermestalk.aac.data.repository.SentenceHistoryData,
+        includeRecent: Boolean
+    ) {
+        val text = SentenceHistoryReducer.formatPlainTextExport(
+            data = history,
+            includeRecent = includeRecent,
+            appHeader = getString(R.string.app_name),
+            favoritesHeading = getString(R.string.history_export_heading_favorites),
+            recentHeading = getString(R.string.history_export_heading_recent),
+            emptyPlaceholder = getString(R.string.history_export_empty)
+        )
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.history_sheet_title))
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        runCatching {
+            startActivity(Intent.createChooser(shareIntent, getString(R.string.history_share_export_button)))
+        }
+    }
+
+    private fun exportPrintableBoardPdf(layout: PdfExportLayout, includeSubFolders: Boolean) {
+        val state = viewModel.uiState.value
+        val boardset = state.boardset ?: return
+        val activeBoardId = state.currentBoardId ?: boardset.rootBoardId
+        if (isPdfExportBusyState.value) return
+        isPdfExportBusyState.value = true
+        lifecycleScope.launch {
+            val result = runCatching {
+                BoardPdfExporter.exportPdf(
+                    context = applicationContext,
+                    boardset = boardset,
+                    activeBoardId = activeBoardId,
+                    layout = layout,
+                    includeSubFolders = includeSubFolders,
+                    tileSymbolOverrides = state.tileSymbolOverrides,
+                    tileVisibilityOverrides = state.tileVisibilityOverrides,
+                    symbolBitmapLoader = viewModel.symbolBitmapLoader
+                )
+            }
+            isPdfExportBusyState.value = false
+            result.onSuccess { pdfFile ->
+                val uri = FileProvider.getUriForFile(
+                    this@MainActivity,
+                    "${applicationContext.packageName}.fileprovider",
+                    pdfFile
+                )
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/pdf"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_SUBJECT, getString(R.string.pdf_export_dialog_title))
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                runCatching {
+                    startActivity(Intent.createChooser(shareIntent, getString(R.string.pdf_export_button)))
+                }
+            }.onFailure {
+                Toast.makeText(this@MainActivity, getString(R.string.pdf_export_error), Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun launchExternalAppSafely(packageName: String) {

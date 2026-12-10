@@ -277,6 +277,60 @@
     <string name="keyboard_learning_spotlight_prompt">Πάτα ένα γράμμα</string>
     <string name="keyboard_learning_tap_replay">Πατήστε για να ακούσετε ξανά το γράμμα</string>
 
+    <!-- Custom Tile Voice Recording & Room-Attention Chime (F01) -->
+    <string name="strip_attention_chime_cd">Ηχητικό κουδουνάκι προσοχής</string>
+    <string name="strip_history_cd">Άνοιγμα Ιστορικού και Αγαπημένων φράσεων</string>
+    <string name="tile_voice_section_title">Προσωπική Φωνή</string>
+    <string name="tile_voice_status_none">Χωρίς ηχογράφηση</string>
+    <string name="tile_voice_status_recorded">Αποθηκευμένη</string>
+    <string name="tile_voice_status_recording">Ηχογράφηση… %1$dδ</string>
+    <string name="tile_voice_record">Ηχογράφηση</string>
+    <string name="tile_voice_stop">Στοπ</string>
+    <string name="tile_voice_play_preview">Ακρόαση</string>
+    <string name="tile_voice_delete">Διαγραφή ηχογράφησης</string>
+    <string name="tile_voice_permission_denied">Η άδεια μικροφώνου απαιτείται μόνο για να ηχογραφήσετε προσωπική φωνή σε αυτό το πλακίδιο. Μπορείτε να την ενεργοποιήσετε στις Ρυθμίσεις Android όποτε θέλετε.</string>
+
+    <!-- Sentence History ("Say Again") & Saved Favorites (F05) -->
+    <string name="history_sheet_title">Ιστορικό &amp; Αγαπημένα</string>
+    <string name="history_tab_recent">Πες το ξανά (%1$d)</string>
+    <string name="history_tab_favorites">Αγαπημένα (%1$d)</string>
+    <string name="history_star_current">Αποθήκευση τρέχουσας φράσης στα Αγαπημένα</string>
+    <string name="history_unstar_current">Αφαίρεση τρέχουσας φράσης από τα Αγαπημένα</string>
+    <string name="history_empty_recent">Οι φράσεις που εκφωνούνται εμφανίζονται εδώ για άμεση επανάληψη.</string>
+    <string name="history_empty_favorites">Πατήστε το αστέρι σε οποιαδήποτε φράση για άμεση εκφώνηση με ένα πάτημα.</string>
+    <string name="history_star_cd">Προσθήκη στα Αγαπημένα</string>
+    <string name="history_unstar_cd">Αφαίρεση από τα Αγαπημένα</string>
+    <string name="history_clear_button">Καθαρισμός ιστορικού</string>
+    <string name="history_share_export_button">Κοινοποίηση / Εξαγωγή κειμένου</string>
+    <string name="history_export_include_recent">Συμπερίληψη Πρόσφατου Ιστορικού στην εξαγωγή</string>
+    <string name="history_export_heading_favorites">Αγαπημένα</string>
+    <string name="history_export_heading_recent">Πρόσφατο Ιστορικό</string>
+    <string name="history_export_empty">(κανένα)</string>
+
+    <!-- Reusable Fitzgerald Key Semantic Style Presets (F07) -->
+    <string name="style_preset_core_verb">Βασικό / Ρήμα</string>
+    <string name="style_preset_noun_object">Ουσιαστικό / Αντικείμενο</string>
+    <string name="style_preset_person">Άτομο</string>
+    <string name="style_preset_social_feeling">Κοινωνικό / Συναίσθημα</string>
+    <string name="style_preset_descriptor">Περιγραφή</string>
+    <string name="style_preset_folder">Φάκελος</string>
+    <string name="style_preset_custom">Προσαρμοσμένο</string>
+
+    <!-- Explore Mode, Modeling Halo, Printable PDF Export & Expanded Handbook (F06 / F08 / F28 / F45) -->
+    <string name="board_explore_mode_title">Λειτουργία Εξερεύνησης</string>
+    <string name="board_explore_mode_desc">Εμφανίζει τα κρυφά πλακίδια με διακεκομμένο περίγραμμα ώστε γονείς και θεραπευτές να μοντελοποιούν νέο λεξιλόγιο χωρίς αλλαγή επιπέδου</string>
+    <string name="explore_mode_active_chip">Εξερεύνηση · Έξοδος</string>
+    <string name="board_modeling_halo_title">Φωτοστέφανο Μοντελοποίησης</string>
+    <string name="board_modeling_halo_desc">Εμφανίζει μια απαλή λάμψη γύρω από το πλακίδιο κατά το πάτημα ώστε το παιδί να παρακολουθεί εύκολα τη μοντελοποίηση</string>
+    <string name="pdf_export_button">Εκτύπωση / Εξαγωγή PDF</string>
+    <string name="pdf_export_dialog_title">Εκτυπώσιμο PDF</string>
+    <string name="pdf_export_dialog_desc">Δημιουργήστε εκτυπώσιμο αρχείο PDF A4 εκτός σύνδεσης για έντυπο αντίγραφο του πίνακα ή πλαστικοποιημένες κάρτες.</string>
+    <string name="pdf_export_include_subfolders">Συμπερίληψη συνδεδεμένων φακέλων</string>
+    <string name="pdf_export_option_full_board">Πλήρης Πίνακας (A4 Οριζόντιο)</string>
+    <string name="pdf_export_option_cutout_24">Φύλλο 24 Καρτών Κοπής (A4 Κατακόρυφο, 4×6)</string>
+    <string name="pdf_export_error">Δεν ήταν δυνατή η δημιουργία του PDF. Δοκιμάστε ξανά.</string>
+    <string name="help_filter_all">Όλα</string>
+
     <!-- Photo Import, Camera & 1:1 Cropper (F55 / F04) -->
     <string name="tile_edit_take_photo">Φωτογραφία</string>
     <string name="tile_edit_gallery_photo">Συλλογή</string>
@@ -315,6 +369,8 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">Τι νέο υπάρχει στο HermesTalk</string>
+    <string name="changelog_v097">Διορθώθηκε η αναπαραγωγή προσωπικών ηχογραφήσεων κατά την επανάληψη φράσεων από το Ιστορικό και τα Αγαπημένα, προστέθηκε η Λειτουργία Εξερεύνησης για μοντελοποίηση κρυφών λέξεων, προστέθηκε εκτύπωση και εξαγωγή PDF εκτός σύνδεσης (πλήρης πίνακας A4 και φύλλα 24 καρτών), εμπλουτίστηκε ο δίγλωσσος οδηγός με συμβουλές Καθοδήγησης Συνομιλητή και Φωτοστέφανο Μοντελοποίησης, και διορθώθηκε η διάταξη των Ρυθμίσεων και της μπάρας φράσης σε κινητά.</string>
+    <string name="changelog_v096">Προστέθηκε ηχογράφηση προσωπικής φωνής ανά πλακίδιο με πλήρη υποστήριξη αντιγράφων ασφαλείας και ζεστό κουδουνάκι προσοχής στη μπάρα φράσης, Ιστορικό Φράσεων («Πες το ξανά») και Αγαπημένες Φράσεις με επανάληψη με ένα πάτημα και εξαγωγή κειμένου, καθώς και σημασιολογικά πρότυπα στυλ Fitzgerald Key (με επιλογή προσαρμοσμένου χρώματος) σε Φωτεινό, Σκοτεινό και Απόλυτο Μαύρο θέμα.</string>
     <string name="changelog_v095">Διορθώθηκαν οι προτάσεις ελληνικών λέξεων εκτός σύνδεσης, η διόρθωση λαθών και ο αυτόματος τονισμός στο Διάστημα με ενσωματωμένο ελληνικό λεξικό και εφεδρικό λεξιλόγιο, και αναβαθμίστηκε η μεγάλη κάρτα Γράμματος στη Λειτουργία Εκμάθησης με πολύ μεγάλα γράμματα, ένδειξη ηχείου για επανάληψη με άγγιγμα και απαλή οπτική παλμική επιβεβαίωση.</string>
     <string name="changelog_v094">Διορθώθηκε η λήψη φωτογραφίας από την κάμερα στην επεξεργασία πλακιδίων ώστε οι νέες φωτογραφίες να αποθηκεύονται αξιόπιστα, ανασχεδιάστηκε το ελληνικό πληκτρολόγιο με άνετη διάταξη στο κάτω μέρος σε κατακόρυφη οθόνη και πλήρες πλάτος σε οριζόντια Πληκτρολόγηση, προστέθηκαν μεγαλύτερα κεφαλαία πλήκτρα, προτάσεις ελληνικών λέξεων εκτός σύνδεσης με αυτόματο τονισμό και διόρθωση λαθών, Γρήγορες Φράσεις και μεγάλη κάρτα Γράμματος στη Λειτουργία Εκμάθησης.</string>
     <string name="changelog_v093">Προστέθηκε ενσωματωμένο ελληνικό πληκτρολόγιο με μεγάλα πλήκτρα (QWERTY και ΑΒΓ με λειτουργίες Πληκτρολόγησης και Εκμάθησης), λήψη φωτογραφίας από κάμερα και εισαγωγή μέσω κοινοποίησης με περικοπή 1:1 και αυτόματη προσαρμογή έως 1024px, καθώς και Οδηγός Αρχικής Ρύθμισης.</string>

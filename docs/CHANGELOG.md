@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.7] - 2026-12-10 (Build 18)
+
+### Fixed
+- **Custom Voice Replay in Sentence History & Favorites (`T59`):** Upgraded `HistoryPhraseEntry` (`SentenceHistoryStore.kt`) to persist structured `SpokenToken(label, spokenText, customAudioPath)` lists alongside display text while keeping 100% backward-compatible deserialization for `v0.9.6` plain-text JSON records. Replaying any History or Favorite entry now routes through `TtsSpeaker.speakMixedSequence` so recorded parent audio clips play in exact order alongside TTS tokens, falling back seamlessly to TTS if an audio clip was deleted.
+- **Compact Phone Caregiver Settings & Message Strip Layout:** Made Caregiver Settings and modal sheets/dialogs (`TileEditSheet`, `AddTileDialog`, `HistoryFavoritesSheet`, `TileSymbolPickerDialog`) fully viewport-safe across compact phone portrait & landscape (`screenWidthDp < 600` or `screenHeightDp < 500`) with slim phone-landscape header bar, `imePadding()`, `navigationBarsPadding()`, and wrapping `FlowRow` actions; split the compact phone (`< 600dp`) top bar into a wide full-width Message Strip (phrase + Speak + Backspace) above a slim 40dp Utility Strip (Clear/Undo, History, Attention Chime, 180° Flip, Keyboard toggle, Explore indicator, Caregiver Lock).
+
+### Added
+- **Hidden-Slot Progressive Disclosure & Caregiver Explore Mode (`F06`):** Added Caregiver **Explore Mode** in Board & Display plus a 1-tap active indicator chip on the board. While active, hidden tiles appear dimmed with dashed borders and eye-off badges and speak aloud on tap for SLP/parent modeling without opening Edit Mode or shifting surrounding grid coordinates.
+- **Native Offline Printable PDF Export (`F08`):** Added `BoardPdfLayoutMath` and `BoardPdfExporter` using Android's native `PdfDocument` (zero external libraries) supporting **Full-Board Grid (A4 Landscape)** (with optional linked sub-folders) and **24-Card Cut-Out Sheets (A4 Portrait, 4×6)** with dashed cut guides, Fitzgerald borders, symbols/photos, and Greek labels, shared via `FileProvider` from `cacheDir/exports/`.
+- **Expanded Bilingual Handbook, Partner Coaching & Modeling Halo (`F28`, `F45`):** Extracted structured 6-section bilingual documentation (`InAppDocumentation.kt`) with category filter chips and collapsible cards in `HelpGuideTab`, including Aided Language Stimulation **Partner Coaching** tips and an opt-in **Modeling Halo** (450 ms soft high-contrast outer tile pulse, default OFF, persisted in `UserProfile`).
+
+## [0.9.6] - 2026-12-10 (Build 17)
+
+### Added
+- **Per-Tile Custom Voice Recording & Room-Attention Chime (`F01`):** Added a **Custom Voice** recorder card (`TileVoiceRecorderCard` / `TileVoiceRecorder`, mono AAC `.m4a` at 44.1 kHz / 64 kbps in `filesDir/tile_audio/`) inside the Tile Editor with lazy `RECORD_AUDIO` permission request (only on Record tap), Play Preview, Delete Recording with orphan file cleanup, custom-audio playback priority over TTS on tile tap, non-overlapping sequential mixed-strip playback (`MixedSpeechSequencer` + `TileAudioClipPlayer`), `.obz` backup export/import round-trip for custom tile audio (`ObzSoundAssetHelper`), and a warm acoustic bell **Attention Chime** (`res/raw/sfx_attention_chime.wav` via `SoundPool` `USAGE_ASSISTANCE_SONIFICATION`) on the Message Strip.
+- **Sentence History ("Say Again"), Favorite Phrases & Plain-Text Export (`F05`):** Added a child-accessible **History & Favorites** sheet (`HistoryFavoritesSheet` / `SentenceHistoryStore` persisted to `history/say_again.json`) that automatically captures spoken Message Strip sentences (capped at 30 with consecutive deduplication), supports 1-tap speak-and-load replay, starring/unstarring Favorites (including the live Message Strip), Clear History, and UTF-8 plain-text export via Android `Intent.ACTION_SEND` (`text/plain`).
+- **Reusable Fitzgerald Key Style Presets & OLED True Black Palette (`F07`):** Upgraded the Tile Editor preset picker with one-tap semantic classes (**Core / Verb**, **Noun / Object**, **Person**, **Social / Feeling**, **Descriptor**, **Folder**, and **Custom** with manual high-contrast color swatches) and added `TrueBlackFitzgeraldPalette` for crisp high-contrast borders and accents across Light, Dark, and True Black (OLED) themes.
+
 ## [0.9.5] - 2026-12-10 (Build 16)
 
 ### Fixed

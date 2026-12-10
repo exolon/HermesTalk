@@ -3,6 +3,8 @@
 
     <!-- Strictly for on-demand caregiver voice/symbol pack downloads (core AAC is 100% offline, zero telemetry, zero GPS) -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Requested lazily at runtime ONLY when the caregiver taps Record inside the Tile Editor (F01) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <queries>
         <intent>

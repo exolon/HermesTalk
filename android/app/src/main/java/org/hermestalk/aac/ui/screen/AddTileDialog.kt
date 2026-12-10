@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -67,7 +70,8 @@ fun AddTileDialog(
         styleId: String?,
         isFolder: Boolean,
         openCreatedFolder: Boolean,
-        launchPackageName: String?
+        launchPackageName: String?,
+        customColorHex: String?
     ) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -75,6 +79,9 @@ fun AddTileDialog(
     var displayLabel by remember(slot.boardId, slot.row, slot.col) { mutableStateOf("") }
     var spokenText by remember(slot.boardId, slot.row, slot.col) { mutableStateOf("") }
     var selectedStyleId by remember(slot.boardId, slot.row, slot.col) { mutableStateOf<String?>(null) }
+    var customColorHex by remember(slot.boardId, slot.row, slot.col) {
+        mutableStateOf(FitzgeraldPresets.CUSTOM_COLOR_SWATCHES.first())
+    }
     var selectedAppPkg by remember(slot.boardId, slot.row, slot.col) { mutableStateOf<String?>(null) }
     var selectedAppLabel by remember(slot.boardId, slot.row, slot.col) { mutableStateOf<String?>(null) }
     var showAppPicker by remember { mutableStateOf(false) }
@@ -88,8 +95,11 @@ fun AddTileDialog(
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 4.dp,
             modifier = Modifier
-                .fillMaxWidth(0.88f)
-                .padding(vertical = 24.dp)
+                .fillMaxWidth(0.94f)
+                .safeDrawingPadding()
+                .imePadding()
+                .navigationBarsPadding()
+                .padding(vertical = 12.dp)
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -174,7 +184,12 @@ fun AddTileDialog(
 
                 FitzgeraldColorSwatchRow(
                     selectedStyleId = selectedStyleId,
-                    onSelectStyleId = { selectedStyleId = it }
+                    selectedCustomColorHex = customColorHex,
+                    onSelectStyleId = { selectedStyleId = it },
+                    onSelectCustomColorHex = { hex ->
+                        selectedStyleId = FitzgeraldPresets.STYLE_CUSTOM
+                        customColorHex = hex
+                    }
                 )
 
                 Row(
@@ -226,6 +241,7 @@ fun AddTileDialog(
 
                 HorizontalDivider()
 
+                val activeCustomHex = if (selectedStyleId == FitzgeraldPresets.STYLE_CUSTOM) customColorHex else null
                 when (tileKind) {
                     NewTileKind.FOLDER -> {
                         Row(
@@ -233,14 +249,14 @@ fun AddTileDialog(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             OutlinedButton(
-                                onClick = { onCreate(displayLabel, null, selectedStyleId, true, false, null) },
+                                onClick = { onCreate(displayLabel, null, selectedStyleId, true, false, null, activeCustomHex) },
                                 enabled = displayLabel.isNotBlank(),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text(stringResource(R.string.add_tile_create_folder), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Button(
-                                onClick = { onCreate(displayLabel, null, selectedStyleId, true, true, null) },
+                                onClick = { onCreate(displayLabel, null, selectedStyleId, true, true, null, activeCustomHex) },
                                 enabled = displayLabel.isNotBlank(),
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -253,7 +269,7 @@ fun AddTileDialog(
 
                     NewTileKind.OPEN_APP -> {
                         Button(
-                            onClick = { onCreate(displayLabel, spokenText, selectedStyleId, false, false, selectedAppPkg) },
+                            onClick = { onCreate(displayLabel, spokenText, selectedStyleId, false, false, selectedAppPkg, activeCustomHex) },
                             enabled = displayLabel.isNotBlank() && !selectedAppPkg.isNullOrBlank(),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -265,7 +281,7 @@ fun AddTileDialog(
 
                     NewTileKind.WORD -> {
                         Button(
-                            onClick = { onCreate(displayLabel, spokenText, selectedStyleId, false, false, null) },
+                            onClick = { onCreate(displayLabel, spokenText, selectedStyleId, false, false, null, activeCustomHex) },
                             enabled = displayLabel.isNotBlank(),
                             modifier = Modifier.fillMaxWidth()
                         ) {

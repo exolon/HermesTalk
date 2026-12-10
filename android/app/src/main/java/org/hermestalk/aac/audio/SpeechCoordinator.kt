@@ -6,14 +6,18 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.hermestalk.aac.data.model.ObfBoard
+import org.hermestalk.aac.ui.state.StripItem
 import java.io.File
 
 /**
@@ -69,6 +73,9 @@ class SpeechCoordinator(
     private val _neuralSpeakerId = MutableStateFlow(0)
     private val _pocketVoiceId = MutableStateFlow(PocketVoicePresets.DEFAULT_VOICE_ID)
     private val _cacheSizeBytes = MutableStateFlow(audioCache.currentSizeBytes())
+    private val _mixedPlaybackActive = MutableStateFlow(false)
+    private val _mixedActiveWordIndex = MutableStateFlow<Int?>(null)
+    private var mixedPlaybackJob: Job? = null
     private val _speechState = MutableStateFlow(
         SpeechState(
             isPocketRamEligible = isPocketRamEligible,
@@ -76,6 +83,11 @@ class SpeechCoordinator(
         )
     )
     override val speechState: StateFlow<SpeechState> = _speechState.asStateFlow()
+
+    private val tileAudioPlayer = TileAudioClipPlayer(
+        speechAudioAttributes = speechAudioAttributes,
+        focusLifecycle = focusLifecycle
+    )
 
     @Volatile
     private var prewarmCoreBoard: ObfBoard? = null
@@ -133,7 +145,15 @@ class SpeechCoordinator(
                 CoordinatorMeta(req, sid, pocketVoice, prewarm, cacheBytes)
             }
 
-            combine(packAndEngineFlow, metaFlow) { bundle, meta ->
+            val audioClipFlow = combine(
+                tileAudioPlayer.isPlaying,
+                _mixedPlaybackActive,
+                _mixedActiveWordIndex
+            ) { clipPlaying, mixedActive, mixedIdx ->
+                Triple(clipPlaying, mixedActive, mixedIdx)
+            }
+
+            combine(packAndEngineFlow, metaFlow, audioClipFlow) { bundle, meta, (clipPlaying, mixedActive, mixedIdx) ->
                 val effectiveEngine = SpeechEngineId.resolveEffectiveEngineId(
                     requestedEngineId = meta.requestedEngineId,
                     isSupertonicInstalled = bundle.supertonicPack.isInstalled,
@@ -144,9 +164,11 @@ class SpeechCoordinator(
                 if (usingNeural) {
                     neuralEngine.setActivePack(effectiveEngine)
                 }
+                val engineSpeaking = if (usingNeural) bundle.neural.isSpeaking else bundle.sys.isSpeaking
+                val engineWordIdx = if (usingNeural) bundle.neural.activeWordIndex else bundle.sys.activeWordIndex
                 SpeechState(
-                    isSpeaking = if (usingNeural) bundle.neural.isSpeaking else bundle.sys.isSpeaking,
-                    activeWordIndex = if (usingNeural) bundle.neural.activeWordIndex else bundle.sys.activeWordIndex,
+                    isSpeaking = mixedActive || clipPlaying || engineSpeaking,
+                    activeWordIndex = if (mixedActive) mixedIdx else engineWordIdx,
                     voiceStatus = bundle.sys.voiceStatus,
                     availableVoices = bundle.sys.availableVoices,
                     selectedVoiceName = bundle.sys.selectedVoiceName,
@@ -167,6 +189,8 @@ class SpeechCoordinator(
     }
 
     override fun speakWord(text: String) {
+        cancelMixedPlayback()
+        tileAudioPlayer.stop()
         prewarmWorker.onForegroundSpeechStarted()
         val engine = resolveActiveEngine()
         stopInactiveEngine(engine)
@@ -174,16 +198,122 @@ class SpeechCoordinator(
     }
 
     override fun speakSequence(words: List<String>) {
+        cancelMixedPlayback()
+        tileAudioPlayer.stop()
         prewarmWorker.onForegroundSpeechStarted()
         val engine = resolveActiveEngine()
         stopInactiveEngine(engine)
         engine.speakSequence(words)
     }
 
+    override fun playAudioClip(relativePath: String, fallbackText: String) {
+        cancelMixedPlayback()
+        prewarmWorker.onForegroundSpeechStarted()
+        systemEngine.stop()
+        neuralEngine.stop()
+        val file = TileVoiceRecorder.resolveAudioFile(appContext.filesDir, relativePath)
+        if (file != null) {
+            tileAudioPlayer.playOneShot(file) {
+                prewarmWorker.onForegroundSpeechEnded()
+            }
+        } else if (fallbackText.isNotBlank()) {
+            val engine = resolveActiveEngine()
+            engine.speakWord(fallbackText)
+        } else {
+            prewarmWorker.onForegroundSpeechEnded()
+        }
+    }
+
+    override fun speakMixedSequence(items: List<StripItem>) {
+        if (items.isEmpty()) return
+        if (!MixedSpeechSequencer.hasCustomAudio(items)) {
+            speakSequence(items.map { it.vocalization })
+            return
+        }
+        cancelMixedPlayback()
+        tileAudioPlayer.stop()
+        systemEngine.stop()
+        neuralEngine.stop()
+        prewarmWorker.onForegroundSpeechStarted()
+
+        val segments = MixedSpeechSequencer.buildSegments(items)
+        _mixedPlaybackActive.value = true
+        mixedPlaybackJob = coordinatorScope.launch {
+            try {
+                MixedSpeechSequencer.playSequentially(
+                    segments = segments,
+                    playTtsRun = { words, startIdx ->
+                        playTtsSegmentAndAwait(words, startIdx)
+                    },
+                    playAudioClip = { clip ->
+                        _mixedActiveWordIndex.value = clip.wordIndex
+                        val file = TileVoiceRecorder.resolveAudioFile(appContext.filesDir, clip.relativePath)
+                        if (file != null) {
+                            tileAudioPlayer.playAndAwait(file)
+                        } else if (clip.fallbackText.isNotBlank()) {
+                            playTtsSegmentAndAwait(listOf(clip.fallbackText), clip.wordIndex)
+                        }
+                    }
+                )
+            } finally {
+                _mixedPlaybackActive.value = false
+                _mixedActiveWordIndex.value = null
+                prewarmWorker.onForegroundSpeechEnded()
+            }
+        }
+    }
+
     override fun stop() {
+        cancelMixedPlayback()
+        tileAudioPlayer.stop()
         systemEngine.stop()
         neuralEngine.stop()
         prewarmWorker.onForegroundSpeechEnded()
+    }
+
+    private fun cancelMixedPlayback() {
+        mixedPlaybackJob?.cancel()
+        mixedPlaybackJob = null
+        _mixedPlaybackActive.value = false
+        _mixedActiveWordIndex.value = null
+    }
+
+    private suspend fun playTtsSegmentAndAwait(words: List<String>, startWordIndex: Int) {
+        if (words.isEmpty()) return
+        val engine = resolveActiveEngine()
+        stopInactiveEngine(engine)
+        val usingNeural = engine === neuralEngine
+        _mixedActiveWordIndex.value = startWordIndex
+        engine.speakSequence(words)
+
+        // Track active word highlight and wait until the active TTS engine finishes this segment
+        val observerJob = coordinatorScope.launch {
+            if (usingNeural) {
+                neuralEngine.state.collect { snap ->
+                    if (snap.isSpeaking) {
+                        _mixedActiveWordIndex.value = startWordIndex + (snap.activeWordIndex ?: 0)
+                    }
+                }
+            } else {
+                systemEngine.state.collect { snap ->
+                    if (snap.isSpeaking) {
+                        _mixedActiveWordIndex.value = startWordIndex + (snap.activeWordIndex ?: 0)
+                    }
+                }
+            }
+        }
+        try {
+            withTimeoutOrNull(1_500L) {
+                if (usingNeural) neuralEngine.state.first { it.isSpeaking }
+                else systemEngine.state.first { it.isSpeaking }
+            }
+            withTimeoutOrNull(25_000L) {
+                if (usingNeural) neuralEngine.state.first { !it.isSpeaking }
+                else systemEngine.state.first { !it.isSpeaking }
+            }
+        } finally {
+            observerJob.cancel()
+        }
     }
 
     override fun setPreferredVoice(voiceName: String?) {
@@ -273,6 +403,8 @@ class SpeechCoordinator(
     }
 
     override fun shutdown() {
+        cancelMixedPlayback()
+        tileAudioPlayer.stop()
         prewarmWorker.cancel()
         voicePackManager.cancelAllDownloads()
         systemEngine.shutdown()

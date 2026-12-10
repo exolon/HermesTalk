@@ -3,6 +3,8 @@ package org.hermestalk.aac.ui.screen.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,11 +16,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -47,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.R
+import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
@@ -59,17 +65,20 @@ import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun BoardDisplayTab(
     settings: CaregiverRuntimeSettings,
+    isExploreMode: Boolean,
     activeStarterId: String,
     lastAppliedSymbolPackId: String?,
     symbolPacks: SymbolPacksSnapshot,
     lockdownStatus: LockdownStatus,
     isBackupBusy: Boolean,
+    isPdfExportBusy: Boolean,
     backupFeedback: BackupFeedbackKind?,
     onEnterEditMode: () -> Unit,
+    onExploreModeChange: (Boolean) -> Unit,
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
     onToggleScreenPinning: () -> Unit,
     onEnableDedicatedHome: () -> Unit,
@@ -77,11 +86,13 @@ fun BoardDisplayTab(
     onDisableHomeMode: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
+    onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
     onResetToDefaultBoard: () -> Unit,
     onPagingModeChange: (PagingMode) -> Unit,
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
+    onModelingHaloChange: (Boolean) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
     onFullScreenChange: (Boolean) -> Unit,
@@ -93,6 +104,8 @@ fun BoardDisplayTab(
 ) {
     var selectedLanguage by remember { mutableStateOf(CaregiverLocaleHelper.currentSelection()) }
     var showResetConfirm by remember { mutableStateOf(false) }
+    var showPdfExportDialog by remember { mutableStateOf(false) }
+    var pdfIncludeSubFolders by remember { mutableStateOf(true) }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -130,6 +143,15 @@ fun BoardDisplayTab(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.board_enter_edit_mode))
                 }
+
+                HorizontalDivider()
+
+                SwitchSettingRow(
+                    title = stringResource(R.string.board_explore_mode_title),
+                    subtitle = stringResource(R.string.board_explore_mode_desc),
+                    checked = isExploreMode,
+                    onCheckedChange = onExploreModeChange
+                )
             }
         }
 
@@ -261,6 +283,13 @@ fun BoardDisplayTab(
             onCheckedChange = onAutoReturnChange
         )
 
+        SwitchSettingRow(
+            title = stringResource(R.string.board_modeling_halo_title),
+            subtitle = stringResource(R.string.board_modeling_halo_desc),
+            checked = settings.modelingHaloEnabled,
+            onCheckedChange = onModelingHaloChange
+        )
+
         HorizontalDivider()
 
         // In-App Greek Keyboard Settings (F54)
@@ -324,7 +353,7 @@ fun BoardDisplayTab(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                if (isBackupBusy) {
+                if (isBackupBusy || isPdfExportBusy) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
 
@@ -365,14 +394,14 @@ fun BoardDisplayTab(
                     }
                 }
 
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Button(
                         onClick = onExportBackup,
-                        enabled = !isBackupBusy,
-                        modifier = Modifier.weight(1f)
+                        enabled = !isBackupBusy && !isPdfExportBusy
                     ) {
                         Icon(Icons.Rounded.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -380,12 +409,19 @@ fun BoardDisplayTab(
                     }
                     FilledTonalButton(
                         onClick = onImportBackup,
-                        enabled = !isBackupBusy,
-                        modifier = Modifier.weight(1f)
+                        enabled = !isBackupBusy && !isPdfExportBusy
                     ) {
                         Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.backup_import_button), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    FilledTonalButton(
+                        onClick = { showPdfExportDialog = true },
+                        enabled = !isBackupBusy && !isPdfExportBusy
+                    ) {
+                        Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.pdf_export_button), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -428,6 +464,56 @@ fun BoardDisplayTab(
                 .padding(vertical = 8.dp)
         )
         Spacer(modifier = Modifier.height(8.dp))
+    }
+
+    if (showPdfExportDialog) {
+        AlertDialog(
+            onDismissRequest = { showPdfExportDialog = false },
+            title = { Text(stringResource(R.string.pdf_export_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.pdf_export_dialog_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = pdfIncludeSubFolders,
+                            onCheckedChange = { pdfIncludeSubFolders = it }
+                        )
+                        Text(
+                            text = stringResource(R.string.pdf_export_include_subfolders),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            showPdfExportDialog = false
+                            onExportPdf(PdfExportLayout.FULL_BOARD_GRID, pdfIncludeSubFolders)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.pdf_export_option_full_board))
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            showPdfExportDialog = false
+                            onExportPdf(PdfExportLayout.CUTOUT_24_CARDS, pdfIncludeSubFolders)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.pdf_export_option_cutout_24))
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showPdfExportDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 
     if (showResetConfirm) {

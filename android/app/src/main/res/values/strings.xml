@@ -277,6 +277,60 @@
     <string name="keyboard_learning_spotlight_prompt">Tap a letter</string>
     <string name="keyboard_learning_tap_replay">Tap to hear letter again</string>
 
+    <!-- Custom Tile Voice Recording & Room-Attention Chime (F01) -->
+    <string name="strip_attention_chime_cd">Play room-attention chime</string>
+    <string name="strip_history_cd">Open Sentence History and Favorites</string>
+    <string name="tile_voice_section_title">Custom Voice</string>
+    <string name="tile_voice_status_none">No recording</string>
+    <string name="tile_voice_status_recorded">Recorded</string>
+    <string name="tile_voice_status_recording">Recording… %1$ds</string>
+    <string name="tile_voice_record">Record</string>
+    <string name="tile_voice_stop">Stop</string>
+    <string name="tile_voice_play_preview">Play Preview</string>
+    <string name="tile_voice_delete">Delete Recording</string>
+    <string name="tile_voice_permission_denied">Microphone access is needed only to record a custom voice clip for this tile. You can enable Microphone permission in Android Settings anytime.</string>
+
+    <!-- Sentence History ("Say Again") & Saved Favorites (F05) -->
+    <string name="history_sheet_title">History &amp; Favorites</string>
+    <string name="history_tab_recent">Say Again (%1$d)</string>
+    <string name="history_tab_favorites">Favorites (%1$d)</string>
+    <string name="history_star_current">Save current phrase to Favorites</string>
+    <string name="history_unstar_current">Remove current phrase from Favorites</string>
+    <string name="history_empty_recent">Spoken phrases will appear here for 1-tap replay.</string>
+    <string name="history_empty_favorites">Tap the star on any phrase to save it for instant 1-tap speech.</string>
+    <string name="history_star_cd">Add to Favorites</string>
+    <string name="history_unstar_cd">Remove from Favorites</string>
+    <string name="history_clear_button">Clear History</string>
+    <string name="history_share_export_button">Share / Export Text</string>
+    <string name="history_export_include_recent">Include Recent History in exported text</string>
+    <string name="history_export_heading_favorites">Favorites</string>
+    <string name="history_export_heading_recent">Recent History</string>
+    <string name="history_export_empty">(none)</string>
+
+    <!-- Reusable Fitzgerald Key Semantic Style Presets (F07) -->
+    <string name="style_preset_core_verb">Core / Verb</string>
+    <string name="style_preset_noun_object">Noun / Object</string>
+    <string name="style_preset_person">Person</string>
+    <string name="style_preset_social_feeling">Social / Feeling</string>
+    <string name="style_preset_descriptor">Descriptor</string>
+    <string name="style_preset_folder">Folder</string>
+    <string name="style_preset_custom">Custom</string>
+
+    <!-- Explore Mode, Modeling Halo, Printable PDF Export & Expanded Handbook (F06 / F08 / F28 / F45) -->
+    <string name="board_explore_mode_title">Explore Mode</string>
+    <string name="board_explore_mode_desc">Show hidden tiles with dashed outlines so parents or therapists can model upcoming words without leaving the board</string>
+    <string name="explore_mode_active_chip">Explore · Tap to Exit</string>
+    <string name="board_modeling_halo_title">Modeling Halo</string>
+    <string name="board_modeling_halo_desc">Show a soft outer glow when tapping tiles to help learners visually track caregiver modeling</string>
+    <string name="pdf_export_button">Print / Export PDF</string>
+    <string name="pdf_export_dialog_title">Printable Backup PDF</string>
+    <string name="pdf_export_dialog_desc">Create an offline A4 printable PDF of your communication board for paper backup or laminated PECS cards.</string>
+    <string name="pdf_export_include_subfolders">Include linked sub-folders</string>
+    <string name="pdf_export_option_full_board">Full-Board Grid (A4 Landscape)</string>
+    <string name="pdf_export_option_cutout_24">24-Card Cut-Out Sheet (A4 Portrait, 4×6)</string>
+    <string name="pdf_export_error">Could not create the printable PDF. Please try again.</string>
+    <string name="help_filter_all">All</string>
+
     <!-- Photo Import, Camera & 1:1 Cropper (F55 / F04) -->
     <string name="tile_edit_take_photo">Take Photo</string>
     <string name="tile_edit_gallery_photo">Gallery</string>
@@ -315,6 +369,8 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">What is new in HermesTalk</string>
+    <string name="changelog_v097">Fixed custom parent voice playback when replaying phrases from History and Favorites, added Caregiver Explore Mode to model hidden words in place, added offline Printable PDF export (A4 full board and 24-card cut-out sheets), expanded the bilingual Help &amp; Partner Coaching guide with an optional Modeling Halo highlight, and fixed phone Settings and Message Strip layout in both portrait and landscape.</string>
+    <string name="changelog_v096">Added per-tile custom voice recording with full backup support and a warm room-attention bell chime on the Message Strip, Sentence History ("Say Again") and Favorite Phrases with one-tap replay and text sharing, and semantic Fitzgerald Key button style presets (plus custom color swatches) across Light, Dark, and True Black themes.</string>
     <string name="changelog_v095">Fixed offline Greek word suggestions, typo correction, and automatic accent restoration on Space with a verified built-in Greek dictionary and fallback vocabulary, and upgraded the Learning Mode Giant Letter Spotlight card with extra-large paired letters, tap-to-replay speaker badge, and visual pulse feedback.</string>
     <string name="changelog_v094">Fixed camera photo capture in the Tile Editor so newly taken pictures stay attached reliably, redesigned the Greek keyboard with a comfortable bottom-docked portrait layout and full-width landscape Typing mode, added larger uppercase keycaps, offline Greek word suggestions with automatic accent restoration and typo correction, emergency Quick Phrases, and a Giant Letter Spotlight card in Learning Mode.</string>
     <string name="changelog_v093">Added a built-in large-key Greek keyboard (QWERTY and ABC layouts with Typing and Learning modes), direct camera photos and Share-to-HermesTalk image importing with a 1:1 square cropper and automatic 1024px sizing, and a skippable first-run Setup Wizard.</string>

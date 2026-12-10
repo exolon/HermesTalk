@@ -80,6 +80,7 @@ private val TrueBlackDarkColors = DarkColors.copy(
 
 val LocalFitzgeraldPalette = staticCompositionLocalOf { LightFitzgeraldPalette }
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
+val LocalOledTrueBlack = staticCompositionLocalOf { false }
 
 @Composable
 fun HermesTalkTheme(
@@ -93,11 +94,12 @@ fun HermesTalkTheme(
         isDark -> DarkColors
         else -> LightColors
     }
-    val fitzgerald = if (isDark) DarkFitzgeraldPalette else LightFitzgeraldPalette
+    val fitzgerald = FitzgeraldPresets.resolvePalette(isDark = isDark, oledTrueBlack = oledTrueBlack)
 
     CompositionLocalProvider(
         LocalFitzgeraldPalette provides fitzgerald,
-        LocalIsDarkTheme provides isDark
+        LocalIsDarkTheme provides isDark,
+        LocalOledTrueBlack provides (isDark && oledTrueBlack)
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -113,9 +115,18 @@ fun resolveTileAccent(
     palette: FitzgeraldPalette,
     darkTheme: Boolean,
     styleId: String? = null,
-    borderColorHex: String? = null
+    borderColorHex: String? = null,
+    oledTrueBlack: Boolean = false
 ): FitzgeraldAccent {
-    // 1. Check built-in Fitzgerald Key preset IDs first so user edits & OBZ imports look crisp in Light & Dark
+    // 1. Custom manual color preset (F07)
+    if (styleId == FitzgeraldPresets.STYLE_CUSTOM && !borderColorHex.isNullOrBlank()) {
+        return FitzgeraldPresets.resolveCustomAccent(
+            hex = borderColorHex,
+            isDark = darkTheme,
+            oledTrueBlack = oledTrueBlack
+        )
+    }
+    // 2. Built-in Fitzgerald Key semantic preset IDs
     val preset = FitzgeraldPresets.forStyleId(styleId)
     if (preset != null && preset.styleId != null) {
         return preset.accentFor(palette)

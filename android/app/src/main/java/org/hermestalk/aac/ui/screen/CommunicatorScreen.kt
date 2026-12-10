@@ -21,12 +21,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,6 +66,9 @@ import org.hermestalk.aac.R
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.GridPagerSlicer
+import org.hermestalk.aac.data.repository.HistoryPhraseEntry
+import org.hermestalk.aac.data.repository.SpokenToken
+import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.keyboard.KeyboardKey
@@ -70,6 +79,7 @@ import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.ui.components.FlippedBannerOverlay
 import org.hermestalk.aac.ui.components.FringeGridPane
 import org.hermestalk.aac.ui.components.GreekKeyboardPane
+import org.hermestalk.aac.ui.components.HistoryFavoritesSheet
 import org.hermestalk.aac.ui.components.MessageStrip
 import org.hermestalk.aac.ui.components.PageScrollRequest
 import org.hermestalk.aac.ui.components.PinnedCorePane
@@ -96,15 +106,29 @@ fun CommunicatorScreen(
     onUndoClear: () -> Unit,
     onToggleFlipBanner: () -> Unit,
     onDismissFlipBanner: () -> Unit,
+    onPlayAttentionChime: () -> Unit,
+    onOpenHistorySheet: () -> Unit,
+    onCloseHistorySheet: () -> Unit,
+    onSpeakHistoryEntry: (HistoryPhraseEntry) -> Unit,
+    onToggleFavoritePhrase: (phraseText: String, tokens: List<SpokenToken>) -> Unit,
+    onClearSentenceHistory: () -> Unit,
+    onShareHistoryPlainText: (includeRecent: Boolean) -> Unit,
     onOpenCaregiverSheet: () -> Unit,
     onSelectCaregiverTab: (CaregiverSettingsTab) -> Unit,
     onCloseCaregiverSheet: () -> Unit,
     onEnterEditMode: () -> Unit,
     onExitEditMode: () -> Unit,
+    onExploreModeChange: (Boolean) -> Unit,
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
     onEmptySlotTapped: (boardId: String, row: Int, col: Int) -> Unit,
     onOpenFolderFromEditSheet: () -> Unit,
-    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?) -> Unit,
+    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?) -> Unit,
+    isRecordingTileAudio: Boolean,
+    micPermissionDenied: Boolean,
+    onStartTileVoiceRecording: () -> Unit,
+    onStopTileVoiceRecording: () -> Unit,
+    onPlayTileVoicePreview: () -> Unit,
+    onDeleteTileVoiceRecording: () -> Unit,
     onDeleteEditingTile: () -> Unit,
     onOpenPicturePickerForEditingTile: () -> Unit,
     onTakePhotoForEditingTile: () -> Unit,
@@ -115,7 +139,7 @@ fun CommunicatorScreen(
     onTakePhotoForAddDialog: () -> Unit,
     onPickGalleryPhotoForAddDialog: () -> Unit,
     onClearPictureForAddDialog: () -> Unit,
-    onCreateTileAtOpenSlot: (displayLabel: String, spokenTextOverride: String?, styleId: String?, isFolder: Boolean, openCreatedFolder: Boolean, launchPackageName: String?) -> Unit,
+    onCreateTileAtOpenSlot: (displayLabel: String, spokenTextOverride: String?, styleId: String?, isFolder: Boolean, openCreatedFolder: Boolean, launchPackageName: String?, customColorHex: String?) -> Unit,
     onDismissAddTileDialog: () -> Unit,
     onToggleScreenPinning: () -> Unit,
     onEnableDedicatedHome: () -> Unit,
@@ -123,6 +147,8 @@ fun CommunicatorScreen(
     onDisableHomeMode: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
+    isPdfExportBusy: Boolean,
+    onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
     onConfirmImportBackup: () -> Unit,
     onDismissImportPreview: () -> Unit,
     onResetToDefaultBoard: () -> Unit,
@@ -143,6 +169,7 @@ fun CommunicatorScreen(
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
+    onModelingHaloChange: (Boolean) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
     onFullScreenChange: (Boolean) -> Unit,
@@ -260,57 +287,120 @@ fun CommunicatorScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    // Top Message Strip + subtle corner Caregiver Hold-to-Unlock button
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        MessageStrip(
-                            stripState = uiState.stripState,
-                            isSpeaking = uiState.isSpeaking,
-                            activeSpokenWordIndex = uiState.activeSpokenWordIndex,
-                            boardsetDir = boardset.boardsetDir,
-                            onSpeak = onSpeakStrip,
-                            onStopSpeaking = onStopSpeaking,
-                            onBackspace = onBackspace,
-                            onClear = onClearStrip,
-                            onUndoClear = onUndoClear,
-                            onToggleFlipBanner = onToggleFlipBanner,
-                            composingWord = if (uiState.isKeyboardOpen && !uiState.isEditMode) {
-                                uiState.keyboardDraft.draftWord
-                            } else {
-                                ""
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        if (!uiState.isEditMode) {
-                            FilledTonalIconButton(
-                                onClick = onToggleKeyboard,
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                                colors = if (uiState.isKeyboardOpen) {
-                                    IconButtonDefaults.filledTonalIconButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                } else {
-                                    IconButtonDefaults.filledTonalIconButtonColors()
-                                },
-                                modifier = Modifier.size(56.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (uiState.isKeyboardOpen) Icons.Rounded.GridView else Icons.Rounded.Keyboard,
-                                    contentDescription = stringResource(R.string.keyboard_toggle_cd),
-                                    modifier = Modifier.size(26.dp)
-                                )
-                            }
+                    // Responsive Top Bar:
+                    // - Compact phones (<600dp): clean two-tier bar (Row 1 = wide Message Strip + Speak/Backspace;
+                    //   Row 2 = slim 40dp utility strip with Clear/Undo, History, Chime, Flip, Keyboard, Explore, Lock)
+                    // - Tablets & wide screens (>=600dp): single-row bar preserving existing tablet ergonomics.
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val isCompactPhone = maxWidth < 600.dp
+                        val activeComposingWord = if (uiState.isKeyboardOpen && !uiState.isEditMode) {
+                            uiState.keyboardDraft.draftWord
+                        } else {
+                            ""
                         }
 
-                        CaregiverHoldLockButton(
-                            holdDurationMs = holdDurationMs,
-                            onUnlocked = onOpenCaregiverSheet
-                        )
+                        if (isCompactPhone) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                MessageStrip(
+                                    stripState = uiState.stripState,
+                                    isSpeaking = uiState.isSpeaking,
+                                    activeSpokenWordIndex = uiState.activeSpokenWordIndex,
+                                    boardsetDir = boardset.boardsetDir,
+                                    onSpeak = onSpeakStrip,
+                                    onStopSpeaking = onStopSpeaking,
+                                    onBackspace = onBackspace,
+                                    onClear = onClearStrip,
+                                    onUndoClear = onUndoClear,
+                                    onToggleFlipBanner = onToggleFlipBanner,
+                                    onPlayAttentionChime = onPlayAttentionChime,
+                                    onOpenHistorySheet = onOpenHistorySheet,
+                                    isCompactPhone = true,
+                                    composingWord = activeComposingWord,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+
+                                CompactPhoneUtilityStrip(
+                                    stripHasContent = uiState.stripState.items.isNotEmpty() || activeComposingWord.isNotEmpty(),
+                                    stripHasItems = uiState.stripState.items.isNotEmpty(),
+                                    canUndoClear = uiState.stripState.canUndoClear,
+                                    isEditMode = uiState.isEditMode,
+                                    isKeyboardOpen = uiState.isKeyboardOpen,
+                                    isExploreMode = uiState.isExploreMode,
+                                    holdDurationMs = holdDurationMs,
+                                    onClear = onClearStrip,
+                                    onUndoClear = onUndoClear,
+                                    onOpenHistory = onOpenHistorySheet,
+                                    onPlayChime = onPlayAttentionChime,
+                                    onToggleFlip = onToggleFlipBanner,
+                                    onToggleKeyboard = onToggleKeyboard,
+                                    onTurnOffExploreMode = { onExploreModeChange(false) },
+                                    onOpenCaregiverSheet = onOpenCaregiverSheet
+                                )
+                            }
+                        } else {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    MessageStrip(
+                                        stripState = uiState.stripState,
+                                        isSpeaking = uiState.isSpeaking,
+                                        activeSpokenWordIndex = uiState.activeSpokenWordIndex,
+                                        boardsetDir = boardset.boardsetDir,
+                                        onSpeak = onSpeakStrip,
+                                        onStopSpeaking = onStopSpeaking,
+                                        onBackspace = onBackspace,
+                                        onClear = onClearStrip,
+                                        onUndoClear = onUndoClear,
+                                        onToggleFlipBanner = onToggleFlipBanner,
+                                        onPlayAttentionChime = onPlayAttentionChime,
+                                        onOpenHistorySheet = onOpenHistorySheet,
+                                        isCompactPhone = false,
+                                        composingWord = activeComposingWord,
+                                        modifier = Modifier.weight(1f)
+                                    )
+
+                                    if (uiState.isExploreMode && !uiState.isEditMode) {
+                                        ExploreModeIndicatorChip(onTurnOff = { onExploreModeChange(false) })
+                                    }
+
+                                    if (!uiState.isEditMode) {
+                                        FilledTonalIconButton(
+                                            onClick = onToggleKeyboard,
+                                            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                                            colors = if (uiState.isKeyboardOpen) {
+                                                IconButtonDefaults.filledTonalIconButtonColors(
+                                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                                )
+                                            } else {
+                                                IconButtonDefaults.filledTonalIconButtonColors()
+                                            },
+                                            modifier = Modifier.size(56.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (uiState.isKeyboardOpen) Icons.Rounded.GridView else Icons.Rounded.Keyboard,
+                                                contentDescription = stringResource(R.string.keyboard_toggle_cd),
+                                                modifier = Modifier.size(26.dp)
+                                            )
+                                        }
+                                    }
+
+                                    CaregiverHoldLockButton(
+                                        holdDurationMs = holdDurationMs,
+                                        onUnlocked = onOpenCaregiverSheet
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -369,6 +459,8 @@ fun CommunicatorScreen(
                                         tileSymbolOverrides = uiState.tileSymbolOverrides,
                                         tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                         isEditMode = uiState.isEditMode,
+                                        isExploreMode = uiState.isExploreMode,
+                                        modelingHaloTileId = uiState.modelingHaloTileId,
                                         onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
                                         modifier = Modifier.fillMaxWidth()
                                     )
@@ -393,11 +485,13 @@ fun CommunicatorScreen(
                                     tileSymbolOverrides = uiState.tileSymbolOverrides,
                                     tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                     isEditMode = uiState.isEditMode,
+                                    isExploreMode = uiState.isExploreMode,
                                     onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
                                     folderAccentStyleId = currentFolderTile?.extHermesStyleId,
                                     folderBorderColorHex = currentFolderTile?.borderColor,
                                     folderTransitionDirection = uiState.folderTransitionDirection,
                                     autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
+                                    modelingHaloTileId = uiState.modelingHaloTileId,
                                     isReducedMotion = isReducedMotion,
                                     scrollToPageRequest = scrollToPageRequest,
                                     modifier = Modifier
@@ -420,6 +514,8 @@ fun CommunicatorScreen(
                                         tileSymbolOverrides = uiState.tileSymbolOverrides,
                                         tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                         isEditMode = uiState.isEditMode,
+                                        isExploreMode = uiState.isExploreMode,
+                                        modelingHaloTileId = uiState.modelingHaloTileId,
                                         onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
                                         modifier = Modifier
                                             .weight(0.32f)
@@ -446,11 +542,13 @@ fun CommunicatorScreen(
                                     tileSymbolOverrides = uiState.tileSymbolOverrides,
                                     tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                     isEditMode = uiState.isEditMode,
+                                    isExploreMode = uiState.isExploreMode,
                                     onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
                                     folderAccentStyleId = currentFolderTile?.extHermesStyleId,
                                     folderBorderColorHex = currentFolderTile?.borderColor,
                                     folderTransitionDirection = uiState.folderTransitionDirection,
                                     autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
+                                    modelingHaloTileId = uiState.modelingHaloTileId,
                                     isReducedMotion = isReducedMotion,
                                     scrollToPageRequest = scrollToPageRequest,
                                     modifier = Modifier
@@ -478,6 +576,7 @@ fun CommunicatorScreen(
             CaregiverSettingsScreen(
                 selectedTab = uiState.caregiverSettingsTab,
                 settings = uiState.settings,
+                isExploreMode = uiState.isExploreMode,
                 activeStarterId = uiState.boardset?.profile?.activeStarterId ?: "starter_el_l2_4x5",
                 lastAppliedSymbolPackId = uiState.boardset?.profile?.lastAppliedSymbolPackId,
                 voiceStatus = uiState.voiceStatus,
@@ -494,11 +593,13 @@ fun CommunicatorScreen(
                 cacheSizeBytes = uiState.cacheSizeBytes,
                 lastLatency = uiState.lastSynthesisLatency,
                 isBackupBusy = uiState.isBackupBusy,
+                isPdfExportBusy = isPdfExportBusy,
                 backupFeedback = uiState.backupFeedback,
                 pendingImportPreview = uiState.pendingImportPreview,
                 onSelectTab = onSelectCaregiverTab,
                 onDismiss = onCloseCaregiverSheet,
                 onEnterEditMode = onEnterEditMode,
+                onExploreModeChange = onExploreModeChange,
                 onSwitchStarterBoardset = onSwitchStarterBoardset,
                 onToggleScreenPinning = onToggleScreenPinning,
                 onEnableDedicatedHome = onEnableDedicatedHome,
@@ -506,6 +607,7 @@ fun CommunicatorScreen(
                 onDisableHomeMode = onDisableHomeMode,
                 onExportBackup = onExportBackup,
                 onImportBackup = onImportBackup,
+                onExportPdf = onExportPdf,
                 onConfirmImportBackup = onConfirmImportBackup,
                 onDismissImportPreview = onDismissImportPreview,
                 onResetToDefaultBoard = onResetToDefaultBoard,
@@ -520,6 +622,7 @@ fun CommunicatorScreen(
                 onLabelPositionChange = onLabelPositionChange,
                 onSpeakOnTapChange = onSpeakOnTapChange,
                 onAutoReturnChange = onAutoReturnChange,
+                onModelingHaloChange = onModelingHaloChange,
                 onThemeModeChange = onThemeModeChange,
                 onOledTrueBlackChange = onOledTrueBlackChange,
                 onFullScreenChange = onFullScreenChange,
@@ -544,6 +647,33 @@ fun CommunicatorScreen(
             )
         }
 
+        if (uiState.isHistorySheetOpen) {
+            val stripTokens = uiState.stripState.items.map { item ->
+                SpokenToken(
+                    label = item.label,
+                    spokenText = item.vocalization,
+                    customAudioPath = item.soundPath
+                )
+            }
+            val draft = uiState.keyboardDraft.draftWord.trim()
+            val allTokens = if (draft.isNotEmpty()) {
+                stripTokens + SpokenToken(label = draft, spokenText = draft, customAudioPath = null)
+            } else {
+                stripTokens
+            }
+            val currentPhrase = allTokens.joinToString(" ") { it.spokenText }
+            HistoryFavoritesSheet(
+                history = uiState.sentenceHistory,
+                currentStripPhrase = currentPhrase,
+                currentStripTokens = allTokens,
+                onSpeakEntry = onSpeakHistoryEntry,
+                onToggleFavorite = onToggleFavoritePhrase,
+                onClearHistory = onClearSentenceHistory,
+                onSharePlainText = onShareHistoryPlainText,
+                onDismiss = onCloseHistorySheet
+            )
+        }
+
         val editingTarget = uiState.tileEditSheetTarget
         if (editingTarget != null) {
             val editOverride = uiState.tileSymbolOverrides[
@@ -553,6 +683,12 @@ fun CommunicatorScreen(
                 target = editingTarget,
                 boardsetDir = boardset?.boardsetDir,
                 symbolOverride = editOverride,
+                isRecordingAudio = isRecordingTileAudio,
+                micPermissionDenied = micPermissionDenied,
+                onStartVoiceRecording = onStartTileVoiceRecording,
+                onStopVoiceRecording = onStopTileVoiceRecording,
+                onPlayVoicePreview = onPlayTileVoicePreview,
+                onDeleteVoiceRecording = onDeleteTileVoiceRecording,
                 onOpenFolder = onOpenFolderFromEditSheet,
                 onSaveDetails = onSaveEditingTileDetails,
                 onChangePicture = onOpenPicturePickerForEditingTile,
@@ -616,6 +752,148 @@ fun CommunicatorScreen(
                 onDismiss = onDismissSymbolPicker
             )
         }
+    }
+}
+
+@Composable
+private fun ExploreModeIndicatorChip(onTurnOff: () -> Unit) {
+    Surface(
+        onClick = onTurnOff,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Visibility,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = stringResource(R.string.explore_mode_active_chip),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompactPhoneUtilityStrip(
+    stripHasContent: Boolean,
+    stripHasItems: Boolean,
+    canUndoClear: Boolean,
+    isEditMode: Boolean,
+    isKeyboardOpen: Boolean,
+    isExploreMode: Boolean,
+    holdDurationMs: Int,
+    onClear: () -> Unit,
+    onUndoClear: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onPlayChime: () -> Unit,
+    onToggleFlip: () -> Unit,
+    onToggleKeyboard: () -> Unit,
+    onTurnOffExploreMode: () -> Unit,
+    onOpenCaregiverSheet: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+    ) {
+        if (canUndoClear) {
+            FilledTonalIconButton(
+                onClick = onUndoClear,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
+                modifier = Modifier.size(38.dp)
+            ) {
+                Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = "Αναίρεση", modifier = Modifier.size(19.dp))
+            }
+        } else {
+            FilledTonalIconButton(
+                onClick = onClear,
+                enabled = stripHasContent,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                modifier = Modifier.size(38.dp)
+            ) {
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Καθαρισμός", modifier = Modifier.size(19.dp))
+            }
+        }
+
+        FilledTonalIconButton(
+            onClick = onOpenHistory,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+            modifier = Modifier.size(38.dp)
+        ) {
+            Icon(Icons.Rounded.History, contentDescription = stringResource(R.string.strip_history_cd), modifier = Modifier.size(19.dp))
+        }
+
+        FilledTonalIconButton(
+            onClick = onPlayChime,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            ),
+            modifier = Modifier.size(38.dp)
+        ) {
+            Icon(Icons.Rounded.NotificationsActive, contentDescription = stringResource(R.string.strip_attention_chime_cd), modifier = Modifier.size(19.dp))
+        }
+
+        FilledTonalIconButton(
+            onClick = onToggleFlip,
+            enabled = stripHasItems,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+            modifier = Modifier.size(38.dp)
+        ) {
+            Icon(Icons.Rounded.ScreenRotation, contentDescription = "Περιστροφή 180°", modifier = Modifier.size(19.dp))
+        }
+
+        if (!isEditMode) {
+            FilledTonalIconButton(
+                onClick = onToggleKeyboard,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                colors = if (isKeyboardOpen) {
+                    IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                } else {
+                    IconButtonDefaults.filledTonalIconButtonColors()
+                },
+                modifier = Modifier.size(38.dp)
+            ) {
+                Icon(
+                    imageVector = if (isKeyboardOpen) Icons.Rounded.GridView else Icons.Rounded.Keyboard,
+                    contentDescription = stringResource(R.string.keyboard_toggle_cd),
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        if (isExploreMode && !isEditMode) {
+            ExploreModeIndicatorChip(onTurnOff = onTurnOffExploreMode)
+        }
+
+        CaregiverHoldLockButton(
+            holdDurationMs = holdDurationMs,
+            onUnlocked = onOpenCaregiverSheet,
+            modifier = Modifier.size(38.dp)
+        )
     }
 }
 
