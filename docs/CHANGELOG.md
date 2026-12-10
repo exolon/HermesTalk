@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-10 (Build 16)
+
+### Fixed
+- **Offline Greek Dictionary, Autocomplete, Autocorrect & Tonos Auto-Restore (`T56`):** Replaced the `.tsv.gz` asset (whose `.gz` suffix was silently stripped by Android AAPT2 at APK packaging time, causing a runtime `FileNotFoundException` swallowed to an empty dictionary) with a plain UTF-8 NFC `assets/greek_freq_dict.tsv` (20,000 accented Greek words, automatically compressed inside APK/AAB ZIPs). Added fail-fast loader logging and an embedded 500-word Greek fallback lexicon (`GreekFallbackLexicon`), explicit Unicode NFC + `el-GR` lowercase + `ς -> σ` + tonos-stripping normalization, live `composingWord` preview in `MessageStrip`, top-1 exact accent-insensitive ranking (`θελω` → `θέλω`, `νερο` → `νερό`), and >5x homograph-safe tonos auto-restore on Space (`νερο` → `νερό`, `λιγο` → `λίγο`, leaving ambiguous `ποτε` untouched).
+- **Learning Mode Giant Letter Spotlight Card & Tap-to-Replay (`T57`):** Upgraded `LearningSpotlightCard` to display huge bold paired letters (`110–144sp` on tablets, adaptive non-clipping on phones), an always-visible `Α α` / `"Πάτα ένα γράμμα"` initial placeholder card, natural spoken Greek letter names (`γιώτα`, `κάπα`, `ρο`, etc.), a subtle scale & highlight pulse on every key press or replay tap, a prominent speaker badge making the full card tappable to replay without appending duplicate letters, and a ~32% width landscape left panel while keeping prediction chips hidden in Learning Mode.
+
 ## [0.9.4] - 2026-12-10 (Build 15)
 
 ### Fixed

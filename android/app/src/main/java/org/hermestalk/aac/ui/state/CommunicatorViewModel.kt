@@ -527,7 +527,13 @@ class CommunicatorViewModel(
     fun backspace() = _uiState.update { it.copy(stripState = it.stripState.backspace()) }
     fun clearStrip() {
         if (_uiState.value.isSpeaking) ttsSpeaker.stop()
-        _uiState.update { it.copy(stripState = it.stripState.clear()) }
+        _uiState.update {
+            it.copy(
+                stripState = it.stripState.clear(),
+                keyboardDraft = org.hermestalk.aac.keyboard.KeyboardDraftState(),
+                keyboardSuggestions = emptyList()
+            )
+        }
     }
     fun undoClear() = _uiState.update { it.copy(stripState = it.stripState.undoClear()) }
     fun speakStrip() {

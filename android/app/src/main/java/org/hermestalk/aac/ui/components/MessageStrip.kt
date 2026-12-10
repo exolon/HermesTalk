@@ -57,12 +57,15 @@ fun MessageStrip(
     onClear: () -> Unit,
     onUndoClear: () -> Unit,
     onToggleFlipBanner: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    composingWord: String = ""
 ) {
+    val hasContent = stripState.items.isNotEmpty() || composingWord.isNotEmpty()
     val listState = rememberLazyListState()
-    LaunchedEffect(stripState.items.size) {
-        if (stripState.items.isNotEmpty()) {
-            listState.animateScrollToItem(stripState.items.lastIndex)
+    LaunchedEffect(stripState.items.size, composingWord.isNotEmpty()) {
+        val total = stripState.items.size + if (composingWord.isNotEmpty()) 1 else 0
+        if (total > 0) {
+            listState.animateScrollToItem(total - 1)
         }
     }
 
@@ -86,9 +89,9 @@ fun MessageStrip(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clickable(enabled = stripState.items.isNotEmpty()) { onSpeak() }
+                    .clickable(enabled = hasContent) { onSpeak() }
             ) {
-                if (stripState.items.isEmpty()) {
+                if (!hasContent) {
                     Text(
                         text = "Πάτησε σύμβολα για να φτιάξεις φράση...",
                         style = MaterialTheme.typography.bodyLarge,
@@ -115,6 +118,31 @@ fun MessageStrip(
                                 isHighlighted = isHighlighted,
                                 boardsetDir = boardsetDir
                             )
+                        }
+                        if (composingWord.isNotEmpty()) {
+                            item(key = "__composing_word__") {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+                                    modifier = Modifier.fillMaxHeight(0.88f)
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = "$composingWord|",
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontSize = 18.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -146,7 +174,7 @@ fun MessageStrip(
                 } else {
                     Button(
                         onClick = onSpeak,
-                        enabled = stripState.items.isNotEmpty(),
+                        enabled = hasContent,
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                         modifier = Modifier.height(56.dp)
@@ -197,7 +225,7 @@ fun MessageStrip(
                 } else {
                     FilledTonalIconButton(
                         onClick = onClear,
-                        enabled = stripState.items.isNotEmpty(),
+                        enabled = hasContent,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.size(52.dp)
                     ) {

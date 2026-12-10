@@ -74,7 +74,7 @@ class Build15CameraAndKeyboardErgonomicsTest {
         val vm1 = CommunicatorViewModel(
             loadBoardset = { currentBoardset },
             ttsSpeaker = speaker1,
-            saveProfile = { repo.saveProfile(it) },
+            saveProfile = {},
             boardsetOps = persistenceOps,
             savedStateHandle = sharedHandle
         )
@@ -97,7 +97,7 @@ class Build15CameraAndKeyboardErgonomicsTest {
         val vm2 = CommunicatorViewModel(
             loadBoardset = { currentBoardset },
             ttsSpeaker = FakeTtsSpeaker(),
-            saveProfile = { repo.saveProfile(it) },
+            saveProfile = {},
             boardsetOps = persistenceOps,
             savedStateHandle = sharedHandle
         )
@@ -169,9 +169,9 @@ class Build15CameraAndKeyboardErgonomicsTest {
     fun offlineGreekDictionaryAutocompleteSpellCheckTonosRestoreAndPersonalBoostWork() {
         val assetFile = resolveGreekDictAssetFile()
         assertTrue("Dictionary asset must exist at ${assetFile.absolutePath}", assetFile.isFile)
-        assertTrue("Dictionary asset must stay <= 400 KB (was ${assetFile.length()} B)", assetFile.length() <= 400 * 1024L)
+        assertTrue("Dictionary asset must be non-empty", assetFile.length() > 100_000L)
 
-        val engine = assetFile.inputStream().use { GreekAutocompleteEngine.fromGzipTsvStream(it) }
+        val engine = assetFile.inputStream().use { GreekAutocompleteEngine.fromTsvStream(it) }
         assertTrue("Expected ~20,000 dictionary words, got ${engine.size}", engine.size >= 18_000)
 
         // 1. Accent-insensitive prefix autocomplete: θελ -> θέλω, θέλει, θέλεις, θέλουμε
@@ -213,7 +213,7 @@ class Build15CameraAndKeyboardErgonomicsTest {
             backupsDir = tempFolder.newFolder("bak_kb")
         )
         val assetFile = resolveGreekDictAssetFile()
-        val engine = assetFile.inputStream().use { GreekAutocompleteEngine.fromGzipTsvStream(it) }
+        val engine = assetFile.inputStream().use { GreekAutocompleteEngine.fromTsvStream(it) }
         val savedFreqs = linkedMapOf<String, Int>()
         val speaker = FakeTtsSpeaker()
 
@@ -221,7 +221,7 @@ class Build15CameraAndKeyboardErgonomicsTest {
         val vm = CommunicatorViewModel(
             loadBoardset = { preloaded },
             ttsSpeaker = speaker,
-            saveProfile = { repo.saveProfile(it) },
+            saveProfile = {},
             loadAutocompleteEngine = { engine },
             loadPersonalWordFrequencies = { savedFreqs.toMap() },
             savePersonalWordFrequencies = { updated ->
@@ -277,9 +277,9 @@ class Build15CameraAndKeyboardErgonomicsTest {
 
     private fun resolveGreekDictAssetFile(): File {
         val candidates = listOf(
-            File("src/main/assets/lexicon/el_freq_20k.tsv.gz"),
-            File("app/src/main/assets/lexicon/el_freq_20k.tsv.gz"),
-            File("android/app/src/main/assets/lexicon/el_freq_20k.tsv.gz")
+            File("src/main/assets/greek_freq_dict.tsv"),
+            File("app/src/main/assets/greek_freq_dict.tsv"),
+            File("android/app/src/main/assets/greek_freq_dict.tsv")
         )
         return candidates.firstOrNull { it.isFile } ?: candidates.first()
     }

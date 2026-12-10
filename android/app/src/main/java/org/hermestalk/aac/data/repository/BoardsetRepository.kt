@@ -1,6 +1,7 @@
 package org.hermestalk.aac.data.repository
 
 import android.content.Context
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -372,15 +373,35 @@ class BoardsetRepository internal constructor(
         private const val PRE_RESET_BACKUP_FILE = "pre_reset_backup.obz"
         private const val PRE_BATCH_APPLY_BACKUP_FILE = "pre_batch_apply.obz"
         const val PRE_STARTER_SWITCH_BACKUP_FILE = "pre_starter_switch.obz"
-        private const val GREEK_FREQ_ASSET_PATH = "lexicon/el_freq_20k.tsv.gz"
+        private const val TAG = "BoardsetRepository"
 
         suspend fun loadGreekAutocompleteEngine(context: Context): GreekAutocompleteEngine =
             withContext(Dispatchers.IO) {
-                runCatching {
-                    context.assets.open(GREEK_FREQ_ASSET_PATH).use { stream ->
-                        GreekAutocompleteEngine.fromGzipTsvStream(stream)
+                try {
+                    val engine = context.assets.open(GreekAutocompleteEngine.ASSET_PATH).use { stream ->
+                        GreekAutocompleteEngine.fromTsvStream(stream)
                     }
-                }.getOrDefault(GreekAutocompleteEngine.EMPTY)
+                    if (engine.size < GreekAutocompleteEngine.MIN_HEALTHY_ENTRY_COUNT) {
+                        Log.e(
+                            TAG,
+                            "Greek dictionary asset '${GreekAutocompleteEngine.ASSET_PATH}' parsed only " +
+                                "${engine.size} entries (< ${GreekAutocompleteEngine.MIN_HEALTHY_ENTRY_COUNT}); " +
+                                "falling back to embedded 500-word Greek lexicon."
+                        )
+                        GreekAutocompleteEngine.fallback()
+                    } else {
+                        Log.i(TAG, "Loaded offline Greek dictionary: ${engine.size} words from ${GreekAutocompleteEngine.ASSET_PATH}")
+                        engine
+                    }
+                } catch (e: Exception) {
+                    Log.e(
+                        TAG,
+                        "Failed to load Greek dictionary asset '${GreekAutocompleteEngine.ASSET_PATH}'; " +
+                            "falling back to embedded 500-word Greek lexicon.",
+                        e
+                    )
+                    GreekAutocompleteEngine.fallback()
+                }
             }
     }
 }

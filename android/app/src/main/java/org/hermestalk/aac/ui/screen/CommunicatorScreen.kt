@@ -277,6 +277,11 @@ fun CommunicatorScreen(
                             onClear = onClearStrip,
                             onUndoClear = onUndoClear,
                             onToggleFlipBanner = onToggleFlipBanner,
+                            composingWord = if (uiState.isKeyboardOpen && !uiState.isEditMode) {
+                                uiState.keyboardDraft.draftWord
+                            } else {
+                                ""
+                            },
                             modifier = Modifier.weight(1f)
                         )
 
@@ -333,10 +338,12 @@ fun CommunicatorScreen(
                                 draftState = uiState.keyboardDraft,
                                 suggestions = uiState.keyboardSuggestions,
                                 lastLearningLetter = uiState.lastLearningLetter,
+                                learningSpotlightPulseNonce = uiState.learningSpotlightPulseNonce,
                                 layout = uiState.settings.keyboardLayout,
                                 mode = uiState.settings.keyboardMode,
                                 uppercaseKeycaps = uiState.settings.keyboardUppercaseKeycaps,
                                 isPortrait = isPortrait,
+                                isReducedMotion = isReducedMotion,
                                 onKeyPressed = onKeyboardKeyPressed,
                                 onSpacePressed = onKeyboardSpacePressed,
                                 onSpeakAll = onSpeakStrip,

@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Build a compact (<=400 KB) offline 20,000-word accented Modern Greek frequency dictionary.
+"""Build a compact offline 20,000-word accented Modern Greek frequency dictionary.
 
 Sources:
   - OpenSubtitles 2018 Greek frequency corpus via `hermitdave/FrequencyWords` (MIT / CC BY-SA 4.0)
   - HermesTalk built-in Greek starter AAC vocabulary (Levels 1-3)
 
 Output:
-  - `android/app/src/main/assets/lexicon/el_freq_20k.tsv.gz` (`word<TAB>weight`, sorted descending)
+  - `android/app/src/main/assets/greek_freq_dict.tsv` (`word<TAB>weight`, UTF-8 NFC, sorted descending)
+    Plain `.tsv` (never `.gz` because Android AAPT2 strips `.gz` extensions on asset packaging;
+    the APK/AAB ZIP container compresses `.tsv` automatically to ~125 KB).
 """
 
 from __future__ import annotations
 
-import gzip
 import pathlib
 import re
 import unicodedata
@@ -19,11 +20,10 @@ import urllib.request
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 STARTERS_DIR = REPO_ROOT / "android" / "app" / "src" / "main" / "java" / "org" / "hermestalk" / "aac" / "board" / "starters"
-OUT_PATH = REPO_ROOT / "android" / "app" / "src" / "main" / "assets" / "lexicon" / "el_freq_20k.tsv.gz"
+OUT_PATH = REPO_ROOT / "android" / "app" / "src" / "main" / "assets" / "greek_freq_dict.tsv"
 CORPUS_URL = "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/el/el_50k.txt"
 
 TARGET_WORD_COUNT = 20_000
-MAX_GZIP_BYTES = 400 * 1024
 
 GREEK_WORD_RE = re.compile(r"^[α-ωάέήίόύώϊϋΐΰς]+$")
 GREEK_VOWELS = set("αεηιουωάέήίόύώϊϋΐΰ")
@@ -38,13 +38,13 @@ EXCLUDED_SUBSTRINGS = (
 
 # High-utility Greek AAC words & quick-phrase words guaranteed present with strong prior weight
 AAC_PRIORITY_WORDS = [
-    "θέλω", "θέλει", "θέλουμε", "θέλετε", "θέλουν",
+    "θέλω", "θέλεις", "θέλει", "θέλουμε", "θέλετε", "θέλουν",
     "όχι", "ναι", "άλλο", "σταμάτα", "βοήθεια", "βοήθησε",
     "νερό", "φαγητό", "παιχνίδι", "μαμά", "μπαμπάς", "σπίτι", "σχολείο",
     "τουαλέτα", "ύπνος", "έξω", "μέσα", "μουσική", "μπάλα", "βιβλίο",
     "χαρούμενος", "χαρούμενη", "λυπημένος", "λυπημένη", "θυμωμένος",
     "φοβάμαι", "πονάω", "κουράστηκα", "πεινάω", "διψάω", "εντάξει",
-    "γεια", "ευχαριστώ", "παρακαλώ", "συγγνώμη", "χρειάζομαι", "λίγο",
+    "γεια", "ευχαριστώ", "παρακαλώ", "συγγνώμη", "χρειάζομαι", "λίγο", "πολύ",
     "χρόνο", "μπορώ", "μιλήσω", "τώρα", "μετά", "πριν", "πάλι", "τελείωσε",
     "περίμενε", "άνοιξε", "κλείσε", "έλα", "πάω", "τρώω", "πίνω", "παίζω",
     "βλέπω", "ακούω", "δίνω", "κάνω", "εγώ", "εσύ", "αυτό", "εδώ", "εκεί",
@@ -122,7 +122,7 @@ def main() -> int:
         parts = line.strip().split()
         if len(parts) != 2:
             continue
-        word = parts[0].lower()
+        word = unicodedata.normalize("NFC", parts[0].lower())
         if not is_clean_word(word):
             continue
         try:
@@ -168,20 +168,22 @@ def main() -> int:
 
     payload = ("\n".join(tsv_lines) + "\n").encode("utf-8")
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with gzip.open(OUT_PATH, "wb", compresslevel=9) as gz:
-        gz.write(payload)
+    OUT_PATH.write_bytes(payload)
 
-    gz_bytes = OUT_PATH.stat().st_size
-    print(f"Wrote {OUT_PATH.relative_to(REPO_ROOT)}: {len(top_entries)} words, {gz_bytes / 1024:.1f} KB gzipped")
-    if gz_bytes > MAX_GZIP_BYTES:
-        raise RuntimeError(f"Dictionary exceeded 400 KB cap: {gz_bytes} bytes")
+    raw_bytes = OUT_PATH.stat().st_size
+    print(f"Wrote {OUT_PATH.relative_to(REPO_ROOT)}: {len(top_entries)} words, {raw_bytes / 1024:.1f} KB plain UTF-8 TSV")
 
     # Sanity checks
     entry_set = {w for w, _ in top_entries}
-    for probe in ("θέλω", "θέλει", "θέλουμε", "νερό", "βοήθεια", "πότε", "ποτέ", "ευχαριστώ"):
+    for probe in (
+        "θέλω", "θέλεις", "θέλει", "θέλουμε", "νερό", "λίγο", "πολύ",
+        "βοήθεια", "σταμάτα", "μαμά", "μπαμπάς", "σπίτι", "φαγητό",
+        "πότε", "ποτέ", "ευχαριστώ",
+    ):
         assert probe in entry_set, f"Missing expected word: {probe}"
-    assert "νερο" not in entry_set, "Unaccented typo 'νερο' should be pruned"
-    print("Sanity checks passed (θέλω, θέλει, θέλουμε, νερό, βοήθεια, πότε/ποτέ present; unaccented typos pruned).")
+    for typo in ("νερο", "θελω", "λιγο"):
+        assert typo not in entry_set, f"Unaccented typo '{typo}' should be pruned"
+    print("Sanity checks passed (all required Greek AAC/core/homograph words present; unaccented typos pruned).")
     return 0
 
 

@@ -27,17 +27,17 @@ internal class KeyboardSessionHandler(
     private val savePersonalWordFrequencies: suspend (Map<String, Int>) -> Unit
 ) {
     @Volatile
-    private var autocompleteEngine: GreekAutocompleteEngine = GreekAutocompleteEngine.EMPTY
+    private var autocompleteEngine: GreekAutocompleteEngine = GreekAutocompleteEngine.fallback()
 
     private val personalFrequencies = linkedMapOf<String, Int>()
 
     fun initializeAsync() {
         scope.launch {
             val loadedEngine = runCatching { loadAutocompleteEngine() }
-                .getOrDefault(GreekAutocompleteEngine.EMPTY)
+                .getOrElse { GreekAutocompleteEngine.fallback() }
             val loadedFreqs = runCatching { loadPersonalWordFrequencies() }
                 .getOrDefault(emptyMap())
-            autocompleteEngine = loadedEngine
+            autocompleteEngine = if (loadedEngine.size > 0) loadedEngine else GreekAutocompleteEngine.fallback()
             synchronized(personalFrequencies) {
                 personalFrequencies.clear()
                 personalFrequencies.putAll(loadedFreqs)
@@ -68,11 +68,17 @@ internal class KeyboardSessionHandler(
         } else {
             state.lastLearningLetter
         }
+        val shouldPulseSpotlight = mode == GreekKeyboardMode.LEARNING && outcome.resolvedLetter != null
         uiState.update {
             it.copy(
                 keyboardDraft = outcome.nextState,
                 keyboardSuggestions = nextSuggestions,
-                lastLearningLetter = nextLearningLetter
+                lastLearningLetter = nextLearningLetter,
+                learningSpotlightPulseNonce = if (shouldPulseSpotlight) {
+                    it.learningSpotlightPulseNonce + 1L
+                } else {
+                    it.learningSpotlightPulseNonce
+                }
             )
         }
         outcome.speechCue?.let { ttsSpeaker.speakWord(it) }
@@ -149,7 +155,8 @@ internal class KeyboardSessionHandler(
     }
 
     fun replayLearningLetter() {
-        val letter = uiState.value.lastLearningLetter ?: return
+        val letter = uiState.value.lastLearningLetter ?: 'α'
+        uiState.update { it.copy(learningSpotlightPulseNonce = it.learningSpotlightPulseNonce + 1L) }
         keyAudioProvider.letterSpeechText(letter)?.let { ttsSpeaker.speakWord(it) }
     }
 

@@ -167,6 +167,7 @@ data class CommunicatorUiState(
     val keyboardDraft: KeyboardDraftState = KeyboardDraftState(),
     val keyboardSuggestions: List<String> = emptyList(),
     val lastLearningLetter: Char? = null,
+    val learningSpotlightPulseNonce: Long = 0L,
     val isOnboardingOpen: Boolean = false,
     val pendingPhotoCrop: PendingPhotoCropTarget? = null,
     val pendingCroppedSharedPhotoPath: String? = null,

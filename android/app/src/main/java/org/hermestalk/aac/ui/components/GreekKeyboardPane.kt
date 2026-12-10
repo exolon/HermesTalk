@@ -60,10 +60,12 @@ fun GreekKeyboardPane(
     draftState: KeyboardDraftState,
     suggestions: List<String>,
     lastLearningLetter: Char?,
+    learningSpotlightPulseNonce: Long,
     layout: GreekKeyboardLayout,
     mode: GreekKeyboardMode,
     uppercaseKeycaps: Boolean,
     isPortrait: Boolean,
+    isReducedMotion: Boolean = false,
     onKeyPressed: (KeyboardKey) -> Unit,
     onSpacePressed: () -> Unit,
     onSpeakAll: () -> Unit,
@@ -96,8 +98,10 @@ fun GreekKeyboardPane(
                 if (mode == GreekKeyboardMode.LEARNING) {
                     LearningSpotlightCard(
                         lastLetter = lastLearningLetter,
+                        pulseNonce = learningSpotlightPulseNonce,
                         draftWord = draftState.draftWord,
                         isTablet = isTablet,
+                        isReducedMotion = isReducedMotion,
                         onReplayLetter = onReplayLearningLetter,
                         modifier = Modifier
                             .weight(1f)
@@ -148,24 +152,26 @@ fun GreekKeyboardPane(
         } else {
             // Landscape Mode
             if (mode == GreekKeyboardMode.LEARNING) {
-                // 30% Giant Letter Spotlight (left) + 70% Keyboard (right, no autocomplete bar)
+                // 32% Giant Letter Spotlight (left) + 68% Keyboard (right, prediction bar hidden)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     LearningSpotlightCard(
                         lastLetter = lastLearningLetter,
+                        pulseNonce = learningSpotlightPulseNonce,
                         draftWord = draftState.draftWord,
                         isTablet = isTablet,
+                        isReducedMotion = isReducedMotion,
                         onReplayLetter = onReplayLearningLetter,
                         modifier = Modifier
-                            .weight(0.30f)
+                            .weight(0.32f)
                             .fillMaxHeight()
                     )
                     Column(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier
-                            .weight(0.70f)
+                            .weight(0.68f)
                             .fillMaxHeight()
                     ) {
                         KeyboardCompactControlsBar(

@@ -1,9 +1,10 @@
 package org.hermestalk.aac.keyboard
 
-import org.hermestalk.aac.symbols.GreekQueryNormalizer
 import java.io.BufferedReader
 import java.io.InputStream
 import java.io.InputStreamReader
+import java.text.Normalizer
+import java.util.Locale
 import java.util.zip.GZIPInputStream
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -92,13 +93,13 @@ class GreekAutocompleteEngine(entries: List<GreekLexiconEntry>) {
         for (entry in prefixBucket) {
             if (entry.normalized.startsWith(normDraft)) {
                 val personalBoost = personalBoostFor(entry.word, personalFrequencies)
-                val exactBonus = if (entry.normalized == normDraft) 38.0 else 0.0
-                val lengthPenalty = (entry.normalized.length - normDraft.length) * 1.2
+                val exactBonus = if (entry.normalized == normDraft) 95.0 else 0.0
+                val lengthPenalty = (entry.normalized.length - normDraft.length) * 1.1
                 val freqScore = ln(entry.weight.toDouble() + 1.0) * 6.5
                 val score = 100.0 + exactBonus + freqScore + personalBoost - lengthPenalty
                 mergeBestScore(scored, entry.word, score)
                 prefixHits++
-                if (prefixHits >= 40) break
+                if (prefixHits >= 48) break
             }
         }
 
@@ -166,11 +167,12 @@ class GreekAutocompleteEngine(entries: List<GreekLexiconEntry>) {
         val accented = candidates.filter { it.hasAccent }.sortedByDescending { it.weight }
         if (accented.isEmpty()) return trimmed
 
-        // If two or more accented homographs exist (e.g., "πότε" vs "ποτέ"), NEVER guess silently
+        // If two or more accented homographs exist (e.g., "πότε" vs "ποτέ"), restore ONLY when
+        // the top candidate has > 5x higher frequency; otherwise leave true ambiguous pairs untouched.
         if (accented.size >= 2) {
             val top = accented[0].weight
             val runnerUp = accented[1].weight
-            if (runnerUp * 15 >= top) {
+            if (runnerUp * 5 >= top) {
                 return trimmed
             }
         }
@@ -178,7 +180,7 @@ class GreekAutocompleteEngine(entries: List<GreekLexiconEntry>) {
         // If an unaccented variant also exists at comparable frequency (e.g., "που" vs "πού", "πως" vs "πώς"), keep untouched
         val unaccentedMax = candidates.filterNot { it.hasAccent }.maxOfOrNull { it.weight } ?: 0
         val bestAccented = accented.first()
-        if (unaccentedMax > 0 && unaccentedMax * 10 >= bestAccented.weight) {
+        if (unaccentedMax > 0 && unaccentedMax * 5 >= bestAccented.weight) {
             return trimmed
         }
 
@@ -201,7 +203,9 @@ class GreekAutocompleteEngine(entries: List<GreekLexiconEntry>) {
     companion object {
         val EMPTY: GreekAutocompleteEngine = GreekAutocompleteEngine(emptyList())
         const val DEFAULT_SUGGESTION_LIMIT = 5
-        const val ASSET_PATH = "lexicon/el_freq_20k.tsv.gz"
+        const val ASSET_PATH = "greek_freq_dict.tsv"
+        const val MIN_HEALTHY_ENTRY_COUNT = 5_000
+        private val GREEK_LOCALE: Locale = Locale.forLanguageTag("el-GR")
         private const val PERSONAL_BASE_BOOST = 220.0
         private const val MAX_SPELL_CANDIDATES_PER_BUCKET = 1400
         private const val ACCENTED_VOWELS = "άέήίόύώΐΰΆΈΉΊΌΎΏ"
@@ -227,8 +231,32 @@ class GreekAutocompleteEngine(entries: List<GreekLexiconEntry>) {
             'β' to (2f to 5f), 'ν' to (2f to 6f), 'μ' to (2f to 7f)
         )
 
-        fun normalizeGreekToken(raw: String): String =
-            GreekQueryNormalizer.normalize(raw).replace(" ", "")
+        /**
+         * Normalizes any Greek input or dictionary key to Unicode NFC, lowercase (`el-GR`),
+         * final sigma `ς -> σ`, and strips tonos/diaeresis (`άέήίόύώϊϋΐΰ -> αεηιουωιυιυ`)
+         * while discarding non-letter punctuation.
+         */
+        fun normalizeGreekToken(raw: String): String {
+            val nfcLower = Normalizer.normalize(raw.trim(), Normalizer.Form.NFC).lowercase(GREEK_LOCALE)
+            val sb = StringBuilder(nfcLower.length)
+            for (ch in nfcLower) {
+                val mapped = when (ch) {
+                    'ά' -> 'α'
+                    'έ' -> 'ε'
+                    'ή' -> 'η'
+                    'ί', 'ϊ', 'ΐ' -> 'ι'
+                    'ό' -> 'ο'
+                    'ύ', 'ϋ', 'ΰ' -> 'υ'
+                    'ώ' -> 'ω'
+                    'ς' -> 'σ'
+                    else -> ch
+                }
+                if (mapped in 'α'..'ω') {
+                    sb.append(mapped)
+                }
+            }
+            return sb.toString()
+        }
 
         fun hasGreekAccent(word: String): Boolean =
             word.any { it in ACCENTED_VOWELS }
@@ -280,9 +308,11 @@ class GreekAutocompleteEngine(entries: List<GreekLexiconEntry>) {
             return dp[n][m]
         }
 
+        fun fallback(): GreekAutocompleteEngine = fromEntries(GreekFallbackLexicon.TOP_500_WORDS)
+
         fun fromEntries(wordsWithWeights: List<Pair<String, Int>>): GreekAutocompleteEngine {
             val entries = wordsWithWeights.mapNotNull { (word, weight) ->
-                val clean = word.trim()
+                val clean = Normalizer.normalize(word.trim(), Normalizer.Form.NFC)
                 val norm = normalizeGreekToken(clean)
                 if (clean.isEmpty() || norm.isEmpty()) null
                 else GreekLexiconEntry(clean, norm, weight, hasGreekAccent(clean))
@@ -290,24 +320,25 @@ class GreekAutocompleteEngine(entries: List<GreekLexiconEntry>) {
             return GreekAutocompleteEngine(entries)
         }
 
-        fun fromGzipTsvStream(inputStream: InputStream): GreekAutocompleteEngine {
+        fun fromTsvStream(inputStream: InputStream): GreekAutocompleteEngine {
             val entries = ArrayList<GreekLexiconEntry>(20_000)
-            GZIPInputStream(inputStream).use { gz ->
-                BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).use { reader ->
-                    while (true) {
-                        val line = reader.readLine() ?: break
-                        val tab = line.indexOf('\t')
-                        if (tab <= 0) continue
-                        val word = line.substring(0, tab).trim()
-                        val weight = line.substring(tab + 1).trim().toIntOrNull() ?: 1
-                        val norm = normalizeGreekToken(word)
-                        if (word.isNotEmpty() && norm.isNotEmpty()) {
-                            entries.add(GreekLexiconEntry(word, norm, weight, hasGreekAccent(word)))
-                        }
+            BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8)).use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    val tab = line.indexOf('\t')
+                    if (tab <= 0) continue
+                    val word = Normalizer.normalize(line.substring(0, tab).trim(), Normalizer.Form.NFC)
+                    val weight = line.substring(tab + 1).trim().toIntOrNull() ?: 1
+                    val norm = normalizeGreekToken(word)
+                    if (word.isNotEmpty() && norm.isNotEmpty()) {
+                        entries.add(GreekLexiconEntry(word, norm, weight, hasGreekAccent(word)))
                     }
                 }
             }
             return GreekAutocompleteEngine(entries)
         }
+
+        fun fromGzipTsvStream(inputStream: InputStream): GreekAutocompleteEngine =
+            GZIPInputStream(inputStream).use { gz -> fromTsvStream(gz) }
     }
 }
