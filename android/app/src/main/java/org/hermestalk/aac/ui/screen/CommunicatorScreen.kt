@@ -64,6 +64,8 @@ import org.hermestalk.aac.ui.state.CommunicatorUiState
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
+import org.hermestalk.aac.ui.state.rememberSystemReducedMotion
+import org.hermestalk.aac.ui.theme.ThemeMode
 
 @Composable
 fun CommunicatorScreen(
@@ -122,7 +124,10 @@ fun CommunicatorScreen(
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
-    onDarkThemeChange: (Boolean) -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onOledTrueBlackChange: (Boolean) -> Unit,
+    onFullScreenChange: (Boolean) -> Unit,
+    onFolderNavSoundChange: (Boolean) -> Unit,
     onSelectGreekVoice: (String) -> Unit,
     onSelectSpeechEngine: (String) -> Unit,
     onSelectNeuralSpeaker: (Int) -> Unit,
@@ -140,6 +145,8 @@ fun CommunicatorScreen(
     val boardset = uiState.boardset
     val currentBoard = uiState.currentBoard
     val pinnedCore = uiState.pinnedCoreBoard
+    val currentFolderTile = uiState.currentFolderTile
+    val isReducedMotion = rememberSystemReducedMotion()
     val holdDurationMs = boardset?.profile?.lock?.holdMs ?: 2000
 
     Box(
@@ -262,6 +269,11 @@ fun CommunicatorScreen(
                                     tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                     isEditMode = uiState.isEditMode,
                                     onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
+                                    folderAccentStyleId = currentFolderTile?.extHermesStyleId,
+                                    folderBorderColorHex = currentFolderTile?.borderColor,
+                                    folderTransitionDirection = uiState.folderTransitionDirection,
+                                    autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
+                                    isReducedMotion = isReducedMotion,
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxWidth()
@@ -309,6 +321,11 @@ fun CommunicatorScreen(
                                     tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                     isEditMode = uiState.isEditMode,
                                     onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
+                                    folderAccentStyleId = currentFolderTile?.extHermesStyleId,
+                                    folderBorderColorHex = currentFolderTile?.borderColor,
+                                    folderTransitionDirection = uiState.folderTransitionDirection,
+                                    autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
+                                    isReducedMotion = isReducedMotion,
                                     modifier = Modifier
                                         .weight(if (pinnedCore != null) 0.68f else 1f)
                                         .fillMaxHeight()
@@ -376,7 +393,10 @@ fun CommunicatorScreen(
                 onLabelPositionChange = onLabelPositionChange,
                 onSpeakOnTapChange = onSpeakOnTapChange,
                 onAutoReturnChange = onAutoReturnChange,
-                onDarkThemeChange = onDarkThemeChange,
+                onThemeModeChange = onThemeModeChange,
+                onOledTrueBlackChange = onOledTrueBlackChange,
+                onFullScreenChange = onFullScreenChange,
+                onFolderNavSoundChange = onFolderNavSoundChange,
                 onSelectVoice = onSelectGreekVoice,
                 onSelectSpeechEngine = onSelectSpeechEngine,
                 onSelectNeuralSpeaker = onSelectNeuralSpeaker,

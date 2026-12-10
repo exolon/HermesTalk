@@ -9,6 +9,7 @@ import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.audio.VoicePackUiState
 import org.hermestalk.aac.data.model.ObfBoard
+import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzImportPreview
 import org.hermestalk.aac.symbols.BatchApplyProgress
@@ -16,6 +17,7 @@ import org.hermestalk.aac.symbols.BatchApplySummary
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverride
+import org.hermestalk.aac.ui.theme.ThemeMode
 
 enum class PagingMode {
     VERTICAL_SNAP,
@@ -25,6 +27,12 @@ enum class PagingMode {
 enum class LabelPosition {
     ABOVE,
     BELOW
+}
+
+enum class FolderTransitionDirection {
+    NONE,
+    ENTER_FOLDER,
+    RETURN_HOME
 }
 
 enum class CaregiverSettingsTab {
@@ -121,7 +129,10 @@ data class CaregiverRuntimeSettings(
     val labelPosition: LabelPosition = LabelPosition.BELOW,
     val speakOnTap: Boolean = true,
     val autoReturnEnabled: Boolean = true,
-    val darkTheme: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.AUTO,
+    val oledTrueBlack: Boolean = false,
+    val fullScreenHideStatusBar: Boolean = true,
+    val folderNavSoundEnabled: Boolean = true,
     val speechRate: Float = TtsSpeaker.DEFAULT_SPEECH_RATE,
     val speechPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH,
     val speechEngineId: String = SpeechEngineId.SYSTEM,
@@ -134,6 +145,8 @@ data class CommunicatorUiState(
     val errorMessage: String? = null,
     val boardset: LoadedBoardset? = null,
     val boardStack: List<String> = emptyList(),
+    val folderTransitionDirection: FolderTransitionDirection = FolderTransitionDirection.NONE,
+    val autoReturnHighlightedTileId: String? = null,
     val pageIndexByBoardId: Map<String, Int> = emptyMap(),
     val stripState: MessageStripState = MessageStripState(),
     val isSpeaking: Boolean = false,
@@ -179,4 +192,22 @@ data class CommunicatorUiState(
 
     val isAtHome: Boolean
         get() = boardStack.size <= 1
+
+    /**
+     * Locates the folder tile in the parent board that opens the currently visible folder
+     * so the tinted folder header strip matches that folder's Fitzgerald Key color.
+     */
+    val currentFolderTile: ObfButton?
+        get() {
+            val activeId = currentBoardId ?: return null
+            if (isAtHome) return null
+            val parentId = boardStack.dropLast(1).lastOrNull() ?: boardset?.rootBoardId
+            val parentBoard = parentId?.let { boardset?.boardsById?.get(it) }
+            val matchInParent = parentBoard?.buttons?.firstOrNull { it.loadBoard?.id == activeId }
+            if (matchInParent != null) return matchInParent
+            return boardset?.boardsById?.values
+                ?.asSequence()
+                ?.flatMap { it.buttons.asSequence() }
+                ?.firstOrNull { it.loadBoard?.id == activeId }
+        }
 }

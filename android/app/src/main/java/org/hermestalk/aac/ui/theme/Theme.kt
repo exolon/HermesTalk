@@ -1,5 +1,6 @@
 package org.hermestalk.aac.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -8,6 +9,37 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import org.hermestalk.aac.data.model.TileStyleDef
+
+enum class ThemeMode(val persistedValue: String) {
+    AUTO("auto"),
+    LIGHT("light"),
+    DARK("dark");
+
+    fun resolveDarkTheme(isSystemDark: Boolean): Boolean = when (this) {
+        AUTO -> isSystemDark
+        LIGHT -> false
+        DARK -> true
+    }
+
+    companion object {
+        /**
+         * Migrates legacy boolean dark_theme preferences cleanly while defaulting
+         * new installs to [AUTO] (follow system theme).
+         */
+        fun fromPersisted(themeMode: String?, legacyDarkTheme: Boolean? = null): ThemeMode {
+            when (themeMode?.trim()?.lowercase()) {
+                "auto" -> return AUTO
+                "light" -> return LIGHT
+                "dark" -> return DARK
+            }
+            return when (legacyDarkTheme) {
+                true -> DARK
+                false -> LIGHT
+                null -> AUTO
+            }
+        }
+    }
+}
 
 private val LightColors = lightColorScheme(
     primary = LightPrimary,
@@ -39,20 +71,33 @@ private val DarkColors = darkColorScheme(
     outline = DarkOutline
 )
 
+private val TrueBlackDarkColors = DarkColors.copy(
+    background = TrueBlackBackground,
+    surface = TrueBlackSurface,
+    surfaceVariant = TrueBlackSurfaceVariant,
+    outline = TrueBlackOutline
+)
+
 val LocalFitzgeraldPalette = staticCompositionLocalOf { LightFitzgeraldPalette }
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
 @Composable
 fun HermesTalkTheme(
-    darkTheme: Boolean,
+    themeMode: ThemeMode,
+    oledTrueBlack: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColors else LightColors
-    val fitzgerald = if (darkTheme) DarkFitzgeraldPalette else LightFitzgeraldPalette
+    val isDark = themeMode.resolveDarkTheme(isSystemInDarkTheme())
+    val colorScheme = when {
+        isDark && oledTrueBlack -> TrueBlackDarkColors
+        isDark -> DarkColors
+        else -> LightColors
+    }
+    val fitzgerald = if (isDark) DarkFitzgeraldPalette else LightFitzgeraldPalette
 
     CompositionLocalProvider(
         LocalFitzgeraldPalette provides fitzgerald,
-        LocalIsDarkTheme provides darkTheme
+        LocalIsDarkTheme provides isDark
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

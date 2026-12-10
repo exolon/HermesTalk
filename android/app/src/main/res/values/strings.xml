@@ -39,8 +39,13 @@
     <string name="lang_greek">Ελληνικά</string>
     <string name="lang_english">English</string>
     <string name="board_theme_title">Appearance</string>
+    <string name="board_theme_auto">Auto (System)</string>
     <string name="board_theme_light">Light</string>
     <string name="board_theme_dark">Dark</string>
+    <string name="board_theme_oled_title">True Black (OLED)</string>
+    <string name="board_theme_oled_desc">Use pure black backgrounds in Dark theme while keeping tile borders and text crisp</string>
+    <string name="board_fullscreen_title">Full Screen (Hide Status Bar)</string>
+    <string name="board_fullscreen_desc">Hide the top status bar on the communication board while keeping the bottom navigation bar visible</string>
     <string name="board_label_position_title">Tile Label Position</string>
     <string name="board_label_below">Below Picture</string>
     <string name="board_label_above">Above Picture</string>
@@ -82,6 +87,8 @@
     <string name="voice_tuning_title">Speech Rate &amp; Pitch</string>
     <string name="voice_rate_label">Speech Rate</string>
     <string name="voice_pitch_label">Pitch</string>
+    <string name="voice_folder_nav_sound_title">Folder Navigation Sound</string>
+    <string name="voice_folder_nav_sound_desc">Play a soft tone when opening a folder or returning manually to Home</string>
     <string name="voice_cache_label">Audio Cache: %1$.1f / 75 MB</string>
     <string name="voice_cache_clear">Clear Audio Cache</string>
 
@@ -251,6 +258,7 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">What is new in HermesTalk</string>
+    <string name="changelog_v091">Added Auto (System) theme with optional True Black (OLED) dark mode, Full Screen status-bar hiding, a soft folder navigation sound, and smooth animated folder transitions with a tinted folder header bar and brief tile highlight before Auto-Return.</string>
     <string name="changelog_v090">Added the official HermesTalk winged speech-bubble app icon and a bilingual Privacy Policy page.</string>
     <string name="changelog_v080">Added three ready-to-use Greek starter board levels (Early Starter, Core + Fringe, and Expanding Greek) with automatic backup before switching, optional automatic picture matching when changing levels, and compatibility updates for the latest Android tablets.</string>
     <string name="changelog_v070">Added picture-style previews before downloading symbol packs, one-tap board restyling with instant Undo, tiles that can open other apps, optional Dedicated Home Mode and Screen Pinning controls, and a new Help &amp; Guide tab for newcomers.</string>

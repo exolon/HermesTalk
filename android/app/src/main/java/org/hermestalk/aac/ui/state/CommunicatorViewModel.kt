@@ -3,6 +3,8 @@ package org.hermestalk.aac.ui.state
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -11,6 +13,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.hermestalk.aac.audio.FolderNavigationSoundPlayer
+import org.hermestalk.aac.audio.NoOpFolderNavigationSoundPlayer
 import org.hermestalk.aac.audio.PocketVoicePresets
 import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SupertonicSpeakerPresets
@@ -26,6 +30,7 @@ import org.hermestalk.aac.symbols.SymbolLibraryController
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
+import org.hermestalk.aac.ui.theme.ThemeMode
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -36,8 +41,12 @@ class CommunicatorViewModel(
     private val symbolLibrary: SymbolLibraryController? = null,
     private val loadTileCustomizations: suspend () -> TileCustomizations = { TileCustomizations() },
     private val saveTileCustomizations: suspend (TileCustomizations) -> Unit = {},
-    private val boardsetOps: BoardsetPersistenceOps = BoardsetPersistenceOps.NoOp
+    private val boardsetOps: BoardsetPersistenceOps = BoardsetPersistenceOps.NoOp,
+    private val folderSoundPlayer: FolderNavigationSoundPlayer = NoOpFolderNavigationSoundPlayer,
+    private val autoReturnDwellMs: Long = DEFAULT_AUTO_RETURN_DWELL_MS
 ) : ViewModel() {
+
+    private var pendingAutoReturnJob: Job? = null
 
     private val _uiState = MutableStateFlow(CommunicatorUiState())
     val uiState: StateFlow<CommunicatorUiState> = _uiState.asStateFlow()
@@ -65,6 +74,12 @@ class CommunicatorViewModel(
         saveTileCustomizations = saveTileCustomizations,
         saveProfile = saveProfile,
         onBoardsetReplaced = { loaded, cust -> applyLoadedBoardset(loaded, cust, initializeSpeechFromProfile = false) }
+    )
+    private val settingsHandler = SettingsPreferencesHandler(
+        scope = viewModelScope,
+        uiState = _uiState,
+        ttsSpeaker = ttsSpeaker,
+        saveProfile = saveProfile
     )
 
     init {
@@ -145,12 +160,18 @@ class CommunicatorViewModel(
             ttsSpeaker.setNeuralSpeaker(sid)
             ttsSpeaker.setPocketVoice(pocketVoice)
             ttsSpeaker.setSpeechEngine(loaded.profile.speechEngineId)
+            val themeMode = ThemeMode.fromPersisted(
+                themeMode = loaded.profile.themeMode,
+                legacyDarkTheme = loaded.profile.legacyDarkTheme
+            )
             _uiState.update { state ->
                 state.copy(
                     isLoading = false,
                     errorMessage = null,
                     boardset = loaded,
                     boardStack = listOf(loaded.rootBoardId),
+                    folderTransitionDirection = FolderTransitionDirection.NONE,
+                    autoReturnHighlightedTileId = null,
                     pageIndexByBoardId = emptyMap(),
                     tileSymbolOverrides = customizations.symbolOverrides,
                     tileVisibilityOverrides = customizations.visibilityOverrides,
@@ -160,7 +181,10 @@ class CommunicatorViewModel(
                         labelPosition = labelPos,
                         speakOnTap = defaults.speakOnTap,
                         autoReturnEnabled = defaults.autoReturn,
-                        darkTheme = state.settings.darkTheme,
+                        themeMode = themeMode,
+                        oledTrueBlack = loaded.profile.oledTrueBlack,
+                        fullScreenHideStatusBar = loaded.profile.fullScreenHideStatusBar,
+                        folderNavSoundEnabled = loaded.profile.folderNavSoundEnabled,
                         speechRate = rate,
                         speechPitch = pitch,
                         speechEngineId = ttsSpeaker.speechState.value.activeEngineId,
@@ -170,12 +194,15 @@ class CommunicatorViewModel(
                 )
             }
         } else {
+            cancelPendingAutoReturn()
             _uiState.update { state ->
                 state.copy(
                     isLoading = false,
                     errorMessage = null,
                     boardset = loaded,
                     boardStack = listOf(loaded.rootBoardId),
+                    folderTransitionDirection = FolderTransitionDirection.NONE,
+                    autoReturnHighlightedTileId = null,
                     pageIndexByBoardId = emptyMap(),
                     stripState = MessageStripState(),
                     tileSymbolOverrides = customizations.symbolOverrides,
@@ -186,6 +213,7 @@ class CommunicatorViewModel(
     }
 
     fun onTileTapped(button: ObfButton, sourceBoard: ObfBoard, isFromCorePane: Boolean) {
+        cancelPendingAutoReturn()
         val state = _uiState.value
         if (state.isEditMode) {
             openTileEditSheet(sourceBoard.id, button)
@@ -195,6 +223,9 @@ class CommunicatorViewModel(
         val boardset = state.boardset ?: return
         val targetBoardId = resolveTargetBoardId(button, boardset)
         if (targetBoardId != null) {
+            if (state.settings.folderNavSoundEnabled) {
+                folderSoundPlayer.playFolderOpen()
+            }
             navigateToBoard(targetBoardId)
             return
         }
@@ -229,17 +260,34 @@ class CommunicatorViewModel(
             button = button,
             globalAutoReturnEnabled = state.settings.autoReturnEnabled
         )
-        _uiState.update { current ->
-            val nextStack = if (shouldReturn && current.boardset != null) listOf(current.boardset.rootBoardId) else current.boardStack
-            current.copy(stripState = current.stripState.append(item), boardStack = nextStack)
-        }
-        if (state.settings.speakOnTap && (button.extHermesBehavior?.speakOnTap ?: true)) {
-            ttsSpeaker.speakWord(button.spokenText)
+
+        if (shouldReturn) {
+            // Speak and append immediately; keep visual highlight for 250 ms before returning Home (no folder sound)
+            _uiState.update { current ->
+                current.copy(
+                    stripState = current.stripState.append(item),
+                    autoReturnHighlightedTileId = button.id
+                )
+            }
+            if (state.settings.speakOnTap && (button.extHermesBehavior?.speakOnTap ?: true)) {
+                ttsSpeaker.speakWord(button.spokenText)
+            }
+            scheduleAutoReturnDwell()
+        } else {
+            _uiState.update { current ->
+                current.copy(stripState = current.stripState.append(item))
+            }
+            if (state.settings.speakOnTap && (button.extHermesBehavior?.speakOnTap ?: true)) {
+                ttsSpeaker.speakWord(button.spokenText)
+            }
         }
     }
 
     // --- Caregiver-Gated Edit Mode, Tile & Folder Editor (F02 / F44) ---
-    fun enterEditMode() = editorHandler.enterEditMode()
+    fun enterEditMode() {
+        cancelPendingAutoReturn()
+        editorHandler.enterEditMode()
+    }
     fun exitEditMode() = editorHandler.exitEditMode()
     fun openTileEditSheet(boardId: String, button: ObfButton) = editorHandler.openTileEditSheet(boardId, button)
     fun dismissTileEditSheet() = editorHandler.dismissTileEditSheet()
@@ -303,11 +351,32 @@ class CommunicatorViewModel(
     fun cancelSymbolPackDownload(packId: String) = symbolLibrary?.cancelPackDownload(packId) ?: Unit
     fun deleteSymbolPack(packId: String) = symbolLibrary?.deletePack(packId) ?: Unit
 
-    fun navigateToBoard(boardId: String) = _uiState.update { s ->
-        if (s.boardset?.boardsById?.containsKey(boardId) != true || s.currentBoardId == boardId) s
-        else s.copy(boardStack = s.boardStack + boardId)
+    fun navigateToBoard(boardId: String) {
+        cancelPendingAutoReturn()
+        _uiState.update { s ->
+            if (s.boardset?.boardsById?.containsKey(boardId) != true || s.currentBoardId == boardId) s
+            else s.copy(
+                boardStack = s.boardStack + boardId,
+                folderTransitionDirection = FolderTransitionDirection.ENTER_FOLDER
+            )
+        }
     }
-    fun navigateBack() = _uiState.update { s -> if (s.boardStack.size <= 1) s else s.copy(boardStack = s.boardStack.dropLast(1)) }
+
+    fun navigateBack() {
+        cancelPendingAutoReturn()
+        val state = _uiState.value
+        if (state.boardStack.size <= 1) return
+        if (!state.isEditMode && state.settings.folderNavSoundEnabled) {
+            folderSoundPlayer.playFolderBack()
+        }
+        _uiState.update { s ->
+            if (s.boardStack.size <= 1) s
+            else s.copy(
+                boardStack = s.boardStack.dropLast(1),
+                folderTransitionDirection = FolderTransitionDirection.RETURN_HOME
+            )
+        }
+    }
     fun onBoardPageChanged(boardId: String, pageIndex: Int) = _uiState.update { s ->
         if (s.pageIndexByBoardId[boardId] == pageIndex) s else s.copy(pageIndexByBoardId = s.pageIndexByBoardId + (boardId to pageIndex))
     }
@@ -335,43 +404,24 @@ class CommunicatorViewModel(
     }
     fun selectCaregiverTab(tab: CaregiverSettingsTab) = _uiState.update { it.copy(caregiverSettingsTab = tab) }
     fun closeCaregiverSheet() = _uiState.update { it.copy(isCaregiverSheetOpen = false, backupFeedback = null) }
-    fun setPagingMode(mode: PagingMode) = _uiState.update { it.copy(settings = it.settings.copy(pagingMode = mode)) }
-    fun setLabelPosition(position: LabelPosition) = _uiState.update { it.copy(settings = it.settings.copy(labelPosition = position)) }
-    fun setSpeakOnTap(enabled: Boolean) = _uiState.update { it.copy(settings = it.settings.copy(speakOnTap = enabled)) }
-    fun setAutoReturnEnabled(enabled: Boolean) = _uiState.update { it.copy(settings = it.settings.copy(autoReturnEnabled = enabled)) }
-    fun setDarkTheme(enabled: Boolean) = _uiState.update { it.copy(settings = it.settings.copy(darkTheme = enabled)) }
-    fun setSpeechRate(rate: Float) = updateSpeechTuning(rate.coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE), _uiState.value.settings.speechPitch)
-    fun setSpeechPitch(pitch: Float) = updateSpeechTuning(_uiState.value.settings.speechRate, pitch.coerceIn(TtsSpeaker.MIN_SPEECH_PITCH, TtsSpeaker.MAX_SPEECH_PITCH))
-    fun resetSpeechTuning() = updateSpeechTuning(TtsSpeaker.DEFAULT_SPEECH_RATE, TtsSpeaker.DEFAULT_SPEECH_PITCH)
-
-    fun selectGreekVoice(voiceName: String) {
-        ttsSpeaker.setPreferredVoice(voiceName)
-        persistProfileUpdate({ it.copy(ttsVoiceName = voiceName) }, { it.copy(selectedVoiceName = voiceName) })
-    }
-    fun selectSpeechEngine(engineId: String) {
-        ttsSpeaker.setSpeechEngine(engineId)
-        val effective = ttsSpeaker.speechState.value.activeEngineId
-        persistProfileUpdate({ it.copy(speechEngineId = effective) }, { it.copy(settings = it.settings.copy(speechEngineId = effective)) })
-    }
-    fun selectNeuralSpeaker(sid: Int) {
-        val safeSid = SupertonicSpeakerPresets.clampSpeakerId(sid, SupertonicSpeakerPresets.presets.size)
-        ttsSpeaker.setNeuralSpeaker(safeSid)
-        persistProfileUpdate({ it.copy(neuralSpeakerId = safeSid) }, { it.copy(settings = it.settings.copy(neuralSpeakerId = safeSid)) })
-    }
-    fun selectPocketVoice(voiceId: String) {
-        val safeVoice = PocketVoicePresets.sanitizeVoiceId(voiceId)
-        ttsSpeaker.setPocketVoice(safeVoice)
-        persistProfileUpdate({ it.copy(pocketVoiceId = safeVoice) }, { it.copy(settings = it.settings.copy(pocketVoiceId = safeVoice)) })
-    }
+    fun setPagingMode(mode: PagingMode) = settingsHandler.setPagingMode(mode)
+    fun setLabelPosition(position: LabelPosition) = settingsHandler.setLabelPosition(position)
+    fun setSpeakOnTap(enabled: Boolean) = settingsHandler.setSpeakOnTap(enabled)
+    fun setAutoReturnEnabled(enabled: Boolean) = settingsHandler.setAutoReturnEnabled(enabled)
+    fun setThemeMode(mode: ThemeMode) = settingsHandler.setThemeMode(mode)
+    fun setOledTrueBlack(enabled: Boolean) = settingsHandler.setOledTrueBlack(enabled)
+    fun setFullScreenHideStatusBar(enabled: Boolean) = settingsHandler.setFullScreenHideStatusBar(enabled)
+    fun setFolderNavSoundEnabled(enabled: Boolean) = settingsHandler.setFolderNavSoundEnabled(enabled)
+    fun setSpeechRate(rate: Float) = settingsHandler.setSpeechRate(rate)
+    fun setSpeechPitch(pitch: Float) = settingsHandler.setSpeechPitch(pitch)
+    fun resetSpeechTuning() = settingsHandler.resetSpeechTuning()
+    fun selectGreekVoice(voiceName: String) = settingsHandler.selectGreekVoice(voiceName)
+    fun selectSpeechEngine(engineId: String) = settingsHandler.selectSpeechEngine(engineId)
+    fun selectNeuralSpeaker(sid: Int) = settingsHandler.selectNeuralSpeaker(sid)
+    fun selectPocketVoice(voiceId: String) = settingsHandler.selectPocketVoice(voiceId)
     fun startVoicePackDownload(packId: String) = ttsSpeaker.startVoicePackDownload(packId)
     fun cancelVoicePackDownload(packId: String) = ttsSpeaker.cancelVoicePackDownload(packId)
-    fun deleteVoicePack(packId: String) {
-        val wasActive = _uiState.value.settings.speechEngineId == packId
-        ttsSpeaker.deleteVoicePack(packId)
-        if (wasActive) {
-            persistProfileUpdate({ it.copy(speechEngineId = SpeechEngineId.SYSTEM) }, { it.copy(settings = it.settings.copy(speechEngineId = SpeechEngineId.SYSTEM)) })
-        }
-    }
+    fun deleteVoicePack(packId: String) = settingsHandler.deleteVoicePack(packId)
     fun clearAudioCache() = ttsSpeaker.clearAudioCache()
     fun testGreekVoice() = ttsSpeaker.speakWord("Γεια! Αυτή είναι η φωνή μου.")
     fun refreshVoiceStatus() {
@@ -380,10 +430,42 @@ class CommunicatorViewModel(
     }
 
     override fun onCleared() {
+        cancelPendingAutoReturn()
         editorHandler.cancelSearch()
         ttsSpeaker.shutdown()
+        folderSoundPlayer.release()
         symbolLibrary?.shutdown()
         super.onCleared()
+    }
+
+    private fun scheduleAutoReturnDwell() {
+        pendingAutoReturnJob?.cancel()
+        pendingAutoReturnJob = viewModelScope.launch {
+            if (autoReturnDwellMs > 0L) {
+                delay(autoReturnDwellMs)
+            }
+            _uiState.update { current ->
+                val rootId = current.boardset?.rootBoardId
+                if (rootId != null && !current.isAtHome) {
+                    current.copy(
+                        boardStack = listOf(rootId),
+                        folderTransitionDirection = FolderTransitionDirection.RETURN_HOME,
+                        autoReturnHighlightedTileId = null
+                    )
+                } else {
+                    current.copy(autoReturnHighlightedTileId = null)
+                }
+            }
+            pendingAutoReturnJob = null
+        }
+    }
+
+    private fun cancelPendingAutoReturn() {
+        pendingAutoReturnJob?.cancel()
+        pendingAutoReturnJob = null
+        if (_uiState.value.autoReturnHighlightedTileId != null) {
+            _uiState.update { it.copy(autoReturnHighlightedTileId = null) }
+        }
     }
 
     private fun persistBoardset(boardset: LoadedBoardset) {
@@ -399,33 +481,6 @@ class CommunicatorViewModel(
         viewModelScope.launch { runCatching { saveTileCustomizations(snapshot) } }
     }
 
-    private fun updateSpeechTuning(rate: Float, pitch: Float) {
-        ttsSpeaker.setSpeechTuning(rate = rate, pitch = pitch)
-        persistProfileUpdate(
-            { it.copy(tts = it.tts.copy(rate = rate, pitch = pitch)) },
-            { it.copy(settings = it.settings.copy(speechRate = rate, speechPitch = pitch)) }
-        )
-    }
-
-    private fun persistProfileUpdate(
-        transformProfile: (UserProfile) -> UserProfile,
-        transformState: (CommunicatorUiState) -> CommunicatorUiState
-    ) {
-        val currentBoardset = _uiState.value.boardset
-        val updatedProfile = currentBoardset?.profile?.let(transformProfile)
-        _uiState.update { state ->
-            val updatedBoardset = if (state.boardset != null && updatedProfile != null) {
-                state.boardset.copy(profile = updatedProfile)
-            } else {
-                state.boardset
-            }
-            transformState(state.copy(boardset = updatedBoardset))
-        }
-        if (updatedProfile != null) {
-            viewModelScope.launch { runCatching { saveProfile(updatedProfile) } }
-        }
-    }
-
     private fun resolveTargetBoardId(button: ObfButton, boardset: LoadedBoardset): String? {
         val loadRef = button.loadBoard ?: return null
         if (loadRef.id != null && boardset.boardsById.containsKey(loadRef.id)) return loadRef.id
@@ -436,6 +491,8 @@ class CommunicatorViewModel(
     }
 
     companion object {
+        const val DEFAULT_AUTO_RETURN_DWELL_MS: Long = 250L
+
         fun factory(
             loadBoardset: suspend () -> LoadedBoardset,
             ttsSpeaker: TtsSpeaker,
@@ -443,7 +500,8 @@ class CommunicatorViewModel(
             symbolLibrary: SymbolLibraryController? = null,
             loadTileCustomizations: suspend () -> TileCustomizations = { TileCustomizations() },
             saveTileCustomizations: suspend (TileCustomizations) -> Unit = {},
-            boardsetOps: BoardsetPersistenceOps = BoardsetPersistenceOps.NoOp
+            boardsetOps: BoardsetPersistenceOps = BoardsetPersistenceOps.NoOp,
+            folderSoundPlayer: FolderNavigationSoundPlayer = NoOpFolderNavigationSoundPlayer
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = CommunicatorViewModel(
@@ -453,7 +511,8 @@ class CommunicatorViewModel(
                 symbolLibrary = symbolLibrary,
                 loadTileCustomizations = loadTileCustomizations,
                 saveTileCustomizations = saveTileCustomizations,
-                boardsetOps = boardsetOps
+                boardsetOps = boardsetOps,
+                folderSoundPlayer = folderSoundPlayer
             ) as T
         }
     }

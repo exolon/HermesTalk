@@ -74,6 +74,7 @@ fun AacTile(
     symbolOverride: TileSymbolOverride? = null,
     isHidden: Boolean = false,
     isEditMode: Boolean = false,
+    isHighlighted: Boolean = false,
     onEmptySlotTap: (() -> Unit)? = null
 ) {
     val tileShape = RoundedCornerShape(14.dp)
@@ -103,8 +104,9 @@ fun AacTile(
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val isActivelyPressed = isPressed || isHighlighted
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.96f else 1f,
+        targetValue = if (isActivelyPressed) 0.96f else 1f,
         label = "tilePressScale"
     )
 
@@ -145,10 +147,15 @@ fun AacTile(
     }
 
     val isTextOnly = button.extHermesVisibility == ObfButton.Visibility.TEXT_ONLY
-    val tileBorder = if (isEditMode) {
-        BorderStroke(2.dp, editAmber)
+    val tileBorder = when {
+        isEditMode -> BorderStroke(2.dp, editAmber)
+        isHighlighted -> BorderStroke(2.5.dp, accent.accent)
+        else -> BorderStroke(1.5.dp, accent.border)
+    }
+    val tileSurfaceColor = if (isHighlighted && !isEditMode) {
+        accent.accent.copy(alpha = if (isDark) 0.24f else 0.14f)
     } else {
-        BorderStroke(1.5.dp, accent.border)
+        MaterialTheme.colorScheme.surface
     }
 
     val tileBody: @Composable () -> Unit = {
@@ -306,10 +313,10 @@ fun AacTile(
             onClick = { onTap(button) },
             interactionSource = interactionSource,
             shape = tileShape,
-            color = MaterialTheme.colorScheme.surface,
+            color = tileSurfaceColor,
             border = tileBorder,
             tonalElevation = 0.dp,
-            shadowElevation = if (isPressed) 0.dp else 1.5.dp,
+            shadowElevation = if (isActivelyPressed) 0.dp else 1.5.dp,
             modifier = modifier
                 .scale(scale)
                 .semantics {

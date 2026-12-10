@@ -69,6 +69,7 @@ tools/tts-eval/pocket-export/release-v1/
 *.onnx
 *.safetensors
 *.wav
+!android/app/src/main/res/raw/sfx_*.wav
 
 # =============================================================================
 # Offline Symbol Pack Packager (tools/symbol-packs/)

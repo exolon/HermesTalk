@@ -1,5 +1,15 @@
 package org.hermestalk.aac.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,9 +35,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +48,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.data.model.BoardManifest
@@ -47,9 +61,23 @@ import org.hermestalk.aac.data.repository.BoardPage
 import org.hermestalk.aac.data.repository.GridPagerSlicer
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
+import org.hermestalk.aac.ui.state.FolderTransitionDirection
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.PagingMode
+import org.hermestalk.aac.ui.theme.LocalFitzgeraldPalette
+import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
+import org.hermestalk.aac.ui.theme.resolveTileAccent
 import java.io.File
+
+private const val FOLDER_TRANSITION_MS = 160
+private const val FOLDER_EXIT_FADE_MS = 110
+
+private data class FringeBoardFrame(
+    val board: ObfBoard,
+    val isAtHome: Boolean,
+    val folderStyleId: String?,
+    val folderBorderColorHex: String?
+)
 
 @Composable
 fun FringeGridPane(
@@ -69,43 +97,107 @@ fun FringeGridPane(
     tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
     tileVisibilityOverrides: Map<String, Boolean> = emptyMap(),
     isEditMode: Boolean = false,
-    onEmptySlotTapped: ((row: Int, col: Int) -> Unit)? = null
+    onEmptySlotTapped: ((row: Int, col: Int) -> Unit)? = null,
+    folderAccentStyleId: String? = null,
+    folderBorderColorHex: String? = null,
+    folderTransitionDirection: FolderTransitionDirection = FolderTransitionDirection.NONE,
+    autoReturnHighlightedTileId: String? = null,
+    isReducedMotion: Boolean = false
+) {
+    val targetFrame = FringeBoardFrame(
+        board = board,
+        isAtHome = isAtHome,
+        folderStyleId = folderAccentStyleId,
+        folderBorderColorHex = folderBorderColorHex
+    )
+
+    AnimatedContent(
+        targetState = targetFrame,
+        contentKey = { it.board.id },
+        transitionSpec = {
+            if (isReducedMotion || folderTransitionDirection == FolderTransitionDirection.NONE) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                val initialScale = when (folderTransitionDirection) {
+                    FolderTransitionDirection.ENTER_FOLDER -> 0.96f
+                    FolderTransitionDirection.RETURN_HOME -> 1.03f
+                    FolderTransitionDirection.NONE -> 1.0f
+                }
+                val enter = scaleIn(
+                    initialScale = initialScale,
+                    animationSpec = tween(durationMillis = FOLDER_TRANSITION_MS, easing = FastOutSlowInEasing)
+                ) + fadeIn(
+                    animationSpec = tween(durationMillis = FOLDER_TRANSITION_MS, easing = FastOutSlowInEasing)
+                )
+                val exit = fadeOut(
+                    animationSpec = tween(durationMillis = FOLDER_EXIT_FADE_MS, easing = FastOutSlowInEasing)
+                )
+                enter togetherWith exit
+            }
+        },
+        label = "fringeFolderTransition",
+        modifier = modifier.fillMaxSize()
+    ) { frame ->
+        FringeBoardBody(
+            board = frame.board,
+            isAtHome = frame.isAtHome,
+            folderAccentStyleId = frame.folderStyleId,
+            folderBorderColorHex = frame.folderBorderColorHex,
+            savedPageIndex = savedPageIndex,
+            manifest = manifest,
+            styleCatalog = styleCatalog,
+            boardsetDir = boardsetDir,
+            pagingMode = pagingMode,
+            globalLabelPosition = globalLabelPosition,
+            onTileTapped = onTileTapped,
+            onNavigateBack = onNavigateBack,
+            onPageChanged = onPageChanged,
+            isPortrait = isPortrait,
+            tileSymbolOverrides = tileSymbolOverrides,
+            tileVisibilityOverrides = tileVisibilityOverrides,
+            isEditMode = isEditMode,
+            onEmptySlotTapped = onEmptySlotTapped,
+            autoReturnHighlightedTileId = autoReturnHighlightedTileId
+        )
+    }
+}
+
+@Composable
+private fun FringeBoardBody(
+    board: ObfBoard,
+    isAtHome: Boolean,
+    folderAccentStyleId: String?,
+    folderBorderColorHex: String?,
+    savedPageIndex: Int,
+    manifest: BoardManifest,
+    styleCatalog: StyleCatalog,
+    boardsetDir: File?,
+    pagingMode: PagingMode,
+    globalLabelPosition: LabelPosition,
+    onTileTapped: (ObfButton) -> Unit,
+    onNavigateBack: () -> Unit,
+    onPageChanged: (Int) -> Unit,
+    isPortrait: Boolean,
+    tileSymbolOverrides: Map<String, TileSymbolOverride>,
+    tileVisibilityOverrides: Map<String, Boolean>,
+    isEditMode: Boolean,
+    onEmptySlotTapped: ((row: Int, col: Int) -> Unit)?,
+    autoReturnHighlightedTileId: String?
 ) {
     val buttonMap = remember(board) { board.buttonMap() }
     val imageMap = remember(board) { board.imageMap() }
     val cellGap: Dp = (board.extHermesLayoutGeometry?.cellGapDp ?: 8).dp
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize()) {
         if (!isAtHome) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 6.dp)
-            ) {
-                FilledTonalButton(
-                    onClick = onNavigateBack,
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Πίσω",
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Αρχική",
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = board.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+            TintedFolderHeaderStrip(
+                folderTitle = board.name,
+                styleCatalog = styleCatalog,
+                folderAccentStyleId = folderAccentStyleId,
+                folderBorderColorHex = folderBorderColorHex,
+                onNavigateBack = onNavigateBack
+            )
+            Spacer(modifier = Modifier.height(6.dp))
         }
 
         // Measure viewport so Continuous Scroll matches Snap page heights and portrait caps aspect ratio
@@ -157,6 +249,7 @@ fun FringeGridPane(
                             tileSymbolOverrides = tileSymbolOverrides,
                             tileVisibilityOverrides = tileVisibilityOverrides,
                             isEditMode = isEditMode,
+                            autoReturnHighlightedTileId = autoReturnHighlightedTileId,
                             onTileTapped = onTileTapped,
                             onEmptySlotTapped = onEmptySlotTapped,
                             onPageChanged = onPageChanged
@@ -216,6 +309,7 @@ fun FringeGridPane(
                                 symbolOverride = symbolOverride,
                                 isHidden = isHidden,
                                 isEditMode = isEditMode,
+                                isHighlighted = button?.id != null && button.id == autoReturnHighlightedTileId,
                                 onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(rowIdx, colIdx) } },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -225,6 +319,71 @@ fun FringeGridPane(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TintedFolderHeaderStrip(
+    folderTitle: String,
+    styleCatalog: StyleCatalog,
+    folderAccentStyleId: String?,
+    folderBorderColorHex: String?,
+    onNavigateBack: () -> Unit
+) {
+    val palette = LocalFitzgeraldPalette.current
+    val isDark = LocalIsDarkTheme.current
+    val styleDef = folderAccentStyleId?.let { styleCatalog.styles[it] }
+    val accent = resolveTileAccent(
+        styleDef = styleDef,
+        isFolder = true,
+        palette = palette,
+        darkTheme = isDark,
+        styleId = folderAccentStyleId,
+        borderColorHex = folderBorderColorHex
+    )
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = accent.accent.copy(alpha = if (isDark) 0.20f else 0.12f),
+        border = BorderStroke(1.dp, accent.border.copy(alpha = 0.85f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 5.dp)
+        ) {
+            FilledTonalButton(
+                onClick = onNavigateBack,
+                shape = RoundedCornerShape(999.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = accent.accent.copy(alpha = if (isDark) 0.34f else 0.22f),
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "Πίσω",
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(5.dp))
+                Text(
+                    text = "Αρχική",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = folderTitle,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
@@ -245,6 +404,7 @@ private fun VerticalSnapBoardContent(
     tileSymbolOverrides: Map<String, TileSymbolOverride>,
     tileVisibilityOverrides: Map<String, Boolean>,
     isEditMode: Boolean,
+    autoReturnHighlightedTileId: String?,
     onTileTapped: (ObfButton) -> Unit,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)?,
     onPageChanged: (Int) -> Unit
@@ -310,6 +470,7 @@ private fun VerticalSnapBoardContent(
                                 symbolOverride = symbolOverride,
                                 isHidden = isHidden,
                                 isEditMode = isEditMode,
+                                isHighlighted = button?.id != null && button.id == autoReturnHighlightedTileId,
                                 onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(globalRowIdx, colIdx) } },
                                 modifier = Modifier
                                     .weight(1f)

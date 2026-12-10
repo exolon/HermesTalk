@@ -1,0 +1,142 @@
+package org.hermestalk.aac.ui.state
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.hermestalk.aac.audio.PocketVoicePresets
+import org.hermestalk.aac.audio.SpeechEngineId
+import org.hermestalk.aac.audio.SupertonicSpeakerPresets
+import org.hermestalk.aac.audio.TtsSpeaker
+import org.hermestalk.aac.data.model.UserProfile
+import org.hermestalk.aac.ui.theme.ThemeMode
+
+/**
+ * Encapsulates Caregiver Settings mutations (display, theme, full-screen, audio cues,
+ * and speech voice/engine tuning) along with atomic [UserProfile] persistence.
+ */
+internal class SettingsPreferencesHandler(
+    private val scope: CoroutineScope,
+    private val uiState: MutableStateFlow<CommunicatorUiState>,
+    private val ttsSpeaker: TtsSpeaker,
+    private val saveProfile: suspend (UserProfile) -> Unit
+) {
+    fun setPagingMode(mode: PagingMode) =
+        uiState.update { it.copy(settings = it.settings.copy(pagingMode = mode)) }
+
+    fun setLabelPosition(position: LabelPosition) =
+        uiState.update { it.copy(settings = it.settings.copy(labelPosition = position)) }
+
+    fun setSpeakOnTap(enabled: Boolean) =
+        uiState.update { it.copy(settings = it.settings.copy(speakOnTap = enabled)) }
+
+    fun setAutoReturnEnabled(enabled: Boolean) =
+        uiState.update { it.copy(settings = it.settings.copy(autoReturnEnabled = enabled)) }
+
+    fun setThemeMode(mode: ThemeMode) = persistProfileUpdate(
+        transformProfile = { it.copy(themeMode = mode.persistedValue, legacyDarkTheme = null) },
+        transformState = { it.copy(settings = it.settings.copy(themeMode = mode)) }
+    )
+
+    fun setOledTrueBlack(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(oledTrueBlack = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(oledTrueBlack = enabled)) }
+    )
+
+    fun setFullScreenHideStatusBar(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(fullScreenHideStatusBar = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(fullScreenHideStatusBar = enabled)) }
+    )
+
+    fun setFolderNavSoundEnabled(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(folderNavSoundEnabled = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(folderNavSoundEnabled = enabled)) }
+    )
+
+    fun setSpeechRate(rate: Float) = updateSpeechTuning(
+        rate = rate.coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE),
+        pitch = uiState.value.settings.speechPitch
+    )
+
+    fun setSpeechPitch(pitch: Float) = updateSpeechTuning(
+        rate = uiState.value.settings.speechRate,
+        pitch = pitch.coerceIn(TtsSpeaker.MIN_SPEECH_PITCH, TtsSpeaker.MAX_SPEECH_PITCH)
+    )
+
+    fun resetSpeechTuning() = updateSpeechTuning(
+        rate = TtsSpeaker.DEFAULT_SPEECH_RATE,
+        pitch = TtsSpeaker.DEFAULT_SPEECH_PITCH
+    )
+
+    fun selectGreekVoice(voiceName: String) {
+        ttsSpeaker.setPreferredVoice(voiceName)
+        persistProfileUpdate(
+            transformProfile = { it.copy(ttsVoiceName = voiceName) },
+            transformState = { it.copy(selectedVoiceName = voiceName) }
+        )
+    }
+
+    fun selectSpeechEngine(engineId: String) {
+        ttsSpeaker.setSpeechEngine(engineId)
+        val effective = ttsSpeaker.speechState.value.activeEngineId
+        persistProfileUpdate(
+            transformProfile = { it.copy(speechEngineId = effective) },
+            transformState = { it.copy(settings = it.settings.copy(speechEngineId = effective)) }
+        )
+    }
+
+    fun selectNeuralSpeaker(sid: Int) {
+        val safeSid = SupertonicSpeakerPresets.clampSpeakerId(sid, SupertonicSpeakerPresets.presets.size)
+        ttsSpeaker.setNeuralSpeaker(safeSid)
+        persistProfileUpdate(
+            transformProfile = { it.copy(neuralSpeakerId = safeSid) },
+            transformState = { it.copy(settings = it.settings.copy(neuralSpeakerId = safeSid)) }
+        )
+    }
+
+    fun selectPocketVoice(voiceId: String) {
+        val safeVoice = PocketVoicePresets.sanitizeVoiceId(voiceId)
+        ttsSpeaker.setPocketVoice(safeVoice)
+        persistProfileUpdate(
+            transformProfile = { it.copy(pocketVoiceId = safeVoice) },
+            transformState = { it.copy(settings = it.settings.copy(pocketVoiceId = safeVoice)) }
+        )
+    }
+
+    fun deleteVoicePack(packId: String) {
+        val wasActive = uiState.value.settings.speechEngineId == packId
+        ttsSpeaker.deleteVoicePack(packId)
+        if (wasActive) {
+            persistProfileUpdate(
+                transformProfile = { it.copy(speechEngineId = SpeechEngineId.SYSTEM) },
+                transformState = { it.copy(settings = it.settings.copy(speechEngineId = SpeechEngineId.SYSTEM)) }
+            )
+        }
+    }
+
+    private fun updateSpeechTuning(rate: Float, pitch: Float) {
+        ttsSpeaker.setSpeechTuning(rate = rate, pitch = pitch)
+        persistProfileUpdate(
+            transformProfile = { it.copy(tts = it.tts.copy(rate = rate, pitch = pitch)) },
+            transformState = { it.copy(settings = it.settings.copy(speechRate = rate, speechPitch = pitch)) }
+        )
+    }
+
+    private fun persistProfileUpdate(
+        transformProfile: (UserProfile) -> UserProfile,
+        transformState: (CommunicatorUiState) -> CommunicatorUiState
+    ) {
+        val updatedProfile = uiState.value.boardset?.profile?.let(transformProfile)
+        uiState.update { state ->
+            val updatedBoardset = if (state.boardset != null && updatedProfile != null) {
+                state.boardset.copy(profile = updatedProfile)
+            } else {
+                state.boardset
+            }
+            transformState(state.copy(boardset = updatedBoardset))
+        }
+        if (updatedProfile != null) {
+            scope.launch { runCatching { saveProfile(updatedProfile) } }
+        }
+    }
+}

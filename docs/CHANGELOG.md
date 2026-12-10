@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-10 (Build 12)
+
+### Added
+- 3-option **Appearance** selector (`Auto (System)` / `Light` / `Dark`) plus an optional **True Black (OLED)** dark-mode switch (`#000000` background/surfaces with crisp Fitzgerald borders and high-contrast text), persisted cleanly in `UserProfile` with legacy preference migration.
+- **Full Screen (Hide Status Bar)** mode (default ON) using `WindowInsetsControllerCompat` (`BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`) that hides only the top status bar on the communicator screen, keeps the bottom navigation bar and display-cutout safe padding intact, and automatically restores the status bar while Caregiver Settings is open.
+- **Folder Navigation Sound** toggle in Voices & Speech (default ON) powered by a zero-audio-focus `SoundPool` playing subtle ~50 ms muted marimba wood-pops (`sfx_folder_open.wav`, `sfx_folder_back.wav`) at `-14 dB` relative gain on manual folder open and manual Back only.
+- Tinted **Folder Header Strip** colored softly with each folder's Fitzgerald Key accent + clear `← Αρχική` back pill, `160 ms` directional `AnimatedContent` fringe-grid transitions (keeping Message Strip and Pinned Core stationary, honoring system Reduced Motion `ANIMATOR_DURATION_SCALE == 0`), and a cancellable **250 ms Auto-Return dwell** that highlights the tapped tile before smoothly returning Home.
+- Embedded native debug symbol tables (`ndk.debugSymbolLevel = "SYMBOL_TABLE"`) in Release `.aab` builds for Google Play Console.
+
 ## [0.9.0] - 2026-12-09 (Build 11)
 
 ### Added
