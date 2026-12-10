@@ -27,6 +27,9 @@ import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.data.repository.BoardsetEditorEngine
 import org.hermestalk.aac.data.repository.LoadedBoardset
+import org.hermestalk.aac.data.repository.SentenceHistoryData
+import org.hermestalk.aac.data.repository.SentenceHistoryReducer
+import org.hermestalk.aac.data.repository.TileAudioBoardBinder
 import org.hermestalk.aac.keyboard.GreekAutocompleteEngine
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
@@ -57,7 +60,10 @@ class CommunicatorViewModel(
     savedStateHandle: SavedStateHandle = SavedStateHandle(),
     loadAutocompleteEngine: suspend () -> GreekAutocompleteEngine = { GreekAutocompleteEngine.EMPTY },
     loadPersonalWordFrequencies: suspend () -> Map<String, Int> = { emptyMap() },
-    savePersonalWordFrequencies: suspend (Map<String, Int>) -> Unit = {}
+    savePersonalWordFrequencies: suspend (Map<String, Int>) -> Unit = {},
+    private val loadSentenceHistory: suspend () -> SentenceHistoryData = { SentenceHistoryData() },
+    private val saveSentenceHistory: suspend (SentenceHistoryData) -> Unit = {},
+    private val deleteOrphanedAudioFile: (String) -> Unit = {}
 ) : ViewModel() {
 
     private var pendingAutoReturnJob: Job? = null
@@ -78,7 +84,8 @@ class CommunicatorViewModel(
         resolveTargetBoardId = ::resolveTargetBoardId,
         onNavigateToBoard = ::navigateToBoard,
         onPersistBoardset = ::persistBoardset,
-        onPersistCustomizations = ::persistCurrentCustomizations
+        onPersistCustomizations = ::persistCurrentCustomizations,
+        onDeleteOrphanedAudio = deleteOrphanedAudioFile
     )
     private val backupHandler = BackupRestoreHandler(
         scope = viewModelScope,
@@ -122,7 +129,15 @@ class CommunicatorViewModel(
         observeSpeechState()
         observeSymbolPacks()
         keyboardHandler.initializeAsync()
+        loadInitialSentenceHistory()
         loadInitialBoardset()
+    }
+
+    private fun loadInitialSentenceHistory() {
+        viewModelScope.launch {
+            val loaded = runCatching { loadSentenceHistory() }.getOrDefault(SentenceHistoryData())
+            _uiState.update { it.copy(sentenceHistory = loaded) }
+        }
     }
 
     private fun observeSpeechState() {
@@ -291,6 +306,7 @@ class CommunicatorViewModel(
         val imagePath = button.imageId?.let { id ->
             sourceBoard.images.firstOrNull { it.id == id }?.path ?: boardset.manifest.paths.images[id]
         }
+        val soundPath = TileAudioBoardBinder.resolveSoundPath(sourceBoard, boardset.manifest, button)
         val tileOverride = state.tileSymbolOverrides[TileSymbolOverrideStore.keyFor(sourceBoard.id, button.id)]
         val item = StripItem(
             buttonId = button.id,
@@ -298,7 +314,8 @@ class CommunicatorViewModel(
             vocalization = button.spokenText,
             imageId = button.imageId,
             imagePath = imagePath,
-            symbolOverride = tileOverride
+            symbolOverride = tileOverride,
+            soundPath = soundPath
         )
         val currentBoard = state.currentBoard
         val shouldReturn = currentBoard != null && AutoReturnPolicy.shouldAutoReturn(
@@ -309,6 +326,7 @@ class CommunicatorViewModel(
             globalAutoReturnEnabled = state.settings.autoReturnEnabled
         )
 
+        val shouldSpeakOnTap = state.settings.speakOnTap && (button.extHermesBehavior?.speakOnTap ?: true)
         if (shouldReturn) {
             // Speak and append immediately; keep visual highlight for 250 ms before returning Home (no folder sound)
             _uiState.update { current ->
@@ -317,16 +335,16 @@ class CommunicatorViewModel(
                     autoReturnHighlightedTileId = button.id
                 )
             }
-            if (state.settings.speakOnTap && (button.extHermesBehavior?.speakOnTap ?: true)) {
-                ttsSpeaker.speakWord(button.spokenText)
+            if (shouldSpeakOnTap) {
+                playTileVoiceOrTts(soundPath, button.spokenText)
             }
             scheduleAutoReturnDwell()
         } else {
             _uiState.update { current ->
                 current.copy(stripState = current.stripState.append(item))
             }
-            if (state.settings.speakOnTap && (button.extHermesBehavior?.speakOnTap ?: true)) {
-                ttsSpeaker.speakWord(button.spokenText)
+            if (shouldSpeakOnTap) {
+                playTileVoiceOrTts(soundPath, button.spokenText)
             }
         }
     }
@@ -359,10 +377,22 @@ class CommunicatorViewModel(
         displayLabel: String,
         spokenTextOverride: String?,
         styleId: String?,
-        launchPackageName: String? = null
+        launchPackageName: String? = null,
+        customColorHex: String? = null
     ) {
         photoHandler.syncDismissEditingTile()
-        editorHandler.saveEditingTileDetails(displayLabel, spokenTextOverride, styleId, launchPackageName)
+        editorHandler.saveEditingTileDetails(displayLabel, spokenTextOverride, styleId, launchPackageName, customColorHex)
+    }
+    fun assignCustomAudioToEditingTile(relativeAudioPath: String) =
+        editorHandler.assignCustomAudioToEditingTile(relativeAudioPath)
+    fun deleteCustomAudioFromEditingTile() {
+        ttsSpeaker.stop()
+        editorHandler.deleteCustomAudioFromEditingTile()
+    }
+    fun playEditingTileAudioPreview() {
+        val target = _uiState.value.tileEditSheetTarget ?: return
+        val soundPath = target.soundPath ?: return
+        ttsSpeaker.playAudioClip(soundPath, target.vocalization ?: target.tileLabel)
     }
     fun deleteEditingTile() {
         photoHandler.syncDismissEditingTile()
@@ -386,10 +416,11 @@ class CommunicatorViewModel(
         styleId: String?,
         isFolder: Boolean,
         openCreatedFolder: Boolean = false,
-        launchPackageName: String? = null
+        launchPackageName: String? = null,
+        customColorHex: String? = null
     ) {
         photoHandler.syncDismissAddSlot()
-        editorHandler.createTileAtOpenSlot(displayLabel, spokenTextOverride, styleId, isFolder, openCreatedFolder, launchPackageName)
+        editorHandler.createTileAtOpenSlot(displayLabel, spokenTextOverride, styleId, isFolder, openCreatedFolder, launchPackageName, customColorHex)
     }
     fun openPicturePickerForEditingTile() = editorHandler.openPicturePickerForEditingTile()
     fun toggleEditingTileVisibility() {
@@ -539,7 +570,54 @@ class CommunicatorViewModel(
     fun speakStrip() {
         keyboardHandler.commitPendingDraftBeforeSpeak()
         val items = _uiState.value.stripState.items
-        if (items.isNotEmpty()) ttsSpeaker.speakSequence(items.map { it.vocalization })
+        if (items.isNotEmpty()) {
+            val joinedPhrase = items.joinToString(" ") { it.vocalization }
+            recordSpokenPhraseToHistory(joinedPhrase)
+            ttsSpeaker.speakMixedSequence(items)
+        }
+    }
+    fun playAttentionChime() = folderSoundPlayer.playAttentionChime()
+    fun openHistorySheet() = _uiState.update { it.copy(isHistorySheetOpen = true) }
+    fun closeHistorySheet() = _uiState.update { it.copy(isHistorySheetOpen = false) }
+    fun speakAndLoadHistoryPhrase(phraseText: String) {
+        val clean = phraseText.trim()
+        if (clean.isEmpty()) return
+        val tokens = clean.split(Regex("\\s+")).filter { it.isNotBlank() }
+        val loadedItems = tokens.mapIndexed { idx, token ->
+            StripItem(buttonId = "hist_${idx}_$token", label = token, vocalization = token)
+        }
+        _uiState.update { current ->
+            current.copy(
+                stripState = MessageStripState(items = loadedItems),
+                keyboardDraft = org.hermestalk.aac.keyboard.KeyboardDraftState(),
+                keyboardSuggestions = emptyList()
+            )
+        }
+        recordSpokenPhraseToHistory(clean)
+        ttsSpeaker.speakSequence(tokens)
+    }
+    fun toggleFavoritePhrase(phraseText: String) {
+        val updated = SentenceHistoryReducer.toggleFavorite(_uiState.value.sentenceHistory, phraseText)
+        _uiState.update { it.copy(sentenceHistory = updated) }
+        viewModelScope.launch { runCatching { saveSentenceHistory(updated) } }
+    }
+    fun clearSentenceHistory() {
+        val updated = SentenceHistoryReducer.clearRecent(_uiState.value.sentenceHistory)
+        _uiState.update { it.copy(sentenceHistory = updated) }
+        viewModelScope.launch { runCatching { saveSentenceHistory(updated) } }
+    }
+    private fun recordSpokenPhraseToHistory(phraseText: String) {
+        val updated = SentenceHistoryReducer.recordSpoken(_uiState.value.sentenceHistory, phraseText)
+        if (updated == _uiState.value.sentenceHistory) return
+        _uiState.update { it.copy(sentenceHistory = updated) }
+        viewModelScope.launch { runCatching { saveSentenceHistory(updated) } }
+    }
+    private fun playTileVoiceOrTts(soundPath: String?, spokenText: String) {
+        if (!soundPath.isNullOrBlank()) {
+            ttsSpeaker.playAudioClip(soundPath, spokenText)
+        } else {
+            ttsSpeaker.speakWord(spokenText)
+        }
     }
     fun stopSpeaking() = ttsSpeaker.stop()
     fun toggleFlipBanner() {
@@ -662,7 +740,10 @@ class CommunicatorViewModel(
             folderSoundPlayer: FolderNavigationSoundPlayer = NoOpFolderNavigationSoundPlayer,
             loadAutocompleteEngine: suspend () -> GreekAutocompleteEngine = { GreekAutocompleteEngine.EMPTY },
             loadPersonalWordFrequencies: suspend () -> Map<String, Int> = { emptyMap() },
-            savePersonalWordFrequencies: suspend (Map<String, Int>) -> Unit = {}
+            savePersonalWordFrequencies: suspend (Map<String, Int>) -> Unit = {},
+            loadSentenceHistory: suspend () -> SentenceHistoryData = { SentenceHistoryData() },
+            saveSentenceHistory: suspend (SentenceHistoryData) -> Unit = {},
+            deleteOrphanedAudioFile: (String) -> Unit = {}
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = CommunicatorViewModel(
@@ -677,7 +758,10 @@ class CommunicatorViewModel(
                 savedStateHandle = extras.createSavedStateHandle(),
                 loadAutocompleteEngine = loadAutocompleteEngine,
                 loadPersonalWordFrequencies = loadPersonalWordFrequencies,
-                savePersonalWordFrequencies = savePersonalWordFrequencies
+                savePersonalWordFrequencies = savePersonalWordFrequencies,
+                loadSentenceHistory = loadSentenceHistory,
+                saveSentenceHistory = saveSentenceHistory,
+                deleteOrphanedAudioFile = deleteOrphanedAudioFile
             ) as T
 
             @Suppress("UNCHECKED_CAST")
@@ -693,7 +777,10 @@ class CommunicatorViewModel(
                 savedStateHandle = SavedStateHandle(),
                 loadAutocompleteEngine = loadAutocompleteEngine,
                 loadPersonalWordFrequencies = loadPersonalWordFrequencies,
-                savePersonalWordFrequencies = savePersonalWordFrequencies
+                savePersonalWordFrequencies = savePersonalWordFrequencies,
+                loadSentenceHistory = loadSentenceHistory,
+                saveSentenceHistory = saveSentenceHistory,
+                deleteOrphanedAudioFile = deleteOrphanedAudioFile
             ) as T
         }
     }

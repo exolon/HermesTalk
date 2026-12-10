@@ -23,6 +23,8 @@ import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
@@ -37,10 +39,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.hermestalk.aac.R
 import org.hermestalk.aac.ui.state.MessageStripState
 import org.hermestalk.aac.ui.state.StripItem
 import java.io.File
@@ -57,6 +61,8 @@ fun MessageStrip(
     onClear: () -> Unit,
     onUndoClear: () -> Unit,
     onToggleFlipBanner: () -> Unit,
+    onPlayAttentionChime: () -> Unit = {},
+    onOpenHistorySheet: () -> Unit = {},
     modifier: Modifier = Modifier,
     composingWord: String = ""
 ) {
@@ -242,11 +248,42 @@ fun MessageStrip(
                     enabled = stripState.items.isNotEmpty(),
                     shape = RoundedCornerShape(12.dp),
                     colors = IconButtonDefaults.filledTonalIconButtonColors(),
-                    modifier = Modifier.size(56.dp)
+                    modifier = Modifier.size(52.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ScreenRotation,
                         contentDescription = "Περιστροφή 180°",
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                // Sentence History ("Say Again") & Favorite Phrases button (F05)
+                FilledTonalIconButton(
+                    onClick = onOpenHistorySheet,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(),
+                    modifier = Modifier.size(52.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.History,
+                        contentDescription = stringResource(R.string.strip_history_cd),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                // Room-Attention Bell Chime button (F01)
+                FilledTonalIconButton(
+                    onClick = onPlayAttentionChime,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    ),
+                    modifier = Modifier.size(52.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.NotificationsActive,
+                        contentDescription = stringResource(R.string.strip_attention_chime_cd),
                         modifier = Modifier.size(22.dp)
                     )
                 }

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-12-10 (Build 17)
+
+### Added
+- **Per-Tile Custom Voice Recording & Room-Attention Chime (`F01`):** Added a **Custom Voice** recorder card (`TileVoiceRecorderCard` / `TileVoiceRecorder`, mono AAC `.m4a` at 44.1 kHz / 64 kbps in `filesDir/tile_audio/`) inside the Tile Editor with lazy `RECORD_AUDIO` permission request (only on Record tap), Play Preview, Delete Recording with orphan file cleanup, custom-audio playback priority over TTS on tile tap, non-overlapping sequential mixed-strip playback (`MixedSpeechSequencer` + `TileAudioClipPlayer`), `.obz` backup export/import round-trip for custom tile audio (`ObzSoundAssetHelper`), and a warm acoustic bell **Attention Chime** (`res/raw/sfx_attention_chime.wav` via `SoundPool` `USAGE_ASSISTANCE_SONIFICATION`) on the Message Strip.
+- **Sentence History ("Say Again"), Favorite Phrases & Plain-Text Export (`F05`):** Added a child-accessible **History & Favorites** sheet (`HistoryFavoritesSheet` / `SentenceHistoryStore` persisted to `history/say_again.json`) that automatically captures spoken Message Strip sentences (capped at 30 with consecutive deduplication), supports 1-tap speak-and-load replay, starring/unstarring Favorites (including the live Message Strip), Clear History, and UTF-8 plain-text export via Android `Intent.ACTION_SEND` (`text/plain`).
+- **Reusable Fitzgerald Key Style Presets & OLED True Black Palette (`F07`):** Upgraded the Tile Editor preset picker with one-tap semantic classes (**Core / Verb**, **Noun / Object**, **Person**, **Social / Feeling**, **Descriptor**, **Folder**, and **Custom** with manual high-contrast color swatches) and added `TrueBlackFitzgeraldPalette` for crisp high-contrast borders and accents across Light, Dark, and True Black (OLED) themes.
+
 ## [0.9.5] - 2026-12-10 (Build 16)
 
 ### Fixed

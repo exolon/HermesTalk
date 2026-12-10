@@ -63,9 +63,12 @@ import org.hermestalk.aac.data.DeviceAppCatalog
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.ui.components.AppPickerDialog
 import org.hermestalk.aac.ui.components.SymbolImage
+import org.hermestalk.aac.ui.components.TileVoiceRecorderCard
 import org.hermestalk.aac.ui.state.EditingTileTarget
 import org.hermestalk.aac.ui.theme.FitzgeraldPresets
 import org.hermestalk.aac.ui.theme.LocalFitzgeraldPalette
+import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
+import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,8 +77,14 @@ fun TileEditSheet(
     target: EditingTileTarget,
     boardsetDir: File? = null,
     symbolOverride: TileSymbolOverride? = null,
+    isRecordingAudio: Boolean = false,
+    micPermissionDenied: Boolean = false,
+    onStartVoiceRecording: () -> Unit = {},
+    onStopVoiceRecording: () -> Unit = {},
+    onPlayVoicePreview: () -> Unit = {},
+    onDeleteVoiceRecording: () -> Unit = {},
     onOpenFolder: () -> Unit,
-    onSaveDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?) -> Unit,
+    onSaveDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?) -> Unit,
     onChangePicture: () -> Unit,
     onTakePhoto: () -> Unit,
     onPickGalleryPhoto: () -> Unit,
@@ -89,6 +98,12 @@ fun TileEditSheet(
     var displayLabel by remember(target.boardId, target.buttonId) { mutableStateOf(target.tileLabel) }
     var spokenText by remember(target.boardId, target.buttonId) { mutableStateOf(target.vocalization.orEmpty()) }
     var selectedStyleId by remember(target.boardId, target.buttonId) { mutableStateOf(target.styleId) }
+    var customColorHex by remember(target.boardId, target.buttonId) {
+        mutableStateOf(
+            target.customBorderColorHex?.takeIf { target.styleId == FitzgeraldPresets.STYLE_CUSTOM }
+                ?: FitzgeraldPresets.CUSTOM_COLOR_SWATCHES.first()
+        )
+    }
     var launchPkg by remember(target.boardId, target.buttonId) { mutableStateOf(target.launchPackageName) }
     var launchAppLabel by remember(target.boardId, target.buttonId, launchPkg) {
         mutableStateOf(launchPkg?.let { DeviceAppCatalog.resolveAppLabel(context, it) })
@@ -225,17 +240,37 @@ fun TileEditSheet(
 
             FitzgeraldColorSwatchRow(
                 selectedStyleId = selectedStyleId,
-                onSelectStyleId = { selectedStyleId = it }
+                selectedCustomColorHex = customColorHex,
+                onSelectStyleId = { selectedStyleId = it },
+                onSelectCustomColorHex = { hex ->
+                    selectedStyleId = FitzgeraldPresets.STYLE_CUSTOM
+                    customColorHex = hex
+                }
             )
 
             Button(
-                onClick = { onSaveDetails(displayLabel, spokenText, selectedStyleId, launchPkg) },
+                onClick = {
+                    val activeCustom = if (selectedStyleId == FitzgeraldPresets.STYLE_CUSTOM) customColorHex else null
+                    onSaveDetails(displayLabel, spokenText, selectedStyleId, launchPkg, activeCustom)
+                },
                 enabled = displayLabel.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.action_save))
+            }
+
+            if (!target.isFolder) {
+                TileVoiceRecorderCard(
+                    hasRecording = !target.soundPath.isNullOrBlank(),
+                    isRecording = isRecordingAudio,
+                    micPermissionDenied = micPermissionDenied,
+                    onStartRecording = onStartVoiceRecording,
+                    onStopRecording = onStopVoiceRecording,
+                    onPlayPreview = onPlayVoicePreview,
+                    onDeleteRecording = onDeleteVoiceRecording
+                )
             }
 
             HorizontalDivider()
@@ -361,9 +396,15 @@ fun TileEditSheet(
 @Composable
 internal fun FitzgeraldColorSwatchRow(
     selectedStyleId: String?,
-    onSelectStyleId: (String?) -> Unit
+    onSelectStyleId: (String?) -> Unit,
+    selectedCustomColorHex: String = FitzgeraldPresets.CUSTOM_COLOR_SWATCHES.first(),
+    onSelectCustomColorHex: ((String) -> Unit)? = null
 ) {
     val palette = LocalFitzgeraldPalette.current
+    val isDark = LocalIsDarkTheme.current
+    val isOled = LocalOledTrueBlack.current
+    val isCustomSelected = selectedStyleId == FitzgeraldPresets.STYLE_CUSTOM
+
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = stringResource(R.string.tile_edit_color_title),
@@ -376,7 +417,7 @@ internal fun FitzgeraldColorSwatchRow(
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
         ) {
-            FitzgeraldPresets.ALL.forEach { preset ->
+            FitzgeraldPresets.EDITOR_SEMANTIC_PRESETS.forEach { preset ->
                 val isSelected = selectedStyleId == preset.styleId
                 val accent = preset.accentFor(palette)
                 Surface(
@@ -410,6 +451,71 @@ internal fun FitzgeraldColorSwatchRow(
                             maxLines = 1
                         )
                     }
+                }
+            }
+
+            if (onSelectCustomColorHex != null) {
+                val customAccent = FitzgeraldPresets.resolveCustomAccent(
+                    hex = selectedCustomColorHex,
+                    isDark = isDark,
+                    oledTrueBlack = isOled
+                )
+                Surface(
+                    onClick = { onSelectStyleId(FitzgeraldPresets.STYLE_CUSTOM) },
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isCustomSelected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                    },
+                    border = BorderStroke(
+                        width = if (isCustomSelected) 2.dp else 1.dp,
+                        color = if (isCustomSelected) MaterialTheme.colorScheme.primary else customAccent.border
+                    )
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(14.dp)
+                                .clip(CircleShape)
+                                .background(customAccent.accent)
+                        )
+                        Text(
+                            text = stringResource(R.string.style_preset_custom),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        if (isCustomSelected && onSelectCustomColorHex != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(top = 2.dp)
+            ) {
+                FitzgeraldPresets.CUSTOM_COLOR_SWATCHES.forEach { hex ->
+                    val swatchAccent = FitzgeraldPresets.resolveCustomAccent(hex, isDark, isOled)
+                    val chosen = selectedCustomColorHex.equals(hex, ignoreCase = true)
+                    Surface(
+                        onClick = { onSelectCustomColorHex(hex) },
+                        shape = CircleShape,
+                        color = swatchAccent.accent,
+                        border = BorderStroke(
+                            width = if (chosen) 3.dp else 1.dp,
+                            color = if (chosen) MaterialTheme.colorScheme.onSurface else swatchAccent.border
+                        ),
+                        modifier = Modifier.size(32.dp)
+                    ) {}
                 }
             }
         }

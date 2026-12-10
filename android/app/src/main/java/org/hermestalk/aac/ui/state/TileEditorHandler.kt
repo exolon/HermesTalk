@@ -9,6 +9,7 @@ import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.BoardsetEditorEngine
 import org.hermestalk.aac.data.repository.GridPagerSlicer
 import org.hermestalk.aac.data.repository.LoadedBoardset
+import org.hermestalk.aac.data.repository.TileAudioBoardBinder
 import org.hermestalk.aac.symbols.SymbolLibraryController
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverride
@@ -24,7 +25,8 @@ internal class TileEditorHandler(
     private val resolveTargetBoardId: (ObfButton, LoadedBoardset) -> String?,
     private val onNavigateToBoard: (String) -> Unit,
     private val onPersistBoardset: (LoadedBoardset) -> Unit,
-    private val onPersistCustomizations: () -> Unit
+    private val onPersistCustomizations: () -> Unit,
+    private val onDeleteOrphanedAudio: (String) -> Unit = {}
 ) {
     private var symbolSearchJob: Job? = null
 
@@ -77,6 +79,7 @@ internal class TileEditorHandler(
         val imagePath = button.imageId?.let { id ->
             board?.images?.firstOrNull { it.id == id }?.path ?: boardset.manifest.paths.images[id]
         }
+        val soundPath = TileAudioBoardBinder.resolveSoundPath(board, boardset.manifest, button)
         uiState.update {
             it.copy(
                 tileEditSheetTarget = EditingTileTarget(
@@ -85,12 +88,14 @@ internal class TileEditorHandler(
                     tileLabel = button.label,
                     vocalization = button.vocalization,
                     styleId = button.extHermesStyleId,
+                    customBorderColorHex = button.borderColor,
                     isFolder = button.isFolder,
                     linkedFolderBoardId = linkedFolderId,
                     launchPackageName = button.extHermestalkLaunchPackage,
                     isCurrentlyHidden = isHidden,
                     hasCustomSymbol = state.tileSymbolOverrides.containsKey(key),
-                    tileImagePath = imagePath
+                    tileImagePath = imagePath,
+                    soundPath = soundPath
                 )
             )
         }
@@ -108,7 +113,8 @@ internal class TileEditorHandler(
         displayLabel: String,
         spokenTextOverride: String?,
         styleId: String?,
-        launchPackageName: String? = null
+        launchPackageName: String? = null,
+        customColorHex: String? = null
     ) {
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
@@ -120,10 +126,50 @@ internal class TileEditorHandler(
             displayLabel = displayLabel,
             spokenTextOverride = spokenTextOverride,
             styleId = styleId,
-            launchPackageName = launchPackageName
+            launchPackageName = launchPackageName,
+            customColorHex = customColorHex
         )
         uiState.update { it.copy(boardset = updated, tileEditSheetTarget = null) }
         onPersistBoardset(updated)
+    }
+
+    fun assignCustomAudioToEditingTile(relativeAudioPath: String) {
+        val state = uiState.value
+        val target = state.tileEditSheetTarget ?: return
+        val boardset = state.boardset ?: return
+        val (updatedBoardset, orphanedPath) = TileAudioBoardBinder.assignCustomAudioToTile(
+            boardset = boardset,
+            boardId = target.boardId,
+            buttonId = target.buttonId,
+            relativeAudioPath = relativeAudioPath
+        )
+        uiState.update {
+            it.copy(
+                boardset = updatedBoardset,
+                tileEditSheetTarget = it.tileEditSheetTarget?.copy(soundPath = relativeAudioPath)
+            )
+        }
+        onPersistBoardset(updatedBoardset)
+        orphanedPath?.let(onDeleteOrphanedAudio)
+    }
+
+    fun deleteCustomAudioFromEditingTile() {
+        val state = uiState.value
+        val target = state.tileEditSheetTarget ?: return
+        val boardset = state.boardset ?: return
+        val (updatedBoardset, orphanedPath) = TileAudioBoardBinder.clearCustomAudioFromTile(
+            boardset = boardset,
+            boardId = target.boardId,
+            buttonId = target.buttonId
+        )
+        uiState.update {
+            it.copy(
+                boardset = updatedBoardset,
+                tileEditSheetTarget = it.tileEditSheetTarget?.copy(soundPath = null)
+            )
+        }
+        onPersistBoardset(updatedBoardset)
+        orphanedPath?.let(onDeleteOrphanedAudio)
     }
 
     fun deleteEditingTile() {
@@ -203,12 +249,14 @@ internal class TileEditorHandler(
                     tileLabel = button.label,
                     vocalization = button.vocalization,
                     styleId = button.extHermesStyleId,
+                    customBorderColorHex = button.borderColor,
                     isFolder = button.isFolder,
                     linkedFolderBoardId = resolveTargetBoardId(button, updatedBoardset),
                     launchPackageName = button.extHermestalkLaunchPackage,
                     isCurrentlyHidden = isHidden,
                     hasCustomSymbol = false,
-                    tileImagePath = relativePhotoPath
+                    tileImagePath = relativePhotoPath,
+                    soundPath = TileAudioBoardBinder.resolveSoundPath(board, updatedBoardset.manifest, button)
                 )
             } else {
                 state.tileEditSheetTarget?.copy(hasCustomSymbol = false, tileImagePath = relativePhotoPath)
@@ -285,7 +333,8 @@ internal class TileEditorHandler(
         styleId: String?,
         isFolder: Boolean,
         openCreatedFolder: Boolean = false,
-        launchPackageName: String? = null
+        launchPackageName: String? = null,
+        customColorHex: String? = null
     ) {
         val state = uiState.value
         val slot = state.addTileSlotTarget ?: return
@@ -301,7 +350,8 @@ internal class TileEditorHandler(
             styleId = styleId,
             isFolder = isFolder,
             symbolOverride = pendingOverride,
-            launchPackageName = launchPackageName
+            launchPackageName = launchPackageName,
+            customColorHex = customColorHex
         )
         val createdBtnId = result.createdButtonId ?: return
         val finalBoardset = if (!slot.selectedLocalPhotoPath.isNullOrBlank()) {

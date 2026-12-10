@@ -40,7 +40,8 @@ data class ParsedObzPayload(
     val boardsById: Map<String, ObfBoard>,
     val rootBoardId: String,
     val styles: StyleCatalog,
-    val embeddedImages: Map<String, ByteArray>
+    val embeddedImages: Map<String, ByteArray>,
+    val embeddedSounds: Map<String, ByteArray> = emptyMap()
 )
 
 data class ObzImportPreview(
@@ -64,11 +65,14 @@ object ObzArchiveManager {
         customizations: TileCustomizations,
         outputStream: OutputStream,
         importedImagesDir: File? = null,
+        tileAudioDir: File? = null,
         loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload? = { _, _ -> null }
     ) {
         val manifestBoardPaths = linkedMapOf<String, String>()
         val manifestImagePaths = linkedMapOf<String, String>()
+        val manifestSoundPaths = linkedMapOf<String, String>()
         val zipImages = linkedMapOf<String, ByteArray>()
+        val zipSounds = linkedMapOf<String, ByteArray>()
         val exportedBoards = linkedMapOf<String, ObfBoard>()
 
         for ((boardId, board) in boardset.boardsById) {
@@ -139,9 +143,17 @@ object ObzArchiveManager {
                 )
             }
 
+            val exportedSounds = ObzSoundAssetHelper.collectBoardSoundsForExport(
+                board = board,
+                boardset = boardset,
+                tileAudioDir = tileAudioDir,
+                zipSounds = zipSounds,
+                manifestSoundPaths = manifestSoundPaths
+            )
             exportedBoards[boardRelPath] = board.copy(
                 buttons = outButtons,
-                images = outImages.values.toList()
+                images = outImages.values.toList(),
+                sounds = exportedSounds
             )
         }
 
@@ -155,7 +167,7 @@ object ObzArchiveManager {
             paths = ManifestPaths(
                 boards = manifestBoardPaths,
                 images = manifestImagePaths,
-                sounds = boardset.manifest.paths.sounds
+                sounds = manifestSoundPaths
             )
         )
 
@@ -166,6 +178,9 @@ object ObzArchiveManager {
                 writeZipEntry(zos, relPath, ObfJson.codec.encodeToString(obfBoard).toByteArray(Charsets.UTF_8))
             }
             for ((relPath, bytes) in zipImages) {
+                writeZipEntry(zos, relPath, bytes)
+            }
+            for ((relPath, bytes) in zipSounds) {
                 writeZipEntry(zos, relPath, bytes)
             }
         }
@@ -197,7 +212,8 @@ object ObzArchiveManager {
         boardsetId: String,
         boardsetDir: File,
         importedImagesDir: File,
-        profile: UserProfile
+        profile: UserProfile,
+        tileAudioDir: File? = null
     ): Pair<LoadedBoardset, TileCustomizations> {
         importedImagesDir.mkdirs()
         val payload = preview.payload
@@ -211,12 +227,14 @@ object ObzArchiveManager {
             dest.writeBytes(bytes)
             relPathToLocalPath[normalizeEntryPath(entryPath)] = "$IMPORTED_IMAGES_SUBDIR/$safeName"
         }
+        val soundRelToLocalPath = ObzSoundAssetHelper.extractImportedSounds(payload.embeddedSounds, tileAudioDir)
 
         val symbolOverrides = linkedMapOf<String, TileSymbolOverride>()
         val visibilityOverrides = linkedMapOf<String, Boolean>()
         val rebuiltBoards = linkedMapOf<String, ObfBoard>()
         val manifestBoardPaths = linkedMapOf<String, String>()
         val manifestImagePaths = linkedMapOf<String, String>()
+        val manifestSoundPaths = linkedMapOf<String, String>()
 
         for ((boardId, board) in payload.boardsById) {
             val boardPath = "boards/${sanitizeFileSegment(boardId)}.obf"
@@ -263,9 +281,15 @@ object ObzArchiveManager {
                 )
             }
 
+            val remappedSounds = ObzSoundAssetHelper.remapImportedBoardSounds(
+                board = board,
+                relPathToLocalPath = soundRelToLocalPath,
+                manifestSoundPaths = manifestSoundPaths
+            )
             rebuiltBoards[boardId] = board.copy(
                 buttons = remappedButtons,
-                images = remappedImages
+                images = remappedImages,
+                sounds = remappedSounds
             )
         }
 
@@ -275,7 +299,7 @@ object ObzArchiveManager {
             paths = ManifestPaths(
                 boards = manifestBoardPaths,
                 images = manifestImagePaths,
-                sounds = payload.manifest.paths.sounds
+                sounds = manifestSoundPaths.ifEmpty { payload.manifest.paths.sounds }
             )
         )
 
@@ -386,13 +410,15 @@ object ObzArchiveManager {
             lower.startsWith("images/") || lower.endsWith(".webp") || lower.endsWith(".png") ||
                 lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".svg") || lower.endsWith(".svgz")
         }
+        val embeddedSounds = entries.filterKeys { ObzSoundAssetHelper.isSoundArchiveEntry(it) }
 
         return ParsedObzPayload(
             manifest = manifest,
             boardsById = boardsById,
             rootBoardId = resolvedRootId,
             styles = parsedStyles,
-            embeddedImages = embeddedImages
+            embeddedImages = embeddedImages,
+            embeddedSounds = embeddedSounds
         )
     }
 

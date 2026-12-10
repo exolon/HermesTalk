@@ -70,6 +70,7 @@ import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.ui.components.FlippedBannerOverlay
 import org.hermestalk.aac.ui.components.FringeGridPane
 import org.hermestalk.aac.ui.components.GreekKeyboardPane
+import org.hermestalk.aac.ui.components.HistoryFavoritesSheet
 import org.hermestalk.aac.ui.components.MessageStrip
 import org.hermestalk.aac.ui.components.PageScrollRequest
 import org.hermestalk.aac.ui.components.PinnedCorePane
@@ -96,6 +97,13 @@ fun CommunicatorScreen(
     onUndoClear: () -> Unit,
     onToggleFlipBanner: () -> Unit,
     onDismissFlipBanner: () -> Unit,
+    onPlayAttentionChime: () -> Unit,
+    onOpenHistorySheet: () -> Unit,
+    onCloseHistorySheet: () -> Unit,
+    onSpeakHistoryPhrase: (String) -> Unit,
+    onToggleFavoritePhrase: (String) -> Unit,
+    onClearSentenceHistory: () -> Unit,
+    onShareHistoryPlainText: (includeRecent: Boolean) -> Unit,
     onOpenCaregiverSheet: () -> Unit,
     onSelectCaregiverTab: (CaregiverSettingsTab) -> Unit,
     onCloseCaregiverSheet: () -> Unit,
@@ -104,7 +112,13 @@ fun CommunicatorScreen(
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
     onEmptySlotTapped: (boardId: String, row: Int, col: Int) -> Unit,
     onOpenFolderFromEditSheet: () -> Unit,
-    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?) -> Unit,
+    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?) -> Unit,
+    isRecordingTileAudio: Boolean,
+    micPermissionDenied: Boolean,
+    onStartTileVoiceRecording: () -> Unit,
+    onStopTileVoiceRecording: () -> Unit,
+    onPlayTileVoicePreview: () -> Unit,
+    onDeleteTileVoiceRecording: () -> Unit,
     onDeleteEditingTile: () -> Unit,
     onOpenPicturePickerForEditingTile: () -> Unit,
     onTakePhotoForEditingTile: () -> Unit,
@@ -115,7 +129,7 @@ fun CommunicatorScreen(
     onTakePhotoForAddDialog: () -> Unit,
     onPickGalleryPhotoForAddDialog: () -> Unit,
     onClearPictureForAddDialog: () -> Unit,
-    onCreateTileAtOpenSlot: (displayLabel: String, spokenTextOverride: String?, styleId: String?, isFolder: Boolean, openCreatedFolder: Boolean, launchPackageName: String?) -> Unit,
+    onCreateTileAtOpenSlot: (displayLabel: String, spokenTextOverride: String?, styleId: String?, isFolder: Boolean, openCreatedFolder: Boolean, launchPackageName: String?, customColorHex: String?) -> Unit,
     onDismissAddTileDialog: () -> Unit,
     onToggleScreenPinning: () -> Unit,
     onEnableDedicatedHome: () -> Unit,
@@ -277,6 +291,8 @@ fun CommunicatorScreen(
                             onClear = onClearStrip,
                             onUndoClear = onUndoClear,
                             onToggleFlipBanner = onToggleFlipBanner,
+                            onPlayAttentionChime = onPlayAttentionChime,
+                            onOpenHistorySheet = onOpenHistorySheet,
                             composingWord = if (uiState.isKeyboardOpen && !uiState.isEditMode) {
                                 uiState.keyboardDraft.draftWord
                             } else {
@@ -544,6 +560,27 @@ fun CommunicatorScreen(
             )
         }
 
+        if (uiState.isHistorySheetOpen) {
+            val currentPhrase = buildString {
+                val stripText = uiState.stripState.items.joinToString(" ") { it.vocalization }
+                if (stripText.isNotBlank()) append(stripText)
+                val draft = uiState.keyboardDraft.draftWord.trim()
+                if (draft.isNotEmpty()) {
+                    if (isNotEmpty()) append(' ')
+                    append(draft)
+                }
+            }
+            HistoryFavoritesSheet(
+                history = uiState.sentenceHistory,
+                currentStripPhrase = currentPhrase,
+                onSpeakPhrase = onSpeakHistoryPhrase,
+                onToggleFavorite = onToggleFavoritePhrase,
+                onClearHistory = onClearSentenceHistory,
+                onSharePlainText = onShareHistoryPlainText,
+                onDismiss = onCloseHistorySheet
+            )
+        }
+
         val editingTarget = uiState.tileEditSheetTarget
         if (editingTarget != null) {
             val editOverride = uiState.tileSymbolOverrides[
@@ -553,6 +590,12 @@ fun CommunicatorScreen(
                 target = editingTarget,
                 boardsetDir = boardset?.boardsetDir,
                 symbolOverride = editOverride,
+                isRecordingAudio = isRecordingTileAudio,
+                micPermissionDenied = micPermissionDenied,
+                onStartVoiceRecording = onStartTileVoiceRecording,
+                onStopVoiceRecording = onStopTileVoiceRecording,
+                onPlayVoicePreview = onPlayTileVoicePreview,
+                onDeleteVoiceRecording = onDeleteTileVoiceRecording,
                 onOpenFolder = onOpenFolderFromEditSheet,
                 onSaveDetails = onSaveEditingTileDetails,
                 onChangePicture = onOpenPicturePickerForEditingTile,

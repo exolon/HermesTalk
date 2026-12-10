@@ -72,3 +72,15 @@ val DarkFitzgeraldPalette = FitzgeraldPalette(
     question = FitzgeraldAccent(border = Color(0xFF63489A), accent = Color(0xFFB394F7)),
     folder = FitzgeraldAccent(border = Color(0xFF286B6D), accent = Color(0xFF52C7C9))
 )
+
+// High-contrast Fitzgerald Key tokens tuned specifically for pure #000000 True Black (OLED) surfaces (F07)
+val TrueBlackFitzgeraldPalette = FitzgeraldPalette(
+    neutral = FitzgeraldAccent(border = Color(0xFF5A6E82), accent = Color(0xFF9CB0C4)),
+    pronoun = FitzgeraldAccent(border = Color(0xFFD4AC3B), accent = Color(0xFFF5D56A)),
+    verb = FitzgeraldAccent(border = Color(0xFF4EA86F), accent = Color(0xFF7AD69D)),
+    noun = FitzgeraldAccent(border = Color(0xFFD98043), accent = Color(0xFFF7AE78)),
+    descriptor = FitzgeraldAccent(border = Color(0xFF4E92D4), accent = Color(0xFF82BFF7)),
+    social = FitzgeraldAccent(border = Color(0xFFC9678E), accent = Color(0xFFF299BD)),
+    question = FitzgeraldAccent(border = Color(0xFF8D6CE0), accent = Color(0xFFCBB2FF)),
+    folder = FitzgeraldAccent(border = Color(0xFF36A3A6), accent = Color(0xFF6BE0E3))
+)

@@ -12,6 +12,7 @@ import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzImportPreview
+import org.hermestalk.aac.data.repository.SentenceHistoryData
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.keyboard.KeyboardDraftState
@@ -100,12 +101,14 @@ data class EditingTileTarget(
     val tileLabel: String,
     val vocalization: String? = null,
     val styleId: String? = null,
+    val customBorderColorHex: String? = null,
     val isFolder: Boolean = false,
     val linkedFolderBoardId: String? = null,
     val launchPackageName: String? = null,
     val isCurrentlyHidden: Boolean = false,
     val hasCustomSymbol: Boolean = false,
-    val tileImagePath: String? = null
+    val tileImagePath: String? = null,
+    val soundPath: String? = null
 )
 
 data class AddTileSlotTarget(
@@ -158,6 +161,8 @@ data class CommunicatorUiState(
     val autoReturnHighlightedTileId: String? = null,
     val pageIndexByBoardId: Map<String, Int> = emptyMap(),
     val stripState: MessageStripState = MessageStripState(),
+    val sentenceHistory: SentenceHistoryData = SentenceHistoryData(),
+    val isHistorySheetOpen: Boolean = false,
     val isSpeaking: Boolean = false,
     val activeSpokenWordIndex: Int? = null,
     val isBannerFlipped: Boolean = false,

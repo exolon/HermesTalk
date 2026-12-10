@@ -36,12 +36,14 @@ data class LoadedBoardset(
 class BoardsetRepository internal constructor(
     private val workspaceRoot: File,
     val importedImagesDir: File,
-    val backupsDir: File
+    val backupsDir: File,
+    val tileAudioDir: File = File(importedImagesDir.parentFile ?: workspaceRoot, ObzSoundAssetHelper.TILE_AUDIO_SUBDIR)
 ) {
     constructor(context: Context) : this(
         workspaceRoot = File(context.filesDir, WORKSPACE_DIR),
         importedImagesDir = File(context.filesDir, ObzArchiveManager.IMPORTED_IMAGES_SUBDIR),
-        backupsDir = File(context.filesDir, BACKUPS_DIR)
+        backupsDir = File(context.filesDir, BACKUPS_DIR),
+        tileAudioDir = File(context.filesDir, ObzSoundAssetHelper.TILE_AUDIO_SUBDIR)
     )
 
     private val devBoardsetDir: File
@@ -56,6 +58,9 @@ class BoardsetRepository internal constructor(
     private val personalWordFreqStore: PersonalWordFrequencyStore
         get() = PersonalWordFrequencyStore(File(workspaceRoot, "profiles/${PersonalWordFrequencyStore.FILE_NAME}"))
 
+    private val sentenceHistoryStore: SentenceHistoryStore
+        get() = SentenceHistoryStore(File(workspaceRoot, SentenceHistoryStore.RELATIVE_PATH))
+
     suspend fun loadPersonalWordFrequencies(): Map<String, Int> =
         withContext(Dispatchers.IO) {
             personalWordFreqStore.load()
@@ -64,6 +69,16 @@ class BoardsetRepository internal constructor(
     suspend fun savePersonalWordFrequencies(counts: Map<String, Int>) =
         withContext(Dispatchers.IO) {
             personalWordFreqStore.save(counts)
+        }
+
+    suspend fun loadSentenceHistory(): SentenceHistoryData =
+        withContext(Dispatchers.IO) {
+            sentenceHistoryStore.load()
+        }
+
+    suspend fun saveSentenceHistory(data: SentenceHistoryData) =
+        withContext(Dispatchers.IO) {
+            sentenceHistoryStore.save(data)
         }
 
     suspend fun loadActiveBoardset(): LoadedBoardset = withContext(Dispatchers.IO) {
@@ -111,6 +126,7 @@ class BoardsetRepository internal constructor(
             customizations = customizations,
             outputStream = outputStream,
             importedImagesDir = importedImagesDir,
+            tileAudioDir = tileAudioDir,
             loadPackBlob = loadPackBlob
         )
     }
@@ -138,7 +154,8 @@ class BoardsetRepository internal constructor(
             boardsetId = DEV_BOARDSET_ID,
             boardsetDir = devBoardsetDir,
             importedImagesDir = importedImagesDir,
-            profile = currentBoardset.profile
+            profile = currentBoardset.profile,
+            tileAudioDir = tileAudioDir
         )
         writeBoardsetFiles(importedBoardset)
         tileOverrideStore.saveCustomizations(importedCustomizations)
@@ -169,7 +186,8 @@ class BoardsetRepository internal constructor(
             boardsetId = DEV_BOARDSET_ID,
             boardsetDir = devBoardsetDir,
             importedImagesDir = importedImagesDir,
-            profile = currentBoardset.profile
+            profile = currentBoardset.profile,
+            tileAudioDir = tileAudioDir
         )
         writeBoardsetFiles(restoredBoardset)
         tileOverrideStore.saveCustomizations(restoredCustomizations)
@@ -274,6 +292,7 @@ class BoardsetRepository internal constructor(
                     customizations = customizations,
                     outputStream = out,
                     importedImagesDir = importedImagesDir,
+                    tileAudioDir = tileAudioDir,
                     loadPackBlob = loadPackBlob
                 )
             }

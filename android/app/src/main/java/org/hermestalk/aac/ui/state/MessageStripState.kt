@@ -12,7 +12,8 @@ data class StripItem(
     val vocalization: String,
     val imageId: String? = null,
     val imagePath: String? = null,
-    val symbolOverride: TileSymbolOverride? = null
+    val symbolOverride: TileSymbolOverride? = null,
+    val soundPath: String? = null
 )
 
 data class MessageStripState(

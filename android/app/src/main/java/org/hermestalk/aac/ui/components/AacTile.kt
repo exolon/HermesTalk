@@ -61,6 +61,7 @@ import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.theme.LocalFitzgeraldPalette
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
+import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 import org.hermestalk.aac.ui.theme.resolveTileAccent
 import java.io.File
 
@@ -128,6 +129,7 @@ fun AacTile(
 
     val palette = LocalFitzgeraldPalette.current
     val isDark = LocalIsDarkTheme.current
+    val isOledBlack = LocalOledTrueBlack.current
     val styleDef = button.extHermesStyleId?.let { styleCatalog.styles[it] }
     val accent = resolveTileAccent(
         styleDef = styleDef,
@@ -135,7 +137,8 @@ fun AacTile(
         palette = palette,
         darkTheme = isDark,
         styleId = button.extHermesStyleId,
-        borderColorHex = button.borderColor
+        borderColorHex = button.borderColor,
+        oledTrueBlack = isOledBlack
     )
 
     val effectiveTextPosition = when (button.extHermesTextPosition) {

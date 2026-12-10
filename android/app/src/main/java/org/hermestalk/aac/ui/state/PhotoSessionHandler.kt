@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.hermestalk.aac.data.repository.LoadedBoardset
+import org.hermestalk.aac.data.repository.TileAudioBoardBinder
 import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 
@@ -219,12 +220,14 @@ internal class PhotoSessionHandler(
                 tileLabel = button.label,
                 vocalization = button.vocalization,
                 styleId = button.extHermesStyleId,
+                customBorderColorHex = button.borderColor,
                 isFolder = button.isFolder,
                 linkedFolderBoardId = resolveTargetBoardId(button, loaded),
                 launchPackageName = button.extHermestalkLaunchPackage,
                 isCurrentlyHidden = isHidden,
                 hasCustomSymbol = customizations.symbolOverrides.containsKey(key),
-                tileImagePath = imagePath
+                tileImagePath = imagePath,
+                soundPath = TileAudioBoardBinder.resolveSoundPath(board, loaded.manifest, button)
             )
         }
 

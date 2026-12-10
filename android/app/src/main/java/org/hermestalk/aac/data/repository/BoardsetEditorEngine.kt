@@ -32,14 +32,15 @@ object BoardsetEditorEngine {
         displayLabel: String,
         spokenTextOverride: String?,
         styleId: String?,
-        launchPackageName: String? = null
+        launchPackageName: String? = null,
+        customColorHex: String? = null
     ): LoadedBoardset {
         val board = boardset.boardsById[boardId] ?: return boardset
         val cleanLabel = displayLabel.trim()
         if (cleanLabel.isEmpty()) return boardset
         val cleanVocalization = spokenTextOverride?.trim()?.takeIf { it.isNotEmpty() }
         val cleanPkg = launchPackageName?.trim()?.takeIf { it.isNotEmpty() }
-        val (bgColor, borderColor) = FitzgeraldPresets.obfColorsFor(styleId)
+        val (bgColor, borderColor) = FitzgeraldPresets.obfColorsFor(styleId, customColorHex)
 
         var linkedChildBoardId: String? = null
         val updatedButtons = board.buttons.map { btn ->
@@ -90,6 +91,7 @@ object BoardsetEditorEngine {
         isFolder: Boolean,
         symbolOverride: TileSymbolOverride? = null,
         launchPackageName: String? = null,
+        customColorHex: String? = null,
         idGenerator: () -> String = { UUID.randomUUID().toString() }
     ): BoardsetMutationResult {
         val board = boardset.boardsById[boardId] ?: return BoardsetMutationResult(boardset)
@@ -100,7 +102,7 @@ object BoardsetEditorEngine {
         val isAppTile = !isFolder && cleanPkg != null
         val buttonId = "btn_${idGenerator().take(12)}"
         val effectiveStyleId = styleId ?: if (isFolder) FitzgeraldPresets.STYLE_FOLDER else null
-        val (bgColor, borderColor) = FitzgeraldPresets.obfColorsFor(effectiveStyleId)
+        val (bgColor, borderColor) = FitzgeraldPresets.obfColorsFor(effectiveStyleId, customColorHex)
         val cleanVocalization = if (isFolder) null else spokenTextOverride?.trim()?.takeIf { it.isNotEmpty() }
 
         val updatedBoards = boardset.boardsById.toMutableMap()
