@@ -21,6 +21,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -64,6 +65,7 @@ fun VoicesSpeechTab(
     lastLatency: SynthesisLatencyInfo?,
     speechRate: Float,
     speechPitch: Float,
+    folderNavSoundEnabled: Boolean,
     onSelectVoice: (String) -> Unit,
     onSelectSpeechEngine: (String) -> Unit,
     onSelectNeuralSpeaker: (Int) -> Unit,
@@ -75,6 +77,7 @@ fun VoicesSpeechTab(
     onSpeechRateChange: (Float) -> Unit,
     onSpeechPitchChange: (Float) -> Unit,
     onResetSpeechTuning: () -> Unit,
+    onFolderNavSoundChange: (Boolean) -> Unit,
     onTestGreekVoice: () -> Unit
 ) {
     // T15 Fix: track which engine tab the caregiver is viewing and render ONLY that engine's panel.
@@ -195,11 +198,13 @@ fun VoicesSpeechTab(
         SharedSpeechTuningCard(
             speechRate = speechRate,
             speechPitch = speechPitch,
+            folderNavSoundEnabled = folderNavSoundEnabled,
             showAudioCache = supertonicPackState.isInstalled || pocketPackState.isInstalled || cacheSizeBytes > 0L,
             cacheSizeBytes = cacheSizeBytes,
             onSpeechRateChange = onSpeechRateChange,
             onSpeechPitchChange = onSpeechPitchChange,
             onResetSpeechTuning = onResetSpeechTuning,
+            onFolderNavSoundChange = onFolderNavSoundChange,
             onClearAudioCache = onClearAudioCache
         )
     }
@@ -209,11 +214,13 @@ fun VoicesSpeechTab(
 private fun SharedSpeechTuningCard(
     speechRate: Float,
     speechPitch: Float,
+    folderNavSoundEnabled: Boolean,
     showAudioCache: Boolean,
     cacheSizeBytes: Long,
     onSpeechRateChange: (Float) -> Unit,
     onSpeechPitchChange: (Float) -> Unit,
     onResetSpeechTuning: () -> Unit,
+    onFolderNavSoundChange: (Boolean) -> Unit,
     onClearAudioCache: () -> Unit
 ) {
     Surface(
@@ -260,6 +267,31 @@ private fun SharedSpeechTuningCard(
                 steps = 9,
                 onValueChange = onSpeechPitchChange
             )
+
+            HorizontalDivider()
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        text = stringResource(R.string.voice_folder_nav_sound_title),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.voice_folder_nav_sound_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = folderNavSoundEnabled,
+                    onCheckedChange = onFolderNavSoundChange
+                )
+            }
 
             if (showAudioCache) {
                 HorizontalDivider()

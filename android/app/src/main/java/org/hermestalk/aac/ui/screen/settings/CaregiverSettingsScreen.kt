@@ -64,12 +64,15 @@ import org.hermestalk.aac.symbols.BatchApplyOptions
 import org.hermestalk.aac.symbols.BatchApplyProgress
 import org.hermestalk.aac.symbols.BatchApplySummary
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
+import org.hermestalk.aac.ui.state.ApplySystemBarsEffect
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
+import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
+import org.hermestalk.aac.ui.theme.ThemeMode
 
 private data class SettingsNavItem(
     val tab: CaregiverSettingsTab,
@@ -133,7 +136,10 @@ fun CaregiverSettingsScreen(
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
-    onDarkThemeChange: (Boolean) -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onOledTrueBlackChange: (Boolean) -> Unit,
+    onFullScreenChange: (Boolean) -> Unit,
+    onFolderNavSoundChange: (Boolean) -> Unit,
     onSelectVoice: (String) -> Unit,
     onSelectSpeechEngine: (String) -> Unit,
     onSelectNeuralSpeaker: (Int) -> Unit,
@@ -154,6 +160,11 @@ fun CaregiverSettingsScreen(
             decorFitsSystemWindows = false
         )
     ) {
+        // Restore top status bar inside Caregiver Settings so Wi-Fi & battery stay visible during downloads
+        ApplySystemBarsEffect(
+            hideStatusBar = false,
+            isDarkTheme = LocalIsDarkTheme.current
+        )
         Surface(
             color = MaterialTheme.colorScheme.background,
             modifier = Modifier
@@ -233,7 +244,9 @@ fun CaregiverSettingsScreen(
                                     onLabelPositionChange = onLabelPositionChange,
                                     onSpeakOnTapChange = onSpeakOnTapChange,
                                     onAutoReturnChange = onAutoReturnChange,
-                                    onDarkThemeChange = onDarkThemeChange,
+                                    onThemeModeChange = onThemeModeChange,
+                                    onOledTrueBlackChange = onOledTrueBlackChange,
+                                    onFullScreenChange = onFullScreenChange,
                                     onOpenChangelogTab = { onSelectTab(CaregiverSettingsTab.CHANGELOG) }
                                 )
 
@@ -252,6 +265,7 @@ fun CaregiverSettingsScreen(
                                     lastLatency = lastLatency,
                                     speechRate = settings.speechRate,
                                     speechPitch = settings.speechPitch,
+                                    folderNavSoundEnabled = settings.folderNavSoundEnabled,
                                     onSelectVoice = onSelectVoice,
                                     onSelectSpeechEngine = onSelectSpeechEngine,
                                     onSelectNeuralSpeaker = onSelectNeuralSpeaker,
@@ -263,6 +277,7 @@ fun CaregiverSettingsScreen(
                                     onSpeechRateChange = onSpeechRateChange,
                                     onSpeechPitchChange = onSpeechPitchChange,
                                     onResetSpeechTuning = onResetSpeechTuning,
+                                    onFolderNavSoundChange = onFolderNavSoundChange,
                                     onTestGreekVoice = onTestGreekVoice
                                 )
 

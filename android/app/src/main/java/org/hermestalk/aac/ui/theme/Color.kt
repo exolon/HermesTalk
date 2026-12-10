@@ -28,6 +28,12 @@ val DarkOnPrimaryContainer = Color(0xFFD0F4F5)
 val DarkError = Color(0xFFF07B7B)
 val DarkOutline = Color(0xFF334353)
 
+// True Black (OLED) Dark Theme — pure #000000 canvas/surfaces with crisp borders & high-contrast text
+val TrueBlackBackground = Color(0xFF000000)
+val TrueBlackSurface = Color(0xFF000000)
+val TrueBlackSurfaceVariant = Color(0xFF12171E)
+val TrueBlackOutline = Color(0xFF3F5164)
+
 data class FitzgeraldAccent(
     val border: Color,
     val accent: Color

@@ -7,21 +7,25 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.hermestalk.aac.audio.SoundPoolFolderSoundPlayer
 import org.hermestalk.aac.audio.SpeechCoordinator
 import org.hermestalk.aac.data.repository.BoardsetRepository
 import org.hermestalk.aac.symbols.SymbolLibraryCoordinator
 import org.hermestalk.aac.ui.components.LocalSymbolBitmapLoader
 import org.hermestalk.aac.ui.components.LocalSymbolPacksRevision
 import org.hermestalk.aac.ui.screen.CommunicatorScreen
+import org.hermestalk.aac.ui.state.ApplySystemBarsEffect
 import org.hermestalk.aac.ui.state.BoardsetPersistenceOps
 import org.hermestalk.aac.ui.state.CommunicatorViewModel
 import org.hermestalk.aac.ui.state.DeviceLockdownManager
 import org.hermestalk.aac.ui.state.LockdownStatus
+import org.hermestalk.aac.ui.state.SystemBarVisibilityPolicy
 import org.hermestalk.aac.ui.theme.HermesTalkTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -33,6 +37,7 @@ class MainActivity : AppCompatActivity() {
         val repository = BoardsetRepository(applicationContext)
         val speechCoordinator = SpeechCoordinator(applicationContext)
         val symbolCoordinator = SymbolLibraryCoordinator(applicationContext)
+        val folderSoundPlayer = SoundPoolFolderSoundPlayer(applicationContext)
         CommunicatorViewModel.factory(
             loadBoardset = { repository.loadActiveBoardset() },
             ttsSpeaker = speechCoordinator,
@@ -40,7 +45,8 @@ class MainActivity : AppCompatActivity() {
             symbolLibrary = symbolCoordinator,
             loadTileCustomizations = { repository.loadTileCustomizations() },
             saveTileCustomizations = { customizations -> repository.saveTileCustomizations(customizations) },
-            boardsetOps = BoardsetPersistenceOps.fromRepository(repository)
+            boardsetOps = BoardsetPersistenceOps.fromRepository(repository),
+            folderSoundPlayer = folderSoundPlayer
         )
     }
 
@@ -92,11 +98,25 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            val systemDark = isSystemInDarkTheme()
+            val resolvedDark = uiState.settings.themeMode.resolveDarkTheme(systemDark)
+            val shouldHideStatusBar = SystemBarVisibilityPolicy.shouldHideStatusBar(
+                fullScreenEnabled = uiState.settings.fullScreenHideStatusBar,
+                isCaregiverSettingsOpen = uiState.isCaregiverSheetOpen
+            )
+            ApplySystemBarsEffect(
+                hideStatusBar = shouldHideStatusBar,
+                isDarkTheme = resolvedDark
+            )
+
             CompositionLocalProvider(
                 LocalSymbolBitmapLoader provides viewModel.symbolBitmapLoader,
                 LocalSymbolPacksRevision provides uiState.symbolPacks.revision
             ) {
-                HermesTalkTheme(darkTheme = uiState.settings.darkTheme) {
+                HermesTalkTheme(
+                    themeMode = uiState.settings.themeMode,
+                    oledTrueBlack = uiState.settings.oledTrueBlack
+                ) {
                     CommunicatorScreen(
                         uiState = uiState,
                         lockdownStatus = lockdownStatus,
@@ -172,7 +192,10 @@ class MainActivity : AppCompatActivity() {
                         onLabelPositionChange = viewModel::setLabelPosition,
                         onSpeakOnTapChange = viewModel::setSpeakOnTap,
                         onAutoReturnChange = viewModel::setAutoReturnEnabled,
-                        onDarkThemeChange = viewModel::setDarkTheme,
+                        onThemeModeChange = viewModel::setThemeMode,
+                        onOledTrueBlackChange = viewModel::setOledTrueBlack,
+                        onFullScreenChange = viewModel::setFullScreenHideStatusBar,
+                        onFolderNavSoundChange = viewModel::setFolderNavSoundEnabled,
                         onSelectGreekVoice = viewModel::selectGreekVoice,
                         onSelectSpeechEngine = viewModel::selectSpeechEngine,
                         onSelectNeuralSpeaker = viewModel::selectNeuralSpeaker,

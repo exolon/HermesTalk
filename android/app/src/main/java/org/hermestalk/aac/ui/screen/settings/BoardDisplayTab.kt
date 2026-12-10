@@ -55,6 +55,7 @@ import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
+import org.hermestalk.aac.ui.theme.ThemeMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,7 +80,9 @@ fun BoardDisplayTab(
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
-    onDarkThemeChange: (Boolean) -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onOledTrueBlackChange: (Boolean) -> Unit,
+    onFullScreenChange: (Boolean) -> Unit,
     onOpenChangelogTab: () -> Unit
 ) {
     var selectedLanguage by remember { mutableStateOf(CaregiverLocaleHelper.currentSelection()) }
@@ -171,14 +174,49 @@ fun BoardDisplayTab(
             }
         }
 
-        // Appearance (Light / Dark)
-        SegmentedSettingRow(
-            title = stringResource(R.string.board_theme_title),
-            leftLabel = stringResource(R.string.board_theme_light),
-            rightLabel = stringResource(R.string.board_theme_dark),
-            isLeftSelected = !settings.darkTheme,
-            onLeftSelected = { onDarkThemeChange(false) },
-            onRightSelected = { onDarkThemeChange(true) }
+        // Appearance (Auto / Light / Dark) + Optional True Black (OLED)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.board_theme_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                val themeOptions = listOf(
+                    ThemeMode.AUTO to R.string.board_theme_auto,
+                    ThemeMode.LIGHT to R.string.board_theme_light,
+                    ThemeMode.DARK to R.string.board_theme_dark
+                )
+                themeOptions.forEachIndexed { idx, (mode, labelRes) ->
+                    SegmentedButton(
+                        selected = settings.themeMode == mode,
+                        onClick = { onThemeModeChange(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(index = idx, count = themeOptions.size)
+                    ) {
+                        Text(
+                            text = stringResource(labelRes),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            if (settings.themeMode != ThemeMode.LIGHT) {
+                SwitchSettingRow(
+                    title = stringResource(R.string.board_theme_oled_title),
+                    subtitle = stringResource(R.string.board_theme_oled_desc),
+                    checked = settings.oledTrueBlack,
+                    onCheckedChange = onOledTrueBlackChange
+                )
+            }
+        }
+
+        // Full Screen Mode (Hide Status Bar, keep Navigation Bar visible)
+        SwitchSettingRow(
+            title = stringResource(R.string.board_fullscreen_title),
+            subtitle = stringResource(R.string.board_fullscreen_desc),
+            checked = settings.fullScreenHideStatusBar,
+            onCheckedChange = onFullScreenChange
         )
 
         // Label Position (Below / Above)

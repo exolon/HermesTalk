@@ -137,17 +137,19 @@ class MessageStripAndAutoReturnTest {
         assertEquals("food-id", vm.uiState.value.currentBoardId)
         assertEquals(listOf("θέλω"), vm.uiState.value.stripState.items.map { it.label })
 
-        // Tapping fringe noun on food board with Auto-Return ON returns to Home
+        // Tapping fringe noun on food board with Auto-Return ON speaks immediately and returns to Home after dwell
         vm.onTileTapped(appleBtn, foodBoard, isFromCorePane = false)
-        assertEquals("home-id", vm.uiState.value.currentBoardId)
         assertEquals(listOf("θέλω", "μήλο"), vm.uiState.value.stripState.items.map { it.label })
         assertEquals(listOf("θέλω", "μήλο"), fakeTts.spokenWords)
+        advanceUntilIdle()
+        assertEquals("home-id", vm.uiState.value.currentBoardId)
 
         // Disable Auto-Return via Caregiver toggle -> tapping apple stays on food board
         vm.setAutoReturnEnabled(false)
         vm.onTileTapped(foodFolderBtn, homeBoard, isFromCorePane = false)
         assertEquals("food-id", vm.uiState.value.currentBoardId)
         vm.onTileTapped(appleBtn, foodBoard, isFromCorePane = false)
+        advanceUntilIdle()
         assertEquals("food-id", vm.uiState.value.currentBoardId)
     }
 

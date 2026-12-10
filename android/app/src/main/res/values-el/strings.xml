@@ -39,8 +39,13 @@
     <string name="lang_greek">Ελληνικά</string>
     <string name="lang_english">English</string>
     <string name="board_theme_title">Θέμα εμφάνισης</string>
+    <string name="board_theme_auto">Αυτόματο (Σύστημα)</string>
     <string name="board_theme_light">Φωτεινό</string>
-    <string name="board_theme_dark">Σκούρο</string>
+    <string name="board_theme_dark">Σκοτεινό</string>
+    <string name="board_theme_oled_title">Απόλυτο Μαύρο (OLED)</string>
+    <string name="board_theme_oled_desc">Χρήση απόλυτου μαύρου φόντου στο σκοτεινό θέμα με καθαρά περιγράμματα και κείμενο</string>
+    <string name="board_fullscreen_title">Πλήρης Οθόνη (Απόκρυψη γραμμής κατάστασης)</string>
+    <string name="board_fullscreen_desc">Κρύβει την επάνω γραμμή κατάστασης στον πίνακα επικοινωνίας διατηρώντας ορατή την κάτω γραμμή πλοήγησης</string>
     <string name="board_label_position_title">Θέση κειμένου στα πλακίδια</string>
     <string name="board_label_below">Κάτω από την εικόνα</string>
     <string name="board_label_above">Πάνω από την εικόνα</string>
@@ -82,6 +87,8 @@
     <string name="voice_tuning_title">Ταχύτητα &amp; τόνος ομιλίας</string>
     <string name="voice_rate_label">Ταχύτητα ομιλίας</string>
     <string name="voice_pitch_label">Τόνος φωνής</string>
+    <string name="voice_folder_nav_sound_title">Ήχος Πλοήγησης Φακέλων</string>
+    <string name="voice_folder_nav_sound_desc">Απαλός ήχος κατά το άνοιγμα φακέλου ή τη χειροκίνητη επιστροφή στην Αρχική</string>
     <string name="voice_cache_label">Προσωρινή μνήμη ήχου: %1$.1f / 75 MB</string>
     <string name="voice_cache_clear">Καθαρισμός μνήμης ήχου</string>
 
@@ -251,6 +258,7 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">Τι νέο υπάρχει στο HermesTalk</string>
+    <string name="changelog_v091">Προστέθηκε Αυτόματο θέμα (Σύστημα) με επιλογή Απόλυτο Μαύρο (OLED), λειτουργία Πλήρους Οθόνης με απόκρυψη της γραμμής κατάστασης, απαλός ήχος πλοήγησης φακέλων και ομαλές μεταβάσεις φακέλων με χρωματιστή κεφαλίδα και σύντομη επισήμανση πλακιδίου πριν την Αυτόματη Επιστροφή.</string>
     <string name="changelog_v090">Προστέθηκε το επίσημο εικονίδιο του HermesTalk με τα φτερά και το συννεφάκι ομιλίας, καθώς και δίγλωσση σελίδα Πολιτικής Απορρήτου.</string>
     <string name="changelog_v080">Προστέθηκαν τρία έτοιμα ελληνικά επίπεδα πινάκων εκκίνησης (Πρώτα Βήματα, Βασικό &amp; Περιφερειακό Λεξιλόγιο, και Διευρυμένα Ελληνικά) με αυτόματο αντίγραφο ασφαλείας πριν την αλλαγή, προαιρετική αυτόματη αντιστοίχιση εικόνων και αναβαθμίσεις συμβατότητας για τα νεότερα tablet Android.</string>
     <string name="changelog_v070">Προστέθηκαν προεπισκοπήσεις στυλ εικόνων πριν τη λήψη κάθε βιβλιοθήκης, μαζική αλλαγή εικόνων σε όλο τον πίνακα με άμεση Αναίρεση, πλακίδια που ανοίγουν άλλες εφαρμογές, προαιρετική λειτουργία Αρχικής Οθόνης και Καρφίτσωμα Οθόνης, καθώς και νέα ενότητα Οδηγός &amp; Βοήθεια.</string>
