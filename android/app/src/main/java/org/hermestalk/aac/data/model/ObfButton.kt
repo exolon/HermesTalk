@@ -25,10 +25,14 @@ data class ObfButton(
     @SerialName("ext_hermestalk_symbol_pack") val extHermestalkSymbolPack: String? = null,
     @SerialName("ext_hermestalk_symbol_id") val extHermestalkSymbolId: String? = null,
     @SerialName("ext_hermestalk_icon_key") val extHermestalkIconKey: String? = null,
-    @SerialName("ext_hermestalk_launch_package") val extHermestalkLaunchPackage: String? = null
+    @SerialName("ext_hermestalk_launch_package") val extHermestalkLaunchPackage: String? = null,
+    @SerialName("ext_hermestalk_stay_in_folder") val extHermestalkStayInFolder: Boolean = false
 ) {
     val spokenText: String
         get() = vocalization?.takeIf { it.isNotBlank() } ?: label
+
+    val stayInFolder: Boolean
+        get() = extHermestalkStayInFolder
 
     val isFolder: Boolean
         get() = loadBoard != null || extHermesBehavior?.kind == BehaviorKind.FOLDER

@@ -45,6 +45,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -87,7 +88,7 @@ fun TileEditSheet(
     onPlayVoicePreview: () -> Unit = {},
     onDeleteVoiceRecording: () -> Unit = {},
     onOpenFolder: () -> Unit,
-    onSaveDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?) -> Unit,
+    onSaveDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?, stayInFolder: Boolean?) -> Unit,
     onChangePicture: () -> Unit,
     onTakePhoto: () -> Unit,
     onPickGalleryPhoto: () -> Unit,
@@ -108,6 +109,7 @@ fun TileEditSheet(
         )
     }
     var launchPkg by remember(target.boardId, target.buttonId) { mutableStateOf(target.launchPackageName) }
+    var stayInFolder by remember(target.boardId, target.buttonId) { mutableStateOf(target.stayInFolder) }
     var launchAppLabel by remember(target.boardId, target.buttonId, launchPkg) {
         mutableStateOf(launchPkg?.let { DeviceAppCatalog.resolveAppLabel(context, it) })
     }
@@ -254,10 +256,46 @@ fun TileEditSheet(
                 }
             )
 
+            // Per-tile Stay-in-Folder override for non-folder tiles inside folders (F67)
+            if (!target.isFolder && target.isInsideFolder) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.tile_edit_stay_in_folder_title),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(R.string.tile_edit_stay_in_folder_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = stayInFolder,
+                            onCheckedChange = { stayInFolder = it }
+                        )
+                    }
+                }
+            }
+
             Button(
                 onClick = {
                     val activeCustom = if (selectedStyleId == FitzgeraldPresets.STYLE_CUSTOM) customColorHex else null
-                    onSaveDetails(displayLabel, spokenText, selectedStyleId, launchPkg, activeCustom)
+                    val stayOverride = if (!target.isFolder && target.isInsideFolder) stayInFolder else null
+                    onSaveDetails(displayLabel, spokenText, selectedStyleId, launchPkg, activeCustom, stayOverride)
                 },
                 enabled = displayLabel.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()

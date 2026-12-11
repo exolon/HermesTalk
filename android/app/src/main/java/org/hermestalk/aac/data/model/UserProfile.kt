@@ -54,7 +54,9 @@ data class TtsConfig(
 @Serializable
 data class TouchConfig(
     @SerialName("activate_on_release") val activateOnRelease: Boolean = false,
+    @SerialName("activation_mode") val activationMode: String? = null,
     @SerialName("hold_delay_ms") val holdDelayMs: Int = 0,
+    @SerialName("hold_duration_ms") val holdDurationMs: Int = 400,
     @SerialName("debounce_ms") val debounceMs: Int = 150
 )
 

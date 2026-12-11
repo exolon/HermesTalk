@@ -11,6 +11,7 @@ import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
+import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 
 /**
@@ -79,6 +80,26 @@ internal class SettingsPreferencesHandler(
         transformProfile = { it.copy(modelingHaloEnabled = enabled) },
         transformState = { it.copy(settings = it.settings.copy(modelingHaloEnabled = enabled)) }
     )
+
+    fun setTouchActivationMode(mode: TouchActivationMode) = persistProfileUpdate(
+        transformProfile = {
+            it.copy(
+                touch = it.touch.copy(
+                    activationMode = mode.persistedValue,
+                    activateOnRelease = mode == TouchActivationMode.ON_RELEASE
+                )
+            )
+        },
+        transformState = { it.copy(settings = it.settings.copy(touchActivationMode = mode)) }
+    )
+
+    fun setTouchHoldDurationMs(durationMs: Int) {
+        val safeMs = TouchActivationMode.sanitizeHoldDurationMs(durationMs)
+        persistProfileUpdate(
+            transformProfile = { it.copy(touch = it.touch.copy(holdDurationMs = safeMs)) },
+            transformState = { it.copy(settings = it.settings.copy(touchHoldDurationMs = safeMs)) }
+        )
+    }
 
     fun markOnboardingCompleted() = persistProfileUpdate(
         transformProfile = { it.copy(onboardingCompleted = true) },

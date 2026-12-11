@@ -86,9 +86,14 @@ internal class PhotoSessionHandler(
         saved.pendingCropUriString = capturedUri
         val target = saved.buildPendingCropTarget()
         uiState.update { state ->
-            val keepEdit = saved.isEditMode || target?.destination != PhotoCaptureDestination.SHARED_INTENT
+            val keepEdit = saved.isEditMode ||
+                (target?.destination != PhotoCaptureDestination.SHARED_INTENT &&
+                    target?.destination != PhotoCaptureDestination.QUICK_ADD_WORD)
             state.copy(
-                isEditMode = if (keepEdit && target?.destination != PhotoCaptureDestination.SHARED_INTENT) true else state.isEditMode,
+                isEditMode = if (keepEdit &&
+                    target?.destination != PhotoCaptureDestination.SHARED_INTENT &&
+                    target?.destination != PhotoCaptureDestination.QUICK_ADD_WORD
+                ) true else state.isEditMode,
                 pendingPhotoCrop = target
             )
         }
@@ -168,6 +173,18 @@ internal class PhotoSessionHandler(
                 }
             }
 
+            PhotoCaptureDestination.QUICK_ADD_WORD -> {
+                uiState.update { current ->
+                    current.copy(
+                        quickAddWord = current.quickAddWord.copy(
+                            isOpen = true,
+                            selectedSymbol = null,
+                            selectedLocalPhotoPath = relativePhotoPath
+                        )
+                    )
+                }
+            }
+
             PhotoCaptureDestination.SHARED_INTENT -> {
                 uiState.update { it.copy(pendingCroppedSharedPhotoPath = relativePhotoPath) }
             }
@@ -185,7 +202,9 @@ internal class PhotoSessionHandler(
     ): CommunicatorUiState {
         val pendingCrop = saved.buildPendingCropTarget()
         val restoreEditMode = saved.isEditMode ||
-            (pendingCrop != null && pendingCrop.destination != PhotoCaptureDestination.SHARED_INTENT)
+            (pendingCrop != null &&
+                pendingCrop.destination != PhotoCaptureDestination.SHARED_INTENT &&
+                pendingCrop.destination != PhotoCaptureDestination.QUICK_ADD_WORD)
 
         if (!restoreEditMode && pendingCrop == null) {
             return baseState
@@ -263,6 +282,7 @@ internal class PhotoSessionHandler(
                 saved.isEditMode = true
                 state.addTileSlotTarget?.let { saved.saveAddSlot(it.boardId, it.row, it.col) }
             }
+            PhotoCaptureDestination.QUICK_ADD_WORD,
             PhotoCaptureDestination.SHARED_INTENT -> Unit
         }
     }

@@ -1,5 +1,6 @@
 package org.hermestalk.aac.ui.screen.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +50,9 @@ fun StarterBoardsetCard(
     symbolPacks: SymbolPacksSnapshot,
     isBusy: Boolean,
     showSwitchSuccessBanner: Boolean = false,
-    onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit
+    onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
 ) {
     val normalizedActiveId = GreekStarterCatalog.normalizeId(activeStarterId)
     val installedPacks = remember(symbolPacks) {
@@ -57,15 +60,7 @@ fun StarterBoardsetCard(
     }
     var pendingStarter by remember { mutableStateOf<StarterBoardsetSpec?>(null) }
 
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(16.dp)
-        ) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
             Text(
                 text = stringResource(R.string.starter_section_title),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -163,7 +158,6 @@ fun StarterBoardsetCard(
                     }
                 }
             }
-        }
     }
 
     val selected = pendingStarter

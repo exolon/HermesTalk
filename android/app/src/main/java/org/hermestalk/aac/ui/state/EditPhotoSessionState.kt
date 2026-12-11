@@ -5,12 +5,14 @@ import androidx.lifecycle.SavedStateHandle
 enum class PhotoCaptureDestination(val persistedValue: String) {
     EDIT_EXISTING_TILE("edit_existing_tile"),
     ADD_NEW_TILE("add_new_tile"),
+    QUICK_ADD_WORD("quick_add_word"),
     SHARED_INTENT("shared_intent");
 
     companion object {
         fun fromPersisted(raw: String?): PhotoCaptureDestination? = when (raw) {
             EDIT_EXISTING_TILE.persistedValue -> EDIT_EXISTING_TILE
             ADD_NEW_TILE.persistedValue -> ADD_NEW_TILE
+            QUICK_ADD_WORD.persistedValue -> QUICK_ADD_WORD
             SHARED_INTENT.persistedValue -> SHARED_INTENT
             else -> null
         }

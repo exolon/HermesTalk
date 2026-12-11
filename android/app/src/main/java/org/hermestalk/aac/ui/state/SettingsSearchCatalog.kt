@@ -1,0 +1,462 @@
+package org.hermestalk.aac.ui.state
+
+import org.hermestalk.aac.symbols.GreekQueryNormalizer
+
+/**
+ * Stable identifiers for every individual Caregiver Settings card across all tabs (F68).
+ */
+object SettingCardId {
+    // Board & Display
+    const val EDIT_MODE = "edit_mode"
+    const val EXPLORE_MODE = "explore_mode"
+    const val FIND_WORD = "find_word"
+    const val QUICK_ADD_WORD = "quick_add_word"
+    const val STARTER_BOARDSET = "starter_boardset"
+    const val TOUCH_ACTIVATION = "touch_activation"
+    const val CAREGIVER_LANGUAGE = "caregiver_language"
+    const val APPEARANCE_THEME = "appearance_theme"
+    const val OLED_TRUE_BLACK = "oled_true_black"
+    const val FULLSCREEN_STATUS_BAR = "fullscreen_status_bar"
+    const val LABEL_POSITION = "label_position"
+    const val GRID_NAVIGATION = "grid_navigation"
+    const val SPEAK_ON_TAP = "speak_on_tap"
+    const val AUTO_RETURN = "auto_return"
+    const val MODELING_HALO = "modeling_halo"
+    const val KEYBOARD_LAYOUT = "keyboard_layout"
+    const val KEYBOARD_MODE = "keyboard_mode"
+    const val KEYBOARD_SPEAK_SPACE = "keyboard_speak_space"
+    const val KEYBOARD_UPPERCASE = "keyboard_uppercase"
+    const val SCREEN_PINNING = "screen_pinning"
+    const val DEDICATED_HOME = "dedicated_home"
+    const val BACKUP_EXPORT_IMPORT = "backup_export_import"
+    const val PRINTABLE_PDF = "printable_pdf"
+    const val RESET_BOARD = "reset_board"
+
+    // Voices & Speech
+    const val SPEECH_ENGINE = "speech_engine"
+    const val SPEECH_RATE_PITCH = "speech_rate_pitch"
+    const val FOLDER_NAV_SOUND = "folder_nav_sound"
+    const val AUDIO_CACHE = "audio_cache"
+
+    // Symbols
+    const val BROWSE_SYMBOLS = "browse_symbols"
+    const val SYMBOL_PACK_ARASAAC = "symbol_pack_arasaac"
+    const val SYMBOL_PACK_MULBERRY = "symbol_pack_mulberry"
+    const val SYMBOL_PACK_PICOM_REALISTIC = "symbol_pack_picom_realistic"
+    const val SYMBOL_PACK_PICOM_CARTOON = "symbol_pack_picom_cartoon"
+    const val SYMBOL_PACK_PICOM_CUTE = "symbol_pack_picom_cute"
+
+    // Help & Guide
+    const val SETUP_WIZARD = "setup_wizard"
+    const val HANDBOOK_GUIDE = "handbook_guide"
+
+    // Changelog
+    const val VERSION_CHANGELOG = "version_changelog"
+
+    // Credits & Licenses
+    const val APP_UPDATES = "app_updates"
+    const val QUOKKA_AUDIT = "quokka_audit"
+    const val LICENSES_CREDITS = "licenses_credits"
+}
+
+data class SettingsSearchEntry(
+    val id: String,
+    val tab: CaregiverSettingsTab,
+    val titleEn: String,
+    val titleEl: String,
+    val descEn: String,
+    val descEl: String,
+    val keywords: List<String>
+)
+
+/**
+ * Pure JVM cross-tab bilingual registry powering instant accent-insensitive Caregiver Settings search (F68).
+ */
+object SettingsSearchCatalog {
+
+    val entries: List<SettingsSearchEntry> = listOf(
+        SettingsSearchEntry(
+            id = SettingCardId.FIND_WORD,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Find Word",
+            titleEl = "Εύρεση Λέξης",
+            descEn = "Locate any word across folders with a guided visual pathway spotlight.",
+            descEl = "Εντοπίστε οποιαδήποτε λέξη στους φακέλους με οπτική καθοδήγηση διαδρομής.",
+            keywords = listOf("find", "search", "word", "locator", "spotlight", "pathway", "ευρεση", "αναζητηση", "λεξη", "φακελος")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.QUICK_ADD_WORD,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Quick Add Word",
+            titleEl = "Γρήγορη Προσθήκη Λέξης",
+            descEn = "Add a word and auto-matched symbol to any folder without entering Edit Mode.",
+            descEl = "Προσθέστε μια λέξη και σύμβολο σε οποιονδήποτε φάκελο χωρίς Λειτουργία Επεξεργασίας.",
+            keywords = listOf("quick", "add", "word", "new", "tile", "folder", "γρηγορη", "προσθηκη", "νεα", "λεξη", "πλακιδιο")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.EDIT_MODE,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Board & Tile Editor",
+            titleEl = "Επεξεργασία Πίνακα & Πλακιδίων",
+            descEn = "Edit labels, custom voices, photos, folders, colors, hide or delete tiles.",
+            descEl = "Επεξεργαστείτε ετικέτες, ηχογραφήσεις, φωτογραφίες, φακέλους, χρώματα και πλακίδια.",
+            keywords = listOf("edit", "editor", "tile", "folder", "hide", "delete", "photo", "camera", "επεξεργασια", "πλακιδιο", "αποκρυψη")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.EXPLORE_MODE,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Caregiver Explore Mode",
+            titleEl = "Λειτουργία Εξερεύνησης Φροντιστή",
+            descEn = "Temporarily reveal and speak hidden tiles for aided language modeling.",
+            descEl = "Εμφανίστε προσωρινά κρυφά πλακίδια για μοντελοποίηση χωρίς αλλαγή θέσεων.",
+            keywords = listOf("explore", "hidden", "progressive", "disclosure", "modeling", "εξερευνηση", "κρυφα", "μοντελοποιηση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.TOUCH_ACTIVATION,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Touch Activation Mode",
+            titleEl = "Τρόπος Ενεργοποίησης Αφής",
+            descEn = "Choose On Tap, On Release, First Item Touched, or Touch & Hold dwell timing.",
+            descEl = "Επιλέξτε Άγγιγμα, Απελευθέρωση, Πρώτο Πλακίδιο ή Παρατεταμένο Πάτημα.",
+            keywords = listOf("touch", "access", "motor", "tremor", "dwell", "hold", "release", "tap", "αφη", "κινητικο", "παρατεταμενο", "κρατημα", "απελευθερωση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.STARTER_BOARDSET,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Greek Starter Boardsets",
+            titleEl = "Ελληνικοί Πίνακες Εκκίνησης",
+            descEn = "Switch between Level 1 (3x3), Level 2 (4x5), and Level 3 (5x6) grids.",
+            descEl = "Εναλλαγή μεταξύ Επίπεδο 1 (3x3), Επίπεδο 2 (4x5) και Επίπεδο 3 (5x6).",
+            keywords = listOf("starter", "level", "grid", "size", "3x3", "4x5", "5x6", "boardset", "επιπεδο", "πινακας", "εκκινηση", "πλεγμα")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.CAREGIVER_LANGUAGE,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Caregiver Settings Language",
+            titleEl = "Γλώσσα Ρυθμίσεων Φροντιστή",
+            descEn = "Switch caregiver menus between System Default, Greek, and English.",
+            descEl = "Αλλαγή γλώσσας μενού φροντιστή σε Σύστημα, Ελληνικά ή Αγγλικά.",
+            keywords = listOf("language", "locale", "greek", "english", "γλωσσα", "ελληνικα", "αγγλικα")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.APPEARANCE_THEME,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Appearance Theme",
+            titleEl = "Θέμα Εμφάνισης",
+            descEn = "Select Auto (System), Light, or Dark appearance.",
+            descEl = "Επιλέξτε Αυτόματο (Σύστημα), Φωτεινό ή Σκοτεινό θέμα.",
+            keywords = listOf("theme", "appearance", "dark", "light", "auto", "θεμα", "σκοτεινο", "φωτεινο", "εμφανιση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.OLED_TRUE_BLACK,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "True Black (OLED)",
+            titleEl = "Απόλυτο Μαύρο (OLED)",
+            descEn = "Use pure #000000 black background in Dark theme for high contrast.",
+            descEl = "Χρήση απόλυτου μαύρου φόντου στο Σκοτεινό θέμα για υψηλή αντίθεση.",
+            keywords = listOf("oled", "black", "true black", "dark", "contrast", "cvi", "μαυρο", "αντιθεση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.FULLSCREEN_STATUS_BAR,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Full Screen (Hide Status Bar)",
+            titleEl = "Πλήρης Οθόνη (Απόκρυψη Γραμμής Κατάστασης)",
+            descEn = "Hide the top status bar on the board while keeping navigation visible.",
+            descEl = "Απόκρυψη της επάνω γραμμής κατάστασης για λιγότερους περισπασμούς.",
+            keywords = listOf("fullscreen", "status", "bar", "immersive", "πληρης", "οθονη", "γραμμη", "καταστασης")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.LABEL_POSITION,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Tile Label Position",
+            titleEl = "Θέση Ετικέτας Πλακιδίου",
+            descEn = "Show word labels below or above each symbol picture.",
+            descEl = "Εμφάνιση των λέξεων κάτω ή πάνω από κάθε εικόνα συμβόλου.",
+            keywords = listOf("label", "text", "position", "above", "below", "ετικετα", "κειμενο", "πανω", "κατω")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.GRID_NAVIGATION,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Grid Page Navigation",
+            titleEl = "Πλοήγηση Σελίδων Πλέγματος",
+            descEn = "Choose discrete Snap Pages or Continuous Vertical Scroll.",
+            descEl = "Επιλέξτε διακριτές Σελίδες ή Συνεχή Κάθετη Κύλιση.",
+            keywords = listOf("paging", "scroll", "snap", "pages", "grid", "σελιδες", "κυλιση", "πλεγμα")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SPEAK_ON_TAP,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Speak Word on Tap",
+            titleEl = "Εκφώνηση Λέξης στο Πάτημα",
+            descEn = "Speak each tile immediately when tapped in addition to building the strip.",
+            descEl = "Εκφώνηση κάθε πλακιδίου αμέσως μόλις πατηθεί.",
+            keywords = listOf("speak", "tap", "voice", "immediate", "εκφωνηση", "πατημα", "ομιλια")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.AUTO_RETURN,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Auto-Return to Home",
+            titleEl = "Αυτόματη Επιστροφή στην Αρχική",
+            descEn = "Return to the Home board automatically after choosing a word inside a folder.",
+            descEl = "Επιστροφή στην Αρχική οθόνη αυτόματα μετά την επιλογή λέξης από φάκελο.",
+            keywords = listOf("auto", "return", "home", "folder", "stay", "αυτοματη", "επιστροφη", "αρχικη", "φακελος")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.MODELING_HALO,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Modeling Halo Highlight",
+            titleEl = "Φωτοστέφανο Μοντελοποίησης",
+            descEn = "Show a gentle high-contrast pulse ring around tapped tiles during coaching.",
+            descEl = "Απαλή επισήμανση γύρω από το πατημένο πλακίδιο κατά τη μοντελοποίηση.",
+            keywords = listOf("halo", "modeling", "pulse", "partner", "coaching", "φωτοστεφανο", "μοντελοποιηση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.KEYBOARD_LAYOUT,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Greek Keyboard Layout",
+            titleEl = "Διάταξη Ελληνικού Πληκτρολογίου",
+            descEn = "Choose Greek QWERTY or alphabetical ABC (ΑΒΓ) layout.",
+            descEl = "Επιλέξτε διάταξη QWERTY ή αλφαβητική ΑΒΓ.",
+            keywords = listOf("keyboard", "qwerty", "abc", "layout", "πληκτρολογιο", "αβγ", "διαταξη")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.KEYBOARD_MODE,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Keyboard Mode (Typing / Learning)",
+            titleEl = "Λειτουργία Πληκτρολογίου (Πληκτρολόγηση / Εκμάθηση)",
+            descEn = "Switch between Stage 1 Learning Spotlight and Stage 2 Typing composition.",
+            descEl = "Εναλλαγή μεταξύ Εκμάθησης Γραμμάτων και Πληκτρολόγησης φράσεων.",
+            keywords = listOf("keyboard", "typing", "learning", "spotlight", "letters", "πληκτρολογιο", "εκμαθηση", "γραμματα")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.KEYBOARD_SPEAK_SPACE,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Speak Typed Word on Space",
+            titleEl = "Εκφώνηση Λέξης στο Διάστημα",
+            descEn = "Read each completed typed word aloud when pressing Space.",
+            descEl = "Εκφώνηση κάθε λέξης που γράφεται μόλις πατηθεί το Διάστημα.",
+            keywords = listOf("keyboard", "space", "speak", "typing", "διαστημα", "πληκτρολογιο", "εκφωνηση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.KEYBOARD_UPPERCASE,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Uppercase Keycaps",
+            titleEl = "Κεφαλαία Πλήκτρα",
+            descEn = "Display large uppercase Greek letters on keyboard keys.",
+            descEl = "Εμφάνιση μεγάλων κεφαλαίων γραμμάτων στα πλήκτρα.",
+            keywords = listOf("keyboard", "uppercase", "caps", "keycaps", "κεφαλαια", "πληκτρα", "πληκτρολογιο")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SCREEN_PINNING,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Screen Pinning (Single-App Lock)",
+            titleEl = "Καρφίτσωμα Οθόνης (Κλείδωμα Εφαρμογής)",
+            descEn = "Pin HermesTalk on screen to prevent accidental exits.",
+            descEl = "Καρφιτσώστε το HermesTalk στην οθόνη για αποφυγή τυχαίας εξόδου.",
+            keywords = listOf("pin", "pinning", "kiosk", "lock", "lockdown", "καρφιτσωμα", "κλειδωμα", "ασφαλεια")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.DEDICATED_HOME,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Dedicated AAC Home Mode",
+            titleEl = "Αποκλειστική Αρχική Οθόνη AAC",
+            descEn = "Use HermesTalk as the tablet's default Home launcher with safe exit controls.",
+            descEl = "Χρήση του HermesTalk ως προεπιλεγμένη αρχική οθόνη tablet.",
+            keywords = listOf("home", "launcher", "kiosk", "dedicated", "lockdown", "αρχικη", "κλειδωμα", "tablet")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.BACKUP_EXPORT_IMPORT,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Backup & Restore (.obz)",
+            titleEl = "Αντίγραφο Ασφαλείας & Επαναφορά (.obz)",
+            descEn = "Export or import your full boardset, custom photos, and voice recordings.",
+            descEl = "Εξαγωγή ή εισαγωγή πινάκων, φωτογραφιών και ηχογραφήσεων.",
+            keywords = listOf("backup", "restore", "export", "import", "obz", "obf", "αντιγραφο", "επαναφορα", "εξαγωγη", "εισαγωγη")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.PRINTABLE_PDF,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Printable PDF Export",
+            titleEl = "Εκτύπωση / Εξαγωγή PDF",
+            descEn = "Generate offline A4 full-board sheets or 24-card cut-out pages.",
+            descEl = "Δημιουργία σελίδων A4 εκτός σύνδεσης ή καρτών κοπής 24 συμβόλων.",
+            keywords = listOf("pdf", "print", "paper", "a4", "cards", "cutout", "εκτυπωση", "χαρτι", "καρτες")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.RESET_BOARD,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Reset Board to Default",
+            titleEl = "Επαναφορά Πίνακα στις Προεπιλογές",
+            descEn = "Restore the starter vocabulary while saving an automatic safety backup first.",
+            descEl = "Επαναφορά του αρχικού λεξιλογίου με αυτόματο αντίγραφο ασφαλείας.",
+            keywords = listOf("reset", "default", "factory", "restore", "επαναφορα", "αρχικος", "προεπιλογες")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SPEECH_ENGINE,
+            tab = CaregiverSettingsTab.VOICES_SPEECH,
+            titleEn = "Greek Voice Engine",
+            titleEl = "Μηχανή Ελληνικής Φωνής",
+            descEn = "Select Android System TTS, Supertonic 3, or Pocket TTS Greek neural voices.",
+            descEl = "Επιλέξτε Φωνή Συστήματος, Supertonic 3 ή Pocket TTS Ελληνικά.",
+            keywords = listOf("voice", "tts", "speech", "supertonic", "pocket", "athina", "kostas", "φωνη", "ομιλια", "αθηνα", "κωστας")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SPEECH_RATE_PITCH,
+            tab = CaregiverSettingsTab.VOICES_SPEECH,
+            titleEn = "Speech Speed & Pitch",
+            titleEl = "Ταχύτητα & Τόνος Ομιλίας",
+            descEn = "Adjust voice playback rate and pitch with instant preview.",
+            descEl = "Ρυθμίστε την ταχύτητα και τον τόνο της φωνής.",
+            keywords = listOf("rate", "speed", "pitch", "tone", "voice", "ταχυτητα", "τονος", "φωνη", "ομιλια")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.FOLDER_NAV_SOUND,
+            tab = CaregiverSettingsTab.VOICES_SPEECH,
+            titleEn = "Folder Navigation Sound",
+            titleEl = "Ήχος Πλοήγησης Φακέλων",
+            descEn = "Play a soft acoustic wood-pop cue when opening or leaving folders.",
+            descEl = "Απαλός ακουστικός ήχος κατά το άνοιγμα ή κλείσιμο φακέλων.",
+            keywords = listOf("sound", "audio", "folder", "click", "chime", "ηχος", "φακελος", "πλοηγηση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.AUDIO_CACHE,
+            tab = CaregiverSettingsTab.VOICES_SPEECH,
+            titleEn = "Speech Audio Cache",
+            titleEl = "Προσωρινή Μνήμη Ήχου Ομιλίας",
+            descEn = "View or clear cached neural voice phrases stored on the device.",
+            descEl = "Δείτε ή καθαρίστε τις αποθηκευμένες φράσεις νευρωνικής φωνής.",
+            keywords = listOf("cache", "storage", "clear", "audio", "μνημη", "καθαρισμος", "ηχος")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.BROWSE_SYMBOLS,
+            tab = CaregiverSettingsTab.SYMBOLS,
+            titleEn = "Browse & Search Symbols",
+            titleEl = "Περιήγηση & Αναζήτηση Συμβόλων",
+            descEn = "Preview and search downloaded offline Greek & English symbol libraries.",
+            descEl = "Προεπισκόπηση και αναζήτηση στις εγκατεστημένες βιβλιοθήκες συμβόλων.",
+            keywords = listOf("symbols", "pictures", "icons", "browse", "search", "συμβολα", "εικονες", "αναζητηση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SYMBOL_PACK_ARASAAC,
+            tab = CaregiverSettingsTab.SYMBOLS,
+            titleEn = "ARASAAC Greek Symbol Pack",
+            titleEl = "Πακέτο Συμβόλων ARASAAC Ελληνικά",
+            descEn = "Download, apply to board, or remove the offline ARASAAC pictogram library.",
+            descEl = "Λήψη, εφαρμογή στον πίνακα ή διαγραφή των εικονογραμμάτων ARASAAC.",
+            keywords = listOf("arasaac", "symbols", "pictograms", "pack", "download", "συμβολα", "εικονες", "ληψη")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SYMBOL_PACK_MULBERRY,
+            tab = CaregiverSettingsTab.SYMBOLS,
+            titleEn = "Mulberry Symbol Pack",
+            titleEl = "Πακέτο Συμβόλων Mulberry",
+            descEn = "Download, apply to board, or remove the compact Mulberry SVG library.",
+            descEl = "Λήψη, εφαρμογή στον πίνακα ή διαγραφή των συμβόλων Mulberry.",
+            keywords = listOf("mulberry", "symbols", "svg", "pack", "download", "συμβολα", "εικονες")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SYMBOL_PACK_PICOM_REALISTIC,
+            tab = CaregiverSettingsTab.SYMBOLS,
+            titleEn = "PiCom AI Realistic Symbols",
+            titleEl = "Σύμβολα PiCom AI Ρεαλιστικά",
+            descEn = "Download, apply to board, or remove the realistic PiCom AI picture pack.",
+            descEl = "Λήψη, εφαρμογή ή διαγραφή των ρεαλιστικών εικόνων PiCom AI.",
+            keywords = listOf("picom", "realistic", "ai", "symbols", "photos", "ρεαλιστικα", "συμβολα", "εικονες")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SYMBOL_PACK_PICOM_CARTOON,
+            tab = CaregiverSettingsTab.SYMBOLS,
+            titleEn = "PiCom AI Cartoon Symbols",
+            titleEl = "Σύμβολα PiCom AI Καρτούν",
+            descEn = "Download, apply to board, or remove the cartoon PiCom AI picture pack.",
+            descEl = "Λήψη, εφαρμογή ή διαγραφή των εικόνων καρτούν PiCom AI.",
+            keywords = listOf("picom", "cartoon", "ai", "symbols", "καρτουν", "συμβολα", "εικονες")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SYMBOL_PACK_PICOM_CUTE,
+            tab = CaregiverSettingsTab.SYMBOLS,
+            titleEn = "PiCom AI Cute Symbols",
+            titleEl = "Σύμβολα PiCom AI Χαριτωμένα",
+            descEn = "Download, apply to board, or remove the cute PiCom AI picture pack.",
+            descEl = "Λήψη, εφαρμογή ή διαγραφή των χαριτωμένων εικόνων PiCom AI.",
+            keywords = listOf("picom", "cute", "ai", "symbols", "χαριτωμενα", "συμβολα", "εικονες")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SETUP_WIZARD,
+            tab = CaregiverSettingsTab.HELP_GUIDE,
+            titleEn = "Run Setup Wizard",
+            titleEl = "Οδηγός Αρχικής Ρύθμισης",
+            descEn = "Re-open the 4-step guided onboarding walkthrough anytime.",
+            descEl = "Ανοίξτε ξανά τον οδηγό αρχικής ρύθμισης 4 βημάτων.",
+            keywords = listOf("setup", "wizard", "onboarding", "start", "help", "οδηγος", "ρυθμιση", "βοηθεια")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.HANDBOOK_GUIDE,
+            tab = CaregiverSettingsTab.HELP_GUIDE,
+            titleEn = "Caregiver Handbook & Partner Coaching",
+            titleEl = "Εγχειρίδιο Φροντιστή & Καθοδήγηση Συνομιλητή",
+            descEn = "Browse AAC modeling tips, editing instructions, and privacy guidance.",
+            descEl = "Δείτε συμβουλές μοντελοποίησης, οδηγίες επεξεργασίας και ιδιωτικότητας.",
+            keywords = listOf("help", "guide", "handbook", "coaching", "partner", "tips", "βοηθεια", "οδηγος", "συμβουλες", "καθοδηγηση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.VERSION_CHANGELOG,
+            tab = CaregiverSettingsTab.CHANGELOG,
+            titleEn = "Version History & Changelog",
+            titleEl = "Ιστορικό Εκδόσεων & Αλλαγές",
+            descEn = "See what is new in each HermesTalk release.",
+            descEl = "Δείτε τι νέο προστέθηκε σε κάθε έκδοση του HermesTalk.",
+            keywords = listOf("changelog", "whats new", "version", "release", "history", "αλλαγες", "εκδοση", "νεα")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.APP_UPDATES,
+            tab = CaregiverSettingsTab.CREDITS_LICENSES,
+            titleEn = "App Updates",
+            titleEl = "Ενημερώσεις Εφαρμογής",
+            descEn = "Check Google Play for a newer version of HermesTalk.",
+            descEl = "Ελέγξτε στο Google Play για νεότερη έκδοση του HermesTalk.",
+            keywords = listOf("update", "updates", "check", "play", "version", "ενημερωση", "ενημερωσεις", "ελεγχος", "εκδοση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.QUOKKA_AUDIT,
+            tab = CaregiverSettingsTab.CREDITS_LICENSES,
+            titleEn = "Independent Security Audit (Quokka)",
+            titleEl = "Ανεξάρτητος Έλεγχος Ασφάλειας (Quokka)",
+            descEn = "Static, dynamic, and SBOM mobile application security audit by Quokka.",
+            descEl = "Στατική, δυναμική ανάλυση και έλεγχος εξαρτήσεων (SBOM) από την Quokka.",
+            keywords = listOf("quokka", "security", "audit", "sbom", "privacy", "ασφαλεια", "ελεγχος", "ιδιωτικοτητα")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.LICENSES_CREDITS,
+            tab = CaregiverSettingsTab.CREDITS_LICENSES,
+            titleEn = "Open-Source Credits & Licenses",
+            titleEl = "Άδειες & Μνεία Ανοικτού Κώδικα",
+            descEn = "Attributions for ARASAAC, Mulberry, PiCom AI, Supertonic, Pocket TTS, and open-source libraries.",
+            descEl = "Αναφορές και άδειες χρήσης για όλες τις βιβλιοθήκες εικόνων, φωνών και κώδικα.",
+            keywords = listOf("credits", "licenses", "about", "attribution", "open source", "αδειες", "μνεια", "πληροφοριες")
+        )
+    )
+
+    fun search(rawQuery: String): List<SettingsSearchEntry> {
+        val tokens = GreekQueryNormalizer.tokenize(rawQuery)
+        if (tokens.isEmpty()) return emptyList()
+
+        val scored = mutableListOf<Pair<Int, SettingsSearchEntry>>()
+        for (entry in entries) {
+            val titleNorm = GreekQueryNormalizer.normalize("${entry.titleEn} ${entry.titleEl}")
+            val keywordsNorm = GreekQueryNormalizer.normalize(entry.keywords.joinToString(" "))
+            val descNorm = GreekQueryNormalizer.normalize("${entry.descEn} ${entry.descEl}")
+            val fullNorm = "$titleNorm $keywordsNorm $descNorm"
+
+            if (!tokens.all { token -> fullNorm.contains(token) }) continue
+
+            val score = when {
+                tokens.all { titleNorm.contains(it) } -> 0
+                tokens.all { keywordsNorm.contains(it) } -> 1
+                else -> 2
+            }
+            scored += score to entry
+        }
+        return scored.sortedBy { it.first }.map { it.second }
+    }
+}

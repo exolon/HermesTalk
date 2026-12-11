@@ -1,6 +1,11 @@
 package org.hermestalk.aac.ui.components
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -32,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,6 +46,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -81,6 +89,10 @@ fun AacTile(
     isExploreMode: Boolean = false,
     isHighlighted: Boolean = false,
     isModelingHaloActive: Boolean = false,
+    isPathwaySpotlight: Boolean = false,
+    isReducedMotion: Boolean = false,
+    touchConfig: TouchActivationConfig = TouchActivationConfig(),
+    tileKey: String = button?.id.orEmpty(),
     onEmptySlotTap: (() -> Unit)? = null
 ) {
     val tileShape = RoundedCornerShape(14.dp)
@@ -109,12 +121,36 @@ fun AacTile(
     }
 
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
+    val isStandardPressed by interactionSource.collectIsPressedAsState()
+    var isMotorPressed by remember(tileKey) { mutableStateOf(false) }
+    var holdProgress by remember(tileKey) { mutableFloatStateOf(0f) }
+    val coordinatorHovered = LocalGridTouchCoordinator.current?.hoveredTileKey == tileKey &&
+        touchConfig.mode == TouchActivationMode.ON_RELEASE
+    val isPressed = isStandardPressed || isMotorPressed || coordinatorHovered
     val isActivelyPressed = isPressed || isHighlighted
     val scale by animateFloatAsState(
         targetValue = if (isActivelyPressed) 0.96f else 1f,
         label = "tilePressScale"
     )
+    val spotlightAlpha = if (isPathwaySpotlight && !isEditMode) {
+        if (isReducedMotion) {
+            1f
+        } else {
+            val infinite = rememberInfiniteTransition(label = "pathwaySpotlight")
+            val animated by infinite.animateFloat(
+                initialValue = 0.45f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 650),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "pathwaySpotlightAlpha"
+            )
+            animated
+        }
+    } else {
+        0f
+    }
 
     if (isEditMode && isHidden) {
         HiddenSlotEditTile(
@@ -161,14 +197,19 @@ fun AacTile(
     } else {
         accent.accent
     }
+    val spotlightColor = Color(0xFFF59E0B)
     val tileBorder = when {
         isEditMode -> BorderStroke(2.dp, editAmber)
+        isPathwaySpotlight -> BorderStroke(3.5.dp, spotlightColor.copy(alpha = spotlightAlpha.coerceAtLeast(0.55f)))
+        coordinatorHovered -> BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
         isModelingHaloActive -> BorderStroke(3.5.dp, haloBorderColor)
         isHighlighted -> BorderStroke(2.5.dp, accent.accent)
         isExploreHidden -> null
         else -> BorderStroke(1.5.dp, accent.border)
     }
     val tileSurfaceColor = when {
+        isPathwaySpotlight && !isEditMode -> spotlightColor.copy(alpha = if (isDark) 0.24f else 0.14f)
+        coordinatorHovered && !isEditMode -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.42f else 0.35f)
         isModelingHaloActive && !isEditMode -> haloBorderColor.copy(alpha = if (isDark) 0.28f else 0.16f)
         isHighlighted && !isEditMode -> accent.accent.copy(alpha = if (isDark) 0.24f else 0.14f)
         isExploreHidden -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
@@ -195,6 +236,36 @@ fun AacTile(
                             width = 2.dp.toPx(),
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
                         )
+                    )
+                }
+            }
+
+            // Guided Find-Word Pathway Spotlight ring (F64)
+            if (isPathwaySpotlight && !isEditMode) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawRoundRect(
+                        color = spotlightColor.copy(alpha = (spotlightAlpha * 0.75f).coerceIn(0.35f, 0.95f)),
+                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                        style = Stroke(width = 6.dp.toPx())
+                    )
+                }
+            }
+
+            // Touch & Hold dwell progress bar & ring overlay (F65)
+            if (holdProgress > 0.01f && !isEditMode) {
+                val progressColor = MaterialTheme.colorScheme.primary
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val fillHeight = size.height * holdProgress.coerceIn(0f, 1f)
+                    drawRoundRect(
+                        color = progressColor.copy(alpha = if (isDark) 0.26f else 0.16f),
+                        topLeft = Offset(0f, size.height - fillHeight),
+                        size = Size(size.width, fillHeight),
+                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx())
+                    )
+                    drawRoundRect(
+                        color = progressColor.copy(alpha = 0.85f),
+                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                        style = Stroke(width = (3.5f + 2.5f * holdProgress).dp.toPx())
                     )
                 }
             }
@@ -373,8 +444,8 @@ fun AacTile(
                 },
             content = tileBody
         )
-    } else {
-        // Normal communicator mode: standard tap only; long-press NEVER opens an editor.
+    } else if (touchConfig.mode == TouchActivationMode.ON_TAP) {
+        // Default immediate tap mode with standard Compose accessibility semantics
         Surface(
             onClick = { onTap(button) },
             interactionSource = interactionSource,
@@ -385,6 +456,31 @@ fun AacTile(
             shadowElevation = if (isActivelyPressed) 0.dp else 1.5.dp,
             modifier = modifier
                 .scale(scale)
+                .semantics {
+                    role = Role.Button
+                    contentDescription = button.label
+                },
+            content = tileBody
+        )
+    } else {
+        // Motor-friendly Touch Activation modes (ON_RELEASE / FIRST_ITEM_TOUCHED / TOUCH_AND_HOLD) (F65)
+        Surface(
+            shape = tileShape,
+            color = tileSurfaceColor,
+            border = tileBorder,
+            tonalElevation = 0.dp,
+            shadowElevation = if (isActivelyPressed) 0.dp else 1.5.dp,
+            modifier = modifier
+                .scale(scale)
+                .clip(tileShape)
+                .aacTileTouchActivation(
+                    tileKey = tileKey,
+                    config = touchConfig,
+                    enabled = true,
+                    onActivate = { onTap(button) },
+                    onPressedChange = { isMotorPressed = it },
+                    onHoldProgressChange = { holdProgress = it }
+                )
                 .semantics {
                     role = Role.Button
                     contentDescription = button.label

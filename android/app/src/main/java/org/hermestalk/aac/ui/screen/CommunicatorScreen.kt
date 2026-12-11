@@ -24,12 +24,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.NearMe
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Visibility
@@ -39,6 +41,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -64,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.R
+import org.hermestalk.aac.board.GuidedPathwayState
+import org.hermestalk.aac.board.WordSearchResult
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.GridPagerSlicer
@@ -84,6 +89,9 @@ import org.hermestalk.aac.ui.components.HistoryFavoritesSheet
 import org.hermestalk.aac.ui.components.MessageStrip
 import org.hermestalk.aac.ui.components.PageScrollRequest
 import org.hermestalk.aac.ui.components.PinnedCorePane
+import org.hermestalk.aac.ui.components.ProvideGridTouchCoordinator
+import org.hermestalk.aac.ui.components.TouchActivationConfig
+import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.screen.settings.CaregiverSettingsScreen
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
 import org.hermestalk.aac.ui.state.CommunicatorUiState
@@ -126,7 +134,7 @@ fun CommunicatorScreen(
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
     onEmptySlotTapped: (boardId: String, row: Int, col: Int) -> Unit,
     onOpenFolderFromEditSheet: () -> Unit,
-    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?) -> Unit,
+    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?, stayInFolder: Boolean?) -> Unit,
     isRecordingTileAudio: Boolean,
     micPermissionDenied: Boolean,
     onStartTileVoiceRecording: () -> Unit,
@@ -215,6 +223,22 @@ fun CommunicatorScreen(
     onStartUpdateDownload: () -> Unit = {},
     onCompleteAppUpdate: () -> Unit = {},
     onOpenExternalUrl: (String) -> Unit = {},
+    onOpenFindWord: () -> Unit = {},
+    onDismissFindWord: () -> Unit = {},
+    onStartGuidedPathway: (WordSearchResult) -> Unit = {},
+    onDismissGuidedPathway: () -> Unit = {},
+    onOpenQuickAddWord: (initialFolderBoardId: String?) -> Unit = {},
+    onDismissQuickAddWord: () -> Unit = {},
+    onQuickAddWordTextChange: (String) -> Unit = {},
+    onQuickAddSelectFolder: (boardId: String, suggestedStyleId: String?) -> Unit = { _, _ -> },
+    onQuickAddSelectSymbol: (SymbolSearchHit?) -> Unit = {},
+    onQuickAddTakePhoto: () -> Unit = {},
+    onQuickAddPickGallery: () -> Unit = {},
+    onQuickAddClearPhoto: () -> Unit = {},
+    onQuickAddSelectStyle: (styleId: String?, customHex: String?) -> Unit = { _, _ -> },
+    onQuickAddConfirm: () -> Unit = {},
+    onTouchActivationModeChange: (TouchActivationMode) -> Unit = {},
+    onTouchHoldDurationChange: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val boardset = uiState.boardset
@@ -225,7 +249,15 @@ fun CommunicatorScreen(
     val holdDurationMs = boardset?.profile?.lock?.holdMs ?: 2000
     var scrollToPageRequest by remember { mutableStateOf<PageScrollRequest?>(null) }
     var scrollRequestNonce by remember { mutableLongStateOf(0L) }
+    val effectiveScrollRequest = uiState.pathwayScrollRequest ?: scrollToPageRequest
+    val activeTouchConfig = TouchActivationConfig(
+        mode = uiState.settings.touchActivationMode,
+        holdDurationMs = uiState.settings.touchHoldDurationMs
+    )
+    val pathwayCoreTileId = uiState.guidedPathway?.highlightedCoreButtonId()
+    val pathwayFringeTileId = uiState.guidedPathway?.highlightedFringeButtonId(currentBoard?.id)
 
+    ProvideGridTouchCoordinator {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -266,6 +298,14 @@ fun CommunicatorScreen(
                         .fillMaxSize()
                         .padding(outerPadding)
                 ) {
+                    if (uiState.guidedPathway != null && !uiState.isEditMode) {
+                        GuidedPathwayBanner(
+                            pathway = uiState.guidedPathway,
+                            onDismiss = onDismissGuidedPathway
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+
                     if (uiState.isEditMode) {
                         val editPages = remember(currentBoard) {
                             GridPagerSlicer.sliceGridIntoPages(
@@ -489,6 +529,9 @@ fun CommunicatorScreen(
                                         isEditMode = uiState.isEditMode,
                                         isExploreMode = uiState.isExploreMode,
                                         modelingHaloTileId = uiState.modelingHaloTileId,
+                                        pathwaySpotlightTileId = pathwayCoreTileId,
+                                        isReducedMotion = isReducedMotion,
+                                        touchConfig = activeTouchConfig,
                                         onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
                                         modifier = Modifier.fillMaxWidth()
                                     )
@@ -520,8 +563,11 @@ fun CommunicatorScreen(
                                     folderTransitionDirection = uiState.folderTransitionDirection,
                                     autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
                                     modelingHaloTileId = uiState.modelingHaloTileId,
+                                    pathwaySpotlightTileId = pathwayFringeTileId,
+                                    touchConfig = activeTouchConfig,
                                     isReducedMotion = isReducedMotion,
-                                    scrollToPageRequest = scrollToPageRequest,
+                                    scrollToPageRequest = effectiveScrollRequest,
+                                    onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxWidth()
@@ -544,6 +590,9 @@ fun CommunicatorScreen(
                                         isEditMode = uiState.isEditMode,
                                         isExploreMode = uiState.isExploreMode,
                                         modelingHaloTileId = uiState.modelingHaloTileId,
+                                        pathwaySpotlightTileId = pathwayCoreTileId,
+                                        isReducedMotion = isReducedMotion,
+                                        touchConfig = activeTouchConfig,
                                         onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
                                         modifier = Modifier
                                             .weight(0.32f)
@@ -577,8 +626,11 @@ fun CommunicatorScreen(
                                     folderTransitionDirection = uiState.folderTransitionDirection,
                                     autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
                                     modelingHaloTileId = uiState.modelingHaloTileId,
+                                    pathwaySpotlightTileId = pathwayFringeTileId,
+                                    touchConfig = activeTouchConfig,
                                     isReducedMotion = isReducedMotion,
-                                    scrollToPageRequest = scrollToPageRequest,
+                                    scrollToPageRequest = effectiveScrollRequest,
+                                    onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
                                     modifier = Modifier
                                         .weight(if (pinnedCore != null) 0.68f else 1f)
                                         .fillMaxHeight()
@@ -626,9 +678,13 @@ fun CommunicatorScreen(
                 pendingImportPreview = uiState.pendingImportPreview,
                 onSelectTab = onSelectCaregiverTab,
                 onDismiss = onCloseCaregiverSheet,
+                onOpenFindWord = onOpenFindWord,
+                onOpenQuickAddWord = { onOpenQuickAddWord(null) },
                 onEnterEditMode = onEnterEditMode,
                 onExploreModeChange = onExploreModeChange,
                 onSwitchStarterBoardset = onSwitchStarterBoardset,
+                onTouchActivationModeChange = onTouchActivationModeChange,
+                onTouchHoldDurationChange = onTouchHoldDurationChange,
                 onToggleScreenPinning = onToggleScreenPinning,
                 onEnableDedicatedHome = onEnableDedicatedHome,
                 onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
@@ -786,6 +842,79 @@ fun CommunicatorScreen(
                 onJumpToSymbolPacks = onJumpToSymbolPacks,
                 onDismiss = onDismissSymbolPicker
             )
+        }
+
+        if (uiState.isFindWordOpen && boardset != null) {
+            FindWordDialog(
+                boardset = boardset,
+                tileSymbolOverrides = uiState.tileSymbolOverrides,
+                tileVisibilityOverrides = uiState.tileVisibilityOverrides,
+                onShowPathway = onStartGuidedPathway,
+                onDismiss = onDismissFindWord
+            )
+        }
+
+        if (uiState.quickAddWord.isOpen && boardset != null) {
+            QuickAddWordSheet(
+                boardset = boardset,
+                quickAddState = uiState.quickAddWord,
+                onQueryWordChanged = onQuickAddWordTextChange,
+                onSelectTargetFolder = onQuickAddSelectFolder,
+                onSelectSymbolHit = onQuickAddSelectSymbol,
+                onTakePhoto = onQuickAddTakePhoto,
+                onPickGalleryPhoto = onQuickAddPickGallery,
+                onClearPhoto = onQuickAddClearPhoto,
+                onSelectStyle = onQuickAddSelectStyle,
+                onConfirmAdd = onQuickAddConfirm,
+                onDismiss = onDismissQuickAddWord
+            )
+        }
+    }
+    }
+}
+
+@Composable
+private fun GuidedPathwayBanner(
+    pathway: GuidedPathwayState,
+    onDismiss: () -> Unit
+) {
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        color = Color(0xFFFEF3C7),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFF59E0B)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.NearMe,
+                contentDescription = null,
+                tint = Color(0xFF92400E),
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = stringResource(R.string.find_word_pathway_banner, pathway.targetLabel, pathway.breadcrumbLabel),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = Color(0xFF78350F),
+                maxLines = 1,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.action_close),
+                    tint = Color(0xFF78350F),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }

@@ -117,6 +117,7 @@ object AutoReturnPolicy {
         if (!globalAutoReturnEnabled) return false
         if (isRootBoard || isFromCorePane) return false
         if (button.isFolder || button.isHiddenSlot) return false
+        if (button.stayInFolder) return false
 
         return when (currentBoard.extHermesAutoReturn) {
             "never" -> false

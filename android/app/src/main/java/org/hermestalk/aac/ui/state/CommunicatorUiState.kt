@@ -8,6 +8,7 @@ import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.audio.VoicePackUiState
+import org.hermestalk.aac.board.GuidedPathwayState
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.LoadedBoardset
@@ -21,6 +22,8 @@ import org.hermestalk.aac.symbols.BatchApplySummary
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverride
+import org.hermestalk.aac.ui.components.PageScrollRequest
+import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 import org.hermestalk.aac.update.AppUpdateState
 
@@ -109,7 +112,21 @@ data class EditingTileTarget(
     val isCurrentlyHidden: Boolean = false,
     val hasCustomSymbol: Boolean = false,
     val tileImagePath: String? = null,
-    val soundPath: String? = null
+    val soundPath: String? = null,
+    val stayInFolder: Boolean = false,
+    val isInsideFolder: Boolean = false
+)
+
+data class QuickAddWordState(
+    val isOpen: Boolean = false,
+    val wordText: String = "",
+    val targetBoardId: String? = null,
+    val symbolSuggestions: List<SymbolSearchHit> = emptyList(),
+    val isSearchingSymbols: Boolean = false,
+    val selectedSymbol: SymbolSearchHit? = null,
+    val selectedLocalPhotoPath: String? = null,
+    val styleId: String? = null,
+    val customColorHex: String? = null
 )
 
 data class AddTileSlotTarget(
@@ -147,6 +164,8 @@ data class CaregiverRuntimeSettings(
     val keyboardSpeakWordOnSpace: Boolean = true,
     val keyboardUppercaseKeycaps: Boolean = true,
     val modelingHaloEnabled: Boolean = false,
+    val touchActivationMode: TouchActivationMode = TouchActivationMode.ON_TAP,
+    val touchHoldDurationMs: Int = TouchActivationMode.DEFAULT_HOLD_DURATION_MS,
     val speechRate: Float = TtsSpeaker.DEFAULT_SPEECH_RATE,
     val speechPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH,
     val speechEngineId: String = SpeechEngineId.SYSTEM,
@@ -172,6 +191,10 @@ data class CommunicatorUiState(
     val isBannerFlipped: Boolean = false,
     val isCaregiverSheetOpen: Boolean = false,
     val caregiverSettingsTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARD_DISPLAY,
+    val isFindWordOpen: Boolean = false,
+    val guidedPathway: GuidedPathwayState? = null,
+    val pathwayScrollRequest: PageScrollRequest? = null,
+    val quickAddWord: QuickAddWordState = QuickAddWordState(),
     val isKeyboardOpen: Boolean = false,
     val keyboardDraft: KeyboardDraftState = KeyboardDraftState(),
     val keyboardSuggestions: List<String> = emptyList(),

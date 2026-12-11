@@ -80,6 +80,8 @@ internal class TileEditorHandler(
             board?.images?.firstOrNull { it.id == id }?.path ?: boardset.manifest.paths.images[id]
         }
         val soundPath = TileAudioBoardBinder.resolveSoundPath(board, boardset.manifest, button)
+        val coreBoardId = boardset.boardsById[boardset.rootBoardId]?.extHermesPinnedCoreBoardId
+        val isInsideFolder = boardId != boardset.rootBoardId && boardId != coreBoardId
         uiState.update {
             it.copy(
                 tileEditSheetTarget = EditingTileTarget(
@@ -95,7 +97,9 @@ internal class TileEditorHandler(
                     isCurrentlyHidden = isHidden,
                     hasCustomSymbol = state.tileSymbolOverrides.containsKey(key),
                     tileImagePath = imagePath,
-                    soundPath = soundPath
+                    soundPath = soundPath,
+                    stayInFolder = button.stayInFolder,
+                    isInsideFolder = isInsideFolder
                 )
             )
         }
@@ -114,7 +118,8 @@ internal class TileEditorHandler(
         spokenTextOverride: String?,
         styleId: String?,
         launchPackageName: String? = null,
-        customColorHex: String? = null
+        customColorHex: String? = null,
+        stayInFolder: Boolean? = null
     ) {
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
@@ -127,7 +132,8 @@ internal class TileEditorHandler(
             spokenTextOverride = spokenTextOverride,
             styleId = styleId,
             launchPackageName = launchPackageName,
-            customColorHex = customColorHex
+            customColorHex = customColorHex,
+            stayInFolder = stayInFolder
         )
         uiState.update { it.copy(boardset = updated, tileEditSheetTarget = null) }
         onPersistBoardset(updated)
@@ -243,6 +249,7 @@ internal class TileEditorHandler(
             val button = board?.buttons?.firstOrNull { it.id == buttonId }
             if (button != null) {
                 val isHidden = TileSymbolOverrideStore.isTileHidden(button, boardId, state.tileVisibilityOverrides)
+                val coreBoardId = updatedBoardset.boardsById[updatedBoardset.rootBoardId]?.extHermesPinnedCoreBoardId
                 EditingTileTarget(
                     boardId = boardId,
                     buttonId = button.id,
@@ -256,7 +263,9 @@ internal class TileEditorHandler(
                     isCurrentlyHidden = isHidden,
                     hasCustomSymbol = false,
                     tileImagePath = relativePhotoPath,
-                    soundPath = TileAudioBoardBinder.resolveSoundPath(board, updatedBoardset.manifest, button)
+                    soundPath = TileAudioBoardBinder.resolveSoundPath(board, updatedBoardset.manifest, button),
+                    stayInFolder = button.stayInFolder,
+                    isInsideFolder = boardId != updatedBoardset.rootBoardId && boardId != coreBoardId
                 )
             } else {
                 state.tileEditSheetTarget?.copy(hasCustomSymbol = false, tileImagePath = relativePhotoPath)

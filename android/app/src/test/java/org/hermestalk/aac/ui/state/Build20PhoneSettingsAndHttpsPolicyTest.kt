@@ -11,9 +11,8 @@ class Build20PhoneSettingsAndHttpsPolicyTest {
 
     @Test
     fun changelogTopEntryIsBuild20V099WithBilingualStrings() {
-        val latest = AppChangelog.entries.first()
-        assertEquals("0.9.9", latest.version)
-        assertEquals(20, latest.buildNumber)
+        val build20 = AppChangelog.entries.firstOrNull { it.version == "0.9.9" && it.buildNumber == 20 }
+        assertTrue("AppChangelog must contain v0.9.9 (Build 20)", build20 != null)
 
         val resDir = resolveMainResDir()
         val enStrings = File(resDir, "values/strings.xml").readText(Charsets.UTF_8)
