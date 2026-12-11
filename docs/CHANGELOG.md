@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.8] - 2026-12-10 (Build 19)
+
+### Added
+- **Caregiver-Gated In-App Update Checker & Offline "What's New" (`F60`):** Added a Play-isolated `AppUpdateChecker` architecture (`NoOpAppUpdateChecker` offline/FOSS fallback + `PlayStoreAppUpdateChecker` using `com.google.android.play:app-update-ktx` `AppUpdateType.FLEXIBLE`) surfaced strictly inside **Caregiver Settings** with zero child-screen distractions. Passive checks on opening Caregiver Settings gate automatic update prompts behind `>= 14` staleness days and fail silently when offline or sideloaded; a manual **Check for Updates** card in **Credits & Licenses** runs an immediate check and supports flexible background download + **Restart to finish updating** (`completeUpdate()`). Persisted `lastSeenVersionCode` in `UserProfile` (`BoardsetRepository` initializes fresh installs to `BuildConfig.VERSION_CODE`) so upgrading caregivers see a 100% offline dismissible **"What's New"** card populated from `AppChangelog`.
+- **Quokka Independent Security Audit Credit (`F61`):** Bundled the official monochrome Quokka PNG emblem in `drawable-nodpi/ic_quokka_logo.png` (tinted with `onSurface` across Light, Dark, and True Black themes) inside a dedicated **Independent Security Audit** card in Caregiver Settings → **Credits & Licenses** (behind the 2-second Caregiver Lock, linking to `https://quokka.io`), plus a matching bilingual privacy & audit note in `InAppDocumentation.kt`.
+- **Selective Per-Word Deletion on the Message Strip (`F62`):** Added two-step chip selection (`selectedTokenIndex`) on the Message Strip so tapping a word highlights it with a high-contrast outline and an inline `×` remove badge (preventing accidental 1-tap erasure). Tapping `×` or pressing Backspace while selected removes only that token, keeps remaining order and custom recorded-voice (`soundPath`) metadata intact, clears selection, and pushes the prior phrase onto the Undo stack.
+- **Clean Learning Mode Viewport & Typing Mode Buffer Preservation (`F63`):** Hid the Message Strip completely in Stage 1 Keyboard **Learning Mode**, replacing it with a minimal top utility bar (**Board**, **Typing Mode**, and **Caregiver Lock**). Learning Mode key taps speak letter names and pulse the Giant Letter Spotlight without appending to or modifying the AAC sentence buffer; switching to **Typing Mode** or returning to the **Symbol Board** preserves all prior symbol tokens for hybrid symbol + typed-word sentences.
+
+### Fixed
+- **Play Console 12-Device Hardware Filtering Warning:** Explicitly declared `<uses-feature>` entries with `android:required="false"` for `android.hardware.camera`, `android.hardware.camera.autofocus`, and `android.hardware.microphone` in `AndroidManifest.xml` so tablets, Chromebooks, and dedicated AAC devices without a camera or microphone remain fully eligible on Google Play.
+
 ## [0.9.7] - 2026-12-10 (Build 18)
 
 ### Fixed

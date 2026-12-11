@@ -1,8 +1,9 @@
 package org.hermestalk.aac.ui.screen.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,11 +23,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Collections
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,12 +61,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.R
 import org.hermestalk.aac.audio.GreekVoiceInfo
 import org.hermestalk.aac.audio.GreekVoiceStatus
 import org.hermestalk.aac.audio.PrewarmProgress
 import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.VoicePackUiState
+import org.hermestalk.aac.data.model.AppChangelog
 import org.hermestalk.aac.data.repository.ObzImportPreview
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
@@ -79,6 +86,8 @@ import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.ThemeMode
+import org.hermestalk.aac.update.AppUpdateState
+import org.hermestalk.aac.update.AppUpdateUiStatus
 
 private data class SettingsNavItem(
     val tab: CaregiverSettingsTab,
@@ -167,7 +176,14 @@ fun CaregiverSettingsScreen(
     onSpeechRateChange: (Float) -> Unit,
     onSpeechPitchChange: (Float) -> Unit,
     onResetSpeechTuning: () -> Unit,
-    onTestGreekVoice: () -> Unit
+    onTestGreekVoice: () -> Unit,
+    showWhatsNewBanner: Boolean = false,
+    appUpdateState: AppUpdateState = AppUpdateState(),
+    onDismissWhatsNewBanner: () -> Unit = {},
+    onCheckForUpdates: () -> Unit = {},
+    onStartUpdateDownload: () -> Unit = {},
+    onCompleteAppUpdate: () -> Unit = {},
+    onOpenExternalUrl: (String) -> Unit = {}
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -271,100 +287,120 @@ fun CaregiverSettingsScreen(
                     HorizontalDivider()
 
                     val detailPane: @Composable (Modifier) -> Unit = { paneModifier ->
-                        Box(
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = paneModifier
                                 .verticalScroll(rememberScrollState())
                                 .navigationBarsPadding()
                                 .padding(horizontal = horizontalContentPad, vertical = verticalContentPad)
                         ) {
-                            when (selectedTab) {
-                                CaregiverSettingsTab.BOARD_DISPLAY -> BoardDisplayTab(
-                                    settings = settings,
-                                    isExploreMode = isExploreMode,
-                                    activeStarterId = activeStarterId,
-                                    lastAppliedSymbolPackId = lastAppliedSymbolPackId,
-                                    symbolPacks = symbolPacks,
-                                    lockdownStatus = lockdownStatus,
-                                    isBackupBusy = isBackupBusy,
-                                    isPdfExportBusy = isPdfExportBusy,
-                                    backupFeedback = backupFeedback,
-                                    onEnterEditMode = onEnterEditMode,
-                                    onExploreModeChange = onExploreModeChange,
-                                    onSwitchStarterBoardset = onSwitchStarterBoardset,
-                                    onToggleScreenPinning = onToggleScreenPinning,
-                                    onEnableDedicatedHome = onEnableDedicatedHome,
-                                    onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
-                                    onDisableHomeMode = onDisableHomeMode,
-                                    onExportBackup = onExportBackup,
-                                    onImportBackup = onImportBackup,
-                                    onExportPdf = onExportPdf,
-                                    onResetToDefaultBoard = onResetToDefaultBoard,
-                                    onPagingModeChange = onPagingModeChange,
-                                    onLabelPositionChange = onLabelPositionChange,
-                                    onSpeakOnTapChange = onSpeakOnTapChange,
-                                    onAutoReturnChange = onAutoReturnChange,
-                                    onModelingHaloChange = onModelingHaloChange,
-                                    onThemeModeChange = onThemeModeChange,
-                                    onOledTrueBlackChange = onOledTrueBlackChange,
-                                    onFullScreenChange = onFullScreenChange,
-                                    onKeyboardLayoutChange = onKeyboardLayoutChange,
-                                    onKeyboardModeChange = onKeyboardModeChange,
-                                    onKeyboardSpeakOnSpaceChange = onKeyboardSpeakOnSpaceChange,
-                                    onKeyboardUppercaseKeycapsChange = onKeyboardUppercaseKeycapsChange,
-                                    onOpenChangelogTab = { onSelectTab(CaregiverSettingsTab.CHANGELOG) }
-                                )
+                            if (showWhatsNewBanner) {
+                                CaregiverWhatsNewBanner(onDismiss = onDismissWhatsNewBanner)
+                            }
+                            if (appUpdateState.status == AppUpdateUiStatus.DOWNLOADED) {
+                                CaregiverRestartToUpdateBanner(onRestart = onCompleteAppUpdate)
+                            } else if (
+                                appUpdateState.showPassiveBanner &&
+                                appUpdateState.status == AppUpdateUiStatus.UPDATE_AVAILABLE
+                            ) {
+                                CaregiverPassiveUpdateBanner(onUpdate = onStartUpdateDownload)
+                            }
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                when (selectedTab) {
+                                    CaregiverSettingsTab.BOARD_DISPLAY -> BoardDisplayTab(
+                                        settings = settings,
+                                        isExploreMode = isExploreMode,
+                                        activeStarterId = activeStarterId,
+                                        lastAppliedSymbolPackId = lastAppliedSymbolPackId,
+                                        symbolPacks = symbolPacks,
+                                        lockdownStatus = lockdownStatus,
+                                        isBackupBusy = isBackupBusy,
+                                        isPdfExportBusy = isPdfExportBusy,
+                                        backupFeedback = backupFeedback,
+                                        onEnterEditMode = onEnterEditMode,
+                                        onExploreModeChange = onExploreModeChange,
+                                        onSwitchStarterBoardset = onSwitchStarterBoardset,
+                                        onToggleScreenPinning = onToggleScreenPinning,
+                                        onEnableDedicatedHome = onEnableDedicatedHome,
+                                        onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
+                                        onDisableHomeMode = onDisableHomeMode,
+                                        onExportBackup = onExportBackup,
+                                        onImportBackup = onImportBackup,
+                                        onExportPdf = onExportPdf,
+                                        onResetToDefaultBoard = onResetToDefaultBoard,
+                                        onPagingModeChange = onPagingModeChange,
+                                        onLabelPositionChange = onLabelPositionChange,
+                                        onSpeakOnTapChange = onSpeakOnTapChange,
+                                        onAutoReturnChange = onAutoReturnChange,
+                                        onModelingHaloChange = onModelingHaloChange,
+                                        onThemeModeChange = onThemeModeChange,
+                                        onOledTrueBlackChange = onOledTrueBlackChange,
+                                        onFullScreenChange = onFullScreenChange,
+                                        onKeyboardLayoutChange = onKeyboardLayoutChange,
+                                        onKeyboardModeChange = onKeyboardModeChange,
+                                        onKeyboardSpeakOnSpaceChange = onKeyboardSpeakOnSpaceChange,
+                                        onKeyboardUppercaseKeycapsChange = onKeyboardUppercaseKeycapsChange,
+                                        onOpenChangelogTab = { onSelectTab(CaregiverSettingsTab.CHANGELOG) }
+                                    )
 
-                                CaregiverSettingsTab.VOICES_SPEECH -> VoicesSpeechTab(
-                                    activeEngineId = settings.speechEngineId,
-                                    neuralSpeakerId = settings.neuralSpeakerId,
-                                    pocketVoiceId = settings.pocketVoiceId,
-                                    voiceStatus = voiceStatus,
-                                    availableVoices = availableVoices,
-                                    selectedVoiceName = selectedVoiceName,
-                                    supertonicPackState = supertonicPackState,
-                                    pocketPackState = pocketPackState,
-                                    isPocketRamEligible = isPocketRamEligible,
-                                    prewarmProgress = prewarmProgress,
-                                    cacheSizeBytes = cacheSizeBytes,
-                                    lastLatency = lastLatency,
-                                    speechRate = settings.speechRate,
-                                    speechPitch = settings.speechPitch,
-                                    folderNavSoundEnabled = settings.folderNavSoundEnabled,
-                                    onSelectVoice = onSelectVoice,
-                                    onSelectSpeechEngine = onSelectSpeechEngine,
-                                    onSelectNeuralSpeaker = onSelectNeuralSpeaker,
-                                    onSelectPocketVoice = onSelectPocketVoice,
-                                    onStartVoicePackDownload = onStartVoicePackDownload,
-                                    onCancelVoicePackDownload = onCancelVoicePackDownload,
-                                    onDeleteVoicePack = onDeleteVoicePack,
-                                    onClearAudioCache = onClearAudioCache,
-                                    onSpeechRateChange = onSpeechRateChange,
-                                    onSpeechPitchChange = onSpeechPitchChange,
-                                    onResetSpeechTuning = onResetSpeechTuning,
-                                    onFolderNavSoundChange = onFolderNavSoundChange,
-                                    onTestGreekVoice = onTestGreekVoice
-                                )
+                                    CaregiverSettingsTab.VOICES_SPEECH -> VoicesSpeechTab(
+                                        activeEngineId = settings.speechEngineId,
+                                        neuralSpeakerId = settings.neuralSpeakerId,
+                                        pocketVoiceId = settings.pocketVoiceId,
+                                        voiceStatus = voiceStatus,
+                                        availableVoices = availableVoices,
+                                        selectedVoiceName = selectedVoiceName,
+                                        supertonicPackState = supertonicPackState,
+                                        pocketPackState = pocketPackState,
+                                        isPocketRamEligible = isPocketRamEligible,
+                                        prewarmProgress = prewarmProgress,
+                                        cacheSizeBytes = cacheSizeBytes,
+                                        lastLatency = lastLatency,
+                                        speechRate = settings.speechRate,
+                                        speechPitch = settings.speechPitch,
+                                        folderNavSoundEnabled = settings.folderNavSoundEnabled,
+                                        onSelectVoice = onSelectVoice,
+                                        onSelectSpeechEngine = onSelectSpeechEngine,
+                                        onSelectNeuralSpeaker = onSelectNeuralSpeaker,
+                                        onSelectPocketVoice = onSelectPocketVoice,
+                                        onStartVoicePackDownload = onStartVoicePackDownload,
+                                        onCancelVoicePackDownload = onCancelVoicePackDownload,
+                                        onDeleteVoicePack = onDeleteVoicePack,
+                                        onClearAudioCache = onClearAudioCache,
+                                        onSpeechRateChange = onSpeechRateChange,
+                                        onSpeechPitchChange = onSpeechPitchChange,
+                                        onResetSpeechTuning = onResetSpeechTuning,
+                                        onFolderNavSoundChange = onFolderNavSoundChange,
+                                        onTestGreekVoice = onTestGreekVoice
+                                    )
 
-                                CaregiverSettingsTab.SYMBOLS -> SymbolsTab(
-                                    symbolPacks = symbolPacks,
-                                    batchApplyProgress = batchApplyProgress,
-                                    batchApplySummary = batchApplySummary,
-                                    onBrowseSymbols = onBrowseSymbols,
-                                    onStartDownload = onStartSymbolPackDownload,
-                                    onCancelDownload = onCancelSymbolPackDownload,
-                                    onDeletePack = onDeleteSymbolPack,
-                                    onApplyPackToBoard = onApplySymbolPackToBoard,
-                                    onUndoBatchApply = onUndoBatchSymbolApply,
-                                    onDismissBatchSummary = onDismissBatchApplySummary
-                                )
+                                    CaregiverSettingsTab.SYMBOLS -> SymbolsTab(
+                                        symbolPacks = symbolPacks,
+                                        batchApplyProgress = batchApplyProgress,
+                                        batchApplySummary = batchApplySummary,
+                                        onBrowseSymbols = onBrowseSymbols,
+                                        onStartDownload = onStartSymbolPackDownload,
+                                        onCancelDownload = onCancelSymbolPackDownload,
+                                        onDeletePack = onDeleteSymbolPack,
+                                        onApplyPackToBoard = onApplySymbolPackToBoard,
+                                        onUndoBatchApply = onUndoBatchSymbolApply,
+                                        onDismissBatchSummary = onDismissBatchApplySummary
+                                    )
 
-                                CaregiverSettingsTab.HELP_GUIDE -> HelpGuideTab(
-                                    onRunSetupWizard = onRunSetupWizard
-                                )
+                                    CaregiverSettingsTab.HELP_GUIDE -> HelpGuideTab(
+                                        onRunSetupWizard = onRunSetupWizard
+                                    )
 
-                                CaregiverSettingsTab.CHANGELOG -> ChangelogTab()
+                                    CaregiverSettingsTab.CHANGELOG -> ChangelogTab()
 
-                                CaregiverSettingsTab.CREDITS_LICENSES -> CreditsLicensesTab()
+                                    CaregiverSettingsTab.CREDITS_LICENSES -> CreditsLicensesTab(
+                                        appUpdateState = appUpdateState,
+                                        onCheckForUpdates = onCheckForUpdates,
+                                        onStartUpdateDownload = onStartUpdateDownload,
+                                        onCompleteAppUpdate = onCompleteAppUpdate,
+                                        onOpenExternalUrl = onOpenExternalUrl
+                                    )
+                                }
                             }
                         }
                     }
@@ -485,5 +521,121 @@ fun CaregiverSettingsScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun CaregiverWhatsNewBanner(onDismiss: () -> Unit) {
+    val latest = AppChangelog.entries.firstOrNull() ?: return
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(14.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = stringResource(R.string.whats_new_banner_title, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.whats_new_dismiss))
+                }
+            }
+            Text(
+                text = stringResource(latest.summaryRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+        }
+    }
+}
+
+@Composable
+private fun CaregiverPassiveUpdateBanner(onUpdate: () -> Unit) {
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(14.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.SystemUpdate,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(22.dp)
+            )
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = stringResource(R.string.update_passive_banner_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = stringResource(R.string.update_passive_banner_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+            Button(onClick = onUpdate) {
+                Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.update_download_button))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CaregiverRestartToUpdateBanner(onRestart: () -> Unit) {
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(14.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.RestartAlt,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.size(22.dp)
+            )
+            Text(
+                text = stringResource(R.string.update_status_downloaded),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.weight(1f)
+            )
+            Button(onClick = onRestart) {
+                Text(stringResource(R.string.update_restart_button))
+            }
+        }
     }
 }

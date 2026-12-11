@@ -5,6 +5,7 @@ import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
+import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.board.starters.GreekStarterCatalog
 import org.hermestalk.aac.data.model.BoardManifest
 import org.hermestalk.aac.data.model.ObfBoard
@@ -359,7 +360,8 @@ class BoardsetRepository internal constructor(
             UserProfile(
                 id = DEFAULT_PROFILE_ID,
                 activeStarterId = GreekStarterCatalog.DEFAULT_STARTER_ID,
-                onboardingCompleted = !isFreshInstall
+                onboardingCompleted = !isFreshInstall,
+                lastSeenVersionCode = if (isFreshInstall) BuildConfig.VERSION_CODE else 0
             ).also { freshProfile ->
                 atomicWriteText(defaultProfileFile, ObfJson.codec.encodeToString(freshProfile))
             }

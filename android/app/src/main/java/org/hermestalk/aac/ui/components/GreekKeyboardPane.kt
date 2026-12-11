@@ -99,7 +99,7 @@ fun GreekKeyboardPane(
                     LearningSpotlightCard(
                         lastLetter = lastLearningLetter,
                         pulseNonce = learningSpotlightPulseNonce,
-                        draftWord = draftState.draftWord,
+                        draftWord = "",
                         isTablet = isTablet,
                         isReducedMotion = isReducedMotion,
                         onReplayLetter = onReplayLearningLetter,
@@ -144,7 +144,7 @@ fun GreekKeyboardPane(
                         rowSpacing = metrics.rowSpacingDp.dp,
                         onKeyPressed = onKeyPressed,
                         onSpacePressed = onSpacePressed,
-                        onSpeakAll = onSpeakAll,
+                        onSpeakAll = if (mode == GreekKeyboardMode.LEARNING) onReplayLearningLetter else onSpeakAll,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -160,7 +160,7 @@ fun GreekKeyboardPane(
                     LearningSpotlightCard(
                         lastLetter = lastLearningLetter,
                         pulseNonce = learningSpotlightPulseNonce,
-                        draftWord = draftState.draftWord,
+                        draftWord = "",
                         isTablet = isTablet,
                         isReducedMotion = isReducedMotion,
                         onReplayLetter = onReplayLearningLetter,
@@ -191,7 +191,7 @@ fun GreekKeyboardPane(
                             rowSpacing = 6.dp,
                             onKeyPressed = onKeyPressed,
                             onSpacePressed = onSpacePressed,
-                            onSpeakAll = onSpeakAll,
+                            onSpeakAll = onReplayLearningLetter,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()

@@ -369,6 +369,7 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">Τι νέο υπάρχει στο HermesTalk</string>
+    <string name="changelog_v098">Προστέθηκε έλεγχος ενημερώσεων αποκλειστικά μέσα στις Ρυθμίσεις Φροντιστή με κουμπί χειροκίνητου ελέγχου και κάρτα «Τι νέο υπάρχει» εκτός σύνδεσης, προστέθηκε επιλεκτική διαγραφή μεμονωμένων λέξεων στη μπάρα φράσης (άγγιγμα για επιλογή και αφαίρεση με υποστήριξη Αναίρεσης), καθαρίστηκε η Λειτουργία Εκμάθησης του πληκτρολογίου χωρίς μπάρα φράσης με διατήρηση των συμβόλων στη Λειτουργία Πληκτρολόγησης, προστέθηκε η μνεία του ανεξάρτητου ελέγχου ασφάλειας από την Quokka στις Άδειες &amp; Μνεία, και διευρύνθηκε η συμβατότητα για tablet και Chromebook χωρίς κάμερα ή μικρόφωνο.</string>
     <string name="changelog_v097">Διορθώθηκε η αναπαραγωγή προσωπικών ηχογραφήσεων κατά την επανάληψη φράσεων από το Ιστορικό και τα Αγαπημένα, προστέθηκε η Λειτουργία Εξερεύνησης για μοντελοποίηση κρυφών λέξεων, προστέθηκε εκτύπωση και εξαγωγή PDF εκτός σύνδεσης (πλήρης πίνακας A4 και φύλλα 24 καρτών), εμπλουτίστηκε ο δίγλωσσος οδηγός με συμβουλές Καθοδήγησης Συνομιλητή και Φωτοστέφανο Μοντελοποίησης, και διορθώθηκε η διάταξη των Ρυθμίσεων και της μπάρας φράσης σε κινητά.</string>
     <string name="changelog_v096">Προστέθηκε ηχογράφηση προσωπικής φωνής ανά πλακίδιο με πλήρη υποστήριξη αντιγράφων ασφαλείας και ζεστό κουδουνάκι προσοχής στη μπάρα φράσης, Ιστορικό Φράσεων («Πες το ξανά») και Αγαπημένες Φράσεις με επανάληψη με ένα πάτημα και εξαγωγή κειμένου, καθώς και σημασιολογικά πρότυπα στυλ Fitzgerald Key (με επιλογή προσαρμοσμένου χρώματος) σε Φωτεινό, Σκοτεινό και Απόλυτο Μαύρο θέμα.</string>
     <string name="changelog_v095">Διορθώθηκαν οι προτάσεις ελληνικών λέξεων εκτός σύνδεσης, η διόρθωση λαθών και ο αυτόματος τονισμός στο Διάστημα με ενσωματωμένο ελληνικό λεξικό και εφεδρικό λεξιλόγιο, και αναβαθμίστηκε η μεγάλη κάρτα Γράμματος στη Λειτουργία Εκμάθησης με πολύ μεγάλα γράμματα, ένδειξη ηχείου για επανάληψη με άγγιγμα και απαλή οπτική παλμική επιβεβαίωση.</string>
@@ -407,4 +408,32 @@
     <string name="credits_pocket_body">Ελληνική προσαρμογή και επιλεγμένες φωνές από το myned-ai/pocket-tts-greek (CC BY 4.0), βασισμένο στο Kyutai Pocket TTS.</string>
     <string name="credits_oss_title">Βιβλιοθήκες ανοικτού κώδικα (Apache 2.0)</string>
     <string name="credits_oss_body">Βασίζεται στα sherpa-onnx, AndroidSVG, Jetpack Compose, AndroidX και Kotlin — με άδεια Apache 2.0.</string>
+
+    <!-- Caregiver-Gated App Updates & Offline What's New (F60) -->
+    <string name="whats_new_banner_title">Τι νέο υπάρχει στην έκδοση %1$s</string>
+    <string name="whats_new_dismiss">Κλείσιμο</string>
+    <string name="update_passive_banner_title">Διατίθεται νεότερη έκδοση του HermesTalk</string>
+    <string name="update_passive_banner_body">Κατεβάστε τη στο παρασκήνιο ενώ οι πίνακες παραμένουν έτοιμοι για χρήση.</string>
+    <string name="update_card_title">Ενημερώσεις Εφαρμογής</string>
+    <string name="update_current_version">Τρέχουσα έκδοση: v%1$s (%2$d)</string>
+    <string name="update_status_checking">Έλεγχος για ενημερώσεις…</string>
+    <string name="update_status_up_to_date">Το HermesTalk είναι ενημερωμένο στην τελευταία έκδοση.</string>
+    <string name="update_status_available">Υπάρχει διαθέσιμη νεότερη έκδοση στο Google Play.</string>
+    <string name="update_status_downloading">Λήψη ενημέρωσης στο παρασκήνιο…</string>
+    <string name="update_status_downloaded">Η ενημέρωση κατέβηκε και είναι έτοιμη για εγκατάσταση.</string>
+    <string name="update_status_offline_or_sideloaded">Η συσκευή είναι εκτός σύνδεσης ή εγκαταστάθηκε εκτός Google Play.</string>
+    <string name="update_check_button">Έλεγχος για Ενημερώσεις</string>
+    <string name="update_download_button">Λήψη Ενημέρωσης</string>
+    <string name="update_restart_button">Επανεκκίνηση για ολοκλήρωση ενημέρωσης</string>
+
+    <!-- Independent Security Audit Credit (Quokka) -->
+    <string name="credits_quokka_logo_cd">Έμβλημα ελέγχου ασφάλειας Quokka</string>
+    <string name="credits_quokka_section_label">Ανεξάρτητος Έλεγχος Ασφάλειας</string>
+    <string name="credits_quokka_title">Ανεξάρτητος Έλεγχος Ασφάλειας Εφαρμογής από την Quokka (quokka.io)</string>
+    <string name="credits_quokka_body">Στατική, δυναμική ανάλυση και έλεγχος εξαρτήσεων (SBOM) για την επιβεβαίωση της προστασίας δεδομένων.</string>
+
+    <!-- Message Strip Selective Deletion & Clean Learning Mode Top Bar (F62 / F63) -->
+    <string name="strip_remove_word_cd">Αφαίρεση %1$s</string>
+    <string name="learning_top_back_to_board">Πίνακας</string>
+    <string name="learning_top_switch_to_typing">Πληκτρολόγηση</string>
 </resources>

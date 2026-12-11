@@ -27,6 +27,8 @@ data class UserProfile(
     @SerialName("modeling_halo_enabled") val modelingHaloEnabled: Boolean = false,
     // Defaults true so legacy Builds 1-13 upgrades never interrupt existing users; fresh installs set false explicitly.
     @SerialName("onboarding_completed") val onboardingCompleted: Boolean = true,
+    // Defaults 0 so existing upgrades trigger the offline "What's New" card once; fresh installs seed BuildConfig.VERSION_CODE.
+    @SerialName("last_seen_version_code") val lastSeenVersionCode: Int = 0,
     val lock: CaregiverLockConfig = CaregiverLockConfig(),
     val tts: TtsConfig = TtsConfig(),
     val touch: TouchConfig = TouchConfig(),

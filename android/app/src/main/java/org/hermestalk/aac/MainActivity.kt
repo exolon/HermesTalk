@@ -43,6 +43,7 @@ import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PhotoCaptureDestination
 import org.hermestalk.aac.ui.state.SystemBarVisibilityPolicy
 import org.hermestalk.aac.ui.theme.HermesTalkTheme
+import org.hermestalk.aac.update.PlayStoreAppUpdateChecker
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -54,6 +55,7 @@ class MainActivity : AppCompatActivity() {
         val speechCoordinator = SpeechCoordinator(applicationContext)
         val symbolCoordinator = SymbolLibraryCoordinator(applicationContext)
         val folderSoundPlayer = SoundPoolFolderSoundPlayer(applicationContext)
+        val appUpdateChecker = PlayStoreAppUpdateChecker(applicationContext)
         CommunicatorViewModel.factory(
             loadBoardset = { repository.loadActiveBoardset() },
             ttsSpeaker = speechCoordinator,
@@ -68,7 +70,8 @@ class MainActivity : AppCompatActivity() {
             savePersonalWordFrequencies = { counts -> repository.savePersonalWordFrequencies(counts) },
             loadSentenceHistory = { repository.loadSentenceHistory() },
             saveSentenceHistory = { history -> repository.saveSentenceHistory(history) },
-            deleteOrphanedAudioFile = { relPath -> TileVoiceRecorder.deleteRecordingFile(applicationContext.filesDir, relPath) }
+            deleteOrphanedAudioFile = { relPath -> TileVoiceRecorder.deleteRecordingFile(applicationContext.filesDir, relPath) },
+            appUpdateChecker = appUpdateChecker
         )
     }
 
@@ -181,6 +184,9 @@ class MainActivity : AppCompatActivity() {
                         onBackspace = viewModel::backspace,
                         onClearStrip = viewModel::clearStrip,
                         onUndoClear = viewModel::undoClear,
+                        onToggleSelectStripToken = viewModel::toggleSelectStripToken,
+                        onRemoveStripTokenAt = viewModel::removeStripTokenAt,
+                        onClearStripTokenSelection = viewModel::clearStripTokenSelection,
                         onToggleFlipBanner = viewModel::toggleFlipBanner,
                         onDismissFlipBanner = viewModel::dismissFlipBanner,
                         onPlayAttentionChime = viewModel::playAttentionChime,
@@ -321,7 +327,12 @@ class MainActivity : AppCompatActivity() {
                         onSpeechRateChange = viewModel::setSpeechRate,
                         onSpeechPitchChange = viewModel::setSpeechPitch,
                         onResetSpeechTuning = viewModel::resetSpeechTuning,
-                        onTestGreekVoice = viewModel::testGreekVoice
+                        onTestGreekVoice = viewModel::testGreekVoice,
+                        onDismissWhatsNewBanner = viewModel::dismissWhatsNewBanner,
+                        onCheckForUpdates = viewModel::checkForUpdatesManually,
+                        onStartUpdateDownload = { viewModel.startFlexibleAppUpdate(this@MainActivity) },
+                        onCompleteAppUpdate = viewModel::completeAppUpdate,
+                        onOpenExternalUrl = { url -> openExternalBrowserSafely(url) }
                     )
 
                     val activeCrop = uiState.pendingPhotoCrop
@@ -494,5 +505,12 @@ class MainActivity : AppCompatActivity() {
         runCatching { startActivity(launchIntent) }.onFailure {
             Toast.makeText(this, getString(R.string.open_app_not_installed), Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun openExternalBrowserSafely(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
+        }
+        runCatching { startActivity(intent) }
     }
 }

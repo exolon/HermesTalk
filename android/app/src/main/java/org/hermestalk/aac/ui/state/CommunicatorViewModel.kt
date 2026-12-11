@@ -1,5 +1,6 @@
 package org.hermestalk.aac.ui.state
 
+import android.app.Activity
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -44,7 +45,11 @@ import org.hermestalk.aac.symbols.SymbolLibraryController
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
+import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.ui.theme.ThemeMode
+import org.hermestalk.aac.update.AppUpdateChecker
+import org.hermestalk.aac.update.AppUpdatePolicy
+import org.hermestalk.aac.update.NoOpAppUpdateChecker
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -65,7 +70,9 @@ class CommunicatorViewModel(
     savePersonalWordFrequencies: suspend (Map<String, Int>) -> Unit = {},
     private val loadSentenceHistory: suspend () -> SentenceHistoryData = { SentenceHistoryData() },
     private val saveSentenceHistory: suspend (SentenceHistoryData) -> Unit = {},
-    private val deleteOrphanedAudioFile: (String) -> Unit = {}
+    private val deleteOrphanedAudioFile: (String) -> Unit = {},
+    private val appUpdateChecker: AppUpdateChecker = NoOpAppUpdateChecker(),
+    private val currentVersionCode: Int = BuildConfig.VERSION_CODE
 ) : ViewModel() {
 
     private var pendingAutoReturnJob: Job? = null
@@ -131,9 +138,18 @@ class CommunicatorViewModel(
     init {
         observeSpeechState()
         observeSymbolPacks()
+        observeAppUpdateState()
         keyboardHandler.initializeAsync()
         loadInitialSentenceHistory()
         loadInitialBoardset()
+    }
+
+    private fun observeAppUpdateState() {
+        viewModelScope.launch {
+            appUpdateChecker.updateState.collect { updateState ->
+                _uiState.update { it.copy(appUpdateState = updateState) }
+            }
+        }
     }
 
     private fun loadInitialSentenceHistory() {
@@ -224,6 +240,10 @@ class CommunicatorViewModel(
             val showWizard = OnboardingPolicy.shouldShowOnStartup(
                 onboardingCompleted = loaded.profile.onboardingCompleted
             )
+            val showWhatsNew = AppUpdatePolicy.shouldShowWhatsNewBanner(
+                currentVersionCode = currentVersionCode,
+                lastSeenVersionCode = loaded.profile.lastSeenVersionCode
+            )
             _uiState.update { state ->
                 val base = state.copy(
                     isLoading = false,
@@ -234,6 +254,7 @@ class CommunicatorViewModel(
                     autoReturnHighlightedTileId = null,
                     pageIndexByBoardId = emptyMap(),
                     isOnboardingOpen = showWizard,
+                    showWhatsNewBanner = showWhatsNew,
                     tileSymbolOverrides = customizations.symbolOverrides,
                     tileVisibilityOverrides = customizations.visibilityOverrides,
                     selectedVoiceName = loaded.profile.ttsVoiceName ?: state.selectedVoiceName,
@@ -360,7 +381,7 @@ class CommunicatorViewModel(
     // --- Caregiver-Gated Edit Mode, Explore Mode, Tile & Folder Editor (F02 / F06 / F44 / T52) ---
     fun enterEditMode() {
         cancelPendingAutoReturn()
-        _uiState.update { it.copy(isExploreMode = false) }
+        _uiState.update { it.copy(isExploreMode = false, stripState = it.stripState.clearSelection()) }
         editorHandler.enterEditMode()
         photoHandler.syncEnterEditMode(_uiState.value.currentBoardId, _uiState.value.currentBoardPageIndex)
     }
@@ -542,10 +563,11 @@ class CommunicatorViewModel(
     fun navigateToBoard(boardId: String) {
         cancelPendingAutoReturn()
         _uiState.update { s ->
-            if (s.boardset?.boardsById?.containsKey(boardId) != true || s.currentBoardId == boardId) s
+            if (s.boardset?.boardsById?.containsKey(boardId) != true || s.currentBoardId == boardId) s.copy(stripState = s.stripState.clearSelection())
             else s.copy(
                 boardStack = s.boardStack + boardId,
-                folderTransitionDirection = FolderTransitionDirection.ENTER_FOLDER
+                folderTransitionDirection = FolderTransitionDirection.ENTER_FOLDER,
+                stripState = s.stripState.clearSelection()
             )
         }
         photoHandler.syncActiveBoard(_uiState.value.currentBoardId, _uiState.value.currentBoardPageIndex)
@@ -559,10 +581,11 @@ class CommunicatorViewModel(
             folderSoundPlayer.playFolderBack()
         }
         _uiState.update { s ->
-            if (s.boardStack.size <= 1) s
+            if (s.boardStack.size <= 1) s.copy(stripState = s.stripState.clearSelection())
             else s.copy(
                 boardStack = s.boardStack.dropLast(1),
-                folderTransitionDirection = FolderTransitionDirection.RETURN_HOME
+                folderTransitionDirection = FolderTransitionDirection.RETURN_HOME,
+                stripState = s.stripState.clearSelection()
             )
         }
         photoHandler.syncActiveBoard(_uiState.value.currentBoardId, _uiState.value.currentBoardPageIndex)
@@ -573,6 +596,9 @@ class CommunicatorViewModel(
         }
         photoHandler.syncPageIndex(pageIndex)
     }
+    fun toggleSelectStripToken(index: Int) = _uiState.update { it.copy(stripState = it.stripState.toggleSelectToken(index)) }
+    fun removeStripTokenAt(index: Int) = _uiState.update { it.copy(stripState = it.stripState.removeAt(index)) }
+    fun clearStripTokenSelection() = _uiState.update { it.copy(stripState = it.stripState.clearSelection()) }
     fun backspace() = _uiState.update { it.copy(stripState = it.stripState.backspace()) }
     fun clearStrip() {
         if (_uiState.value.isSpeaking) ttsSpeaker.stop()
@@ -586,6 +612,7 @@ class CommunicatorViewModel(
     }
     fun undoClear() = _uiState.update { it.copy(stripState = it.stripState.undoClear()) }
     fun speakStrip() {
+        _uiState.update { it.copy(stripState = it.stripState.clearSelection()) }
         keyboardHandler.commitPendingDraftBeforeSpeak()
         val items = _uiState.value.stripState.items
         if (items.isNotEmpty()) {
@@ -682,10 +709,21 @@ class CommunicatorViewModel(
     fun openCaregiverSheet(initialTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARD_DISPLAY) {
         ttsSpeaker.refreshVoiceStatus()
         symbolLibrary?.refreshPacks()
-        _uiState.update { it.copy(isCaregiverSheetOpen = true, caregiverSettingsTab = initialTab) }
+        appUpdateChecker.checkForUpdates(manual = false)
+        _uiState.update {
+            it.copy(
+                isCaregiverSheetOpen = true,
+                caregiverSettingsTab = initialTab,
+                stripState = it.stripState.clearSelection()
+            )
+        }
     }
     fun selectCaregiverTab(tab: CaregiverSettingsTab) = _uiState.update { it.copy(caregiverSettingsTab = tab) }
     fun closeCaregiverSheet() = _uiState.update { it.copy(isCaregiverSheetOpen = false, backupFeedback = null) }
+    fun dismissWhatsNewBanner() = settingsHandler.dismissWhatsNewBanner(currentVersionCode)
+    fun checkForUpdatesManually() = appUpdateChecker.checkForUpdates(manual = true)
+    fun startFlexibleAppUpdate(activity: Activity): Boolean = appUpdateChecker.startFlexibleUpdate(activity)
+    fun completeAppUpdate() = appUpdateChecker.completeUpdate()
     fun setPagingMode(mode: PagingMode) = settingsHandler.setPagingMode(mode)
     fun setLabelPosition(position: LabelPosition) = settingsHandler.setLabelPosition(position)
     fun setSpeakOnTap(enabled: Boolean) = settingsHandler.setSpeakOnTap(enabled)
@@ -726,6 +764,7 @@ class CommunicatorViewModel(
         ttsSpeaker.shutdown()
         folderSoundPlayer.release()
         symbolLibrary?.shutdown()
+        appUpdateChecker.release()
         super.onCleared()
     }
 
@@ -799,7 +838,9 @@ class CommunicatorViewModel(
             savePersonalWordFrequencies: suspend (Map<String, Int>) -> Unit = {},
             loadSentenceHistory: suspend () -> SentenceHistoryData = { SentenceHistoryData() },
             saveSentenceHistory: suspend (SentenceHistoryData) -> Unit = {},
-            deleteOrphanedAudioFile: (String) -> Unit = {}
+            deleteOrphanedAudioFile: (String) -> Unit = {},
+            appUpdateChecker: AppUpdateChecker = NoOpAppUpdateChecker(),
+            currentVersionCode: Int = BuildConfig.VERSION_CODE
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = CommunicatorViewModel(
@@ -817,7 +858,9 @@ class CommunicatorViewModel(
                 savePersonalWordFrequencies = savePersonalWordFrequencies,
                 loadSentenceHistory = loadSentenceHistory,
                 saveSentenceHistory = saveSentenceHistory,
-                deleteOrphanedAudioFile = deleteOrphanedAudioFile
+                deleteOrphanedAudioFile = deleteOrphanedAudioFile,
+                appUpdateChecker = appUpdateChecker,
+                currentVersionCode = currentVersionCode
             ) as T
 
             @Suppress("UNCHECKED_CAST")
@@ -836,7 +879,9 @@ class CommunicatorViewModel(
                 savePersonalWordFrequencies = savePersonalWordFrequencies,
                 loadSentenceHistory = loadSentenceHistory,
                 saveSentenceHistory = saveSentenceHistory,
-                deleteOrphanedAudioFile = deleteOrphanedAudioFile
+                deleteOrphanedAudioFile = deleteOrphanedAudioFile,
+                appUpdateChecker = appUpdateChecker,
+                currentVersionCode = currentVersionCode
             ) as T
         }
     }

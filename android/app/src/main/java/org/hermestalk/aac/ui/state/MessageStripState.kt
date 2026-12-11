@@ -18,25 +18,64 @@ data class StripItem(
 
 data class MessageStripState(
     val items: List<StripItem> = emptyList(),
-    val undoClearBuffer: List<StripItem>? = null
+    val undoClearBuffer: List<StripItem>? = null,
+    val selectedTokenIndex: Int? = null
 ) {
     val canUndoClear: Boolean
-        get() = items.isEmpty() && !undoClearBuffer.isNullOrEmpty()
+        get() = !undoClearBuffer.isNullOrEmpty()
 
     /**
      * Appends [item] to the message strip. Consecutive duplicates (e.g., "άλλο" "άλλο")
-     * are explicitly allowed per F03.
+     * are explicitly allowed per F03. Clears any active chip selection and undo buffer.
      */
     fun append(item: StripItem): MessageStripState = copy(
         items = items + item,
-        undoClearBuffer = null
+        undoClearBuffer = null,
+        selectedTokenIndex = null
     )
 
+    /**
+     * Toggles selection on the word chip at [index] (F62).
+     * Tapping an already-selected chip deselects it; out-of-range indices clear selection.
+     */
+    fun toggleSelectToken(index: Int): MessageStripState {
+        if (index !in items.indices) return clearSelection()
+        val next = if (selectedTokenIndex == index) null else index
+        return copy(selectedTokenIndex = next)
+    }
+
+    fun clearSelection(): MessageStripState =
+        if (selectedTokenIndex == null) this else copy(selectedTokenIndex = null)
+
+    /**
+     * Deletes ONLY the token at [index] while preserving the order and metadata
+     * (including `soundPath` / custom audio) of all remaining tokens, clears selection,
+     * and pushes the prior strip list onto [undoClearBuffer] for single-tap Undo (F62).
+     */
+    fun removeAt(index: Int): MessageStripState {
+        if (index !in items.indices) return clearSelection()
+        val remaining = items.filterIndexed { i, _ -> i != index }
+        return copy(
+            items = remaining,
+            undoClearBuffer = items,
+            selectedTokenIndex = null
+        )
+    }
+
+    /**
+     * If a word chip is selected, deletes only that selected token (pushing prior state to Undo);
+     * otherwise removes the last word on the strip.
+     */
     fun backspace(): MessageStripState {
-        if (items.isEmpty()) return this
+        if (items.isEmpty()) return clearSelection()
+        val selected = selectedTokenIndex
+        if (selected != null && selected in items.indices) {
+            return removeAt(selected)
+        }
         return copy(
             items = items.dropLast(1),
-            undoClearBuffer = null
+            undoClearBuffer = null,
+            selectedTokenIndex = null
         )
     }
 
@@ -45,19 +84,21 @@ data class MessageStripState(
      * for single-tap Undo Clear recovery (F25).
      */
     fun clear(): MessageStripState {
-        if (items.isEmpty()) return this
+        if (items.isEmpty()) return clearSelection()
         return copy(
             items = emptyList(),
-            undoClearBuffer = items
+            undoClearBuffer = items,
+            selectedTokenIndex = null
         )
     }
 
     fun undoClear(): MessageStripState {
         val buffered = undoClearBuffer
-        if (items.isNotEmpty() || buffered.isNullOrEmpty()) return this
+        if (buffered.isNullOrEmpty()) return clearSelection()
         return copy(
             items = buffered,
-            undoClearBuffer = null
+            undoClearBuffer = null,
+            selectedTokenIndex = null
         )
     }
 }

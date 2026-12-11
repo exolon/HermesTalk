@@ -9,6 +9,7 @@ composeBom = "2024.12.01"
 kotlinxSerializationJson = "1.7.3"
 kotlinxCoroutines = "1.9.0"
 androidsvg = "1.4"
+playAppUpdate = "2.1.0"
 junit = "4.13.2"
 
 [libraries]
@@ -30,6 +31,7 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 caverock-androidsvg = { group = "com.caverock", name = "androidsvg-aar", version.ref = "androidsvg" }
+play-app-update-ktx = { group = "com.google.android.play", name = "app-update-ktx", version.ref = "playAppUpdate" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]
