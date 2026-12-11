@@ -103,6 +103,7 @@ internal fun SettingsSearchResultsList(
     onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
     onKeyboardSpeakOnSpaceChange: (Boolean) -> Unit,
     onKeyboardUppercaseKeycapsChange: (Boolean) -> Unit,
+    onRequireCaregiverLockChange: (Boolean) -> Unit = {},
     onRunSetupWizard: () -> Unit,
     onFolderNavSoundChange: (Boolean) -> Unit,
     onSelectSpeechEngine: (String) -> Unit,
@@ -286,6 +287,14 @@ internal fun SettingsSearchResultsList(
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
+                SettingCardId.REQUIRE_CAREGIVER_LOCK -> SwitchSettingsCard(
+                    title = stringResource(R.string.lock_require_title),
+                    subtitle = stringResource(R.string.lock_require_desc),
+                    checked = settings.requireCaregiverLock,
+                    onCheckedChange = onRequireCaregiverLockChange,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
                 SettingCardId.SCREEN_PINNING -> ScreenPinningSettingsCard(
                     status = lockdownStatus,
                     onToggleScreenPinning = onToggleScreenPinning,
@@ -357,8 +366,13 @@ internal fun SettingsSearchResultsList(
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
-                SettingCardId.BROWSE_SYMBOLS -> SettingsCard(tabBadgeRes = badgeRes, onJumpToTab = jump) {
-                    FilledTonalButton(onClick = onBrowseSymbols, modifier = Modifier.fillMaxWidth()) {
+                SettingCardId.BROWSE_SYMBOLS -> ActionSettingsCard(
+                    title = stringResource(R.string.symbols_browse_button),
+                    subtitle = stringResource(R.string.symbols_intro),
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                ) { buttonModifier ->
+                    FilledTonalButton(onClick = onBrowseSymbols, modifier = buttonModifier) {
                         Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.symbols_browse_button))
@@ -384,35 +398,35 @@ internal fun SettingsSearchResultsList(
                     SymbolPackId.PICOM_CUTE, symbolPacks, batchApplyProgress.isRunning,
                     onStartSymbolPackDownload, onCancelSymbolPackDownload, onDeleteSymbolPack, jump, badgeRes
                 )
-                SettingCardId.SETUP_WIZARD -> SettingsCard(tabBadgeRes = badgeRes, onJumpToTab = jump) {
-                    FilledTonalButton(onClick = onRunSetupWizard, modifier = Modifier.fillMaxWidth()) {
+                SettingCardId.SETUP_WIZARD -> ActionSettingsCard(
+                    title = stringResource(R.string.help_run_setup_wizard),
+                    subtitle = stringResource(R.string.help_intro),
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                ) { buttonModifier ->
+                    FilledTonalButton(onClick = onRunSetupWizard, modifier = buttonModifier) {
                         Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.help_run_setup_wizard))
                     }
                 }
-                SettingCardId.HANDBOOK_GUIDE -> SettingsCard(tabBadgeRes = badgeRes, onJumpToTab = jump) {
-                    Text(
-                        text = stringResource(R.string.settings_tab_help),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.help_intro),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    FilledTonalButton(onClick = jump, modifier = Modifier.fillMaxWidth()) {
+                SettingCardId.HANDBOOK_GUIDE -> ActionSettingsCard(
+                    title = stringResource(R.string.settings_tab_help),
+                    subtitle = stringResource(R.string.help_intro),
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                ) { buttonModifier ->
+                    FilledTonalButton(onClick = jump, modifier = buttonModifier) {
                         Text(stringResource(R.string.settings_search_open_section))
                     }
                 }
-                SettingCardId.VERSION_CHANGELOG -> SettingsCard(tabBadgeRes = badgeRes, onJumpToTab = jump) {
-                    Text(
-                        text = stringResource(R.string.settings_tab_changelog),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    FilledTonalButton(onClick = jump, modifier = Modifier.fillMaxWidth()) {
+                SettingCardId.VERSION_CHANGELOG -> ActionSettingsCard(
+                    title = stringResource(R.string.settings_tab_changelog),
+                    subtitle = stringResource(R.string.changelog_subtitle),
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                ) { buttonModifier ->
+                    FilledTonalButton(onClick = jump, modifier = buttonModifier) {
                         Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.settings_search_open_section))
@@ -426,23 +440,22 @@ internal fun SettingsSearchResultsList(
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
+                SettingCardId.CONTRIBUTORS_TEAM -> ContributorsCreditCard(
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
                 SettingCardId.QUOKKA_AUDIT -> QuokkaAuditCreditCard(
                     onOpenExternalUrl = onOpenExternalUrl,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
-                SettingCardId.LICENSES_CREDITS -> SettingsCard(tabBadgeRes = badgeRes, onJumpToTab = jump) {
-                    Text(
-                        text = stringResource(R.string.settings_tab_credits),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.credits_intro),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    FilledTonalButton(onClick = jump, modifier = Modifier.fillMaxWidth()) {
+                SettingCardId.LICENSES_CREDITS -> ActionSettingsCard(
+                    title = stringResource(R.string.settings_tab_credits),
+                    subtitle = stringResource(R.string.credits_intro),
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                ) { buttonModifier ->
+                    FilledTonalButton(onClick = jump, modifier = buttonModifier) {
                         Icon(Icons.Rounded.Gavel, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.settings_search_open_section))

@@ -40,7 +40,8 @@ data class UserProfile(
 data class CaregiverLockConfig(
     val method: String = "hold",
     @SerialName("pin_hash") val pinHash: String? = null,
-    @SerialName("hold_ms") val holdMs: Int = 2000
+    @SerialName("hold_ms") val holdMs: Int = 2000,
+    @SerialName("require_lock") val requireLock: Boolean = true
 )
 
 @Serializable

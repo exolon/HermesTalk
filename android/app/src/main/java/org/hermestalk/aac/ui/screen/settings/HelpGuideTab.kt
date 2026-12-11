@@ -69,16 +69,13 @@ fun HelpGuideTab(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text(
-            text = stringResource(R.string.help_intro),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        SettingsCard {
+        ActionSettingsCard(
+            title = stringResource(R.string.help_run_setup_wizard),
+            subtitle = stringResource(R.string.help_intro)
+        ) { buttonModifier ->
             FilledTonalButton(
                 onClick = onRunSetupWizard,
-                modifier = Modifier.fillMaxWidth()
+                modifier = buttonModifier
             ) {
                 Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))

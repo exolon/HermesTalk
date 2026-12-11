@@ -166,6 +166,7 @@ data class CaregiverRuntimeSettings(
     val modelingHaloEnabled: Boolean = false,
     val touchActivationMode: TouchActivationMode = TouchActivationMode.ON_TAP,
     val touchHoldDurationMs: Int = TouchActivationMode.DEFAULT_HOLD_DURATION_MS,
+    val requireCaregiverLock: Boolean = true,
     val speechRate: Float = TtsSpeaker.DEFAULT_SPEECH_RATE,
     val speechPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH,
     val speechEngineId: String = SpeechEngineId.SYSTEM,
@@ -190,6 +191,7 @@ data class CommunicatorUiState(
     val activeSpokenWordIndex: Int? = null,
     val isBannerFlipped: Boolean = false,
     val isCaregiverSheetOpen: Boolean = false,
+    val isCaregiverSessionUnlocked: Boolean = false,
     val caregiverSettingsTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARD_DISPLAY,
     val isFindWordOpen: Boolean = false,
     val guidedPathway: GuidedPathwayState? = null,
@@ -243,6 +245,12 @@ data class CommunicatorUiState(
 
     val isAtHome: Boolean
         get() = boardStack.size <= 1
+
+    val caregiverLockState: CaregiverLockState
+        get() = CaregiverLockState(
+            requireCaregiverLock = settings.requireCaregiverLock,
+            isSessionUnlocked = isCaregiverSessionUnlocked
+        )
 
     /**
      * Locates the folder tile in the parent board that opens the currently visible folder

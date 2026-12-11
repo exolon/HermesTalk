@@ -65,6 +65,25 @@ data class GuidedPathwayState(
 }
 
 /**
+ * Pure JVM visual policy for Find Word high-visibility spotlight glow and dimmed-board scrim (F71).
+ */
+object FindWordSpotlightVisualPolicy {
+    const val DIMMED_SIBLING_ALPHA: Float = 0.30f
+    const val NORMAL_TILE_ALPHA: Float = 1.0f
+    const val PULSE_PEAK_SCALE: Float = 1.07f
+    const val PULSE_CYCLE_COUNT: Int = 2
+    const val PULSE_HALF_CYCLE_MS: Int = 375 // 2 full cycles = 4 * 375ms = 1.5s
+
+    fun tileAlpha(isSpotlightActive: Boolean, isTargetTile: Boolean): Float = when {
+        !isSpotlightActive || isTargetTile -> NORMAL_TILE_ALPHA
+        else -> DIMMED_SIBLING_ALPHA
+    }
+
+    fun shouldAnimateAttentionPulse(isTargetTile: Boolean, isReducedMotion: Boolean): Boolean =
+        isTargetTile && !isReducedMotion
+}
+
+/**
  * Pure JVM offline vocabulary indexer and Greek accent-insensitive searcher across
  * Home, Pinned Core, and all reachable nested folders (F64).
  */

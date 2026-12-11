@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -99,6 +102,92 @@ fun SettingsCard(
                 }
             }
             content()
+        }
+    }
+}
+
+private val COMPACT_WIDE_BREAKPOINT = 520.dp
+
+/**
+ * Bounded width modifier for standalone action buttons in Caregiver Settings (F73)
+ * so buttons stay crisp and compact on wide tablets instead of stretching edge-to-edge.
+ */
+fun Modifier.compactActionButtonWidth(
+    minWidth: androidx.compose.ui.unit.Dp = 160.dp,
+    maxWidth: androidx.compose.ui.unit.Dp = 280.dp
+): Modifier = this.widthIn(min = minWidth, max = maxWidth)
+
+/**
+ * Responsive single-action Caregiver Settings card (F73):
+ * - On viewports `>= 520.dp`: title + subtitle on the left (`weight(1f)`) and compact action button
+ *   (`148..280.dp`) vertically centered on the right.
+ * - On narrower phones (`< 520.dp`): stacked vertically with a left-aligned compact button (`160..280.dp`).
+ */
+@Composable
+fun ActionSettingsCard(
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null,
+    highlightedBorder: Boolean = false,
+    actionButton: @Composable (Modifier) -> Unit
+) {
+    SettingsCard(
+        modifier = modifier,
+        tabBadgeRes = tabBadgeRes,
+        onJumpToTab = onJumpToTab,
+        highlightedBorder = highlightedBorder
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val isWide = maxWidth >= COMPACT_WIDE_BREAKPOINT
+            if (isWide) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (!subtitle.isNullOrBlank()) {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Box(contentAlignment = Alignment.CenterEnd) {
+                        actionButton(Modifier.widthIn(min = 148.dp, max = 280.dp))
+                    }
+                }
+            } else {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    actionButton(Modifier.widthIn(min = 160.dp, max = 280.dp))
+                }
+            }
         }
     }
 }

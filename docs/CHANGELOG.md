@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.11] - 2026-12-11 (Build 22)
+
+### Added
+- **High-Visibility "Find Word" Spotlight Glow & Dimmed Scrim (`F71`):** Upgraded `FindWordSpotlightVisualPolicy` (`BoardWordFinder.kt`) and `AacTile` / `PinnedCorePane` / `FringeGridPane` so an active Find Word spotlight smoothly dims non-target tiles to `0.30f` alpha while rendering a layered gold/cyan radiant halo, `4.dp` high-contrast border, and a 1.5-second 2-cycle attention pulse (`1.0f -> 1.07f -> 1.0f`) that settles into a steady spotlight until the target is tapped or dismissed (honoring system Reduced Motion with no scale animation).
+- **Persistent Caregiver Unlock Session & Adult Lock-Off Mode (`F72`, `Q30`):** Added `CaregiverLockPolicy` and persisted `require_lock` (`requireCaregiverLock`, defaulting to `true` on fresh installs) in `UserProfile.lock`. Once unlocked with a 2-second hold, caregivers remain unlocked across Caregiver Settings, Edit Mode, Quick Add, Find Word, and the Communicator Board with a distinct amber **Unlocked** top-bar control offering 1-tap **Settings** and 1-tap **Lock** (re-locking immediately, and resetting to locked on cold start). Adult / independent communicators can toggle **Require 2-second Caregiver Lock** off in Caregiver Settings (searchable under `lock`, `adult`, `unlock`, `κλειδωμα`, `ενηλικ`, `ξεκλειδωμα`) for 1-tap Settings access across restarts while keeping an explicit confirmation gate on outbound external links (`quokka.io`).
+- **Responsive Compact Action Buttons in Caregiver Settings (`F73`):** Added `ActionSettingsCard` and `compactActionButtonWidth` in `SettingsCard.kt` (`>= 520.dp` horizontal row with title/description on left and bounded `148..280.dp` right-aligned button; `< 520.dp` left-aligned compact stacked button) and audited single-action cards across Board & Display, Voices & Speech, Symbols, Help & Guide, Changelog, and Credits & Licenses so buttons never stretch edge-to-edge on wide tablets.
+- **Bilingual Contributors & Credits Roster (`F74`):** Added a structured **Contributors / Συντελεστές** card inside Caregiver Settings → **Credits & Licenses** crediting app design & development, clinical supervision, security advisory, and beta testing & feedback in both Greek and English, indexed in `SettingsSearchCatalog`.
+
 ## [0.9.10] - 2026-12-11 (Build 21)
 
 ### Added

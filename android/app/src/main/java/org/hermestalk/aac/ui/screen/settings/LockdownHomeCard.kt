@@ -39,20 +39,15 @@ internal fun ScreenPinningSettingsCard(
     @StringRes tabBadgeRes: Int? = null,
     onJumpToTab: (() -> Unit)? = null
 ) {
-    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
-        Text(
-            text = stringResource(R.string.lockdown_pin_title),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = stringResource(R.string.lockdown_pin_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    ActionSettingsCard(
+        title = stringResource(R.string.lockdown_pin_title),
+        subtitle = stringResource(R.string.lockdown_pin_desc),
+        tabBadgeRes = tabBadgeRes,
+        onJumpToTab = onJumpToTab
+    ) { buttonModifier ->
         FilledTonalButton(
             onClick = onToggleScreenPinning,
-            modifier = Modifier.fillMaxWidth()
+            modifier = buttonModifier
         ) {
             Icon(
                 imageVector = if (status.isScreenPinned) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
@@ -111,7 +106,7 @@ internal fun DedicatedHomeSettingsCard(
         if (!status.isDefaultHomeApp) {
             Button(
                 onClick = onEnableDedicatedHome,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.compactActionButtonWidth()
             ) {
                 Icon(Icons.Rounded.Home, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))

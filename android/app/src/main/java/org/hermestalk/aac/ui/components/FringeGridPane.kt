@@ -114,9 +114,11 @@ fun FringeGridPane(
     autoReturnHighlightedTileId: String? = null,
     modelingHaloTileId: String? = null,
     pathwaySpotlightTileId: String? = null,
+    isAnySpotlightActive: Boolean = false,
     touchConfig: TouchActivationConfig = TouchActivationConfig(),
     isReducedMotion: Boolean = false,
     scrollToPageRequest: PageScrollRequest? = null,
+    showQuickAddInFolderHeader: Boolean = false,
     onQuickAddInFolder: ((boardId: String) -> Unit)? = null
 ) {
     val targetFrame = FringeBoardFrame(
@@ -176,9 +178,11 @@ fun FringeGridPane(
             autoReturnHighlightedTileId = autoReturnHighlightedTileId,
             modelingHaloTileId = modelingHaloTileId,
             pathwaySpotlightTileId = pathwaySpotlightTileId,
+            isAnySpotlightActive = isAnySpotlightActive,
             touchConfig = touchConfig,
             isReducedMotion = isReducedMotion,
             scrollToPageRequest = scrollToPageRequest,
+            showQuickAddInFolderHeader = showQuickAddInFolderHeader,
             onQuickAddInFolder = onQuickAddInFolder
         )
     }
@@ -208,9 +212,11 @@ private fun FringeBoardBody(
     autoReturnHighlightedTileId: String?,
     modelingHaloTileId: String?,
     pathwaySpotlightTileId: String?,
+    isAnySpotlightActive: Boolean,
     touchConfig: TouchActivationConfig,
     isReducedMotion: Boolean,
     scrollToPageRequest: PageScrollRequest?,
+    showQuickAddInFolderHeader: Boolean,
     onQuickAddInFolder: ((boardId: String) -> Unit)?
 ) {
     val buttonMap = remember(board) { board.buttonMap() }
@@ -224,7 +230,7 @@ private fun FringeBoardBody(
                 styleCatalog = styleCatalog,
                 folderAccentStyleId = folderAccentStyleId,
                 folderBorderColorHex = folderBorderColorHex,
-                showQuickAddButton = (isEditMode || isExploreMode) && onQuickAddInFolder != null,
+                showQuickAddButton = (isEditMode || isExploreMode || showQuickAddInFolderHeader) && onQuickAddInFolder != null,
                 onQuickAdd = { onQuickAddInFolder?.invoke(board.id) },
                 onNavigateBack = onNavigateBack
             )
@@ -291,6 +297,7 @@ private fun FringeBoardBody(
                             autoReturnHighlightedTileId = autoReturnHighlightedTileId,
                             modelingHaloTileId = modelingHaloTileId,
                             pathwaySpotlightTileId = pathwaySpotlightTileId,
+                            isAnySpotlightActive = isAnySpotlightActive,
                             touchConfig = touchConfig,
                             isReducedMotion = isReducedMotion,
                             scrollToPageRequest = scrollToPageRequest,
@@ -370,6 +377,7 @@ private fun FringeBoardBody(
                                 isHighlighted = button?.id != null && button.id == autoReturnHighlightedTileId,
                                 isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
                                 isPathwaySpotlight = button?.id != null && button.id == pathwaySpotlightTileId,
+                                isDimmedBySpotlight = isAnySpotlightActive && button?.id != pathwaySpotlightTileId,
                                 isReducedMotion = isReducedMotion,
                                 touchConfig = touchConfig,
                                 tileKey = "${board.id}:${button?.id ?: "e_$index"}",
@@ -489,6 +497,7 @@ private fun VerticalSnapBoardContent(
     autoReturnHighlightedTileId: String?,
     modelingHaloTileId: String?,
     pathwaySpotlightTileId: String?,
+    isAnySpotlightActive: Boolean,
     touchConfig: TouchActivationConfig,
     isReducedMotion: Boolean,
     scrollToPageRequest: PageScrollRequest?,
@@ -568,6 +577,7 @@ private fun VerticalSnapBoardContent(
                                 isHighlighted = button?.id != null && button.id == autoReturnHighlightedTileId,
                                 isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
                                 isPathwaySpotlight = button?.id != null && button.id == pathwaySpotlightTileId,
+                                isDimmedBySpotlight = isAnySpotlightActive && button?.id != pathwaySpotlightTileId,
                                 isReducedMotion = isReducedMotion,
                                 touchConfig = touchConfig,
                                 tileKey = "${boardId}:${button?.id ?: "e_${globalRowIdx}_$colIdx"}",

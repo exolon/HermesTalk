@@ -5,6 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,12 +17,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -126,6 +130,9 @@ fun CreditsLicensesTab(
             onCompleteAppUpdate = onCompleteAppUpdate
         )
 
+        // Bilingual Contributors & Credits roster (F74)
+        ContributorsCreditCard()
+
         // Independent Security Audit credit card by Quokka (quokka.io) — strictly inside Caregiver Settings
         QuokkaAuditCreditCard(onOpenExternalUrl = onOpenExternalUrl)
 
@@ -150,6 +157,67 @@ fun CreditsLicensesTab(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+        }
+    }
+}
+
+private data class ContributorRowSpec(
+    @StringRes val roleRes: Int,
+    @StringRes val nameRes: Int
+)
+
+private val CONTRIBUTOR_ROWS = listOf(
+    ContributorRowSpec(R.string.credits_role_dev, R.string.credits_name_dev),
+    ContributorRowSpec(R.string.credits_role_clinical, R.string.credits_name_clinical),
+    ContributorRowSpec(R.string.credits_role_security, R.string.credits_name_security),
+    ContributorRowSpec(R.string.credits_role_beta, R.string.credits_name_beta)
+)
+
+@Composable
+internal fun ContributorsCreditCard(
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    SettingsCard(
+        tabBadgeRes = tabBadgeRes,
+        onJumpToTab = onJumpToTab
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Groups,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp)
+            )
+            Text(
+                text = stringResource(R.string.credits_contributors_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        CONTRIBUTOR_ROWS.forEachIndexed { index, row ->
+            if (index > 0) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.28f))
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(row.roleRes),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = stringResource(row.nameRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
         }
     }
@@ -224,6 +292,7 @@ internal fun QuokkaAuditCreditCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AppUpdatesCard(
     appUpdateState: AppUpdateState,
@@ -297,14 +366,6 @@ internal fun AppUpdatesCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Button(
-                        onClick = onStartUpdateDownload,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.update_download_button))
-                    }
                 }
 
                 AppUpdateUiStatus.DOWNLOADING -> {
@@ -327,14 +388,6 @@ internal fun AppUpdatesCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Button(
-                        onClick = onCompleteAppUpdate,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.update_restart_button))
-                    }
                 }
 
                 AppUpdateUiStatus.UNAVAILABLE_OFFLINE_OR_SIDELOADED -> {
@@ -348,17 +401,43 @@ internal fun AppUpdatesCard(
                 AppUpdateUiStatus.IDLE -> Unit
             }
 
-            if (appUpdateState.status != AppUpdateUiStatus.DOWNLOADING &&
-                appUpdateState.status != AppUpdateUiStatus.DOWNLOADED
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                FilledTonalButton(
-                    onClick = onCheckForUpdates,
-                    enabled = appUpdateState.status != AppUpdateUiStatus.CHECKING,
-                    modifier = Modifier.fillMaxWidth()
+                if (appUpdateState.status == AppUpdateUiStatus.UPDATE_AVAILABLE) {
+                    Button(
+                        onClick = onStartUpdateDownload,
+                        modifier = Modifier.compactActionButtonWidth()
+                    ) {
+                        Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.update_download_button))
+                    }
+                }
+                if (appUpdateState.status == AppUpdateUiStatus.DOWNLOADED) {
+                    Button(
+                        onClick = onCompleteAppUpdate,
+                        modifier = Modifier.compactActionButtonWidth()
+                    ) {
+                        Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.update_restart_button))
+                    }
+                }
+                if (appUpdateState.status != AppUpdateUiStatus.DOWNLOADING &&
+                    appUpdateState.status != AppUpdateUiStatus.DOWNLOADED
                 ) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.update_check_button))
+                    FilledTonalButton(
+                        onClick = onCheckForUpdates,
+                        enabled = appUpdateState.status != AppUpdateUiStatus.CHECKING,
+                        modifier = Modifier.compactActionButtonWidth()
+                    ) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.update_check_button))
+                    }
                 }
             }
     }

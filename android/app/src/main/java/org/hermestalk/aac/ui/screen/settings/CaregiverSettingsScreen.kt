@@ -180,6 +180,7 @@ fun CaregiverSettingsScreen(
     onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
     onKeyboardSpeakOnSpaceChange: (Boolean) -> Unit,
     onKeyboardUppercaseKeycapsChange: (Boolean) -> Unit,
+    onRequireCaregiverLockChange: (Boolean) -> Unit = {},
     onRunSetupWizard: () -> Unit,
     onFolderNavSoundChange: (Boolean) -> Unit,
     onSelectVoice: (String) -> Unit,
@@ -202,6 +203,15 @@ fun CaregiverSettingsScreen(
     onCompleteAppUpdate: () -> Unit = {},
     onOpenExternalUrl: (String) -> Unit = {}
 ) {
+    var pendingExternalUrl by remember { mutableStateOf<String?>(null) }
+    val guardedOpenExternalUrl: (String) -> Unit = { url ->
+        if (!settings.requireCaregiverLock) {
+            pendingExternalUrl = url
+        } else {
+            onOpenExternalUrl(url)
+        }
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -424,6 +434,7 @@ fun CaregiverSettingsScreen(
                                     onKeyboardModeChange = onKeyboardModeChange,
                                     onKeyboardSpeakOnSpaceChange = onKeyboardSpeakOnSpaceChange,
                                     onKeyboardUppercaseKeycapsChange = onKeyboardUppercaseKeycapsChange,
+                                    onRequireCaregiverLockChange = onRequireCaregiverLockChange,
                                     onRunSetupWizard = onRunSetupWizard,
                                     onFolderNavSoundChange = onFolderNavSoundChange,
                                     onSelectSpeechEngine = onSelectSpeechEngine,
@@ -434,7 +445,7 @@ fun CaregiverSettingsScreen(
                                     onCheckForUpdates = onCheckForUpdates,
                                     onStartUpdateDownload = onStartUpdateDownload,
                                     onCompleteAppUpdate = onCompleteAppUpdate,
-                                    onOpenExternalUrl = onOpenExternalUrl
+                                    onOpenExternalUrl = guardedOpenExternalUrl
                                 )
                             }
                         } else if (selectedTab == CaregiverSettingsTab.CHANGELOG) {
@@ -494,6 +505,7 @@ fun CaregiverSettingsScreen(
                                             onKeyboardModeChange = onKeyboardModeChange,
                                             onKeyboardSpeakOnSpaceChange = onKeyboardSpeakOnSpaceChange,
                                             onKeyboardUppercaseKeycapsChange = onKeyboardUppercaseKeycapsChange,
+                                            onRequireCaregiverLockChange = onRequireCaregiverLockChange,
                                             onOpenChangelogTab = { onSelectTab(CaregiverSettingsTab.CHANGELOG) }
                                         )
 
@@ -552,7 +564,7 @@ fun CaregiverSettingsScreen(
                                             onCheckForUpdates = onCheckForUpdates,
                                             onStartUpdateDownload = onStartUpdateDownload,
                                             onCompleteAppUpdate = onCompleteAppUpdate,
-                                            onOpenExternalUrl = onOpenExternalUrl
+                                            onOpenExternalUrl = guardedOpenExternalUrl
                                         )
                                     }
                                 }
@@ -677,6 +689,30 @@ fun CaregiverSettingsScreen(
             }
         )
     }
+
+    val gatedUrl = pendingExternalUrl
+    if (gatedUrl != null) {
+        AlertDialog(
+            onDismissRequest = { pendingExternalUrl = null },
+            title = { Text(stringResource(R.string.external_link_gate_title)) },
+            text = { Text(stringResource(R.string.external_link_gate_body, gatedUrl)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingExternalUrl = null
+                        onOpenExternalUrl(gatedUrl)
+                    }
+                ) {
+                    Text(stringResource(R.string.external_link_gate_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingExternalUrl = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -763,7 +799,7 @@ private fun CaregiverPassiveUpdateBanner(onUpdate: () -> Unit) {
             Button(
                 onClick = onUpdate,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.compactActionButtonWidth()
             ) {
                 Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
@@ -805,7 +841,7 @@ private fun CaregiverRestartToUpdateBanner(onRestart: () -> Unit) {
             Button(
                 onClick = onRestart,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.compactActionButtonWidth()
             ) {
                 Text(stringResource(R.string.update_restart_button))
             }

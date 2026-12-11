@@ -101,6 +101,22 @@ internal class SettingsPreferencesHandler(
         )
     }
 
+    fun setRequireCaregiverLock(required: Boolean) {
+        val nextLock = CaregiverLockPolicy.onRequireLockChanged(
+            state = uiState.value.caregiverLockState,
+            requireLock = required
+        )
+        persistProfileUpdate(
+            transformProfile = { it.copy(lock = it.lock.copy(requireLock = required)) },
+            transformState = {
+                it.copy(
+                    isCaregiverSessionUnlocked = nextLock.isSessionUnlocked,
+                    settings = it.settings.copy(requireCaregiverLock = nextLock.requireCaregiverLock)
+                )
+            }
+        )
+    }
+
     fun markOnboardingCompleted() = persistProfileUpdate(
         transformProfile = { it.copy(onboardingCompleted = true) },
         transformState = { it.copy(isOnboardingOpen = false) }
