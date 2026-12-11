@@ -156,15 +156,19 @@ class Build16GreekDictAndLearningSpotlightTest {
         assertEquals(draftBeforeReplay, vm.uiState.value.keyboardDraft.draftWord)
         assertEquals(stripBeforeReplay, vm.uiState.value.stripState.items.size)
 
-        // Switching back to Typing Mode immediately restores live suggestions for the composing word
+        // Learning Mode taps never leak into keyboardDraft (F63); switching to Typing Mode enables live suggestions
         vm.onKeyboardKeyPressed(KeyboardKey.Letter('ε'))
         vm.onKeyboardKeyPressed(KeyboardKey.Letter('λ'))
+        assertEquals("", vm.uiState.value.keyboardDraft.draftWord)
         assertTrue(vm.uiState.value.keyboardSuggestions.isEmpty())
 
         vm.toggleKeyboardMode()
         assertEquals(GreekKeyboardMode.TYPING, vm.uiState.value.settings.keyboardMode)
+        vm.onKeyboardKeyPressed(KeyboardKey.Letter('θ'))
+        vm.onKeyboardKeyPressed(KeyboardKey.Letter('ε'))
+        vm.onKeyboardKeyPressed(KeyboardKey.Letter('λ'))
         assertTrue(
-            "Expected θέλω in restored Typing Mode suggestions: ${vm.uiState.value.keyboardSuggestions}",
+            "Expected θέλω in Typing Mode suggestions: ${vm.uiState.value.keyboardSuggestions}",
             "θέλω" in vm.uiState.value.keyboardSuggestions
         )
     }

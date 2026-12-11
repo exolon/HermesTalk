@@ -381,7 +381,7 @@ class CommunicatorViewModel(
     // --- Caregiver-Gated Edit Mode, Explore Mode, Tile & Folder Editor (F02 / F06 / F44 / T52) ---
     fun enterEditMode() {
         cancelPendingAutoReturn()
-        _uiState.update { it.copy(isExploreMode = false) }
+        _uiState.update { it.copy(isExploreMode = false, stripState = it.stripState.clearSelection()) }
         editorHandler.enterEditMode()
         photoHandler.syncEnterEditMode(_uiState.value.currentBoardId, _uiState.value.currentBoardPageIndex)
     }
@@ -563,10 +563,11 @@ class CommunicatorViewModel(
     fun navigateToBoard(boardId: String) {
         cancelPendingAutoReturn()
         _uiState.update { s ->
-            if (s.boardset?.boardsById?.containsKey(boardId) != true || s.currentBoardId == boardId) s
+            if (s.boardset?.boardsById?.containsKey(boardId) != true || s.currentBoardId == boardId) s.copy(stripState = s.stripState.clearSelection())
             else s.copy(
                 boardStack = s.boardStack + boardId,
-                folderTransitionDirection = FolderTransitionDirection.ENTER_FOLDER
+                folderTransitionDirection = FolderTransitionDirection.ENTER_FOLDER,
+                stripState = s.stripState.clearSelection()
             )
         }
         photoHandler.syncActiveBoard(_uiState.value.currentBoardId, _uiState.value.currentBoardPageIndex)
@@ -580,10 +581,11 @@ class CommunicatorViewModel(
             folderSoundPlayer.playFolderBack()
         }
         _uiState.update { s ->
-            if (s.boardStack.size <= 1) s
+            if (s.boardStack.size <= 1) s.copy(stripState = s.stripState.clearSelection())
             else s.copy(
                 boardStack = s.boardStack.dropLast(1),
-                folderTransitionDirection = FolderTransitionDirection.RETURN_HOME
+                folderTransitionDirection = FolderTransitionDirection.RETURN_HOME,
+                stripState = s.stripState.clearSelection()
             )
         }
         photoHandler.syncActiveBoard(_uiState.value.currentBoardId, _uiState.value.currentBoardPageIndex)
@@ -594,6 +596,9 @@ class CommunicatorViewModel(
         }
         photoHandler.syncPageIndex(pageIndex)
     }
+    fun toggleSelectStripToken(index: Int) = _uiState.update { it.copy(stripState = it.stripState.toggleSelectToken(index)) }
+    fun removeStripTokenAt(index: Int) = _uiState.update { it.copy(stripState = it.stripState.removeAt(index)) }
+    fun clearStripTokenSelection() = _uiState.update { it.copy(stripState = it.stripState.clearSelection()) }
     fun backspace() = _uiState.update { it.copy(stripState = it.stripState.backspace()) }
     fun clearStrip() {
         if (_uiState.value.isSpeaking) ttsSpeaker.stop()
@@ -607,6 +612,7 @@ class CommunicatorViewModel(
     }
     fun undoClear() = _uiState.update { it.copy(stripState = it.stripState.undoClear()) }
     fun speakStrip() {
+        _uiState.update { it.copy(stripState = it.stripState.clearSelection()) }
         keyboardHandler.commitPendingDraftBeforeSpeak()
         val items = _uiState.value.stripState.items
         if (items.isNotEmpty()) {
@@ -704,7 +710,13 @@ class CommunicatorViewModel(
         ttsSpeaker.refreshVoiceStatus()
         symbolLibrary?.refreshPacks()
         appUpdateChecker.checkForUpdates(manual = false)
-        _uiState.update { it.copy(isCaregiverSheetOpen = true, caregiverSettingsTab = initialTab) }
+        _uiState.update {
+            it.copy(
+                isCaregiverSheetOpen = true,
+                caregiverSettingsTab = initialTab,
+                stripState = it.stripState.clearSelection()
+            )
+        }
     }
     fun selectCaregiverTab(tab: CaregiverSettingsTab) = _uiState.update { it.copy(caregiverSettingsTab = tab) }
     fun closeCaregiverSheet() = _uiState.update { it.copy(isCaregiverSheetOpen = false, backupFeedback = null) }

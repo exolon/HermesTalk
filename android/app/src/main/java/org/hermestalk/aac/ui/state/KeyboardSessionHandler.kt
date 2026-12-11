@@ -48,14 +48,58 @@ internal class KeyboardSessionHandler(
 
     fun toggleKeyboard() = uiState.update {
         val nextOpen = !it.isKeyboardOpen && !it.isEditMode
-        it.copy(isKeyboardOpen = nextOpen)
+        it.copy(
+            isKeyboardOpen = nextOpen,
+            stripState = it.stripState.clearSelection()
+        )
     }
 
-    fun closeKeyboard() = uiState.update { it.copy(isKeyboardOpen = false) }
+    fun closeKeyboard() = uiState.update {
+        it.copy(
+            isKeyboardOpen = false,
+            stripState = it.stripState.clearSelection()
+        )
+    }
 
     fun onKeyboardKeyPressed(key: KeyboardKey) {
         val state = uiState.value
         val mode = state.settings.keyboardMode
+        if (mode == GreekKeyboardMode.LEARNING) {
+            // Stage 1 Learning Mode (F63): giant letter spotlight only — never append letters
+            // to the composing draft or AAC sentence buffer, and never disturb existing tokens.
+            when (key) {
+                is KeyboardKey.Tonos -> {
+                    uiState.update {
+                        it.copy(keyboardDraft = it.keyboardDraft.copy(isTonosArmed = !it.keyboardDraft.isTonosArmed))
+                    }
+                }
+
+                is KeyboardKey.Backspace -> {
+                    uiState.update {
+                        it.copy(keyboardDraft = it.keyboardDraft.copy(isTonosArmed = false))
+                    }
+                }
+
+                is KeyboardKey.Letter -> {
+                    val resolvedChar = if (state.keyboardDraft.isTonosArmed) {
+                        GreekKeyboardEngine.applyTonos(key.char)
+                    } else {
+                        key.char
+                    }
+                    uiState.update {
+                        it.copy(
+                            keyboardDraft = it.keyboardDraft.copy(isTonosArmed = false),
+                            keyboardSuggestions = emptyList(),
+                            lastLearningLetter = resolvedChar,
+                            learningSpotlightPulseNonce = it.learningSpotlightPulseNonce + 1L
+                        )
+                    }
+                    keyAudioProvider.letterSpeechText(resolvedChar)?.let { ttsSpeaker.speakWord(it) }
+                }
+            }
+            return
+        }
+
         val outcome = GreekKeyboardEngine.onKeyPressed(
             state = state.keyboardDraft,
             key = key,
@@ -63,22 +107,11 @@ internal class KeyboardSessionHandler(
             audioProvider = keyAudioProvider
         )
         val nextSuggestions = computeSuggestions(outcome.nextState.draftWord, mode)
-        val nextLearningLetter = if (mode == GreekKeyboardMode.LEARNING && outcome.resolvedLetter != null) {
-            outcome.resolvedLetter
-        } else {
-            state.lastLearningLetter
-        }
-        val shouldPulseSpotlight = mode == GreekKeyboardMode.LEARNING && outcome.resolvedLetter != null
         uiState.update {
             it.copy(
                 keyboardDraft = outcome.nextState,
                 keyboardSuggestions = nextSuggestions,
-                lastLearningLetter = nextLearningLetter,
-                learningSpotlightPulseNonce = if (shouldPulseSpotlight) {
-                    it.learningSpotlightPulseNonce + 1L
-                } else {
-                    it.learningSpotlightPulseNonce
-                }
+                stripState = it.stripState.clearSelection()
             )
         }
         outcome.speechCue?.let { ttsSpeaker.speakWord(it) }
@@ -87,6 +120,17 @@ internal class KeyboardSessionHandler(
     fun onKeyboardSpacePressed() {
         val state = uiState.value
         val mode = state.settings.keyboardMode
+        if (mode == GreekKeyboardMode.LEARNING) {
+            // Stage 1 Learning Mode (F63): Space never mutates or appends to the AAC sentence buffer.
+            uiState.update {
+                it.copy(
+                    keyboardDraft = it.keyboardDraft.copy(isTonosArmed = false),
+                    keyboardSuggestions = emptyList()
+                )
+            }
+            return
+        }
+
         val rawDraft = state.keyboardDraft.draftWord.trim()
         if (rawDraft.isEmpty()) {
             uiState.update {
@@ -98,13 +142,8 @@ internal class KeyboardSessionHandler(
             return
         }
 
-        val finalWord = if (mode == GreekKeyboardMode.TYPING) {
-            autocompleteEngine.autoRestoreTonosOnSpace(rawDraft, snapshotPersonalFreqs())
-        } else {
-            rawDraft
-        }
-
-        val shouldSpeak = mode == GreekKeyboardMode.LEARNING || state.settings.keyboardSpeakWordOnSpace
+        val finalWord = autocompleteEngine.autoRestoreTonosOnSpace(rawDraft, snapshotPersonalFreqs())
+        val shouldSpeak = state.settings.keyboardSpeakWordOnSpace
         uiState.update { current ->
             current.copy(
                 keyboardDraft = KeyboardDraftState(),
@@ -121,11 +160,11 @@ internal class KeyboardSessionHandler(
     }
 
     fun onAutocompleteSuggestionTapped(word: String) {
+        val state = uiState.value
+        if (state.settings.keyboardMode == GreekKeyboardMode.LEARNING) return
         val clean = word.trim()
         if (clean.isEmpty()) return
-        val state = uiState.value
-        val shouldSpeak = state.settings.keyboardMode == GreekKeyboardMode.LEARNING ||
-            state.settings.keyboardSpeakWordOnSpace
+        val shouldSpeak = state.settings.keyboardSpeakWordOnSpace
         uiState.update { current ->
             current.copy(
                 keyboardDraft = KeyboardDraftState(),
@@ -142,6 +181,7 @@ internal class KeyboardSessionHandler(
     }
 
     fun onQuickPhraseTapped(phrase: String) {
+        if (uiState.value.settings.keyboardMode == GreekKeyboardMode.LEARNING) return
         val clean = phrase.trim()
         if (clean.isEmpty()) return
         uiState.update { current ->

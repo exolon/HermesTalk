@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -63,6 +65,9 @@ fun MessageStrip(
     onToggleFlipBanner: () -> Unit,
     onPlayAttentionChime: () -> Unit = {},
     onOpenHistorySheet: () -> Unit = {},
+    onToggleSelectToken: (Int) -> Unit = {},
+    onRemoveTokenAt: (Int) -> Unit = {},
+    onClearTokenSelection: () -> Unit = {},
     isCompactPhone: Boolean = false,
     modifier: Modifier = Modifier,
     composingWord: String = ""
@@ -96,7 +101,13 @@ fun MessageStrip(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clickable(enabled = hasContent) { onSpeak() }
+                    .clickable(enabled = hasContent) {
+                        if (stripState.selectedTokenIndex != null) {
+                            onClearTokenSelection()
+                        } else {
+                            onSpeak()
+                        }
+                    }
             ) {
                 if (!hasContent) {
                     Text(
@@ -120,10 +131,14 @@ fun MessageStrip(
                             key = { _, item -> item.instanceId }
                         ) { index, item ->
                             val isHighlighted = isSpeaking && activeSpokenWordIndex == index
+                            val isSelected = !isSpeaking && stripState.selectedTokenIndex == index
                             StripWordChip(
                                 item = item,
                                 isHighlighted = isHighlighted,
-                                boardsetDir = boardsetDir
+                                isSelected = isSelected,
+                                boardsetDir = boardsetDir,
+                                onToggleSelect = { onToggleSelectToken(index) },
+                                onRemove = { onRemoveTokenAt(index) }
                             )
                         }
                         if (composingWord.isNotEmpty()) {
@@ -301,20 +316,24 @@ fun MessageStrip(
 private fun StripWordChip(
     item: StripItem,
     isHighlighted: Boolean,
-    boardsetDir: File?
+    isSelected: Boolean,
+    boardsetDir: File?,
+    onToggleSelect: () -> Unit,
+    onRemove: () -> Unit
 ) {
-    val containerColor = if (isHighlighted) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant
+    val containerColor = when {
+        isHighlighted -> MaterialTheme.colorScheme.primaryContainer
+        isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+        else -> MaterialTheme.colorScheme.surfaceVariant
     }
-    val border = if (isHighlighted) {
-        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-    } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    val border = when {
+        isSelected -> BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary)
+        isHighlighted -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     }
 
     Surface(
+        onClick = onToggleSelect,
         shape = RoundedCornerShape(12.dp),
         color = containerColor,
         border = border,
@@ -322,7 +341,12 @@ private fun StripWordChip(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp)
+            modifier = Modifier.padding(
+                start = 13.dp,
+                end = if (isSelected) 8.dp else 13.dp,
+                top = 6.dp,
+                bottom = 6.dp
+            )
         ) {
             if (item.imagePath != null || item.symbolOverride != null) {
                 SymbolImage(
@@ -339,15 +363,33 @@ private fun StripWordChip(
                 text = item.label,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontSize = 18.sp,
-                    fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.SemiBold
+                    fontWeight = if (isHighlighted || isSelected) FontWeight.Bold else FontWeight.SemiBold
                 ),
-                color = if (isHighlighted) {
+                color = if (isHighlighted || isSelected) {
                     MaterialTheme.colorScheme.onPrimaryContainer
                 } else {
                     MaterialTheme.colorScheme.onSurface
                 },
                 maxLines = 1
             )
+            if (isSelected) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    onClick = onRemove,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.strip_remove_word_cd, item.label),
+                            tint = MaterialTheme.colorScheme.onError,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }

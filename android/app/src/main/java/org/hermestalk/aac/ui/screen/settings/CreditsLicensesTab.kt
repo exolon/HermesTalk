@@ -141,16 +141,18 @@ fun CreditsLicensesTab(
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                    modifier = Modifier.size(52.dp)
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                    modifier = Modifier.size(56.dp)
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.ic_quokka_logo),
                         contentDescription = stringResource(R.string.credits_quokka_logo_cd),
-                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
+                        contentScale = ContentScale.Fit,
+                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
                         modifier = Modifier
-                            .size(52.dp)
-                            .padding(6.dp)
+                            .size(56.dp)
+                            .padding(8.dp)
                     )
                 }
                 Column(

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -104,6 +105,9 @@ fun CommunicatorScreen(
     onBackspace: () -> Unit,
     onClearStrip: () -> Unit,
     onUndoClear: () -> Unit,
+    onToggleSelectStripToken: (Int) -> Unit = {},
+    onRemoveStripTokenAt: (Int) -> Unit = {},
+    onClearStripTokenSelection: () -> Unit = {},
     onToggleFlipBanner: () -> Unit,
     onDismissFlipBanner: () -> Unit,
     onPlayAttentionChime: () -> Unit,
@@ -293,10 +297,23 @@ fun CommunicatorScreen(
                     }
 
                     // Responsive Top Bar:
+                    // - Stage 1 Keyboard Learning Mode (F63): hide Message Strip completely and show a minimal
+                    //   utility bar (Back to Board, Switch to Typing Mode, Caregiver Lock).
                     // - Compact phones (<600dp): clean two-tier bar (Row 1 = wide Message Strip + Speak/Backspace;
                     //   Row 2 = slim 40dp utility strip with Clear/Undo, History, Chime, Flip, Keyboard, Explore, Lock)
                     // - Tablets & wide screens (>=600dp): single-row bar preserving existing tablet ergonomics.
-                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val isLearningModeActive = uiState.isKeyboardOpen &&
+                        !uiState.isEditMode &&
+                        uiState.settings.keyboardMode == GreekKeyboardMode.LEARNING
+
+                    if (isLearningModeActive) {
+                        LearningModeTopBar(
+                            holdDurationMs = holdDurationMs,
+                            onBackToBoard = onToggleKeyboard,
+                            onSwitchToTypingMode = onToggleKeyboardMode,
+                            onOpenCaregiverSheet = onOpenCaregiverSheet
+                        )
+                    } else BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                         val isCompactPhone = maxWidth < 600.dp
                         val activeComposingWord = if (uiState.isKeyboardOpen && !uiState.isEditMode) {
                             uiState.keyboardDraft.draftWord
@@ -322,6 +339,9 @@ fun CommunicatorScreen(
                                     onToggleFlipBanner = onToggleFlipBanner,
                                     onPlayAttentionChime = onPlayAttentionChime,
                                     onOpenHistorySheet = onOpenHistorySheet,
+                                    onToggleSelectToken = onToggleSelectStripToken,
+                                    onRemoveTokenAt = onRemoveStripTokenAt,
+                                    onClearTokenSelection = onClearStripTokenSelection,
                                     isCompactPhone = true,
                                     composingWord = activeComposingWord,
                                     modifier = Modifier.fillMaxWidth()
@@ -368,6 +388,9 @@ fun CommunicatorScreen(
                                         onToggleFlipBanner = onToggleFlipBanner,
                                         onPlayAttentionChime = onPlayAttentionChime,
                                         onOpenHistorySheet = onOpenHistorySheet,
+                                        onToggleSelectToken = onToggleSelectStripToken,
+                                        onRemoveTokenAt = onRemoveStripTokenAt,
+                                        onClearTokenSelection = onClearStripTokenSelection,
                                         isCompactPhone = false,
                                         composingWord = activeComposingWord,
                                         modifier = Modifier.weight(1f)
@@ -970,6 +993,72 @@ private fun EditModeBannerBar(
                 Text(stringResource(R.string.action_done))
             }
         }
+    }
+}
+
+/**
+ * Minimal top utility bar for Stage 1 Learning Mode (F63):
+ * hides the Message Strip completely and exposes only Back to Board, Switch to Typing Mode,
+ * and the Caregiver Hold Lock.
+ */
+@Composable
+private fun LearningModeTopBar(
+    holdDurationMs: Int,
+    onBackToBoard: () -> Unit,
+    onSwitchToTypingMode: () -> Unit,
+    onOpenCaregiverSheet: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+    ) {
+        FilledTonalButton(
+            onClick = onBackToBoard,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+            modifier = Modifier.height(44.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.GridView,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.learning_top_back_to_board),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1
+            )
+        }
+
+        OutlinedButton(
+            onClick = onSwitchToTypingMode,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+            modifier = Modifier.height(44.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Keyboard,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.learning_top_switch_to_typing),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1
+            )
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        CaregiverHoldLockButton(
+            holdDurationMs = holdDurationMs,
+            onUnlocked = onOpenCaregiverSheet
+        )
     }
 }
 
