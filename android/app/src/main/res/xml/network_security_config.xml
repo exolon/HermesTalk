@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Enforces HTTPS-only transport at the OS level across the entire app.
+    Core AAC communication is 100% offline; INTERNET is used solely for
+    caregiver-initiated HTTPS downloads of optional voice and symbol packs.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

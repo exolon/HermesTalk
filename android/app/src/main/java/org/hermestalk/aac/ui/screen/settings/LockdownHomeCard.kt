@@ -2,7 +2,8 @@ package org.hermestalk.aac.ui.screen.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
 import org.hermestalk.aac.ui.state.LockdownStatus
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LockdownHomeCard(
     status: LockdownStatus,
@@ -124,13 +126,13 @@ internal fun LockdownHomeCard(
 
             // Always expose clean exit path whenever .HomeLauncherAlias is enabled or active as Home
             if (status.showExitHomeMode) {
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     OutlinedButton(
-                        onClick = onSwitchDefaultHomeApp,
-                        modifier = Modifier.weight(1f)
+                        onClick = onSwitchDefaultHomeApp
                     ) {
                         Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
@@ -142,8 +144,7 @@ internal fun LockdownHomeCard(
                     }
                     OutlinedButton(
                         onClick = onDisableHomeMode,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        modifier = Modifier.weight(1f)
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
                     ) {
                         Text(
                             stringResource(R.string.lockdown_home_disable_button),

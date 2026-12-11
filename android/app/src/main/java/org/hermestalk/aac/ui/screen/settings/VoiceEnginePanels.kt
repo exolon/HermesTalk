@@ -4,6 +4,8 @@ import android.content.Intent
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,7 +59,7 @@ import org.hermestalk.aac.audio.VoicePackStatus
 import org.hermestalk.aac.audio.VoicePackUiState
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun SystemVoicePanel(
     isActiveEngine: Boolean,
@@ -82,13 +84,14 @@ internal fun SystemVoicePanel(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = stringResource(R.string.voice_system_label),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
                 )
                 if (isActiveEngine) {
                     ActiveBadge()
@@ -99,7 +102,8 @@ internal fun SystemVoicePanel(
                 0 -> {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Warning,
@@ -115,24 +119,25 @@ internal fun SystemVoicePanel(
                                 else -> stringResource(R.string.voice_status_missing)
                             },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
                         )
                     }
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        FilledTonalButton(onClick = onTestVoice, modifier = Modifier.weight(1f)) {
+                        FilledTonalButton(onClick = onTestVoice) {
                             Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.action_test_voice), maxLines = 1)
+                            Text(stringResource(R.string.action_test_voice), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Button(
                             onClick = {
                                 val installIntent = Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)
                                 runCatching { context.startActivity(installIntent) }
-                            },
-                            modifier = Modifier.weight(1f)
+                            }
                         ) {
                             Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -146,29 +151,36 @@ internal fun SystemVoicePanel(
                 }
 
                 1 -> {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CheckCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Text(
-                            text = activeVoice?.friendlyLabel ?: stringResource(R.string.voice_system_fallback),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        FilledTonalButton(onClick = onTestVoice) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Text(
+                                text = activeVoice?.friendlyLabel ?: stringResource(R.string.voice_system_fallback),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                softWrap = true
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = onTestVoice,
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        ) {
                             Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.action_test_voice), maxLines = 1)
+                            Text(stringResource(R.string.action_test_voice), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -216,7 +228,7 @@ internal fun SystemVoicePanel(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun NeuralEnginePanel(
     title: String,
@@ -283,7 +295,8 @@ internal fun NeuralEnginePanel(
                         Text(
                             text = ramGateReason,
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onErrorContainer
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -291,7 +304,11 @@ internal fun NeuralEnginePanel(
 
             when (packState.status) {
                 VoicePackStatus.NOT_INSTALLED, VoicePackStatus.ERROR -> {
-                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.Info,
                             contentDescription = null,
@@ -301,12 +318,14 @@ internal fun NeuralEnginePanel(
                         Text(
                             text = licenseNotice,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Wifi,
@@ -322,7 +341,8 @@ internal fun NeuralEnginePanel(
                                 formatBytes(packState.freeStorageBytes, unknownLabel)
                             ),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                     if (!packState.errorMessage.isNullOrBlank()) {
@@ -347,7 +367,11 @@ internal fun NeuralEnginePanel(
                     val pct = (packState.progressFraction * 100f).toInt().coerceIn(0, 100)
                     val downMb = packState.downloadedBytes / (1024.0 * 1024.0)
                     val totMb = packState.totalBytes / (1024.0 * 1024.0)
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Text(
                             text = stringResource(
                                 R.string.voice_pack_downloading_files,
@@ -355,7 +379,8 @@ internal fun NeuralEnginePanel(
                                 packState.totalFiles
                             ),
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = String.format(Locale.US, "%.1f / %.1f MB (%d%%)", downMb, totMb, pct),
@@ -408,12 +433,15 @@ internal fun NeuralEnginePanel(
                         }
                     }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        FilledTonalButton(onClick = onTestVoice) {
+                        FilledTonalButton(
+                            onClick = onTestVoice,
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        ) {
                             Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(stringResource(R.string.action_test_voice))
@@ -421,7 +449,8 @@ internal fun NeuralEnginePanel(
                         if (lastLatency != null) {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier.align(Alignment.CenterVertically)
                             ) {
                                 Text(
                                     text = if (lastLatency.fromCache) {

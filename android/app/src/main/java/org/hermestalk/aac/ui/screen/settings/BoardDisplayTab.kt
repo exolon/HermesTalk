@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
@@ -194,7 +196,10 @@ fun BoardDisplayTab(
                     ) {
                         Text(
                             text = stringResource(labelRes),
-                            maxLines = 1,
+                            style = MaterialTheme.typography.labelMedium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            softWrap = true,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -223,7 +228,10 @@ fun BoardDisplayTab(
                     ) {
                         Text(
                             text = stringResource(labelRes),
-                            maxLines = 1,
+                            style = MaterialTheme.typography.labelMedium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            softWrap = true,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -471,20 +479,27 @@ fun BoardDisplayTab(
             onDismissRequest = { showPdfExportDialog = false },
             title = { Text(stringResource(R.string.pdf_export_dialog_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
                     Text(
                         text = stringResource(R.string.pdf_export_dialog_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Checkbox(
                             checked = pdfIncludeSubFolders,
                             onCheckedChange = { pdfIncludeSubFolders = it }
                         )
                         Text(
                             text = stringResource(R.string.pdf_export_include_subfolders),
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                     Button(
@@ -563,14 +578,28 @@ private fun SegmentedSettingRow(
                 onClick = onLeftSelected,
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
             ) {
-                Text(leftLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    text = leftLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    softWrap = true,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             SegmentedButton(
                 selected = !isLeftSelected,
                 onClick = onRightSelected,
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
             ) {
-                Text(rightLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    text = rightLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    softWrap = true,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

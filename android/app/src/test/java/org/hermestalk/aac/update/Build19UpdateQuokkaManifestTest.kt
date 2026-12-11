@@ -183,9 +183,8 @@ class Build19UpdateQuokkaManifestTest {
 
     @Test
     fun changelogAndInAppDocsIncludeBuild19AndQuokkaAuditInBothLanguages() {
-        val latest = AppChangelog.entries.first()
-        assertEquals("0.9.8", latest.version)
-        assertEquals(19, latest.buildNumber)
+        val build19 = AppChangelog.entries.firstOrNull { it.version == "0.9.8" && it.buildNumber == 19 }
+        assertTrue("AppChangelog must contain v0.9.8 (Build 19)", build19 != null)
 
         val quokkaTopic = InAppDocumentation.sections
             .flatMap { it.topics }

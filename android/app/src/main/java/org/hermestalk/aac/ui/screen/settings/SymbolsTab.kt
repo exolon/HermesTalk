@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AutoFixHigh
@@ -261,7 +263,10 @@ private fun BatchApplyConfirmDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.symbols_apply_dialog_title, packName)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
                 Text(
                     text = stringResource(R.string.symbols_apply_disclaimer),
                     style = MaterialTheme.typography.bodyMedium
@@ -276,7 +281,8 @@ private fun BatchApplyConfirmDialog(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.symbols_apply_keep_custom_photos),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
                     )
                 }
                 Row(
@@ -289,7 +295,8 @@ private fun BatchApplyConfirmDialog(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.symbols_apply_include_fallbacks),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -383,7 +390,11 @@ private fun LocalizedSymbolPackCard(
 
             when (state.status) {
                 SymbolPackStatus.NOT_INSTALLED, SymbolPackStatus.ERROR -> {
-                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.Info,
                             contentDescription = null,
@@ -393,13 +404,15 @@ private fun LocalizedSymbolPackCard(
                         Text(
                             text = licenseNotice,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
                         )
                     }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Wifi,
@@ -414,7 +427,8 @@ private fun LocalizedSymbolPackCard(
                                 formatBytes(state.freeStorageBytes, unknownLabel)
                             ),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
                         )
                     }
 
@@ -446,11 +460,16 @@ private fun LocalizedSymbolPackCard(
                     val pct = (state.progressFraction * 100f).toInt().coerceIn(0, 100)
                     val downMb = state.downloadedBytes / (1024.0 * 1024.0)
                     val totMb = state.totalBytes / (1024.0 * 1024.0)
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Text(
                             text = stringResource(R.string.symbols_downloading_verifying),
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = String.format(Locale.US, "%.1f / %.1f MB (%d%%)", downMb, totMb, pct),

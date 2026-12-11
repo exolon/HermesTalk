@@ -94,8 +94,8 @@ android {
         applicationId = "org.hermestalk.aac"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
-        versionName = "0.9.8"
+        versionCode = 20
+        versionName = "0.9.9"
 
         buildConfigField("String", "GIT_SHA", "\"${gitShaProvider.get()}\"")
 
@@ -153,6 +153,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             ndk {
+                // Upstream third-party AARs (androidx.graphics.path, onnxruntime, sherpa-onnx) ship
+                // pre-stripped .so binaries, so Play Console's native debug symbols advisory is expected
+                // and non-blocking while SYMBOL_TABLE captures symbols for any unstripped native objects.
                 debugSymbolLevel = "SYMBOL_TABLE"
             }
             signingConfig = if (hasReleaseKeystore) {
