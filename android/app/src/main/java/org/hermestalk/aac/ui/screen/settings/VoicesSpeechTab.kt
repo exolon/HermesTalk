@@ -1,5 +1,6 @@
 package org.hermestalk.aac.ui.screen.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -88,7 +89,7 @@ fun VoicesSpeechTab(
     val visibleEngineId = VoiceEngineTabPolicy.resolveVisiblePanel(viewedEngineId, activeEngineId)
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
@@ -97,40 +98,15 @@ fun VoicesSpeechTab(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            val engineTabs = listOf(
-                SpeechEngineId.SYSTEM to R.string.voice_engine_system,
-                SpeechEngineId.SUPERTONIC to R.string.voice_engine_supertonic,
-                SpeechEngineId.POCKET_GREEK to R.string.voice_engine_pocket
-            )
-            engineTabs.forEachIndexed { idx, (engineId, labelRes) ->
-                SegmentedButton(
-                    selected = visibleEngineId == engineId,
-                    onClick = {
-                        viewedEngineId = engineId
-                        if (VoiceEngineTabPolicy.shouldActivateOnSelect(
-                                engineId = engineId,
-                                isSupertonicInstalled = supertonicPackState.isInstalled,
-                                isPocketInstalled = pocketPackState.isInstalled,
-                                isPocketRamEligible = isPocketRamEligible
-                            )
-                        ) {
-                            onSelectSpeechEngine(engineId)
-                        }
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = engineTabs.size)
-                ) {
-                    Text(
-                        text = stringResource(labelRes),
-                        style = MaterialTheme.typography.labelMedium,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        softWrap = true,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
+        SpeechEngineSelectorCard(
+            activeEngineId = activeEngineId,
+            visibleEngineId = visibleEngineId,
+            supertonicInstalled = supertonicPackState.isInstalled,
+            pocketInstalled = pocketPackState.isInstalled,
+            isPocketRamEligible = isPocketRamEligible,
+            onViewEngine = { viewedEngineId = it },
+            onSelectSpeechEngine = onSelectSpeechEngine
+        )
 
         // Render ONLY the selected engine's panel (never stack download/test controls from other engines)
         when (visibleEngineId) {
@@ -201,129 +177,159 @@ fun VoicesSpeechTab(
             )
         }
 
-        SharedSpeechTuningCard(
+        SpeechRatePitchSettingsCard(
             speechRate = speechRate,
             speechPitch = speechPitch,
-            folderNavSoundEnabled = folderNavSoundEnabled,
-            showAudioCache = supertonicPackState.isInstalled || pocketPackState.isInstalled || cacheSizeBytes > 0L,
-            cacheSizeBytes = cacheSizeBytes,
             onSpeechRateChange = onSpeechRateChange,
             onSpeechPitchChange = onSpeechPitchChange,
-            onResetSpeechTuning = onResetSpeechTuning,
-            onFolderNavSoundChange = onFolderNavSoundChange,
-            onClearAudioCache = onClearAudioCache
+            onResetSpeechTuning = onResetSpeechTuning
+        )
+
+        SwitchSettingsCard(
+            title = stringResource(R.string.voice_folder_nav_sound_title),
+            subtitle = stringResource(R.string.voice_folder_nav_sound_desc),
+            checked = folderNavSoundEnabled,
+            onCheckedChange = onFolderNavSoundChange
+        )
+
+        if (supertonicPackState.isInstalled || pocketPackState.isInstalled || cacheSizeBytes > 0L) {
+            AudioCacheSettingsCard(
+                cacheSizeBytes = cacheSizeBytes,
+                onClearAudioCache = onClearAudioCache
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SpeechEngineSelectorCard(
+    activeEngineId: String,
+    visibleEngineId: String,
+    supertonicInstalled: Boolean,
+    pocketInstalled: Boolean,
+    isPocketRamEligible: Boolean,
+    onViewEngine: (String) -> Unit,
+    onSelectSpeechEngine: (String) -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            val engineTabs = listOf(
+                SpeechEngineId.SYSTEM to R.string.voice_engine_system,
+                SpeechEngineId.SUPERTONIC to R.string.voice_engine_supertonic,
+                SpeechEngineId.POCKET_GREEK to R.string.voice_engine_pocket
+            )
+            engineTabs.forEachIndexed { idx, (engineId, labelRes) ->
+                SegmentedButton(
+                    selected = visibleEngineId == engineId,
+                    onClick = {
+                        onViewEngine(engineId)
+                        if (VoiceEngineTabPolicy.shouldActivateOnSelect(
+                                engineId = engineId,
+                                isSupertonicInstalled = supertonicInstalled,
+                                isPocketInstalled = pocketInstalled,
+                                isPocketRamEligible = isPocketRamEligible
+                            )
+                        ) {
+                            onSelectSpeechEngine(engineId)
+                        }
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = engineTabs.size)
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SpeechRatePitchSettingsCard(
+    speechRate: Float,
+    speechPitch: Float,
+    onSpeechRateChange: (Float) -> Unit,
+    onSpeechPitchChange: (Float) -> Unit,
+    onResetSpeechTuning: () -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = stringResource(R.string.voice_tuning_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(
+                onClick = onResetSpeechTuning,
+                enabled = speechRate != TtsSpeaker.DEFAULT_SPEECH_RATE ||
+                    speechPitch != TtsSpeaker.DEFAULT_SPEECH_PITCH
+            ) {
+                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(stringResource(R.string.action_reset))
+            }
+        }
+
+        SpeechSliderRow(
+            label = stringResource(R.string.voice_rate_label),
+            value = speechRate,
+            valueRange = TtsSpeaker.MIN_SPEECH_RATE..TtsSpeaker.MAX_SPEECH_RATE,
+            steps = 15,
+            onValueChange = onSpeechRateChange
+        )
+        SpeechSliderRow(
+            label = stringResource(R.string.voice_pitch_label),
+            value = speechPitch,
+            valueRange = TtsSpeaker.MIN_SPEECH_PITCH..TtsSpeaker.MAX_SPEECH_PITCH,
+            steps = 9,
+            onValueChange = onSpeechPitchChange
         )
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SharedSpeechTuningCard(
-    speechRate: Float,
-    speechPitch: Float,
-    folderNavSoundEnabled: Boolean,
-    showAudioCache: Boolean,
+internal fun AudioCacheSettingsCard(
     cacheSizeBytes: Long,
-    onSpeechRateChange: (Float) -> Unit,
-    onSpeechPitchChange: (Float) -> Unit,
-    onResetSpeechTuning: () -> Unit,
-    onFolderNavSoundChange: (Boolean) -> Unit,
-    onClearAudioCache: () -> Unit
+    onClearAudioCache: () -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
 ) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(16.dp)
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        FlowRow(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = stringResource(R.string.voice_tuning_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(
-                    onClick = onResetSpeechTuning,
-                    enabled = speechRate != TtsSpeaker.DEFAULT_SPEECH_RATE ||
-                        speechPitch != TtsSpeaker.DEFAULT_SPEECH_PITCH
-                ) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.action_reset))
-                }
-            }
-
-            SpeechSliderRow(
-                label = stringResource(R.string.voice_rate_label),
-                value = speechRate,
-                valueRange = TtsSpeaker.MIN_SPEECH_RATE..TtsSpeaker.MAX_SPEECH_RATE,
-                steps = 15,
-                onValueChange = onSpeechRateChange
+            val cacheMb = (cacheSizeBytes / (1024.0 * 1024.0)).toFloat()
+            Text(
+                text = stringResource(R.string.voice_cache_label, cacheMb),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .align(Alignment.CenterVertically)
+                    .padding(end = 12.dp)
             )
-            SpeechSliderRow(
-                label = stringResource(R.string.voice_pitch_label),
-                value = speechPitch,
-                valueRange = TtsSpeaker.MIN_SPEECH_PITCH..TtsSpeaker.MAX_SPEECH_PITCH,
-                steps = 9,
-                onValueChange = onSpeechPitchChange
-            )
-
-            HorizontalDivider()
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
+            OutlinedButton(
+                onClick = onClearAudioCache,
+                modifier = Modifier.align(Alignment.CenterVertically)
             ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                        text = stringResource(R.string.voice_folder_nav_sound_title),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.voice_folder_nav_sound_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Switch(
-                    checked = folderNavSoundEnabled,
-                    onCheckedChange = onFolderNavSoundChange
-                )
-            }
-
-            if (showAudioCache) {
-                HorizontalDivider()
-                FlowRow(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    val cacheMb = (cacheSizeBytes / (1024.0 * 1024.0)).toFloat()
-                    Text(
-                        text = stringResource(R.string.voice_cache_label, cacheMb),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .align(Alignment.CenterVertically)
-                            .padding(end = 12.dp)
-                    )
-                    OutlinedButton(
-                        onClick = onClearAudioCache,
-                        modifier = Modifier.align(Alignment.CenterVertically)
-                    ) {
-                        Text(stringResource(R.string.voice_cache_clear))
-                    }
-                }
+                Text(stringResource(R.string.voice_cache_clear))
             }
         }
     }

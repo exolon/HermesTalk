@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -40,9 +41,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -51,6 +54,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -79,6 +86,7 @@ import org.hermestalk.aac.symbols.BatchApplyOptions
 import org.hermestalk.aac.symbols.BatchApplyProgress
 import org.hermestalk.aac.symbols.BatchApplySummary
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
+import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.state.ApplySystemBarsEffect
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
@@ -88,6 +96,7 @@ import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.state.SettingsLayoutPolicy
+import org.hermestalk.aac.ui.state.SettingsSearchCatalog
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.ThemeMode
 import org.hermestalk.aac.update.AppUpdateState
@@ -135,9 +144,13 @@ fun CaregiverSettingsScreen(
     pendingImportPreview: ObzImportPreview?,
     onSelectTab: (CaregiverSettingsTab) -> Unit,
     onDismiss: () -> Unit,
+    onOpenFindWord: () -> Unit = {},
+    onOpenQuickAddWord: () -> Unit = {},
     onEnterEditMode: () -> Unit,
     onExploreModeChange: (Boolean) -> Unit,
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
+    onTouchActivationModeChange: (TouchActivationMode) -> Unit = {},
+    onTouchHoldDurationChange: (Int) -> Unit = {},
     onToggleScreenPinning: () -> Unit,
     onEnableDedicatedHome: () -> Unit,
     onSwitchDefaultHomeApp: () -> Unit,
@@ -220,6 +233,9 @@ fun CaregiverSettingsScreen(
                 val useRail = layoutMetrics.useNavigationRail
                 val horizontalContentPad = layoutMetrics.horizontalPaddingDp.dp
                 val verticalContentPad = layoutMetrics.verticalPaddingDp.dp
+                var searchQuery by remember { mutableStateOf("") }
+                val searchMatches = remember(searchQuery) { SettingsSearchCatalog.search(searchQuery) }
+                val isSearchActive = searchQuery.isNotBlank()
 
                 Column(modifier = Modifier.fillMaxSize()) {
                     if (isShortLandscapePhone) {
@@ -296,6 +312,44 @@ fun CaregiverSettingsScreen(
                     }
                     HorizontalDivider()
 
+                    // Persistent compact cross-tab bilingual Settings Search bar (F68)
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        singleLine = true,
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.settings_search_placeholder),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.action_clear)
+                                    )
+                                }
+                            }
+                        },
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                horizontal = horizontalContentPad,
+                                vertical = if (isShortLandscapePhone) 4.dp else 8.dp
+                            )
+                    )
+
                     val settingsBanners: @Composable () -> Unit = {
                         if (showWhatsNewBanner) {
                             CaregiverWhatsNewBanner(onDismiss = onDismissWhatsNewBanner)
@@ -311,7 +365,79 @@ fun CaregiverSettingsScreen(
                     }
 
                     val detailPane: @Composable (Modifier) -> Unit = { paneModifier ->
-                        if (selectedTab == CaregiverSettingsTab.CHANGELOG) {
+                        if (isSearchActive) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = paneModifier
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = horizontalContentPad, vertical = verticalContentPad)
+                            ) {
+                                SettingsSearchResultsList(
+                                    matches = searchMatches,
+                                    settings = settings,
+                                    isExploreMode = isExploreMode,
+                                    activeStarterId = activeStarterId,
+                                    lastAppliedSymbolPackId = lastAppliedSymbolPackId,
+                                    supertonicPackState = supertonicPackState,
+                                    pocketPackState = pocketPackState,
+                                    isPocketRamEligible = isPocketRamEligible,
+                                    cacheSizeBytes = cacheSizeBytes,
+                                    symbolPacks = symbolPacks,
+                                    batchApplyProgress = batchApplyProgress,
+                                    lockdownStatus = lockdownStatus,
+                                    isBackupBusy = isBackupBusy,
+                                    isPdfExportBusy = isPdfExportBusy,
+                                    backupFeedback = backupFeedback,
+                                    appUpdateState = appUpdateState,
+                                    onJumpToTab = { tab ->
+                                        searchQuery = ""
+                                        onSelectTab(tab)
+                                    },
+                                    onOpenFindWord = onOpenFindWord,
+                                    onOpenQuickAddWord = onOpenQuickAddWord,
+                                    onEnterEditMode = onEnterEditMode,
+                                    onExploreModeChange = onExploreModeChange,
+                                    onSwitchStarterBoardset = onSwitchStarterBoardset,
+                                    onTouchActivationModeChange = onTouchActivationModeChange,
+                                    onTouchHoldDurationChange = onTouchHoldDurationChange,
+                                    onToggleScreenPinning = onToggleScreenPinning,
+                                    onEnableDedicatedHome = onEnableDedicatedHome,
+                                    onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
+                                    onDisableHomeMode = onDisableHomeMode,
+                                    onExportBackup = onExportBackup,
+                                    onImportBackup = onImportBackup,
+                                    onExportPdf = onExportPdf,
+                                    onResetToDefaultBoard = onResetToDefaultBoard,
+                                    onBrowseSymbols = onBrowseSymbols,
+                                    onStartSymbolPackDownload = onStartSymbolPackDownload,
+                                    onCancelSymbolPackDownload = onCancelSymbolPackDownload,
+                                    onDeleteSymbolPack = onDeleteSymbolPack,
+                                    onPagingModeChange = onPagingModeChange,
+                                    onLabelPositionChange = onLabelPositionChange,
+                                    onSpeakOnTapChange = onSpeakOnTapChange,
+                                    onAutoReturnChange = onAutoReturnChange,
+                                    onModelingHaloChange = onModelingHaloChange,
+                                    onThemeModeChange = onThemeModeChange,
+                                    onOledTrueBlackChange = onOledTrueBlackChange,
+                                    onFullScreenChange = onFullScreenChange,
+                                    onKeyboardLayoutChange = onKeyboardLayoutChange,
+                                    onKeyboardModeChange = onKeyboardModeChange,
+                                    onKeyboardSpeakOnSpaceChange = onKeyboardSpeakOnSpaceChange,
+                                    onKeyboardUppercaseKeycapsChange = onKeyboardUppercaseKeycapsChange,
+                                    onRunSetupWizard = onRunSetupWizard,
+                                    onFolderNavSoundChange = onFolderNavSoundChange,
+                                    onSelectSpeechEngine = onSelectSpeechEngine,
+                                    onClearAudioCache = onClearAudioCache,
+                                    onSpeechRateChange = onSpeechRateChange,
+                                    onSpeechPitchChange = onSpeechPitchChange,
+                                    onResetSpeechTuning = onResetSpeechTuning,
+                                    onCheckForUpdates = onCheckForUpdates,
+                                    onStartUpdateDownload = onStartUpdateDownload,
+                                    onCompleteAppUpdate = onCompleteAppUpdate,
+                                    onOpenExternalUrl = onOpenExternalUrl
+                                )
+                            }
+                        } else if (selectedTab == CaregiverSettingsTab.CHANGELOG) {
                             // Dedicated bounded-height Changelog viewport with pinned header,
                             // LazyColumn scroll body, and pinned Close button (T65).
                             ChangelogTab(
@@ -323,7 +449,7 @@ fun CaregiverSettingsScreen(
                             )
                         } else {
                             Column(
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = paneModifier
                                     .verticalScroll(rememberScrollState())
                                     .padding(horizontal = horizontalContentPad, vertical = verticalContentPad)
@@ -341,9 +467,13 @@ fun CaregiverSettingsScreen(
                                             isBackupBusy = isBackupBusy,
                                             isPdfExportBusy = isPdfExportBusy,
                                             backupFeedback = backupFeedback,
+                                            onOpenFindWord = onOpenFindWord,
+                                            onOpenQuickAddWord = onOpenQuickAddWord,
                                             onEnterEditMode = onEnterEditMode,
                                             onExploreModeChange = onExploreModeChange,
                                             onSwitchStarterBoardset = onSwitchStarterBoardset,
+                                            onTouchActivationModeChange = onTouchActivationModeChange,
+                                            onTouchHoldDurationChange = onTouchHoldDurationChange,
                                             onToggleScreenPinning = onToggleScreenPinning,
                                             onEnableDedicatedHome = onEnableDedicatedHome,
                                             onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,

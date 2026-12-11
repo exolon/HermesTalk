@@ -33,7 +33,8 @@ object BoardsetEditorEngine {
         spokenTextOverride: String?,
         styleId: String?,
         launchPackageName: String? = null,
-        customColorHex: String? = null
+        customColorHex: String? = null,
+        stayInFolder: Boolean? = null
     ): LoadedBoardset {
         val board = boardset.boardsById[boardId] ?: return boardset
         val cleanLabel = displayLabel.trim()
@@ -61,7 +62,8 @@ object BoardsetEditorEngine {
                         isAppTile -> HermesBehavior(kind = ObfButton.BehaviorKind.LAUNCH_APP, speakOnTap = true)
                         else -> HermesBehavior(kind = ObfButton.BehaviorKind.WORD, speakOnTap = true)
                     },
-                    extHermestalkLaunchPackage = if (btn.isFolder) null else cleanPkg
+                    extHermestalkLaunchPackage = if (btn.isFolder) null else cleanPkg,
+                    extHermestalkStayInFolder = if (btn.isFolder) false else (stayInFolder ?: btn.extHermestalkStayInFolder)
                 )
             }
         }

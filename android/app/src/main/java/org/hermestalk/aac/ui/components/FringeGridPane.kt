@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -48,10 +49,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.hermestalk.aac.R
 import org.hermestalk.aac.data.model.BoardManifest
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
@@ -110,8 +113,11 @@ fun FringeGridPane(
     folderTransitionDirection: FolderTransitionDirection = FolderTransitionDirection.NONE,
     autoReturnHighlightedTileId: String? = null,
     modelingHaloTileId: String? = null,
+    pathwaySpotlightTileId: String? = null,
+    touchConfig: TouchActivationConfig = TouchActivationConfig(),
     isReducedMotion: Boolean = false,
-    scrollToPageRequest: PageScrollRequest? = null
+    scrollToPageRequest: PageScrollRequest? = null,
+    onQuickAddInFolder: ((boardId: String) -> Unit)? = null
 ) {
     val targetFrame = FringeBoardFrame(
         board = board,
@@ -169,7 +175,11 @@ fun FringeGridPane(
             onEmptySlotTapped = onEmptySlotTapped,
             autoReturnHighlightedTileId = autoReturnHighlightedTileId,
             modelingHaloTileId = modelingHaloTileId,
-            scrollToPageRequest = scrollToPageRequest
+            pathwaySpotlightTileId = pathwaySpotlightTileId,
+            touchConfig = touchConfig,
+            isReducedMotion = isReducedMotion,
+            scrollToPageRequest = scrollToPageRequest,
+            onQuickAddInFolder = onQuickAddInFolder
         )
     }
 }
@@ -197,7 +207,11 @@ private fun FringeBoardBody(
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)?,
     autoReturnHighlightedTileId: String?,
     modelingHaloTileId: String?,
-    scrollToPageRequest: PageScrollRequest?
+    pathwaySpotlightTileId: String?,
+    touchConfig: TouchActivationConfig,
+    isReducedMotion: Boolean,
+    scrollToPageRequest: PageScrollRequest?,
+    onQuickAddInFolder: ((boardId: String) -> Unit)?
 ) {
     val buttonMap = remember(board) { board.buttonMap() }
     val imageMap = remember(board) { board.imageMap() }
@@ -210,6 +224,8 @@ private fun FringeBoardBody(
                 styleCatalog = styleCatalog,
                 folderAccentStyleId = folderAccentStyleId,
                 folderBorderColorHex = folderBorderColorHex,
+                showQuickAddButton = (isEditMode || isExploreMode) && onQuickAddInFolder != null,
+                onQuickAdd = { onQuickAddInFolder?.invoke(board.id) },
                 onNavigateBack = onNavigateBack
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -274,6 +290,9 @@ private fun FringeBoardBody(
                             isExploreMode = isExploreMode,
                             autoReturnHighlightedTileId = autoReturnHighlightedTileId,
                             modelingHaloTileId = modelingHaloTileId,
+                            pathwaySpotlightTileId = pathwaySpotlightTileId,
+                            touchConfig = touchConfig,
+                            isReducedMotion = isReducedMotion,
                             scrollToPageRequest = scrollToPageRequest,
                             onTileTapped = onTileTapped,
                             onEmptySlotTapped = onEmptySlotTapped,
@@ -350,6 +369,10 @@ private fun FringeBoardBody(
                                 isExploreMode = isExploreMode,
                                 isHighlighted = button?.id != null && button.id == autoReturnHighlightedTileId,
                                 isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
+                                isPathwaySpotlight = button?.id != null && button.id == pathwaySpotlightTileId,
+                                isReducedMotion = isReducedMotion,
+                                touchConfig = touchConfig,
+                                tileKey = "${board.id}:${button?.id ?: "e_$index"}",
                                 onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(rowIdx, colIdx) } },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -369,6 +392,8 @@ private fun TintedFolderHeaderStrip(
     styleCatalog: StyleCatalog,
     folderAccentStyleId: String?,
     folderBorderColorHex: String?,
+    showQuickAddButton: Boolean = false,
+    onQuickAdd: () -> Unit = {},
     onNavigateBack: () -> Unit
 ) {
     val palette = LocalFitzgeraldPalette.current
@@ -424,6 +449,22 @@ private fun TintedFolderHeaderStrip(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            if (showQuickAddButton) {
+                Spacer(modifier = Modifier.width(8.dp))
+                FilledTonalButton(
+                    onClick = onQuickAdd,
+                    shape = RoundedCornerShape(999.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.quick_add_folder_pill),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }
@@ -447,6 +488,9 @@ private fun VerticalSnapBoardContent(
     isExploreMode: Boolean,
     autoReturnHighlightedTileId: String?,
     modelingHaloTileId: String?,
+    pathwaySpotlightTileId: String?,
+    touchConfig: TouchActivationConfig,
+    isReducedMotion: Boolean,
     scrollToPageRequest: PageScrollRequest?,
     onTileTapped: (ObfButton) -> Unit,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)?,
@@ -523,6 +567,10 @@ private fun VerticalSnapBoardContent(
                                 isExploreMode = isExploreMode,
                                 isHighlighted = button?.id != null && button.id == autoReturnHighlightedTileId,
                                 isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
+                                isPathwaySpotlight = button?.id != null && button.id == pathwaySpotlightTileId,
+                                isReducedMotion = isReducedMotion,
+                                touchConfig = touchConfig,
+                                tileKey = "${boardId}:${button?.id ?: "e_${globalRowIdx}_$colIdx"}",
                                 onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(globalRowIdx, colIdx) } },
                                 modifier = Modifier
                                     .weight(1f)

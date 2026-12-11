@@ -132,7 +132,7 @@ fun SymbolsTab(
     var pendingApplySpec by remember { mutableStateOf<LocalizedPackSpec?>(null) }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
@@ -171,13 +171,15 @@ fun SymbolsTab(
         }
 
         if (symbolPacks.hasAnyInstalledPack) {
-            FilledTonalButton(
-                onClick = onBrowseSymbols,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.symbols_browse_button))
+            SettingsCard {
+                FilledTonalButton(
+                    onClick = onBrowseSymbols,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.symbols_browse_button))
+                }
             }
         }
 
@@ -315,6 +317,37 @@ private fun BatchApplyConfirmDialog(
 }
 
 @Composable
+internal fun SingleSymbolPackSearchCard(
+    packId: String,
+    symbolPacks: SymbolPacksSnapshot,
+    isBatchBusy: Boolean,
+    onStartDownload: (String) -> Unit,
+    onCancelDownload: (String) -> Unit,
+    onDeletePack: (String) -> Unit,
+    onJumpToTab: () -> Unit,
+    @StringRes tabBadgeRes: Int
+) {
+    val spec = LOCALIZED_PACK_SPECS.firstOrNull { it.packId == packId } ?: return
+    val definition = SymbolPackCatalog.definitionFor(spec.packId)
+    LocalizedSymbolPackCard(
+        title = stringResource(spec.titleRes),
+        shortName = stringResource(spec.shortNameRes),
+        licenseNotice = stringResource(spec.licenseRes),
+        downloadButtonLabel = stringResource(spec.downloadRes),
+        previewRes = spec.previewRes,
+        approxSizeLabel = definition.approxSizeLabel,
+        state = symbolPacks.stateFor(spec.packId),
+        isBatchBusy = isBatchBusy,
+        onStartDownload = { onStartDownload(spec.packId) },
+        onCancelDownload = { onCancelDownload(spec.packId) },
+        onApplyToBoard = onJumpToTab,
+        onDeletePack = { onDeletePack(spec.packId) },
+        tabBadgeRes = tabBadgeRes,
+        onJumpToTab = onJumpToTab
+    )
+}
+
+@Composable
 private fun LocalizedSymbolPackCard(
     title: String,
     shortName: String,
@@ -327,19 +360,13 @@ private fun LocalizedSymbolPackCard(
     onStartDownload: () -> Unit,
     onCancelDownload: () -> Unit,
     onApplyToBoard: () -> Unit,
-    onDeletePack: () -> Unit
+    onDeletePack: () -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
 ) {
     val unknownLabel = stringResource(R.string.status_unknown)
 
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(16.dp)
-        ) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -518,6 +545,5 @@ private fun LocalizedSymbolPackCard(
                     }
                 }
             }
-        }
     }
 }

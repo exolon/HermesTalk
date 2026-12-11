@@ -42,6 +42,9 @@ fun PinnedCorePane(
     isEditMode: Boolean = false,
     isExploreMode: Boolean = false,
     modelingHaloTileId: String? = null,
+    pathwaySpotlightTileId: String? = null,
+    isReducedMotion: Boolean = false,
+    touchConfig: TouchActivationConfig = TouchActivationConfig(),
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)? = null
 ) {
     val buttonMap = remember(coreBoard) { coreBoard.buttonMap() }
@@ -116,6 +119,10 @@ fun PinnedCorePane(
                                 isEditMode = isEditMode,
                                 isExploreMode = isExploreMode,
                                 isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
+                                isPathwaySpotlight = button?.id != null && button.id == pathwaySpotlightTileId,
+                                isReducedMotion = isReducedMotion,
+                                touchConfig = touchConfig,
+                                tileKey = "${coreBoard.id}:${button?.id ?: "e_$flatIndex"}",
                                 onEmptySlotTap = if (flatIndex < orderedIds.size && onEmptySlotTapped != null) {
                                     { onEmptySlotTapped(origRow, origCol) }
                                 } else {
@@ -178,6 +185,10 @@ fun PinnedCorePane(
                         isEditMode = isEditMode,
                         isExploreMode = isExploreMode,
                         isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
+                        isPathwaySpotlight = button?.id != null && button.id == pathwaySpotlightTileId,
+                        isReducedMotion = isReducedMotion,
+                        touchConfig = touchConfig,
+                        tileKey = "${coreBoard.id}:${button?.id ?: "e_${rowIndex}_$colIndex"}",
                         onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(rowIndex, colIndex) } },
                         modifier = Modifier
                             .weight(1f)

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.10] - 2026-12-11 (Build 21)
+
+### Added
+- **"Find Word" Vocabulary Finder with Visual Pathway Highlight (`F64`):** Added `BoardWordFinder` (accent-insensitive Greek/English indexing across Home, Pinned Core, and all nested folders, excluding hidden tiles in communicator mode) and `FindWordDialog` accessible from Caregiver Settings. Tapping **Show me / Δείξε μου** launches a guided spotlight pulsing around each ancestor folder tile (honoring Reduced Motion with a steady high-contrast ring), auto-scrolling pages when opened, and shifting to the exact target word tile until tapped or dismissed.
+- **Motor-Friendly Touch Activation Modes (`F65`):** Added `TouchActivationMode` (`ON_TAP`, `ON_RELEASE`, `FIRST_ITEM_TOUCHED`, `TOUCH_AND_HOLD` with `250ms` / `400ms` / `600ms` / `900ms` presets), encapsulated in `TouchActivationModifier.kt` (`TouchActivationStateMachine` + `GridTouchReleaseCoordinator` + `aacTileTouchActivation`), persisted in `UserProfile.touch`, and surfaced in its own Caregiver Settings card.
+- **Rapid "Quick Add to Folder" Sheet (`F66`):** Added `QuickAddWordEngine`, `QuickAddHandler`, and `QuickAddWordSheet` (accessible from Caregiver Settings and folder headers during caregiver Edit/Explore modes) with live offline FTS5 symbol suggestions, 1-tap Camera/Gallery photo fallback, target folder picker (defaulting to current folder/Home), and automatic Fitzgerald style defaults, appending cleanly without disturbing existing fixed grid positions.
+- **Per-Tile "Stay in Folder" Override (`F67`):** Added `ext_hermestalk_stay_in_folder` on `ObfButton` (lossless in `.obf`/`.obz`, safe default `false`), a **Stay in folder after tap** toggle in `TileEditSheet` for non-folder tiles inside folders, and Auto-Return suppression in `AutoReturnPolicy`.
+- **Caregiver Settings One-Setting-Per-Card Layout & Bilingual Search (`F68`):** Refactored every Caregiver Settings tab onto self-contained `SettingsCard` rows with compact `8dp` rhythm and added a persistent **Search settings... / Αναζήτηση ρυθμίσεων...** bar backed by `SettingsSearchCatalog` (Greek accent-insensitive + English synonym index) rendering live interactive matching cards with parent-tab badges across all tabs.
+
 ## [0.9.9] - 2026-12-11 (Build 20)
 
 ### Fixed

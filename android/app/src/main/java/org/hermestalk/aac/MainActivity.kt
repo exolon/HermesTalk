@@ -216,9 +216,9 @@ class MainActivity : AppCompatActivity() {
                             cancelActiveVoiceRecording()
                             viewModel.openFolderFromEditSheet()
                         },
-                        onSaveEditingTileDetails = { label, spoken, styleId, launchPkg, customHex ->
+                        onSaveEditingTileDetails = { label, spoken, styleId, launchPkg, customHex, stayInFolder ->
                             cancelActiveVoiceRecording()
-                            viewModel.saveEditingTileDetails(label, spoken, styleId, launchPkg, customHex)
+                            viewModel.saveEditingTileDetails(label, spoken, styleId, launchPkg, customHex, stayInFolder)
                         },
                         isRecordingTileAudio = isRecordingTileAudioState.value,
                         micPermissionDenied = micPermissionDeniedState.value,
@@ -332,7 +332,23 @@ class MainActivity : AppCompatActivity() {
                         onCheckForUpdates = viewModel::checkForUpdatesManually,
                         onStartUpdateDownload = { viewModel.startFlexibleAppUpdate(this@MainActivity) },
                         onCompleteAppUpdate = viewModel::completeAppUpdate,
-                        onOpenExternalUrl = { url -> openExternalBrowserSafely(url) }
+                        onOpenExternalUrl = { url -> openExternalBrowserSafely(url) },
+                        onOpenFindWord = viewModel::openFindWord,
+                        onDismissFindWord = viewModel::dismissFindWord,
+                        onStartGuidedPathway = viewModel::startGuidedPathway,
+                        onDismissGuidedPathway = viewModel::dismissGuidedPathway,
+                        onOpenQuickAddWord = viewModel::openQuickAddWord,
+                        onDismissQuickAddWord = viewModel::dismissQuickAddWord,
+                        onQuickAddWordTextChange = viewModel::updateQuickAddWordText,
+                        onQuickAddSelectFolder = viewModel::selectQuickAddFolder,
+                        onQuickAddSelectSymbol = viewModel::selectQuickAddSymbol,
+                        onQuickAddTakePhoto = { launchCameraCapture(PhotoCaptureDestination.QUICK_ADD_WORD) },
+                        onQuickAddPickGallery = { launchGalleryPick(PhotoCaptureDestination.QUICK_ADD_WORD) },
+                        onQuickAddClearPhoto = viewModel::clearQuickAddPhoto,
+                        onQuickAddSelectStyle = viewModel::selectQuickAddStyle,
+                        onQuickAddConfirm = { viewModel.confirmQuickAddWord() },
+                        onTouchActivationModeChange = viewModel::setTouchActivationMode,
+                        onTouchHoldDurationChange = viewModel::setTouchHoldDurationMs
                     )
 
                     val activeCrop = uiState.pendingPhotoCrop

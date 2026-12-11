@@ -46,6 +46,10 @@ import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.BuildConfig
+import org.hermestalk.aac.board.BoardWordFinder
+import org.hermestalk.aac.board.WordSearchResult
+import org.hermestalk.aac.ui.components.PageScrollRequest
+import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 import org.hermestalk.aac.update.AppUpdateChecker
 import org.hermestalk.aac.update.AppUpdatePolicy
@@ -77,6 +81,7 @@ class CommunicatorViewModel(
 
     private var pendingAutoReturnJob: Job? = null
     private var modelingHaloJob: Job? = null
+    private var pathwayScrollNonce: Long = 0L
 
     private val _uiState = MutableStateFlow(CommunicatorUiState())
     val uiState: StateFlow<CommunicatorUiState> = _uiState.asStateFlow()
@@ -120,6 +125,13 @@ class CommunicatorViewModel(
         loadAutocompleteEngine = loadAutocompleteEngine,
         loadPersonalWordFrequencies = loadPersonalWordFrequencies,
         savePersonalWordFrequencies = savePersonalWordFrequencies
+    )
+    private val quickAddHandler = QuickAddHandler(
+        scope = viewModelScope,
+        uiState = _uiState,
+        symbolLibrary = symbolLibrary,
+        onPersistBoardset = ::persistBoardset,
+        onPersistCustomizations = ::persistCurrentCustomizations
     )
     private val photoHandler = PhotoSessionHandler(
         savedStateHandle = savedStateHandle,
@@ -237,6 +249,11 @@ class CommunicatorViewModel(
             )
             val kbLayout = GreekKeyboardLayout.fromPersisted(loaded.profile.keyboardLayout)
             val kbMode = GreekKeyboardMode.fromPersisted(loaded.profile.keyboardMode)
+            val touchMode = TouchActivationMode.fromPersisted(
+                raw = loaded.profile.touch.activationMode,
+                legacyActivateOnRelease = loaded.profile.touch.activateOnRelease
+            )
+            val touchHoldMs = TouchActivationMode.sanitizeHoldDurationMs(loaded.profile.touch.holdDurationMs)
             val showWizard = OnboardingPolicy.shouldShowOnStartup(
                 onboardingCompleted = loaded.profile.onboardingCompleted
             )
@@ -272,6 +289,8 @@ class CommunicatorViewModel(
                         keyboardSpeakWordOnSpace = loaded.profile.keyboardSpeakWordOnSpace,
                         keyboardUppercaseKeycaps = loaded.profile.keyboardUppercaseKeycaps,
                         modelingHaloEnabled = loaded.profile.modelingHaloEnabled,
+                        touchActivationMode = touchMode,
+                        touchHoldDurationMs = touchHoldMs,
                         speechRate = rate,
                         speechPitch = pitch,
                         speechEngineId = ttsSpeaker.speechState.value.activeEngineId,
@@ -312,6 +331,13 @@ class CommunicatorViewModel(
         if (state.settings.modelingHaloEnabled) {
             triggerModelingHalo(button.id)
         }
+        val activePathway = state.guidedPathway
+        if (activePathway != null &&
+            activePathway.targetButtonId == button.id &&
+            activePathway.targetBoardId == sourceBoard.id
+        ) {
+            _uiState.update { it.copy(guidedPathway = null, pathwayScrollRequest = null) }
+        }
         val boardset = state.boardset ?: return
         val targetBoardId = resolveTargetBoardId(button, boardset)
         if (targetBoardId != null) {
@@ -319,6 +345,10 @@ class CommunicatorViewModel(
                 folderSoundPlayer.playFolderOpen()
             }
             navigateToBoard(targetBoardId)
+            val nextPage = _uiState.value.guidedPathway?.targetPageIndexForBoard(targetBoardId)
+            if (nextPage != null) {
+                emitPathwayScroll(targetBoardId, nextPage)
+            }
             return
         }
 
@@ -417,10 +447,73 @@ class CommunicatorViewModel(
         spokenTextOverride: String?,
         styleId: String?,
         launchPackageName: String? = null,
-        customColorHex: String? = null
+        customColorHex: String? = null,
+        stayInFolder: Boolean? = null
     ) {
         photoHandler.syncDismissEditingTile()
-        editorHandler.saveEditingTileDetails(displayLabel, spokenTextOverride, styleId, launchPackageName, customColorHex)
+        editorHandler.saveEditingTileDetails(
+            displayLabel = displayLabel,
+            spokenTextOverride = spokenTextOverride,
+            styleId = styleId,
+            launchPackageName = launchPackageName,
+            customColorHex = customColorHex,
+            stayInFolder = stayInFolder
+        )
+    }
+
+    // --- Find Word Vocabulary Finder & Guided Pathway Spotlight (F64) ---
+    fun openFindWord() = _uiState.update {
+        it.copy(isCaregiverSheetOpen = false, isFindWordOpen = true, isKeyboardOpen = false)
+    }
+    fun dismissFindWord() = _uiState.update { it.copy(isFindWordOpen = false) }
+    fun dismissGuidedPathway() = _uiState.update { it.copy(guidedPathway = null, pathwayScrollRequest = null) }
+    fun startGuidedPathway(result: WordSearchResult) {
+        val boardset = _uiState.value.boardset ?: return
+        val pathway = BoardWordFinder.toGuidedPathway(result)
+        val currentId = _uiState.value.currentBoardId
+        val shouldStayOnCurrent = pathway.isCoreTile ||
+            currentId == pathway.targetBoardId ||
+            pathway.pathSteps.any { it.boardId == currentId }
+        val nextStack = if (shouldStayOnCurrent && _uiState.value.boardStack.isNotEmpty()) {
+            _uiState.value.boardStack
+        } else {
+            listOf(boardset.rootBoardId)
+        }
+        val visibleBoardId = nextStack.lastOrNull() ?: boardset.rootBoardId
+        val targetPage = pathway.targetPageIndexForBoard(visibleBoardId)
+        val scrollReq = if (targetPage != null) {
+            pathwayScrollNonce += 1L
+            PageScrollRequest(boardId = visibleBoardId, pageIndex = targetPage, nonce = pathwayScrollNonce)
+        } else {
+            null
+        }
+        _uiState.update {
+            it.copy(
+                isFindWordOpen = false,
+                isCaregiverSheetOpen = false,
+                isKeyboardOpen = false,
+                boardStack = nextStack,
+                folderTransitionDirection = FolderTransitionDirection.NONE,
+                guidedPathway = pathway,
+                pathwayScrollRequest = scrollReq
+            )
+        }
+    }
+
+    // --- Rapid Quick Add to Folder Sheet (F66) ---
+    fun openQuickAddWord(initialFolderBoardId: String? = null) = quickAddHandler.open(initialFolderBoardId)
+    fun dismissQuickAddWord() = quickAddHandler.dismiss()
+    fun updateQuickAddWordText(word: String) = quickAddHandler.updateWordText(word)
+    fun selectQuickAddFolder(boardId: String, suggestedStyleId: String?) = quickAddHandler.selectTargetFolder(boardId, suggestedStyleId)
+    fun selectQuickAddSymbol(hit: SymbolSearchHit?) = quickAddHandler.selectSymbolHit(hit)
+    fun clearQuickAddPhoto() = quickAddHandler.clearLocalPhoto()
+    fun selectQuickAddStyle(styleId: String?, customHex: String?) = quickAddHandler.selectStyle(styleId, customHex)
+    fun confirmQuickAddWord(): Boolean = quickAddHandler.confirmAdd()
+
+    private fun emitPathwayScroll(boardId: String, pageIndex: Int) {
+        pathwayScrollNonce += 1L
+        val req = PageScrollRequest(boardId = boardId, pageIndex = pageIndex, nonce = pathwayScrollNonce)
+        _uiState.update { it.copy(pathwayScrollRequest = req) }
     }
     fun assignCustomAudioToEditingTile(relativeAudioPath: String) =
         editorHandler.assignCustomAudioToEditingTile(relativeAudioPath)
@@ -740,6 +833,8 @@ class CommunicatorViewModel(
     fun setKeyboardSpeakWordOnSpace(enabled: Boolean) = settingsHandler.setKeyboardSpeakWordOnSpace(enabled)
     fun setKeyboardUppercaseKeycaps(enabled: Boolean) = settingsHandler.setKeyboardUppercaseKeycaps(enabled)
     fun setModelingHaloEnabled(enabled: Boolean) = settingsHandler.setModelingHaloEnabled(enabled)
+    fun setTouchActivationMode(mode: TouchActivationMode) = settingsHandler.setTouchActivationMode(mode)
+    fun setTouchHoldDurationMs(durationMs: Int) = settingsHandler.setTouchHoldDurationMs(durationMs)
     fun setSpeechRate(rate: Float) = settingsHandler.setSpeechRate(rate)
     fun setSpeechPitch(pitch: Float) = settingsHandler.setSpeechPitch(pitch)
     fun resetSpeechTuning() = settingsHandler.resetSpeechTuning()
@@ -761,6 +856,7 @@ class CommunicatorViewModel(
         cancelPendingAutoReturn()
         modelingHaloJob?.cancel()
         editorHandler.cancelSearch()
+        quickAddHandler.cancelSearch()
         ttsSpeaker.shutdown()
         folderSoundPlayer.release()
         symbolLibrary?.shutdown()

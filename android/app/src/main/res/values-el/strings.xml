@@ -369,6 +369,7 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">Τι νέο υπάρχει στο HermesTalk</string>
+    <string name="changelog_v0910">Προστέθηκε η Εύρεση Λέξης με οπτική καθοδήγηση διαδρομής από φάκελο σε πλακίδιο, τέσσερις τρόποι Ενεργοποίησης Αφής για κινητική υποστήριξη (Άγγιγμα, Απελευθέρωση, Πρώτο Πλακίδιο και Παρατεταμένο Πάτημα), Γρήγορη Προσθήκη Λέξης σε φάκελο με αυτόματη αναζήτηση συμβόλων χωρίς Λειτουργία Επεξεργασίας, επιλογή Παραμονής στον Φάκελο ανά πλακίδιο, και ανασχεδιασμένες Ρυθμίσεις Φροντιστή με μία ρύθμιση ανά κάρτα και άμεση δίγλωσση αναζήτηση σε όλες τις καρτέλες.</string>
     <string name="changelog_v099">Βελτιώθηκε η εμφάνιση των Ρυθμίσεων Φροντιστή σε κινητά (οριζόντια και κατακόρυφα) με ασφαλή περιθώρια από την κάμερα και τη γραμμή πλοήγησης, πιο καθαρή αναδίπλωση κουμπιών και ομαλή κύλιση στις Αλλαγές με σταθερό κουμπί Κλεισίματος. Επιβλήθηκε αποκλειστικά κρυπτογραφημένη σύνδεση (HTTPS) σε επίπεδο συστήματος για τις προαιρετικές λήψεις πακέτων φωνής και συμβόλων.</string>
     <string name="changelog_v098">Προστέθηκε έλεγχος ενημερώσεων αποκλειστικά μέσα στις Ρυθμίσεις Φροντιστή με κουμπί χειροκίνητου ελέγχου και κάρτα «Τι νέο υπάρχει» εκτός σύνδεσης, προστέθηκε επιλεκτική διαγραφή μεμονωμένων λέξεων στη μπάρα φράσης (άγγιγμα για επιλογή και αφαίρεση με υποστήριξη Αναίρεσης), καθαρίστηκε η Λειτουργία Εκμάθησης του πληκτρολογίου χωρίς μπάρα φράσης με διατήρηση των συμβόλων στη Λειτουργία Πληκτρολόγησης, προστέθηκε η μνεία του ανεξάρτητου ελέγχου ασφάλειας από την Quokka στις Άδειες &amp; Μνεία, και διευρύνθηκε η συμβατότητα για tablet και Chromebook χωρίς κάμερα ή μικρόφωνο.</string>
     <string name="changelog_v097">Διορθώθηκε η αναπαραγωγή προσωπικών ηχογραφήσεων κατά την επανάληψη φράσεων από το Ιστορικό και τα Αγαπημένα, προστέθηκε η Λειτουργία Εξερεύνησης για μοντελοποίηση κρυφών λέξεων, προστέθηκε εκτύπωση και εξαγωγή PDF εκτός σύνδεσης (πλήρης πίνακας A4 και φύλλα 24 καρτών), εμπλουτίστηκε ο δίγλωσσος οδηγός με συμβουλές Καθοδήγησης Συνομιλητή και Φωτοστέφανο Μοντελοποίησης, και διορθώθηκε η διάταξη των Ρυθμίσεων και της μπάρας φράσης σε κινητά.</string>
@@ -437,4 +438,51 @@
     <string name="strip_remove_word_cd">Αφαίρεση %1$s</string>
     <string name="learning_top_back_to_board">Πίνακας</string>
     <string name="learning_top_switch_to_typing">Πληκτρολόγηση</string>
+
+    <!-- Find Word Vocabulary Finder & Pathway Highlight (F64) -->
+    <string name="find_word_title">Εύρεση Λέξης</string>
+    <string name="find_word_subtitle">Αναζητήστε οποιαδήποτε λέξη σε όλους τους φακέλους για οπτική καθοδήγηση.</string>
+    <string name="find_word_card_desc">Εντοπίστε μια λέξη σε όλους τους φακέλους και φωτίστε τη διαδρομή μέχρι το πλακίδιο.</string>
+    <string name="find_word_open_button">Άνοιγμα Εύρεσης Λέξης</string>
+    <string name="find_word_search_hint">Πληκτρολογήστε λέξη (π.χ. νερό, μπάλα)…</string>
+    <string name="find_word_no_results">Δεν βρέθηκαν αντίστοιχες λέξεις σε αυτόν τον πίνακα.</string>
+    <string name="find_word_show_me">Δείξε μου</string>
+    <string name="find_word_pathway_banner">Εύρεση: «%1$s» · %2$s</string>
+
+    <!-- Motor-Friendly Touch Activation Modes (F65) -->
+    <string name="touch_activation_title">Τρόπος Ενεργοποίησης Αφής</string>
+    <string name="touch_activation_desc">Προσαρμόστε πώς ανταποκρίνονται τα πλακίδια στην αφή για μεγαλύτερη κινητική άνεση.</string>
+    <string name="touch_mode_on_tap">Άγγιγμα</string>
+    <string name="touch_mode_on_release">Απελευθέρωση</string>
+    <string name="touch_mode_first_touched">Πρώτο Πλακίδιο</string>
+    <string name="touch_mode_touch_hold">Παρατεταμένο Πάτημα</string>
+    <string name="touch_mode_on_tap_hint">Ενεργοποιείται αμέσως μόλις αγγίξετε το πλακίδιο (προεπιλογή).</string>
+    <string name="touch_mode_on_release_hint">Σύρετε το δάχτυλο πάνω στα πλακίδια με επισήμανση και ενεργοποιήστε όποιο αφήσετε.</string>
+    <string name="touch_mode_first_touched_hint">Κλειδώνει στο πρώτο πλακίδιο που αγγίχτηκε, αγνοώντας τυχαία ολίσθηση σε διπλανά.</string>
+    <string name="touch_mode_touch_hold_hint">Απαιτεί σταθερό κράτημα μέχρι να γεμίσει το περίγραμμα· η πρόωρη απελευθέρωση ακυρώνει.</string>
+    <string name="touch_hold_duration_label">Διάρκεια κρατήματος</string>
+
+    <!-- Rapid Quick Add to Folder Sheet (F66) -->
+    <string name="quick_add_title">Γρήγορη Προσθήκη Λέξης</string>
+    <string name="quick_add_subtitle">Προσθέστε μια λέξη και εικόνα σε οποιονδήποτε φάκελο χωρίς Λειτουργία Επεξεργασίας.</string>
+    <string name="quick_add_open_button">Γρήγορη Προσθήκη Λέξης</string>
+    <string name="quick_add_folder_pill">Προσθήκη</string>
+    <string name="quick_add_word_label">Λέξη</string>
+    <string name="quick_add_word_placeholder">π.χ. μπανάνα, ποδήλατο…</string>
+    <string name="quick_add_symbol_suggestions">Προτεινόμενες εικόνες (εκτός σύνδεσης)</string>
+    <string name="quick_add_searching_symbols">Αναζήτηση στις βιβλιοθήκες συμβόλων…</string>
+    <string name="quick_add_no_symbol_hint">Γράψτε μια λέξη για αυτόματες εικόνες ή προσθέστε φωτογραφία από κάμερα/συλλογή.</string>
+    <string name="quick_add_target_folder">Αποθήκευση στον φάκελο</string>
+    <string name="quick_add_confirm">Προσθήκη</string>
+    <string name="quick_add_confirm_into">Προσθήκη σε %1$s</string>
+
+    <!-- Per-Tile Stay in Folder Override (F67) -->
+    <string name="tile_edit_stay_in_folder_title">Παραμονή στον φάκελο μετά το πάτημα</string>
+    <string name="tile_edit_stay_in_folder_desc">Κρατά τον φάκελο ανοιχτό μετά το πάτημα αυτού του πλακιδίου αντί για επιστροφή στην Αρχική.</string>
+
+    <!-- Caregiver Settings Cross-Tab Search (F68) -->
+    <string name="settings_search_placeholder">Αναζήτηση ρυθμίσεων…</string>
+    <string name="settings_search_empty">Δεν βρέθηκαν αντίστοιχες ρυθμίσεις.</string>
+    <string name="settings_search_go_to_tab">Άνοιγμα καρτέλας</string>
+    <string name="settings_search_open_section">Άνοιγμα Ενότητας</string>
 </resources>

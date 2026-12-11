@@ -369,6 +369,7 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">What is new in HermesTalk</string>
+    <string name="changelog_v0910">Added Find Word vocabulary search with visual folder-to-tile pathway highlighting, added four motor-friendly Touch Activation modes (On Tap, On Release, First Item Touched, and Touch &amp; Hold dwell timing), added Quick Add Word to add words and symbols straight into any folder without entering Edit Mode, added a per-tile Stay in Folder option for Auto-Return folders, and redesigned Caregiver Settings into clean one-setting-per-card rows with instant bilingual cross-tab search.</string>
     <string name="changelog_v099">Improved phone Caregiver Settings in landscape and portrait with safe camera-cutout and navigation-bar spacing, cleaner wrapping buttons and labels, and a smoothly scrolling Changelog view with a pinned Close button. Enforced HTTPS-only security at the system level for optional voice and symbol pack downloads.</string>
     <string name="changelog_v098">Added a caregiver-only in-app update checker with a manual Check for Updates button and an offline What\u2019s New card inside Caregiver Settings, added selective per-word deletion on the Message Strip (tap any word to select and remove it with Undo support), cleaned up Keyboard Learning Mode with a distraction-free top bar while preserving symbol-board words in Typing Mode, added the Quokka independent mobile security audit credit in Credits &amp; Licenses, and updated tablet and Chromebook compatibility so devices without a camera or microphone are fully supported.</string>
     <string name="changelog_v097">Fixed custom parent voice playback when replaying phrases from History and Favorites, added Caregiver Explore Mode to model hidden words in place, added offline Printable PDF export (A4 full board and 24-card cut-out sheets), expanded the bilingual Help &amp; Partner Coaching guide with an optional Modeling Halo highlight, and fixed phone Settings and Message Strip layout in both portrait and landscape.</string>
@@ -437,4 +438,51 @@
     <string name="strip_remove_word_cd">Remove %1$s</string>
     <string name="learning_top_back_to_board">Board</string>
     <string name="learning_top_switch_to_typing">Typing Mode</string>
+
+    <!-- Find Word Vocabulary Finder & Pathway Highlight (F64) -->
+    <string name="find_word_title">Find Word</string>
+    <string name="find_word_subtitle">Search any word across Home and folders to see its guided path.</string>
+    <string name="find_word_card_desc">Locate a word across all folders and highlight the folder-to-tile pathway on the board.</string>
+    <string name="find_word_open_button">Open Find Word</string>
+    <string name="find_word_search_hint">Type a word (e.g., νερό, μπάλα)…</string>
+    <string name="find_word_no_results">No matching words found on this boardset.</string>
+    <string name="find_word_show_me">Show me</string>
+    <string name="find_word_pathway_banner">Find: “%1$s” · %2$s</string>
+
+    <!-- Motor-Friendly Touch Activation Modes (F65) -->
+    <string name="touch_activation_title">Touch Activation Mode</string>
+    <string name="touch_activation_desc">Customize how tiles respond to touch for fine-motor comfort and tremor support.</string>
+    <string name="touch_mode_on_tap">On Tap</string>
+    <string name="touch_mode_on_release">On Release</string>
+    <string name="touch_mode_first_touched">First Item Touched</string>
+    <string name="touch_mode_touch_hold">Touch &amp; Hold</string>
+    <string name="touch_mode_on_tap_hint">Activates immediately on touch (default).</string>
+    <string name="touch_mode_on_release_hint">Slide across tiles with live highlight and activate whichever tile you lift off from.</string>
+    <string name="touch_mode_first_touched_hint">Locks onto the first tile touched, ignoring finger drift onto neighbors until lift.</string>
+    <string name="touch_mode_touch_hold_hint">Requires holding steady on a tile until the border progress completes; lifting early cancels.</string>
+    <string name="touch_hold_duration_label">Hold duration</string>
+
+    <!-- Rapid Quick Add to Folder Sheet (F66) -->
+    <string name="quick_add_title">Quick Add Word</string>
+    <string name="quick_add_subtitle">Add a word and matching picture straight to any folder without entering Edit Mode.</string>
+    <string name="quick_add_open_button">Quick Add Word</string>
+    <string name="quick_add_folder_pill">Quick Add</string>
+    <string name="quick_add_word_label">Word</string>
+    <string name="quick_add_word_placeholder">e.g., μπανάνα, ποδήλατο…</string>
+    <string name="quick_add_symbol_suggestions">Suggested pictures (offline)</string>
+    <string name="quick_add_searching_symbols">Searching installed symbol packs…</string>
+    <string name="quick_add_no_symbol_hint">Type a word to match pictures from installed packs, or add a camera/gallery photo below.</string>
+    <string name="quick_add_target_folder">Save into folder</string>
+    <string name="quick_add_confirm">Add</string>
+    <string name="quick_add_confirm_into">Add to %1$s</string>
+
+    <!-- Per-Tile Stay in Folder Override (F67) -->
+    <string name="tile_edit_stay_in_folder_title">Stay in folder after tap</string>
+    <string name="tile_edit_stay_in_folder_desc">Keep this folder open after tapping this tile instead of auto-returning Home.</string>
+
+    <!-- Caregiver Settings Cross-Tab Search (F68) -->
+    <string name="settings_search_placeholder">Search settings…</string>
+    <string name="settings_search_empty">No matching settings found.</string>
+    <string name="settings_search_go_to_tab">Open tab</string>
+    <string name="settings_search_open_section">Open Section</string>
 </resources>

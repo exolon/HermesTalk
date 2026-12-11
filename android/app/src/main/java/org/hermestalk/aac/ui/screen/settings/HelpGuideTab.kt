@@ -66,7 +66,7 @@ fun HelpGuideTab(
     }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
@@ -75,13 +75,15 @@ fun HelpGuideTab(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        FilledTonalButton(
-            onClick = onRunSetupWizard,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.help_run_setup_wizard))
+        SettingsCard {
+            FilledTonalButton(
+                onClick = onRunSetupWizard,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.help_run_setup_wizard))
+            }
         }
 
         // Responsive wrapping category filter chips

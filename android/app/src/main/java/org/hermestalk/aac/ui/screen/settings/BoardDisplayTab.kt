@@ -1,5 +1,6 @@
 package org.hermestalk.aac.ui.screen.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,19 +17,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +59,7 @@ import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
+import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
 import org.hermestalk.aac.ui.state.CaregiverLanguage
 import org.hermestalk.aac.ui.state.CaregiverLocaleHelper
@@ -67,6 +69,10 @@ import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 
+/**
+ * Board & Display tab refactored into strict one-setting-per-card layout (F68)
+ * with compact `8dp` vertical spacing and reusable individual cards for Settings Search.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun BoardDisplayTab(
@@ -79,9 +85,13 @@ fun BoardDisplayTab(
     isBackupBusy: Boolean,
     isPdfExportBusy: Boolean,
     backupFeedback: BackupFeedbackKind?,
+    onOpenFindWord: () -> Unit,
+    onOpenQuickAddWord: () -> Unit,
     onEnterEditMode: () -> Unit,
     onExploreModeChange: (Boolean) -> Unit,
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
+    onTouchActivationModeChange: (TouchActivationMode) -> Unit,
+    onTouchHoldDurationChange: (Int) -> Unit,
     onToggleScreenPinning: () -> Unit,
     onEnableDedicatedHome: () -> Unit,
     onSwitchDefaultHomeApp: () -> Unit,
@@ -104,60 +114,25 @@ fun BoardDisplayTab(
     onKeyboardUppercaseKeycapsChange: (Boolean) -> Unit,
     onOpenChangelogTab: () -> Unit
 ) {
-    var selectedLanguage by remember { mutableStateOf(CaregiverLocaleHelper.currentSelection()) }
-    var showResetConfirm by remember { mutableStateOf(false) }
-    var showPdfExportDialog by remember { mutableStateOf(false) }
-    var pdfIncludeSubFolders by remember { mutableStateOf(true) }
-
     Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        // Edit Mode card (F44)
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.board_edit_mode_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = stringResource(R.string.board_edit_mode_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Button(
-                    onClick = onEnterEditMode,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Edit,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.board_enter_edit_mode))
-                }
-
-                HorizontalDivider()
-
-                SwitchSettingRow(
-                    title = stringResource(R.string.board_explore_mode_title),
-                    subtitle = stringResource(R.string.board_explore_mode_desc),
-                    checked = isExploreMode,
-                    onCheckedChange = onExploreModeChange
-                )
-            }
-        }
-
-        // Greek Starter Boardset switcher (Q13)
+        FindWordSettingsCard(onOpenFindWord = onOpenFindWord)
+        QuickAddWordSettingsCard(onOpenQuickAddWord = onOpenQuickAddWord)
+        EditModeSettingsCard(onEnterEditMode = onEnterEditMode)
+        SwitchSettingsCard(
+            title = stringResource(R.string.board_explore_mode_title),
+            subtitle = stringResource(R.string.board_explore_mode_desc),
+            checked = isExploreMode,
+            onCheckedChange = onExploreModeChange
+        )
+        TouchActivationSettingsCard(
+            mode = settings.touchActivationMode,
+            holdDurationMs = settings.touchHoldDurationMs,
+            onModeChange = onTouchActivationModeChange,
+            onHoldDurationChange = onTouchHoldDurationChange
+        )
         StarterBoardsetCard(
             activeStarterId = activeStarterId,
             lastAppliedSymbolPackId = lastAppliedSymbolPackId,
@@ -166,97 +141,26 @@ fun BoardDisplayTab(
             showSwitchSuccessBanner = backupFeedback == BackupFeedbackKind.STARTER_SWITCH_SUCCESS,
             onSwitchStarterBoardset = onSwitchStarterBoardset
         )
-
-        // Caregiver UI Language selector (F41 — strictly decoupled from Greek board vocabulary & TTS)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = stringResource(R.string.board_caregiver_language_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface
+        CaregiverLanguageSettingsCard()
+        AppearanceThemeSettingsCard(
+            themeMode = settings.themeMode,
+            onThemeModeChange = onThemeModeChange
+        )
+        if (settings.themeMode != ThemeMode.LIGHT) {
+            SwitchSettingsCard(
+                title = stringResource(R.string.board_theme_oled_title),
+                subtitle = stringResource(R.string.board_theme_oled_desc),
+                checked = settings.oledTrueBlack,
+                onCheckedChange = onOledTrueBlackChange
             )
-            Text(
-                text = stringResource(R.string.board_caregiver_language_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                val options = listOf(
-                    CaregiverLanguage.SYSTEM to R.string.lang_system,
-                    CaregiverLanguage.GREEK to R.string.lang_greek,
-                    CaregiverLanguage.ENGLISH to R.string.lang_english
-                )
-                options.forEachIndexed { idx, (lang, labelRes) ->
-                    SegmentedButton(
-                        selected = selectedLanguage == lang,
-                        onClick = {
-                            selectedLanguage = lang
-                            CaregiverLocaleHelper.applySelection(lang)
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size)
-                    ) {
-                        Text(
-                            text = stringResource(labelRes),
-                            style = MaterialTheme.typography.labelMedium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            softWrap = true,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
         }
-
-        // Appearance (Auto / Light / Dark) + Optional True Black (OLED)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringResource(R.string.board_theme_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                val themeOptions = listOf(
-                    ThemeMode.AUTO to R.string.board_theme_auto,
-                    ThemeMode.LIGHT to R.string.board_theme_light,
-                    ThemeMode.DARK to R.string.board_theme_dark
-                )
-                themeOptions.forEachIndexed { idx, (mode, labelRes) ->
-                    SegmentedButton(
-                        selected = settings.themeMode == mode,
-                        onClick = { onThemeModeChange(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(index = idx, count = themeOptions.size)
-                    ) {
-                        Text(
-                            text = stringResource(labelRes),
-                            style = MaterialTheme.typography.labelMedium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            softWrap = true,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-            if (settings.themeMode != ThemeMode.LIGHT) {
-                SwitchSettingRow(
-                    title = stringResource(R.string.board_theme_oled_title),
-                    subtitle = stringResource(R.string.board_theme_oled_desc),
-                    checked = settings.oledTrueBlack,
-                    onCheckedChange = onOledTrueBlackChange
-                )
-            }
-        }
-
-        // Full Screen Mode (Hide Status Bar, keep Navigation Bar visible)
-        SwitchSettingRow(
+        SwitchSettingsCard(
             title = stringResource(R.string.board_fullscreen_title),
             subtitle = stringResource(R.string.board_fullscreen_desc),
             checked = settings.fullScreenHideStatusBar,
             onCheckedChange = onFullScreenChange
         )
-
-        // Label Position (Below / Above)
-        SegmentedSettingRow(
+        SegmentedSettingsCard(
             title = stringResource(R.string.board_label_position_title),
             leftLabel = stringResource(R.string.board_label_below),
             rightLabel = stringResource(R.string.board_label_above),
@@ -264,9 +168,7 @@ fun BoardDisplayTab(
             onLeftSelected = { onLabelPositionChange(LabelPosition.BELOW) },
             onRightSelected = { onLabelPositionChange(LabelPosition.ABOVE) }
         )
-
-        // Grid Navigation (Snap Pages / Continuous Scroll)
-        SegmentedSettingRow(
+        SegmentedSettingsCard(
             title = stringResource(R.string.board_paging_title),
             leftLabel = stringResource(R.string.board_paging_snap),
             rightLabel = stringResource(R.string.board_paging_scroll),
@@ -274,34 +176,25 @@ fun BoardDisplayTab(
             onLeftSelected = { onPagingModeChange(PagingMode.VERTICAL_SNAP) },
             onRightSelected = { onPagingModeChange(PagingMode.VERTICAL_SCROLL) }
         )
-
-        HorizontalDivider()
-
-        SwitchSettingRow(
+        SwitchSettingsCard(
             title = stringResource(R.string.board_speak_on_tap_title),
             subtitle = stringResource(R.string.board_speak_on_tap_desc),
             checked = settings.speakOnTap,
             onCheckedChange = onSpeakOnTapChange
         )
-
-        SwitchSettingRow(
+        SwitchSettingsCard(
             title = stringResource(R.string.board_auto_return_title),
             subtitle = stringResource(R.string.board_auto_return_desc),
             checked = settings.autoReturnEnabled,
             onCheckedChange = onAutoReturnChange
         )
-
-        SwitchSettingRow(
+        SwitchSettingsCard(
             title = stringResource(R.string.board_modeling_halo_title),
             subtitle = stringResource(R.string.board_modeling_halo_desc),
             checked = settings.modelingHaloEnabled,
             onCheckedChange = onModelingHaloChange
         )
-
-        HorizontalDivider()
-
-        // In-App Greek Keyboard Settings (F54)
-        SegmentedSettingRow(
+        SegmentedSettingsCard(
             title = stringResource(R.string.board_keyboard_layout_title),
             leftLabel = "QWERTY",
             rightLabel = "ΑΒΓ (ABC)",
@@ -309,7 +202,7 @@ fun BoardDisplayTab(
             onLeftSelected = { onKeyboardLayoutChange(GreekKeyboardLayout.QWERTY) },
             onRightSelected = { onKeyboardLayoutChange(GreekKeyboardLayout.ABC) }
         )
-        SegmentedSettingRow(
+        SegmentedSettingsCard(
             title = stringResource(R.string.board_keyboard_mode_title),
             leftLabel = stringResource(R.string.keyboard_mode_typing_short),
             rightLabel = stringResource(R.string.keyboard_mode_learning_short),
@@ -317,148 +210,49 @@ fun BoardDisplayTab(
             onLeftSelected = { onKeyboardModeChange(GreekKeyboardMode.TYPING) },
             onRightSelected = { onKeyboardModeChange(GreekKeyboardMode.LEARNING) }
         )
-        SwitchSettingRow(
+        SwitchSettingsCard(
             title = stringResource(R.string.board_keyboard_speak_space_title),
             subtitle = stringResource(R.string.board_keyboard_speak_space_desc),
             checked = settings.keyboardSpeakWordOnSpace,
             onCheckedChange = onKeyboardSpeakOnSpaceChange
         )
-        SwitchSettingRow(
+        SwitchSettingsCard(
             title = stringResource(R.string.board_keyboard_uppercase_title),
             subtitle = stringResource(R.string.board_keyboard_uppercase_desc),
             checked = settings.keyboardUppercaseKeycaps,
             onCheckedChange = onKeyboardUppercaseKeycapsChange
         )
-
-        HorizontalDivider()
-
-        LockdownHomeCard(
+        ScreenPinningSettingsCard(
             status = lockdownStatus,
-            onToggleScreenPinning = onToggleScreenPinning,
+            onToggleScreenPinning = onToggleScreenPinning
+        )
+        DedicatedHomeSettingsCard(
+            status = lockdownStatus,
             onEnableDedicatedHome = onEnableDedicatedHome,
             onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
             onDisableHomeMode = onDisableHomeMode
         )
-
-        // Backup & Restore card (.obz / .obf export, import, and starter-board reset) (Q11)
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.backup_section_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = stringResource(R.string.backup_section_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                if (isBackupBusy || isPdfExportBusy) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-
-                if (backupFeedback != null) {
-                    val isError = backupFeedback != BackupFeedbackKind.EXPORT_SUCCESS &&
-                        backupFeedback != BackupFeedbackKind.IMPORT_SUCCESS &&
-                        backupFeedback != BackupFeedbackKind.RESET_SUCCESS &&
-                        backupFeedback != BackupFeedbackKind.STARTER_SWITCH_SUCCESS
-                    val feedbackText = when (backupFeedback) {
-                        BackupFeedbackKind.EXPORT_SUCCESS -> stringResource(R.string.backup_feedback_export_ok)
-                        BackupFeedbackKind.IMPORT_SUCCESS -> stringResource(R.string.backup_feedback_import_ok)
-                        BackupFeedbackKind.RESET_SUCCESS -> stringResource(R.string.backup_feedback_reset_ok)
-                        BackupFeedbackKind.STARTER_SWITCH_SUCCESS -> stringResource(R.string.starter_switch_feedback_ok)
-                        BackupFeedbackKind.ERROR_ZIP_SLIP -> stringResource(R.string.backup_feedback_error_zip_slip)
-                        BackupFeedbackKind.ERROR_TOO_LARGE -> stringResource(R.string.backup_feedback_error_too_large)
-                        BackupFeedbackKind.ERROR_INVALID_FORMAT -> stringResource(R.string.backup_feedback_error_invalid)
-                        BackupFeedbackKind.ERROR_IO -> stringResource(R.string.backup_feedback_error_io)
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (isError) {
-                            MaterialTheme.colorScheme.errorContainer
-                        } else {
-                            MaterialTheme.colorScheme.primaryContainer
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = feedbackText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isError) {
-                                MaterialTheme.colorScheme.onErrorContainer
-                            } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            },
-                            modifier = Modifier.padding(10.dp)
-                        )
-                    }
-                }
-
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Button(
-                        onClick = onExportBackup,
-                        enabled = !isBackupBusy && !isPdfExportBusy
-                    ) {
-                        Icon(Icons.Rounded.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.backup_export_button), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    FilledTonalButton(
-                        onClick = onImportBackup,
-                        enabled = !isBackupBusy && !isPdfExportBusy
-                    ) {
-                        Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.backup_import_button), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    FilledTonalButton(
-                        onClick = { showPdfExportDialog = true },
-                        enabled = !isBackupBusy && !isPdfExportBusy
-                    ) {
-                        Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.pdf_export_button), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-
-                OutlinedButton(
-                    onClick = { showResetConfirm = true },
-                    enabled = !isBackupBusy,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.backup_reset_button))
-                }
-            }
-        }
-
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        BackupExportImportSettingsCard(
+            isBusy = isBackupBusy || isPdfExportBusy,
+            backupFeedback = backupFeedback,
+            onExportBackup = onExportBackup,
+            onImportBackup = onImportBackup
+        )
+        PrintablePdfSettingsCard(
+            isBusy = isBackupBusy || isPdfExportBusy,
+            onExportPdf = onExportPdf
+        )
+        ResetBoardSettingsCard(
+            isBusy = isBackupBusy,
+            onResetToDefaultBoard = onResetToDefaultBoard
+        )
+        SettingsCard {
             Text(
                 text = stringResource(R.string.board_keyguard_tip),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(12.dp)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-
         val buildTag = if (BuildConfig.DEBUG) " [debug]" else ""
         val versionStamp = "HermesTalk v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE} · ${BuildConfig.GIT_SHA})$buildTag"
         Text(
@@ -471,7 +265,273 @@ fun BoardDisplayTab(
                 .clickable(onClick = onOpenChangelogTab)
                 .padding(vertical = 8.dp)
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
+    }
+}
+
+@Composable
+internal fun FindWordSettingsCard(
+    onOpenFindWord: () -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Text(
+            text = stringResource(R.string.find_word_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(R.string.find_word_card_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        FilledTonalButton(onClick = onOpenFindWord, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(stringResource(R.string.find_word_open_button))
+        }
+    }
+}
+
+@Composable
+internal fun QuickAddWordSettingsCard(
+    onOpenQuickAddWord: () -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Text(
+            text = stringResource(R.string.quick_add_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(R.string.quick_add_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        FilledTonalButton(onClick = onOpenQuickAddWord, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.AddCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(stringResource(R.string.quick_add_open_button))
+        }
+    }
+}
+
+@Composable
+internal fun EditModeSettingsCard(
+    onEnterEditMode: () -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Text(
+            text = stringResource(R.string.board_edit_mode_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(R.string.board_edit_mode_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Button(onClick = onEnterEditMode, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(stringResource(R.string.board_enter_edit_mode))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CaregiverLanguageSettingsCard(
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    var selectedLanguage by remember { mutableStateOf(CaregiverLocaleHelper.currentSelection()) }
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Text(
+            text = stringResource(R.string.board_caregiver_language_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(R.string.board_caregiver_language_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            val options = listOf(
+                CaregiverLanguage.SYSTEM to R.string.lang_system,
+                CaregiverLanguage.GREEK to R.string.lang_greek,
+                CaregiverLanguage.ENGLISH to R.string.lang_english
+            )
+            options.forEachIndexed { idx, (lang, labelRes) ->
+                SegmentedButton(
+                    selected = selectedLanguage == lang,
+                    onClick = {
+                        selectedLanguage = lang
+                        CaregiverLocaleHelper.applySelection(lang)
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size)
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AppearanceThemeSettingsCard(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Text(
+            text = stringResource(R.string.board_theme_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            val themeOptions = listOf(
+                ThemeMode.AUTO to R.string.board_theme_auto,
+                ThemeMode.LIGHT to R.string.board_theme_light,
+                ThemeMode.DARK to R.string.board_theme_dark
+            )
+            themeOptions.forEachIndexed { idx, (mode, labelRes) ->
+                SegmentedButton(
+                    selected = themeMode == mode,
+                    onClick = { onThemeModeChange(mode) },
+                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = themeOptions.size)
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun BackupExportImportSettingsCard(
+    isBusy: Boolean,
+    backupFeedback: BackupFeedbackKind?,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Text(
+            text = stringResource(R.string.backup_section_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(R.string.backup_section_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (isBusy) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+        if (backupFeedback != null) {
+            val isError = backupFeedback != BackupFeedbackKind.EXPORT_SUCCESS &&
+                backupFeedback != BackupFeedbackKind.IMPORT_SUCCESS &&
+                backupFeedback != BackupFeedbackKind.RESET_SUCCESS &&
+                backupFeedback != BackupFeedbackKind.STARTER_SWITCH_SUCCESS
+            val feedbackText = when (backupFeedback) {
+                BackupFeedbackKind.EXPORT_SUCCESS -> stringResource(R.string.backup_feedback_export_ok)
+                BackupFeedbackKind.IMPORT_SUCCESS -> stringResource(R.string.backup_feedback_import_ok)
+                BackupFeedbackKind.RESET_SUCCESS -> stringResource(R.string.backup_feedback_reset_ok)
+                BackupFeedbackKind.STARTER_SWITCH_SUCCESS -> stringResource(R.string.starter_switch_feedback_ok)
+                BackupFeedbackKind.ERROR_ZIP_SLIP -> stringResource(R.string.backup_feedback_error_zip_slip)
+                BackupFeedbackKind.ERROR_TOO_LARGE -> stringResource(R.string.backup_feedback_error_too_large)
+                BackupFeedbackKind.ERROR_INVALID_FORMAT -> stringResource(R.string.backup_feedback_error_invalid)
+                BackupFeedbackKind.ERROR_IO -> stringResource(R.string.backup_feedback_error_io)
+            }
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = feedbackText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(10.dp)
+                )
+            }
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Button(onClick = onExportBackup, enabled = !isBusy) {
+                Icon(Icons.Rounded.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.backup_export_button), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            FilledTonalButton(onClick = onImportBackup, enabled = !isBusy) {
+                Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.backup_import_button), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PrintablePdfSettingsCard(
+    isBusy: Boolean,
+    onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    var showPdfExportDialog by remember { mutableStateOf(false) }
+    var pdfIncludeSubFolders by remember { mutableStateOf(true) }
+
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Text(
+            text = stringResource(R.string.pdf_export_dialog_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(R.string.pdf_export_dialog_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        FilledTonalButton(
+            onClick = { showPdfExportDialog = true },
+            enabled = !isBusy,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(stringResource(R.string.pdf_export_button))
+        }
     }
 
     if (showPdfExportDialog) {
@@ -492,10 +552,7 @@ fun BoardDisplayTab(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Checkbox(
-                            checked = pdfIncludeSubFolders,
-                            onCheckedChange = { pdfIncludeSubFolders = it }
-                        )
+                        Checkbox(checked = pdfIncludeSubFolders, onCheckedChange = { pdfIncludeSubFolders = it })
                         Text(
                             text = stringResource(R.string.pdf_export_include_subfolders),
                             style = MaterialTheme.typography.bodyMedium,
@@ -530,6 +587,39 @@ fun BoardDisplayTab(
             }
         )
     }
+}
+
+@Composable
+internal fun ResetBoardSettingsCard(
+    isBusy: Boolean,
+    onResetToDefaultBoard: () -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    var showResetConfirm by remember { mutableStateOf(false) }
+
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Text(
+            text = stringResource(R.string.backup_reset_button),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(R.string.backup_reset_confirm_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedButton(
+            onClick = { showResetConfirm = true },
+            enabled = !isBusy,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(stringResource(R.string.backup_reset_button))
+        }
+    }
 
     if (showResetConfirm) {
         AlertDialog(
@@ -558,18 +648,20 @@ fun BoardDisplayTab(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SegmentedSettingRow(
+internal fun SegmentedSettingsCard(
     title: String,
     leftLabel: String,
     rightLabel: String,
     isLeftSelected: Boolean,
     onLeftSelected: () -> Unit,
-    onRightSelected: () -> Unit
+    onRightSelected: () -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface
         )
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -606,29 +698,33 @@ private fun SegmentedSettingRow(
 }
 
 @Composable
-private fun SwitchSettingRow(
+internal fun SwitchSettingsCard(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(checked = checked, onCheckedChange = onCheckedChange)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
