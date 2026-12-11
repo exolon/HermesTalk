@@ -43,6 +43,7 @@ fun PinnedCorePane(
     isExploreMode: Boolean = false,
     modelingHaloTileId: String? = null,
     pathwaySpotlightTileId: String? = null,
+    isAnySpotlightActive: Boolean = false,
     isReducedMotion: Boolean = false,
     touchConfig: TouchActivationConfig = TouchActivationConfig(),
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)? = null
@@ -120,6 +121,7 @@ fun PinnedCorePane(
                                 isExploreMode = isExploreMode,
                                 isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
                                 isPathwaySpotlight = button?.id != null && button.id == pathwaySpotlightTileId,
+                                isDimmedBySpotlight = isAnySpotlightActive && button?.id != pathwaySpotlightTileId,
                                 isReducedMotion = isReducedMotion,
                                 touchConfig = touchConfig,
                                 tileKey = "${coreBoard.id}:${button?.id ?: "e_$flatIndex"}",
@@ -186,6 +188,7 @@ fun PinnedCorePane(
                         isExploreMode = isExploreMode,
                         isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
                         isPathwaySpotlight = button?.id != null && button.id == pathwaySpotlightTileId,
+                        isDimmedBySpotlight = isAnySpotlightActive && button?.id != pathwaySpotlightTileId,
                         isReducedMotion = isReducedMotion,
                         touchConfig = touchConfig,
                         tileKey = "${coreBoard.id}:${button?.id ?: "e_${rowIndex}_$colIndex"}",

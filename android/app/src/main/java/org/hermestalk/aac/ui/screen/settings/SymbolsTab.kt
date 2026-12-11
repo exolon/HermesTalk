@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -171,10 +173,13 @@ fun SymbolsTab(
         }
 
         if (symbolPacks.hasAnyInstalledPack) {
-            SettingsCard {
+            ActionSettingsCard(
+                title = stringResource(R.string.symbols_browse_button),
+                subtitle = stringResource(R.string.symbols_intro)
+            ) { buttonModifier ->
                 FilledTonalButton(
                     onClick = onBrowseSymbols,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = buttonModifier
                 ) {
                     Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
@@ -347,6 +352,7 @@ internal fun SingleSymbolPackSearchCard(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LocalizedSymbolPackCard(
     title: String,
@@ -476,7 +482,10 @@ private fun LocalizedSymbolPackCard(
                         )
                     }
 
-                    Button(onClick = onStartDownload, modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = onStartDownload,
+                        modifier = Modifier.compactActionButtonWidth(maxWidth = 320.dp)
+                    ) {
                         Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(downloadButtonLabel)
@@ -505,7 +514,10 @@ private fun LocalizedSymbolPackCard(
                         )
                     }
                     LinearProgressIndicator(progress = { state.progressFraction }, modifier = Modifier.fillMaxWidth())
-                    OutlinedButton(onClick = onCancelDownload, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = onCancelDownload,
+                        modifier = Modifier.compactActionButtonWidth()
+                    ) {
                         Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.action_cancel_download))
@@ -518,30 +530,36 @@ private fun LocalizedSymbolPackCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Button(
-                        onClick = onApplyToBoard,
-                        enabled = !isBatchBusy,
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.symbols_apply_to_board))
-                    }
-                    OutlinedButton(
-                        onClick = onDeletePack,
-                        enabled = !isBatchBusy,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            stringResource(
-                                R.string.symbols_delete_pack,
-                                shortName,
-                                formatBytes(state.totalBytes, unknownLabel)
+                        Button(
+                            onClick = onApplyToBoard,
+                            enabled = !isBatchBusy,
+                            modifier = Modifier.compactActionButtonWidth()
+                        ) {
+                            Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.symbols_apply_to_board))
+                        }
+                        OutlinedButton(
+                            onClick = onDeletePack,
+                            enabled = !isBatchBusy,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                            modifier = Modifier.compactActionButtonWidth(maxWidth = 300.dp)
+                        ) {
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                stringResource(
+                                    R.string.symbols_delete_pack,
+                                    shortName,
+                                    formatBytes(state.totalBytes, unknownLabel)
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }

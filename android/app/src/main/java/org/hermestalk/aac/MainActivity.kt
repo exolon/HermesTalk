@@ -202,6 +202,12 @@ class MainActivity : AppCompatActivity() {
                             lockdownStatusState.value = DeviceLockdownManager.queryStatus(this@MainActivity)
                             viewModel.openCaregiverSheet()
                         },
+                        onUnlockCaregiverAndOpenSettings = {
+                            lockdownStatusState.value = DeviceLockdownManager.queryStatus(this@MainActivity)
+                            viewModel.unlockCaregiverAndOpenSettings()
+                        },
+                        onRelockCaregiverSession = viewModel::relockCaregiverSession,
+                        onRequireCaregiverLockChange = viewModel::setRequireCaregiverLock,
                         onSelectCaregiverTab = viewModel::selectCaregiverTab,
                         onCloseCaregiverSheet = viewModel::closeCaregiverSheet,
                         onEnterEditMode = viewModel::enterEditMode,

@@ -261,6 +261,7 @@ class CommunicatorViewModel(
                 currentVersionCode = currentVersionCode,
                 lastSeenVersionCode = loaded.profile.lastSeenVersionCode
             )
+            val initialLockState = CaregiverLockPolicy.onColdStart(loaded.profile.lock.requireLock)
             _uiState.update { state ->
                 val base = state.copy(
                     isLoading = false,
@@ -272,6 +273,7 @@ class CommunicatorViewModel(
                     pageIndexByBoardId = emptyMap(),
                     isOnboardingOpen = showWizard,
                     showWhatsNewBanner = showWhatsNew,
+                    isCaregiverSessionUnlocked = initialLockState.isSessionUnlocked,
                     tileSymbolOverrides = customizations.symbolOverrides,
                     tileVisibilityOverrides = customizations.visibilityOverrides,
                     selectedVoiceName = loaded.profile.ttsVoiceName ?: state.selectedVoiceName,
@@ -291,6 +293,7 @@ class CommunicatorViewModel(
                         modelingHaloEnabled = loaded.profile.modelingHaloEnabled,
                         touchActivationMode = touchMode,
                         touchHoldDurationMs = touchHoldMs,
+                        requireCaregiverLock = initialLockState.requireCaregiverLock,
                         speechRate = rate,
                         speechPitch = pitch,
                         speechEngineId = ttsSpeaker.speechState.value.activeEngineId,
@@ -799,6 +802,29 @@ class CommunicatorViewModel(
         if (shouldOpen) speakStrip()
     }
     fun dismissFlipBanner() = _uiState.update { it.copy(isBannerFlipped = false) }
+    fun unlockCaregiverAndOpenSettings(initialTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARD_DISPLAY) {
+        val nextLock = CaregiverLockPolicy.onHoldUnlockCompleted(_uiState.value.caregiverLockState)
+        _uiState.update { it.copy(isCaregiverSessionUnlocked = nextLock.isSessionUnlocked) }
+        openCaregiverSheet(initialTab)
+    }
+
+    fun relockCaregiverSession() {
+        val nextLock = CaregiverLockPolicy.onExplicitRelock(_uiState.value.caregiverLockState)
+        if (_uiState.value.isEditMode) {
+            exitEditMode()
+        }
+        _uiState.update {
+            it.copy(
+                isCaregiverSessionUnlocked = nextLock.isSessionUnlocked,
+                isCaregiverSheetOpen = false,
+                isFindWordOpen = false,
+                isExploreMode = false,
+                quickAddWord = QuickAddWordState(),
+                backupFeedback = null
+            )
+        }
+    }
+
     fun openCaregiverSheet(initialTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARD_DISPLAY) {
         ttsSpeaker.refreshVoiceStatus()
         symbolLibrary?.refreshPacks()
@@ -835,6 +861,7 @@ class CommunicatorViewModel(
     fun setModelingHaloEnabled(enabled: Boolean) = settingsHandler.setModelingHaloEnabled(enabled)
     fun setTouchActivationMode(mode: TouchActivationMode) = settingsHandler.setTouchActivationMode(mode)
     fun setTouchHoldDurationMs(durationMs: Int) = settingsHandler.setTouchHoldDurationMs(durationMs)
+    fun setRequireCaregiverLock(required: Boolean) = settingsHandler.setRequireCaregiverLock(required)
     fun setSpeechRate(rate: Float) = settingsHandler.setSpeechRate(rate)
     fun setSpeechPitch(pitch: Float) = settingsHandler.setSpeechPitch(pitch)
     fun resetSpeechTuning() = settingsHandler.resetSpeechTuning()

@@ -1,10 +1,8 @@
 package org.hermestalk.aac.ui.components
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -35,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.hermestalk.aac.R
+import org.hermestalk.aac.board.FindWordSpotlightVisualPolicy
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.symbols.TileSymbolOverride
@@ -90,6 +91,7 @@ fun AacTile(
     isHighlighted: Boolean = false,
     isModelingHaloActive: Boolean = false,
     isPathwaySpotlight: Boolean = false,
+    isDimmedBySpotlight: Boolean = false,
     isReducedMotion: Boolean = false,
     touchConfig: TouchActivationConfig = TouchActivationConfig(),
     tileKey: String = button?.id.orEmpty(),
@@ -128,29 +130,55 @@ fun AacTile(
         touchConfig.mode == TouchActivationMode.ON_RELEASE
     val isPressed = isStandardPressed || isMotorPressed || coordinatorHovered
     val isActivelyPressed = isPressed || isHighlighted
-    val scale by animateFloatAsState(
+    val pressScale by animateFloatAsState(
         targetValue = if (isActivelyPressed) 0.96f else 1f,
         label = "tilePressScale"
     )
-    val spotlightAlpha = if (isPathwaySpotlight && !isEditMode) {
-        if (isReducedMotion) {
-            1f
+    // F71: 1.5s two-cycle attention pulse (1.0 -> 1.07 -> 1.0) settling into steady radiant glow
+    val spotlightScaleAnim = remember(tileKey) { Animatable(1f) }
+    val spotlightGlowAnim = remember(tileKey) { Animatable(0.85f) }
+    LaunchedEffect(isPathwaySpotlight, tileKey, isReducedMotion, isEditMode) {
+        if (isPathwaySpotlight && !isEditMode) {
+            if (FindWordSpotlightVisualPolicy.shouldAnimateAttentionPulse(isTargetTile = true, isReducedMotion = isReducedMotion)) {
+                spotlightScaleAnim.snapTo(1f)
+                spotlightGlowAnim.snapTo(0.75f)
+                repeat(FindWordSpotlightVisualPolicy.PULSE_CYCLE_COUNT) {
+                    spotlightGlowAnim.snapTo(1f)
+                    spotlightScaleAnim.animateTo(
+                        targetValue = FindWordSpotlightVisualPolicy.PULSE_PEAK_SCALE,
+                        animationSpec = tween(
+                            durationMillis = FindWordSpotlightVisualPolicy.PULSE_HALF_CYCLE_MS,
+                            easing = FastOutSlowInEasing
+                        )
+                    )
+                    spotlightScaleAnim.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(
+                            durationMillis = FindWordSpotlightVisualPolicy.PULSE_HALF_CYCLE_MS,
+                            easing = FastOutSlowInEasing
+                        )
+                    )
+                }
+                spotlightGlowAnim.animateTo(0.88f, animationSpec = tween(200))
+            } else {
+                spotlightScaleAnim.snapTo(1f)
+                spotlightGlowAnim.snapTo(0.92f)
+            }
         } else {
-            val infinite = rememberInfiniteTransition(label = "pathwaySpotlight")
-            val animated by infinite.animateFloat(
-                initialValue = 0.45f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 650),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "pathwaySpotlightAlpha"
-            )
-            animated
+            spotlightScaleAnim.snapTo(1f)
+            spotlightGlowAnim.snapTo(0f)
         }
-    } else {
-        0f
     }
+    val scale = pressScale * spotlightScaleAnim.value
+    val spotlightScrimAlpha by animateFloatAsState(
+        targetValue = FindWordSpotlightVisualPolicy.tileAlpha(
+            isSpotlightActive = (isDimmedBySpotlight || isPathwaySpotlight) && !isEditMode,
+            isTargetTile = isPathwaySpotlight
+        ),
+        animationSpec = tween(durationMillis = 220),
+        label = "spotlightDimScrimAlpha"
+    )
+    val spotlightGlowPeak = if (isPathwaySpotlight && !isEditMode) spotlightGlowAnim.value.coerceAtLeast(0.80f) else 0f
 
     if (isEditMode && isHidden) {
         HiddenSlotEditTile(
@@ -197,10 +225,11 @@ fun AacTile(
     } else {
         accent.accent
     }
-    val spotlightColor = Color(0xFFF59E0B)
+    val spotlightColor = if (isDark || isOledBlack) Color(0xFF22D3EE) else Color(0xFFF59E0B)
+    val spotlightSecondaryGlow = if (isDark || isOledBlack) Color(0xFFFACC15) else Color(0xFF06B6D4)
     val tileBorder = when {
         isEditMode -> BorderStroke(2.dp, editAmber)
-        isPathwaySpotlight -> BorderStroke(3.5.dp, spotlightColor.copy(alpha = spotlightAlpha.coerceAtLeast(0.55f)))
+        isPathwaySpotlight -> BorderStroke(4.dp, spotlightColor)
         coordinatorHovered -> BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
         isModelingHaloActive -> BorderStroke(3.5.dp, haloBorderColor)
         isHighlighted -> BorderStroke(2.5.dp, accent.accent)
@@ -208,7 +237,7 @@ fun AacTile(
         else -> BorderStroke(1.5.dp, accent.border)
     }
     val tileSurfaceColor = when {
-        isPathwaySpotlight && !isEditMode -> spotlightColor.copy(alpha = if (isDark) 0.24f else 0.14f)
+        isPathwaySpotlight && !isEditMode -> spotlightColor.copy(alpha = if (isDark) 0.28f else 0.18f)
         coordinatorHovered && !isEditMode -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.42f else 0.35f)
         isModelingHaloActive && !isEditMode -> haloBorderColor.copy(alpha = if (isDark) 0.28f else 0.16f)
         isHighlighted && !isEditMode -> accent.accent.copy(alpha = if (isDark) 0.24f else 0.14f)
@@ -240,13 +269,21 @@ fun AacTile(
                 }
             }
 
-            // Guided Find-Word Pathway Spotlight ring (F64)
+            // High-visibility radiant Find-Word Pathway Spotlight halo (F71)
             if (isPathwaySpotlight && !isEditMode) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
+                    val corner = CornerRadius(14.dp.toPx(), 14.dp.toPx())
+                    // Soft radiant outer bloom
                     drawRoundRect(
-                        color = spotlightColor.copy(alpha = (spotlightAlpha * 0.75f).coerceIn(0.35f, 0.95f)),
-                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
-                        style = Stroke(width = 6.dp.toPx())
+                        color = spotlightSecondaryGlow.copy(alpha = (spotlightGlowPeak * 0.42f).coerceIn(0.25f, 0.55f)),
+                        cornerRadius = corner,
+                        style = Stroke(width = 11.dp.toPx())
+                    )
+                    // Bright crisp inner glow ring
+                    drawRoundRect(
+                        color = spotlightColor.copy(alpha = (spotlightGlowPeak * 0.92f).coerceIn(0.75f, 1f)),
+                        cornerRadius = corner,
+                        style = Stroke(width = 5.5.dp.toPx())
                     )
                 }
             }
@@ -453,8 +490,14 @@ fun AacTile(
             color = tileSurfaceColor,
             border = tileBorder,
             tonalElevation = 0.dp,
-            shadowElevation = if (isActivelyPressed) 0.dp else 1.5.dp,
+            shadowElevation = when {
+                isPathwaySpotlight -> 8.dp
+                isActivelyPressed -> 0.dp
+                else -> 1.5.dp
+            },
             modifier = modifier
+                .zIndex(if (isPathwaySpotlight) 10f else 0f)
+                .alpha(spotlightScrimAlpha)
                 .scale(scale)
                 .semantics {
                     role = Role.Button
@@ -469,8 +512,14 @@ fun AacTile(
             color = tileSurfaceColor,
             border = tileBorder,
             tonalElevation = 0.dp,
-            shadowElevation = if (isActivelyPressed) 0.dp else 1.5.dp,
+            shadowElevation = when {
+                isPathwaySpotlight -> 8.dp
+                isActivelyPressed -> 0.dp
+                else -> 1.5.dp
+            },
             modifier = modifier
+                .zIndex(if (isPathwaySpotlight) 10f else 0f)
+                .alpha(spotlightScrimAlpha)
                 .scale(scale)
                 .clip(tileShape)
                 .aacTileTouchActivation(

@@ -121,7 +121,7 @@ fun ChangelogTab(
             ) {
                 FilledTonalButton(
                     onClick = onClose,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.compactActionButtonWidth(minWidth = 148.dp, maxWidth = 240.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,

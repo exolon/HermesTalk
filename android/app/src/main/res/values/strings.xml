@@ -369,6 +369,7 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">What is new in HermesTalk</string>
+    <string name="changelog_v0911">Upgraded Find Word with a dimmed board backdrop and a glowing attention spotlight so folders and words stand out instantly, added a persistent Caregiver Unlock session with 1-tap Re-Lock plus an optional Lock-Off setting for independent adult communicators, refined Caregiver Settings action buttons into compact responsive layouts on tablets, and added the bilingual Contributors &amp; Credits roster in Credits &amp; Licenses.</string>
     <string name="changelog_v0910">Added Find Word vocabulary search with visual folder-to-tile pathway highlighting, added four motor-friendly Touch Activation modes (On Tap, On Release, First Item Touched, and Touch &amp; Hold dwell timing), added Quick Add Word to add words and symbols straight into any folder without entering Edit Mode, added a per-tile Stay in Folder option for Auto-Return folders, and redesigned Caregiver Settings into clean one-setting-per-card rows with instant bilingual cross-tab search.</string>
     <string name="changelog_v099">Improved phone Caregiver Settings in landscape and portrait with safe camera-cutout and navigation-bar spacing, cleaner wrapping buttons and labels, and a smoothly scrolling Changelog view with a pinned Close button. Enforced HTTPS-only security at the system level for optional voice and symbol pack downloads.</string>
     <string name="changelog_v098">Added a caregiver-only in-app update checker with a manual Check for Updates button and an offline What\u2019s New card inside Caregiver Settings, added selective per-word deletion on the Message Strip (tap any word to select and remove it with Undo support), cleaned up Keyboard Learning Mode with a distraction-free top bar while preserving symbol-board words in Typing Mode, added the Quokka independent mobile security audit credit in Credits &amp; Licenses, and updated tablet and Chromebook compatibility so devices without a camera or microphone are fully supported.</string>
@@ -485,4 +486,24 @@
     <string name="settings_search_empty">No matching settings found.</string>
     <string name="settings_search_go_to_tab">Open tab</string>
     <string name="settings_search_open_section">Open Section</string>
+
+    <!-- Persistent Caregiver Unlock Session & Adult Lock-Off Mode (F72) -->
+    <string name="caregiver_relock_button">Lock</string>
+    <string name="caregiver_relock_cd">Re-lock Caregiver access</string>
+    <string name="lock_require_title">Require 2-second Caregiver Lock</string>
+    <string name="lock_require_desc">Recommended ON for children to prevent accidental edits. Turn OFF for independent adult communicators who want 1-tap Settings access.</string>
+    <string name="external_link_gate_title">Open External Website?</string>
+    <string name="external_link_gate_body">This link opens outside HermesTalk in your web browser:\n%1$s</string>
+    <string name="external_link_gate_confirm">Open Link</string>
+
+    <!-- Bilingual Contributors & Credits Roster (F74) -->
+    <string name="credits_contributors_title">Contributors</string>
+    <string name="credits_role_dev">App Design &amp; Development</string>
+    <string name="credits_name_dev">Themistocles Papassilekas</string>
+    <string name="credits_role_clinical">Clinical Supervision</string>
+    <string name="credits_name_clinical">Athena Kakogianni</string>
+    <string name="credits_role_security">Security Advisor</string>
+    <string name="credits_name_security">Dr. Nikos Kiourtis</string>
+    <string name="credits_role_beta">Beta Testing &amp; Feedback</string>
+    <string name="credits_name_beta">Maritina Dimopoulou and our closed-testing families &amp; therapists</string>
 </resources>

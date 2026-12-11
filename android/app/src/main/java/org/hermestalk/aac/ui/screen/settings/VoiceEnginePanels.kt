@@ -217,7 +217,10 @@ internal fun SystemVoicePanel(
                             }
                         }
                     }
-                    FilledTonalButton(onClick = onTestVoice, modifier = Modifier.fillMaxWidth()) {
+                    FilledTonalButton(
+                        onClick = onTestVoice,
+                        modifier = Modifier.compactActionButtonWidth()
+                    ) {
                         Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.action_test_voice))
@@ -355,7 +358,7 @@ internal fun NeuralEnginePanel(
                     Button(
                         onClick = onStartDownload,
                         enabled = isRamEligible,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.compactActionButtonWidth(maxWidth = 320.dp)
                     ) {
                         Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -392,7 +395,10 @@ internal fun NeuralEnginePanel(
                         progress = { packState.progressFraction },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedButton(onClick = onCancelDownload, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = onCancelDownload,
+                        modifier = Modifier.compactActionButtonWidth()
+                    ) {
                         Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.action_cancel_download))
@@ -481,7 +487,7 @@ internal fun NeuralEnginePanel(
                     OutlinedButton(
                         onClick = onDeletePack,
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.compactActionButtonWidth()
                     ) {
                         Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))

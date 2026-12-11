@@ -21,6 +21,7 @@ import org.hermestalk.aac.ui.state.SettingCardId
 import org.hermestalk.aac.ui.state.SettingsSearchCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -247,10 +248,10 @@ class Build21Grid3UxAndSettingsSearchTest {
     }
 
     @Test
-    fun appChangelogTopEntryIsBuild21V0910WithGreekAndEnglishStrings() {
-        val latest = AppChangelog.entries.first()
-        assertEquals("0.9.10", latest.version)
-        assertEquals(21, latest.buildNumber)
+    fun appChangelogContainsBuild21V0910WithGreekAndEnglishStrings() {
+        val entry = AppChangelog.entries.firstOrNull { it.buildNumber == 21 }
+        assertNotNull(entry)
+        assertEquals("0.9.10", entry?.version)
 
         val resDir = listOf(
             File("src/main/res"),

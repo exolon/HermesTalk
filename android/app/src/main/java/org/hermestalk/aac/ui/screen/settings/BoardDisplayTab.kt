@@ -112,6 +112,7 @@ fun BoardDisplayTab(
     onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
     onKeyboardSpeakOnSpaceChange: (Boolean) -> Unit,
     onKeyboardUppercaseKeycapsChange: (Boolean) -> Unit,
+    onRequireCaregiverLockChange: (Boolean) -> Unit = {},
     onOpenChangelogTab: () -> Unit
 ) {
     Column(
@@ -222,6 +223,12 @@ fun BoardDisplayTab(
             checked = settings.keyboardUppercaseKeycaps,
             onCheckedChange = onKeyboardUppercaseKeycapsChange
         )
+        SwitchSettingsCard(
+            title = stringResource(R.string.lock_require_title),
+            subtitle = stringResource(R.string.lock_require_desc),
+            checked = settings.requireCaregiverLock,
+            onCheckedChange = onRequireCaregiverLockChange
+        )
         ScreenPinningSettingsCard(
             status = lockdownStatus,
             onToggleScreenPinning = onToggleScreenPinning
@@ -275,18 +282,13 @@ internal fun FindWordSettingsCard(
     @StringRes tabBadgeRes: Int? = null,
     onJumpToTab: (() -> Unit)? = null
 ) {
-    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
-        Text(
-            text = stringResource(R.string.find_word_title),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = stringResource(R.string.find_word_card_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        FilledTonalButton(onClick = onOpenFindWord, modifier = Modifier.fillMaxWidth()) {
+    ActionSettingsCard(
+        title = stringResource(R.string.find_word_title),
+        subtitle = stringResource(R.string.find_word_card_desc),
+        tabBadgeRes = tabBadgeRes,
+        onJumpToTab = onJumpToTab
+    ) { buttonModifier ->
+        FilledTonalButton(onClick = onOpenFindWord, modifier = buttonModifier) {
             Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(R.string.find_word_open_button))
@@ -300,18 +302,13 @@ internal fun QuickAddWordSettingsCard(
     @StringRes tabBadgeRes: Int? = null,
     onJumpToTab: (() -> Unit)? = null
 ) {
-    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
-        Text(
-            text = stringResource(R.string.quick_add_title),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = stringResource(R.string.quick_add_subtitle),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        FilledTonalButton(onClick = onOpenQuickAddWord, modifier = Modifier.fillMaxWidth()) {
+    ActionSettingsCard(
+        title = stringResource(R.string.quick_add_title),
+        subtitle = stringResource(R.string.quick_add_subtitle),
+        tabBadgeRes = tabBadgeRes,
+        onJumpToTab = onJumpToTab
+    ) { buttonModifier ->
+        FilledTonalButton(onClick = onOpenQuickAddWord, modifier = buttonModifier) {
             Icon(Icons.Rounded.AddCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(R.string.quick_add_open_button))
@@ -325,18 +322,13 @@ internal fun EditModeSettingsCard(
     @StringRes tabBadgeRes: Int? = null,
     onJumpToTab: (() -> Unit)? = null
 ) {
-    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
-        Text(
-            text = stringResource(R.string.board_edit_mode_title),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = stringResource(R.string.board_edit_mode_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Button(onClick = onEnterEditMode, modifier = Modifier.fillMaxWidth()) {
+    ActionSettingsCard(
+        title = stringResource(R.string.board_edit_mode_title),
+        subtitle = stringResource(R.string.board_edit_mode_desc),
+        tabBadgeRes = tabBadgeRes,
+        onJumpToTab = onJumpToTab
+    ) { buttonModifier ->
+        Button(onClick = onEnterEditMode, modifier = buttonModifier) {
             Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(R.string.board_enter_edit_mode))
@@ -512,21 +504,16 @@ internal fun PrintablePdfSettingsCard(
     var showPdfExportDialog by remember { mutableStateOf(false) }
     var pdfIncludeSubFolders by remember { mutableStateOf(true) }
 
-    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
-        Text(
-            text = stringResource(R.string.pdf_export_dialog_title),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = stringResource(R.string.pdf_export_dialog_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    ActionSettingsCard(
+        title = stringResource(R.string.pdf_export_dialog_title),
+        subtitle = stringResource(R.string.pdf_export_dialog_desc),
+        tabBadgeRes = tabBadgeRes,
+        onJumpToTab = onJumpToTab
+    ) { buttonModifier ->
         FilledTonalButton(
             onClick = { showPdfExportDialog = true },
             enabled = !isBusy,
-            modifier = Modifier.fillMaxWidth()
+            modifier = buttonModifier
         ) {
             Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
@@ -598,22 +585,17 @@ internal fun ResetBoardSettingsCard(
 ) {
     var showResetConfirm by remember { mutableStateOf(false) }
 
-    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
-        Text(
-            text = stringResource(R.string.backup_reset_button),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = stringResource(R.string.backup_reset_confirm_body),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    ActionSettingsCard(
+        title = stringResource(R.string.backup_reset_button),
+        subtitle = stringResource(R.string.backup_reset_confirm_body),
+        tabBadgeRes = tabBadgeRes,
+        onJumpToTab = onJumpToTab
+    ) { buttonModifier ->
         OutlinedButton(
             onClick = { showResetConfirm = true },
             enabled = !isBusy,
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            modifier = Modifier.fillMaxWidth()
+            modifier = buttonModifier
         ) {
             Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))

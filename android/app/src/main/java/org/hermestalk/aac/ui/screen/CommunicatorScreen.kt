@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NearMe
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -93,11 +94,13 @@ import org.hermestalk.aac.ui.components.ProvideGridTouchCoordinator
 import org.hermestalk.aac.ui.components.TouchActivationConfig
 import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.screen.settings.CaregiverSettingsScreen
+import org.hermestalk.aac.ui.state.CaregiverLockState
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
 import org.hermestalk.aac.ui.state.CommunicatorUiState
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
+import org.hermestalk.aac.ui.state.TopBarLockUiState
 import org.hermestalk.aac.ui.state.rememberSystemReducedMotion
 import org.hermestalk.aac.ui.theme.ThemeMode
 
@@ -126,6 +129,9 @@ fun CommunicatorScreen(
     onClearSentenceHistory: () -> Unit,
     onShareHistoryPlainText: (includeRecent: Boolean) -> Unit,
     onOpenCaregiverSheet: () -> Unit,
+    onUnlockCaregiverAndOpenSettings: () -> Unit = onOpenCaregiverSheet,
+    onRelockCaregiverSession: () -> Unit = {},
+    onRequireCaregiverLockChange: (Boolean) -> Unit = {},
     onSelectCaregiverTab: (CaregiverSettingsTab) -> Unit,
     onCloseCaregiverSheet: () -> Unit,
     onEnterEditMode: () -> Unit,
@@ -256,6 +262,8 @@ fun CommunicatorScreen(
     )
     val pathwayCoreTileId = uiState.guidedPathway?.highlightedCoreButtonId()
     val pathwayFringeTileId = uiState.guidedPathway?.highlightedFringeButtonId(currentBoard?.id)
+    val isAnySpotlightActive = uiState.guidedPathway != null && !uiState.isEditMode
+    val lockState = uiState.caregiverLockState
 
     ProvideGridTouchCoordinator {
     Box(
@@ -348,10 +356,13 @@ fun CommunicatorScreen(
 
                     if (isLearningModeActive) {
                         LearningModeTopBar(
+                            lockState = lockState,
                             holdDurationMs = holdDurationMs,
                             onBackToBoard = onToggleKeyboard,
                             onSwitchToTypingMode = onToggleKeyboardMode,
-                            onOpenCaregiverSheet = onOpenCaregiverSheet
+                            onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
+                            onOpenCaregiverSheet = onOpenCaregiverSheet,
+                            onRelockCaregiverSession = onRelockCaregiverSession
                         )
                     } else BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                         val isCompactPhone = maxWidth < 600.dp
@@ -394,6 +405,7 @@ fun CommunicatorScreen(
                                     isEditMode = uiState.isEditMode,
                                     isKeyboardOpen = uiState.isKeyboardOpen,
                                     isExploreMode = uiState.isExploreMode,
+                                    lockState = lockState,
                                     holdDurationMs = holdDurationMs,
                                     onClear = onClearStrip,
                                     onUndoClear = onUndoClear,
@@ -402,7 +414,9 @@ fun CommunicatorScreen(
                                     onToggleFlip = onToggleFlipBanner,
                                     onToggleKeyboard = onToggleKeyboard,
                                     onTurnOffExploreMode = { onExploreModeChange(false) },
-                                    onOpenCaregiverSheet = onOpenCaregiverSheet
+                                    onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
+                                    onOpenCaregiverSheet = onOpenCaregiverSheet,
+                                    onRelockCaregiverSession = onRelockCaregiverSession
                                 )
                             }
                         } else {
@@ -462,9 +476,13 @@ fun CommunicatorScreen(
                                         }
                                     }
 
-                                    CaregiverHoldLockButton(
+                                    CaregiverTopBarAccessControl(
+                                        lockState = lockState,
                                         holdDurationMs = holdDurationMs,
-                                        onUnlocked = onOpenCaregiverSheet
+                                        compact = false,
+                                        onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
+                                        onOpenSettingsDirect = onOpenCaregiverSheet,
+                                        onRelock = onRelockCaregiverSession
                                     )
                                 }
                             }
@@ -530,6 +548,7 @@ fun CommunicatorScreen(
                                         isExploreMode = uiState.isExploreMode,
                                         modelingHaloTileId = uiState.modelingHaloTileId,
                                         pathwaySpotlightTileId = pathwayCoreTileId,
+                                        isAnySpotlightActive = isAnySpotlightActive,
                                         isReducedMotion = isReducedMotion,
                                         touchConfig = activeTouchConfig,
                                         onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
@@ -564,6 +583,8 @@ fun CommunicatorScreen(
                                     autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
                                     modelingHaloTileId = uiState.modelingHaloTileId,
                                     pathwaySpotlightTileId = pathwayFringeTileId,
+                                    isAnySpotlightActive = isAnySpotlightActive,
+                                    showQuickAddInFolderHeader = uiState.isCaregiverSessionUnlocked,
                                     touchConfig = activeTouchConfig,
                                     isReducedMotion = isReducedMotion,
                                     scrollToPageRequest = effectiveScrollRequest,
@@ -591,6 +612,7 @@ fun CommunicatorScreen(
                                         isExploreMode = uiState.isExploreMode,
                                         modelingHaloTileId = uiState.modelingHaloTileId,
                                         pathwaySpotlightTileId = pathwayCoreTileId,
+                                        isAnySpotlightActive = isAnySpotlightActive,
                                         isReducedMotion = isReducedMotion,
                                         touchConfig = activeTouchConfig,
                                         onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
@@ -627,6 +649,8 @@ fun CommunicatorScreen(
                                     autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
                                     modelingHaloTileId = uiState.modelingHaloTileId,
                                     pathwaySpotlightTileId = pathwayFringeTileId,
+                                    isAnySpotlightActive = isAnySpotlightActive,
+                                    showQuickAddInFolderHeader = uiState.isCaregiverSessionUnlocked,
                                     touchConfig = activeTouchConfig,
                                     isReducedMotion = isReducedMotion,
                                     scrollToPageRequest = effectiveScrollRequest,
@@ -685,6 +709,7 @@ fun CommunicatorScreen(
                 onSwitchStarterBoardset = onSwitchStarterBoardset,
                 onTouchActivationModeChange = onTouchActivationModeChange,
                 onTouchHoldDurationChange = onTouchHoldDurationChange,
+                onRequireCaregiverLockChange = onRequireCaregiverLockChange,
                 onToggleScreenPinning = onToggleScreenPinning,
                 onEnableDedicatedHome = onEnableDedicatedHome,
                 onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
@@ -956,6 +981,7 @@ private fun CompactPhoneUtilityStrip(
     isEditMode: Boolean,
     isKeyboardOpen: Boolean,
     isExploreMode: Boolean,
+    lockState: CaregiverLockState,
     holdDurationMs: Int,
     onClear: () -> Unit,
     onUndoClear: () -> Unit,
@@ -964,7 +990,9 @@ private fun CompactPhoneUtilityStrip(
     onToggleFlip: () -> Unit,
     onToggleKeyboard: () -> Unit,
     onTurnOffExploreMode: () -> Unit,
-    onOpenCaregiverSheet: () -> Unit
+    onHoldUnlocked: () -> Unit,
+    onOpenCaregiverSheet: () -> Unit,
+    onRelockCaregiverSession: () -> Unit
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -1053,10 +1081,13 @@ private fun CompactPhoneUtilityStrip(
             ExploreModeIndicatorChip(onTurnOff = onTurnOffExploreMode)
         }
 
-        CaregiverHoldLockButton(
+        CaregiverTopBarAccessControl(
+            lockState = lockState,
             holdDurationMs = holdDurationMs,
-            onUnlocked = onOpenCaregiverSheet,
-            modifier = Modifier.size(38.dp)
+            compact = true,
+            onHoldUnlocked = onHoldUnlocked,
+            onOpenSettingsDirect = onOpenCaregiverSheet,
+            onRelock = onRelockCaregiverSession
         )
     }
 }
@@ -1132,10 +1163,13 @@ private fun EditModeBannerBar(
  */
 @Composable
 private fun LearningModeTopBar(
+    lockState: CaregiverLockState,
     holdDurationMs: Int,
     onBackToBoard: () -> Unit,
     onSwitchToTypingMode: () -> Unit,
-    onOpenCaregiverSheet: () -> Unit
+    onHoldUnlocked: () -> Unit,
+    onOpenCaregiverSheet: () -> Unit,
+    onRelockCaregiverSession: () -> Unit
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -1184,10 +1218,112 @@ private fun LearningModeTopBar(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        CaregiverHoldLockButton(
+        CaregiverTopBarAccessControl(
+            lockState = lockState,
             holdDurationMs = holdDurationMs,
-            onUnlocked = onOpenCaregiverSheet
+            compact = true,
+            onHoldUnlocked = onHoldUnlocked,
+            onOpenSettingsDirect = onOpenCaregiverSheet,
+            onRelock = onRelockCaregiverSession
         )
+    }
+}
+
+/**
+ * Caregiver access control supporting all three F72 states:
+ * - [TopBarLockUiState.HOLD_TO_UNLOCK]: 2-second hold lock button (child-safe default)
+ * - [TopBarLockUiState.UNLOCKED_CONTROLS]: unmistakable amber pill with 1-tap Settings + 1-tap Re-Lock
+ * - [TopBarLockUiState.DIRECT_SETTINGS_NO_LOCK]: clean 1-tap Settings icon for adult AAC users
+ */
+@Composable
+private fun CaregiverTopBarAccessControl(
+    lockState: CaregiverLockState,
+    holdDurationMs: Int,
+    compact: Boolean,
+    onHoldUnlocked: () -> Unit,
+    onOpenSettingsDirect: () -> Unit,
+    onRelock: () -> Unit
+) {
+    when (lockState.topBarUiState) {
+        TopBarLockUiState.HOLD_TO_UNLOCK -> {
+            CaregiverHoldLockButton(
+                holdDurationMs = holdDurationMs,
+                onUnlocked = onHoldUnlocked,
+                modifier = if (compact) Modifier.size(38.dp) else Modifier
+            )
+        }
+
+        TopBarLockUiState.UNLOCKED_CONTROLS -> {
+            val pillHeight = if (compact) 38.dp else 44.dp
+            val iconSize = if (compact) 18.dp else 20.dp
+            Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                color = Color(0xFFFEF3C7),
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFD97706)),
+                modifier = Modifier.height(pillHeight)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                ) {
+                    IconButton(
+                        onClick = onOpenSettingsDirect,
+                        modifier = Modifier.size(if (compact) 32.dp else 38.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = stringResource(R.string.settings_title),
+                            tint = Color(0xFF92400E),
+                            modifier = Modifier.size(iconSize)
+                        )
+                    }
+                    Surface(
+                        onClick = onRelock,
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                        color = Color(0xFFD97706)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(
+                                horizontal = if (compact) 8.dp else 10.dp,
+                                vertical = if (compact) 4.dp else 6.dp
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Lock,
+                                contentDescription = stringResource(R.string.caregiver_relock_cd),
+                                tint = Color.White,
+                                modifier = Modifier.size(if (compact) 15.dp else 16.dp)
+                            )
+                            if (!compact) {
+                                Text(
+                                    text = stringResource(R.string.caregiver_relock_button),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = Color.White,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        TopBarLockUiState.DIRECT_SETTINGS_NO_LOCK -> {
+            FilledTonalIconButton(
+                onClick = onOpenSettingsDirect,
+                shape = CircleShape,
+                modifier = Modifier.size(if (compact) 38.dp else 44.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Settings,
+                    contentDescription = stringResource(R.string.settings_title),
+                    modifier = Modifier.size(if (compact) 19.dp else 22.dp)
+                )
+            }
+        }
     }
 }
 

@@ -26,6 +26,7 @@ object SettingCardId {
     const val KEYBOARD_MODE = "keyboard_mode"
     const val KEYBOARD_SPEAK_SPACE = "keyboard_speak_space"
     const val KEYBOARD_UPPERCASE = "keyboard_uppercase"
+    const val REQUIRE_CAREGIVER_LOCK = "require_caregiver_lock"
     const val SCREEN_PINNING = "screen_pinning"
     const val DEDICATED_HOME = "dedicated_home"
     const val BACKUP_EXPORT_IMPORT = "backup_export_import"
@@ -55,6 +56,7 @@ object SettingCardId {
 
     // Credits & Licenses
     const val APP_UPDATES = "app_updates"
+    const val CONTRIBUTORS_TEAM = "contributors_team"
     const val QUOKKA_AUDIT = "quokka_audit"
     const val LICENSES_CREDITS = "licenses_credits"
 }
@@ -247,6 +249,15 @@ object SettingsSearchCatalog {
             keywords = listOf("keyboard", "uppercase", "caps", "keycaps", "κεφαλαια", "πληκτρα", "πληκτρολογιο")
         ),
         SettingsSearchEntry(
+            id = SettingCardId.REQUIRE_CAREGIVER_LOCK,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Require 2-second Caregiver Lock",
+            titleEl = "Απαίτηση κλειδώματος φροντιστή (2 δευτ.)",
+            descEn = "Keep ON for children to guard settings behind a 2-second hold. Turn OFF for independent adult users.",
+            descEl = "Κρατήστε το ενεργό για παιδιά. Απενεργοποιήστε το για ανεξάρτητους ενήλικες χρήστες.",
+            keywords = listOf("lock", "adult", "unlock", "parent", "child", "caregiver", "κλειδωμα", "ενηλικ", "ενηλικες", "ξεκλειδωμα", "φροντιστης")
+        ),
+        SettingsSearchEntry(
             id = SettingCardId.SCREEN_PINNING,
             tab = CaregiverSettingsTab.BOARD_DISPLAY,
             titleEn = "Screen Pinning (Single-App Lock)",
@@ -416,6 +427,15 @@ object SettingsSearchCatalog {
             descEn = "Check Google Play for a newer version of HermesTalk.",
             descEl = "Ελέγξτε στο Google Play για νεότερη έκδοση του HermesTalk.",
             keywords = listOf("update", "updates", "check", "play", "version", "ενημερωση", "ενημερωσεις", "ελεγχος", "εκδοση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.CONTRIBUTORS_TEAM,
+            tab = CaregiverSettingsTab.CREDITS_LICENSES,
+            titleEn = "Contributors & Team",
+            titleEl = "Συντελεστές & Ομάδα",
+            descEn = "Themistocles Papassilekas, Athena Kakogianni, Dr. Nikos Kiourtis, Maritina Dimopoulou and closed-testing families & therapists.",
+            descEl = "Θεμιστοκλής Παπασιλέκας, Αθηνά Κακογιάννη, Δρ. Νίκος Κιούρτης, Μαριτίνα Δημοπούλου και οι οικογένειες & λογοθεραπευτές της κλειστής δοκιμής.",
+            keywords = listOf("credits", "contributors", "team", "author", "clinical", "security", "beta", "συντελεστες", "ομαδα", "αθηνα", "νικος", "θεμιστοκλης", "μαριτινα")
         ),
         SettingsSearchEntry(
             id = SettingCardId.QUOKKA_AUDIT,
