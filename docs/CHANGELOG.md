@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.9] - 2026-12-11 (Build 20)
+
+### Fixed
+- **Phone Landscape Settings Overflow & Bounded Changelog Viewport (`T65`):** Added `EdgeToEdgeDialogWindowEffect` (`MATCH_PARENT`, `setDecorFitsSystemWindows(false)`, `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`) and `SettingsLayoutPolicy` across `CaregiverSettingsScreen` and sub-dialogs (`TileEditSheet`, `TileSymbolPickerDialog`, `AddTileDialog`, `SaveSharedPhotoDialog`, `AppPickerDialog`, `OnboardingWizardDialog`) so camera cutouts and landscape navigation bars never push content off-screen. Replaced rigid horizontal button/header rows with responsive `FlowRow` wrapping and `Modifier.weight(1f)` + 2-line wrapping segmented controls across Settings tabs, and rebuilt `ChangelogTab` with a pinned header, bounded `LazyColumn` body (`Modifier.weight(1f)`), and pinned Close bar so cumulative `v0.9.x` notes never push past the viewport edge.
+
+### Security
+- **OS-Enforced HTTPS-Only Transport (`network_security_config.xml`):** Added `res/xml/network_security_config.xml` (`cleartextTrafficPermitted="false"`) wired via `AndroidManifest.xml`, keeping `android.permission.INTERNET` strictly scoped to caregiver-initiated HTTPS downloads of optional voice (`VoicePackManager`) and symbol (`SymbolPackManager`) packs with zero cleartext traffic and zero background/analytics connections.
+- **Release NDK Debug Symbols Note:** Documented in `android/app/build.gradle.kts` that `debugSymbolLevel = "SYMBOL_TABLE"` is retained while upstream pre-stripped third-party `.so` AARs (`androidx.graphics.path`, `onnxruntime`, `sherpa-onnx`) make Play Console's native debug symbols advisory expected and non-blocking.
+
 ## [0.9.8] - 2026-12-10 (Build 19)
 
 ### Added

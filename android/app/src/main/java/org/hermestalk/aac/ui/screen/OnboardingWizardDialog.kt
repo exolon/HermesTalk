@@ -7,13 +7,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -54,6 +56,7 @@ import org.hermestalk.aac.board.starters.GreekStarterCatalog
 import org.hermestalk.aac.ui.state.ApplySystemBarsEffect
 import org.hermestalk.aac.ui.state.CaregiverLanguage
 import org.hermestalk.aac.ui.state.CaregiverLocaleHelper
+import org.hermestalk.aac.ui.state.EdgeToEdgeDialogWindowEffect
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 
 private const val TOTAL_ONBOARDING_STEPS = 4
@@ -83,19 +86,19 @@ fun OnboardingWizardDialog(
             decorFitsSystemWindows = false
         )
     ) {
+        EdgeToEdgeDialogWindowEffect()
         ApplySystemBarsEffect(
             hideStatusBar = false,
             isDarkTheme = LocalIsDarkTheme.current
         )
         Surface(
             color = MaterialTheme.colorScheme.background,
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
+            modifier = Modifier.fillMaxSize()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(horizontal = 24.dp, vertical = 18.dp)
             ) {
                 // Top progress + Skip button on every step
