@@ -227,6 +227,8 @@ data class CommunicatorUiState(
     val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING,
     val availableGreekVoices: List<GreekVoiceInfo> = emptyList(),
     val selectedVoiceName: String? = null,
+    val availableEnglishVoices: List<GreekVoiceInfo> = emptyList(),
+    val selectedEnglishVoiceName: String? = null,
     val supertonicPackState: VoicePackUiState = VoicePackUiState(),
     val pocketPackState: VoicePackUiState = VoicePackUiState(),
     val isPocketRamEligible: Boolean = true,

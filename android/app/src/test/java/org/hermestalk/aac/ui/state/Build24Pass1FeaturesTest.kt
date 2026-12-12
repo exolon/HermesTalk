@@ -250,10 +250,10 @@ class Build24Pass1FeaturesTest {
         assertFalse(decodedCustom.deviceAlertsEnabled)
         assertTrue(decodedCustom.keyguardFixedGeometry)
 
-        // Changelog top entry is Build 24 / v1.1.0 with bilingual strings
-        val top = AppChangelog.entries.first()
-        assertEquals("1.1.0", top.version)
-        assertEquals(24, top.buildNumber)
+        // Changelog retains Build 24 / v1.1.0 entry
+        val build24 = AppChangelog.entries.first { it.buildNumber == 24 }
+        assertEquals("1.1.0", build24.version)
+        assertEquals(24, build24.buildNumber)
     }
 
     private fun File.writeByteArrayOfSize(size: Int) {

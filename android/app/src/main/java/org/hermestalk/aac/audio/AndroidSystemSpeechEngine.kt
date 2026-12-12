@@ -17,7 +17,9 @@ data class SystemTtsSnapshot(
     val activeWordIndex: Int? = null,
     val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING,
     val availableVoices: List<GreekVoiceInfo> = emptyList(),
-    val selectedVoiceName: String? = null
+    val selectedVoiceName: String? = null,
+    val availableEnglishVoices: List<GreekVoiceInfo> = emptyList(),
+    val selectedEnglishVoiceName: String? = null
 )
 
 /**
@@ -42,6 +44,15 @@ class AndroidSystemSpeechEngine(
 
     @Volatile
     private var preferredVoiceName: String? = null
+
+    @Volatile
+    private var preferredEnglishVoiceName: String? = null
+
+    @Volatile
+    private var resolvedGreekVoice: Voice? = null
+
+    @Volatile
+    private var resolvedEnglishVoice: Voice? = null
 
     @Volatile
     private var speechRate: Float = TtsSpeaker.DEFAULT_SPEECH_RATE
@@ -117,15 +128,23 @@ class AndroidSystemSpeechEngine(
     }
 
     override fun speakWord(text: String) {
+        speakWord(text = text, language = SpeechLanguageRouter.LANG_GREEK)
+    }
+
+    fun speakWord(text: String, language: String) {
         val cleaned = text.trim()
         if (!isInitialized || cleaned.isEmpty()) {
             onSpeechFinished()
             return
         }
-        speakInternal(fullText = cleaned, spans = emptyList())
+        speakInternal(fullText = cleaned, spans = emptyList(), language = language)
     }
 
     override fun speakSequence(words: List<String>) {
+        speakSequence(words = words, language = SpeechLanguageRouter.LANG_GREEK)
+    }
+
+    fun speakSequence(words: List<String>, language: String) {
         if (!isInitialized) {
             onSpeechFinished()
             return
@@ -151,7 +170,7 @@ class AndroidSystemSpeechEngine(
             onSpeechFinished()
             return
         }
-        speakInternal(fullText = builder.toString(), spans = spans)
+        speakInternal(fullText = builder.toString(), spans = spans, language = language)
     }
 
     override fun stop() {
@@ -165,6 +184,13 @@ class AndroidSystemSpeechEngine(
 
     fun setPreferredVoice(voiceName: String?) {
         preferredVoiceName = voiceName
+        if (isInitialized) {
+            refreshVoiceStatus()
+        }
+    }
+
+    fun setPreferredEnglishVoice(voiceName: String?) {
+        preferredEnglishVoiceName = voiceName
         if (isInitialized) {
             refreshVoiceStatus()
         }
@@ -202,10 +228,12 @@ class AndroidSystemSpeechEngine(
         }
 
         val offlineCatalog = GreekVoiceCatalog.buildCatalog(rawDescriptors)
+        val offlineEnglishCatalog = GreekVoiceCatalog.buildEnglishCatalog(rawDescriptors)
         val hasOnlineOnlyGreek = rawDescriptors.any {
             GreekVoiceCatalog.isGreekLanguage(it.language) && it.isNetworkConnectionRequired && it.isInstalled
         }
-        val appliedVoiceName = applyVoiceSelection(rawVoices, offlineCatalog)
+        val appliedVoiceName = resolveAndCacheGreekVoice(rawVoices, offlineCatalog)
+        val appliedEnglishVoiceName = resolveAndCacheEnglishVoice(rawVoices, offlineEnglishCatalog)
 
         val status = when {
             offlineCatalog.isNotEmpty() -> GreekVoiceStatus.READY_OFFLINE
@@ -218,7 +246,9 @@ class AndroidSystemSpeechEngine(
             it.copy(
                 voiceStatus = status,
                 availableVoices = offlineCatalog,
-                selectedVoiceName = appliedVoiceName
+                selectedVoiceName = appliedVoiceName,
+                availableEnglishVoices = offlineEnglishCatalog,
+                selectedEnglishVoiceName = appliedEnglishVoiceName
             )
         }
     }
@@ -234,21 +264,55 @@ class AndroidSystemSpeechEngine(
         _state.update { it.copy(isSpeaking = false, activeWordIndex = null) }
     }
 
-    private fun applyVoiceSelection(rawVoices: Set<Voice>, catalog: List<GreekVoiceInfo>): String? {
-        if (catalog.isEmpty()) return null
+    private fun resolveAndCacheGreekVoice(rawVoices: Set<Voice>, catalog: List<GreekVoiceInfo>): String? {
+        if (catalog.isEmpty()) {
+            resolvedGreekVoice = null
+            return null
+        }
         val desiredName = preferredVoiceName
         val chosenInfo = catalog.firstOrNull { it.name == desiredName } ?: catalog.first()
         val androidVoice = rawVoices.firstOrNull { it.name == chosenInfo.name }
+        resolvedGreekVoice = androidVoice
         if (androidVoice != null) {
             tts.voice = androidVoice
         }
         return chosenInfo.name
     }
 
-    private fun speakInternal(fullText: String, spans: List<WordSpan>) {
+    private fun resolveAndCacheEnglishVoice(rawVoices: Set<Voice>, catalog: List<GreekVoiceInfo>): String? {
+        if (catalog.isEmpty()) {
+            resolvedEnglishVoice = null
+            return null
+        }
+        val desiredName = preferredEnglishVoiceName
+        val chosenInfo = catalog.firstOrNull { it.name == desiredName } ?: catalog.first()
+        resolvedEnglishVoice = rawVoices.firstOrNull { it.name == chosenInfo.name }
+        return chosenInfo.name
+    }
+
+    private fun applyVoiceForLanguage(language: String) {
+        if (SpeechLanguageRouter.normalizeLanguage(language) == SpeechLanguageRouter.LANG_ENGLISH) {
+            val englishVoice = resolvedEnglishVoice
+            if (englishVoice != null) {
+                tts.voice = englishVoice
+            } else {
+                tts.language = ENGLISH_US_LOCALE
+            }
+        } else {
+            val greekVoice = resolvedGreekVoice
+            if (greekVoice != null) {
+                tts.voice = greekVoice
+            } else {
+                tts.language = GREEK_LOCALE
+            }
+        }
+    }
+
+    private fun speakInternal(fullText: String, spans: List<WordSpan>, language: String) {
         val utteranceId = UUID.randomUUID().toString()
         focusLifecycle.onSpeechStarting(utteranceId)
         currentWordSpans = spans
+        applyVoiceForLanguage(language)
         tts.setSpeechRate(speechRate)
         tts.setPitch(speechPitch)
         _state.update {
@@ -278,5 +342,6 @@ class AndroidSystemSpeechEngine(
 
     companion object {
         val GREEK_LOCALE: Locale = Locale("el", "GR")
+        val ENGLISH_US_LOCALE: Locale = Locale.US
     }
 }

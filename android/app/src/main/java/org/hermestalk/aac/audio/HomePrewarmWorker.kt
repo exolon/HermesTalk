@@ -14,6 +14,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.data.model.ObfBoard
 
+data class PrewarmItem(
+    val engineId: String,
+    val voiceKey: String,
+    val text: String,
+    val language: String = SpeechLanguageRouter.LANG_GREEK
+)
+
 /**
  * Low-priority background worker that pre-warms visible Pinned Core + Home board tiles into
  * UtteranceAudioCache when any neural voice pack (Supertonic 3 or Pocket Greek) is active.
@@ -21,10 +28,12 @@ import org.hermestalk.aac.data.model.ObfBoard
  */
 class HomePrewarmWorker(
     private val scope: CoroutineScope,
-    private val isCached: (engineId: String, voiceKey: String, text: String) -> Boolean,
-    private val synthesizeToCache: suspend (engineId: String, voiceKey: String, text: String) -> Boolean,
+    private val isCached: (engineId: String, voiceKey: String, text: String) -> Boolean = { _, _, _ -> false },
+    private val synthesizeToCache: suspend (engineId: String, voiceKey: String, text: String) -> Boolean = { _, _, _ -> false },
     private val idleDebounceMs: Long = DEFAULT_IDLE_DEBOUNCE_MS,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.Default
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val isCachedWithLanguage: ((engineId: String, voiceKey: String, text: String, language: String) -> Boolean)? = null,
+    private val synthesizeToCacheWithLanguage: (suspend (engineId: String, voiceKey: String, text: String, language: String) -> Boolean)? = null
 ) {
     private val foregroundActive = MutableStateFlow(false)
 
@@ -42,21 +51,36 @@ class HomePrewarmWorker(
     }
 
     fun start(engineId: String, voiceKey: String, utterances: List<String>) {
-        cancel()
-        val uniqueTexts = utterances
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .distinctBy { UtteranceAudioCache.normalizeText(it) }
+        startItems(
+            utterances.map { text ->
+                PrewarmItem(
+                    engineId = engineId,
+                    voiceKey = voiceKey,
+                    text = text,
+                    language = SpeechLanguageRouter.LANG_GREEK
+                )
+            }
+        )
+    }
 
-        if (uniqueTexts.isEmpty()) {
+    fun startItems(items: List<PrewarmItem>) {
+        cancel()
+        val uniqueItems = items
+            .map { it.copy(text = it.text.trim(), language = SpeechLanguageRouter.normalizeLanguage(it.language)) }
+            .filter { it.text.isNotEmpty() }
+            .distinctBy {
+                "${it.engineId}|${it.voiceKey}|${it.language}|${UtteranceAudioCache.normalizeText(it.text, it.language)}"
+            }
+
+        if (uniqueItems.isEmpty()) {
             _progress.value = PrewarmProgress(isRunning = false, completed = 0, total = 0)
             return
         }
 
         prewarmJob = scope.launch(dispatcher) {
             try {
-                var doneCount = uniqueTexts.count { isCached(engineId, voiceKey, it) }
-                val totalCount = uniqueTexts.size
+                var doneCount = uniqueItems.count { checkCached(it) }
+                val totalCount = uniqueItems.size
                 if (doneCount >= totalCount) {
                     _progress.value = PrewarmProgress(isRunning = false, completed = totalCount, total = totalCount)
                     return@launch
@@ -64,9 +88,9 @@ class HomePrewarmWorker(
 
                 _progress.value = PrewarmProgress(isRunning = true, completed = doneCount, total = totalCount)
 
-                for (text in uniqueTexts) {
+                for (item in uniqueItems) {
                     coroutineContext.ensureActive()
-                    if (isCached(engineId, voiceKey, text)) continue
+                    if (checkCached(item)) continue
 
                     waitUntilQuietIdle()
                     coroutineContext.ensureActive()
@@ -74,13 +98,13 @@ class HomePrewarmWorker(
                     if (foregroundActive.value) {
                         waitUntilQuietIdle()
                     }
-                    if (isCached(engineId, voiceKey, text)) {
+                    if (checkCached(item)) {
                         doneCount = (doneCount + 1).coerceAtMost(totalCount)
                         _progress.value = PrewarmProgress(isRunning = true, completed = doneCount, total = totalCount)
                         continue
                     }
 
-                    synthesizeToCache(engineId, voiceKey, text)
+                    runSynthesize(item)
                     doneCount = (doneCount + 1).coerceAtMost(totalCount)
                     _progress.value = PrewarmProgress(isRunning = true, completed = doneCount, total = totalCount)
                 }
@@ -91,6 +115,14 @@ class HomePrewarmWorker(
             }
         }
     }
+
+    private fun checkCached(item: PrewarmItem): Boolean =
+        isCachedWithLanguage?.invoke(item.engineId, item.voiceKey, item.text, item.language)
+            ?: isCached(item.engineId, item.voiceKey, item.text)
+
+    private suspend fun runSynthesize(item: PrewarmItem): Boolean =
+        synthesizeToCacheWithLanguage?.invoke(item.engineId, item.voiceKey, item.text, item.language)
+            ?: synthesizeToCache(item.engineId, item.voiceKey, item.text)
 
     fun cancel() {
         prewarmJob?.cancel()
