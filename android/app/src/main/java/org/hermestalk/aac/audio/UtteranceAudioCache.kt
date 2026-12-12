@@ -16,8 +16,8 @@ data class CachedPcmAudio(
 /**
  * Capped device-local LRU cache (default 75 MB) storing synthesized neural utterances as
  * standard 16-bit mono PCM WAV files under app-internal tts_cache/ (with .nomedia, never synced).
- * Keyed by SHA-256 of `$engineId|$voiceKey|${normalizeText(text)}` so Supertonic speakers and
- * Pocket Greek voices never collide.
+ * Keyed by SHA-256 of `$engineId|$voiceKey|$lang|${normalizeText(text, lang)}` so Supertonic speakers,
+ * Pocket Greek voices, and Greek vs. English utterances (`el` / `en`) never collide.
  */
 class UtteranceAudioCache(
     private val cacheDir: File,
@@ -28,14 +28,24 @@ class UtteranceAudioCache(
     }
 
     @Synchronized
-    fun has(engineId: String, voiceKey: String, text: String): Boolean {
-        val file = fileFor(engineId, voiceKey, text)
+    fun has(
+        engineId: String,
+        voiceKey: String,
+        text: String,
+        language: String = SpeechLanguageRouter.LANG_GREEK
+    ): Boolean {
+        val file = fileFor(engineId, voiceKey, text, language)
         return file.exists() && file.length() > WAV_HEADER_BYTES
     }
 
     @Synchronized
-    fun get(engineId: String, voiceKey: String, text: String): CachedPcmAudio? {
-        val file = fileFor(engineId, voiceKey, text)
+    fun get(
+        engineId: String,
+        voiceKey: String,
+        text: String,
+        language: String = SpeechLanguageRouter.LANG_GREEK
+    ): CachedPcmAudio? {
+        val file = fileFor(engineId, voiceKey, text, language)
         if (!file.exists() || file.length() <= WAV_HEADER_BYTES) return null
         return runCatching {
             val bytes = file.readBytes()
@@ -51,11 +61,12 @@ class UtteranceAudioCache(
         voiceKey: String,
         text: String,
         pcm16: ShortArray,
-        sampleRate: Int
+        sampleRate: Int,
+        language: String = SpeechLanguageRouter.LANG_GREEK
     ) {
         if (pcm16.isEmpty() || sampleRate <= 0) return
         ensureCacheDirReady()
-        val target = fileFor(engineId, voiceKey, text)
+        val target = fileFor(engineId, voiceKey, text, language)
         val temp = File(cacheDir, "${target.name}.tmp")
         val wavBytes = encodeWavPcm16(pcm16, sampleRate)
         temp.writeBytes(wavBytes)
@@ -90,8 +101,13 @@ class UtteranceAudioCache(
         }
     }
 
-    private fun fileFor(engineId: String, voiceKey: String, text: String): File {
-        val key = buildCacheKey(engineId, voiceKey, text)
+    private fun fileFor(
+        engineId: String,
+        voiceKey: String,
+        text: String,
+        language: String = SpeechLanguageRouter.LANG_GREEK
+    ): File {
+        val key = buildCacheKey(engineId, voiceKey, text, language)
         return File(cacheDir, "$key.wav")
     }
 
@@ -119,17 +135,32 @@ class UtteranceAudioCache(
         private val WHITESPACE_REGEX = Regex("\\s+")
         private val GREEK_LOCALE = Locale("el", "GR")
 
-        fun normalizeText(text: String): String =
-            text.trim()
+        fun normalizeText(
+            text: String,
+            language: String = SpeechLanguageRouter.LANG_GREEK
+        ): String {
+            val locale = if (SpeechLanguageRouter.normalizeLanguage(language) == SpeechLanguageRouter.LANG_ENGLISH) {
+                Locale.US
+            } else {
+                GREEK_LOCALE
+            }
+            return text.trim()
                 .replace(WHITESPACE_REGEX, " ")
-                .lowercase(GREEK_LOCALE)
+                .lowercase(locale)
+        }
 
         /**
          * Cache key excludes speech rate and pitch since those are applied at playback time.
-         * Format: SHA-256 of `$engineId|$voiceKey|${normalizeText(text)}`.
+         * Format: SHA-256 of `$engineId|$voiceKey|$lang|${normalizeText(text, lang)}`.
          */
-        fun buildCacheKey(engineId: String, voiceKey: String, text: String): String {
-            val canonical = "$engineId|${voiceKey.trim().lowercase(Locale.ROOT)}|${normalizeText(text)}"
+        fun buildCacheKey(
+            engineId: String,
+            voiceKey: String,
+            text: String,
+            language: String = SpeechLanguageRouter.LANG_GREEK
+        ): String {
+            val lang = SpeechLanguageRouter.normalizeLanguage(language)
+            val canonical = "$engineId|${voiceKey.trim().lowercase(Locale.ROOT)}|$lang|${normalizeText(text, lang)}"
             val digest = MessageDigest.getInstance("SHA-256")
                 .digest(canonical.toByteArray(Charsets.UTF_8))
             return digest.joinToString("") { "%02x".format(it) }

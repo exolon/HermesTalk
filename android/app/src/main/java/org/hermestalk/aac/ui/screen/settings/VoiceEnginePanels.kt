@@ -30,6 +30,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -66,12 +67,18 @@ internal fun SystemVoicePanel(
     voiceStatus: GreekVoiceStatus,
     availableVoices: List<GreekVoiceInfo>,
     selectedVoiceName: String?,
+    availableEnglishVoices: List<GreekVoiceInfo> = emptyList(),
+    selectedEnglishVoiceName: String? = null,
     onSelectVoice: (String) -> Unit,
-    onTestVoice: () -> Unit
+    onSelectEnglishVoice: (String) -> Unit = {},
+    onTestVoice: () -> Unit,
+    onTestEnglishVoice: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val activeVoice = availableVoices.firstOrNull { it.name == selectedVoiceName }
         ?: availableVoices.firstOrNull()
+    val activeEnglishVoice = availableEnglishVoices.firstOrNull { it.name == selectedEnglishVoiceName }
+        ?: availableEnglishVoices.firstOrNull()
 
     SettingsCard {
         Column(
@@ -223,6 +230,109 @@ internal fun SystemVoicePanel(
                     }
                 }
             }
+
+            // Bilingual English System Voice selector & tester (F53a)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            Text(
+                text = stringResource(R.string.voice_system_english_label),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            when (availableEnglishVoices.size) {
+                0 -> {
+                    Text(
+                        text = stringResource(R.string.voice_system_english_missing),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FilledTonalButton(
+                        onClick = onTestEnglishVoice,
+                        modifier = Modifier.compactActionButtonWidth()
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.action_test_english_voice))
+                    }
+                }
+
+                1 -> {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = activeEnglishVoice?.friendlyLabel ?: stringResource(R.string.voice_system_english_fallback),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                softWrap = true
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = onTestEnglishVoice,
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.action_test_english_voice), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+
+                else -> {
+                    var englishExpanded by remember { mutableStateOf(false) }
+                    ExposedDropdownMenuBox(
+                        expanded = englishExpanded,
+                        onExpandedChange = { englishExpanded = !englishExpanded },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedTextField(
+                            value = activeEnglishVoice?.friendlyLabel ?: stringResource(R.string.voice_system_english_fallback),
+                            onValueChange = {},
+                            readOnly = true,
+                            singleLine = true,
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = englishExpanded) },
+                            modifier = Modifier
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                                .fillMaxWidth()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = englishExpanded,
+                            onDismissRequest = { englishExpanded = false }
+                        ) {
+                            availableEnglishVoices.forEach { voice ->
+                                DropdownMenuItem(
+                                    text = { Text(voice.friendlyLabel) },
+                                    onClick = {
+                                        onSelectEnglishVoice(voice.name)
+                                        englishExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    FilledTonalButton(
+                        onClick = onTestEnglishVoice,
+                        modifier = Modifier.compactActionButtonWidth()
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.action_test_english_voice))
+                    }
+                }
+            }
         }
     }
 }
@@ -232,6 +342,7 @@ internal fun SystemVoicePanel(
 internal fun NeuralEnginePanel(
     title: String,
     licenseNotice: String,
+    bilingualRoutingNote: String? = null,
     downloadButtonLabel: String,
     approxSizeLabel: String,
     packState: VoicePackUiState,
@@ -268,6 +379,14 @@ internal fun NeuralEnginePanel(
                 if (isActiveEngine && packState.isInstalled) {
                     ActiveBadge()
                 }
+            }
+
+            if (!bilingualRoutingNote.isNullOrBlank()) {
+                Text(
+                    text = bilingualRoutingNote,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             if (!isRamEligible && ramGateReason != null) {

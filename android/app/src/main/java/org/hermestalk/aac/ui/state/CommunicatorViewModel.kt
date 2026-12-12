@@ -181,6 +181,8 @@ class CommunicatorViewModel(
                         voiceStatus = speech.voiceStatus,
                         availableGreekVoices = speech.availableVoices,
                         selectedVoiceName = speech.selectedVoiceName ?: state.selectedVoiceName,
+                        availableEnglishVoices = speech.availableEnglishVoices,
+                        selectedEnglishVoiceName = speech.selectedEnglishVoiceName ?: state.selectedEnglishVoiceName,
                         supertonicPackState = speech.supertonicPackState,
                         pocketPackState = speech.pocketPackState,
                         isPocketRamEligible = speech.isPocketRamEligible,
@@ -228,6 +230,7 @@ class CommunicatorViewModel(
     ) {
         val rootBoard = loaded.boardsById[loaded.rootBoardId]
         val coreBoard = rootBoard?.extHermesPinnedCoreBoardId?.let { loaded.boardsById[it] }
+        ttsSpeaker.setBoardLocale(rootBoard?.locale ?: loaded.manifest.extHermesBoardset?.defaultLocale)
         ttsSpeaker.updatePrewarmBoards(coreBoard = coreBoard, homeBoard = rootBoard)
 
         if (initializeSpeechFromProfile) {
@@ -240,6 +243,7 @@ class CommunicatorViewModel(
             val pocketVoice = PocketVoicePresets.sanitizeVoiceId(loaded.profile.pocketVoiceId)
             ttsSpeaker.setSpeechTuning(rate = rate, pitch = pitch)
             ttsSpeaker.setPreferredVoice(loaded.profile.ttsVoiceName)
+            ttsSpeaker.setPreferredEnglishVoice(loaded.profile.ttsEnglishVoiceName)
             ttsSpeaker.setNeuralSpeaker(sid)
             ttsSpeaker.setPocketVoice(pocketVoice)
             ttsSpeaker.setSpeechEngine(loaded.profile.speechEngineId)
@@ -277,6 +281,7 @@ class CommunicatorViewModel(
                     tileSymbolOverrides = customizations.symbolOverrides,
                     tileVisibilityOverrides = customizations.visibilityOverrides,
                     selectedVoiceName = loaded.profile.ttsVoiceName ?: state.selectedVoiceName,
+                    selectedEnglishVoiceName = loaded.profile.ttsEnglishVoiceName ?: state.selectedEnglishVoiceName,
                     settings = CaregiverRuntimeSettings(
                         pagingMode = paging,
                         labelPosition = labelPos,
@@ -670,6 +675,7 @@ class CommunicatorViewModel(
             )
         }
         photoHandler.syncActiveBoard(_uiState.value.currentBoardId, _uiState.value.currentBoardPageIndex)
+        ttsSpeaker.setBoardLocale(_uiState.value.currentBoard?.locale)
     }
 
     fun navigateBack() {
@@ -688,6 +694,7 @@ class CommunicatorViewModel(
             )
         }
         photoHandler.syncActiveBoard(_uiState.value.currentBoardId, _uiState.value.currentBoardPageIndex)
+        ttsSpeaker.setBoardLocale(_uiState.value.currentBoard?.locale)
     }
     fun onBoardPageChanged(boardId: String, pageIndex: Int) {
         _uiState.update { s ->
@@ -885,6 +892,7 @@ class CommunicatorViewModel(
     fun setSpeechPitch(pitch: Float) = settingsHandler.setSpeechPitch(pitch)
     fun resetSpeechTuning() = settingsHandler.resetSpeechTuning()
     fun selectGreekVoice(voiceName: String) = settingsHandler.selectGreekVoice(voiceName)
+    fun selectEnglishVoice(voiceName: String) = settingsHandler.selectEnglishVoice(voiceName)
     fun selectSpeechEngine(engineId: String) = settingsHandler.selectSpeechEngine(engineId)
     fun selectNeuralSpeaker(sid: Int) = settingsHandler.selectNeuralSpeaker(sid)
     fun selectPocketVoice(voiceId: String) = settingsHandler.selectPocketVoice(voiceId)
@@ -893,6 +901,7 @@ class CommunicatorViewModel(
     fun deleteVoicePack(packId: String) = settingsHandler.deleteVoicePack(packId)
     fun clearAudioCache() = ttsSpeaker.clearAudioCache()
     fun testGreekVoice() = ttsSpeaker.speakWord("Γεια! Αυτή είναι η φωνή μου.")
+    fun testEnglishVoice() = ttsSpeaker.speakWord("Hello, I am ready to talk.")
     fun refreshVoiceStatus() {
         ttsSpeaker.refreshVoiceStatus()
         symbolLibrary?.refreshPacks()

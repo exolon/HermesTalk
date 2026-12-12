@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-12 (Build 25)
+
+### Added
+- **Automatic Bilingual Greek/English Speech Routing (`F53a`):** Added pure-JVM `SpeechLanguageRouter` detecting Greek (`el`) vs. Latin (`en`) scripts, resolving mixed-script Message Strip sentences (e.g. `"Θέλω YouTube"`) into ordered per-language runs with preserved word-by-word highlighting (`F22`), and falling back to board/boardset locale for digits and punctuation.
+- **Safe Pocket Greek Fallback & Bilingual Supertonic 3 (`F53a`):** Updated `SherpaNeuralSpeechEngine` so Supertonic 3 INT8 synthesizes with dynamic `lang = "el"` or `"en"`, while Greek-only Pocket TTS never receives English text—falling back automatically to Supertonic `"en"` when installed, or Android System English TTS otherwise.
+- **Language-Isolated Utterance Cache & Pre-Warming (`F53a`):** Added resolved language (`el` / `en`) into `UtteranceAudioCache` SHA-256 keys (`$engineId|$voiceKey|$lang|$normalizedText`) and updated `HomePrewarmWorker` / `SpeechCoordinator` so Greek and English Home boards pre-warm in their respective languages without collisions.
+- **Android System Offline English Voice Selector (`F53a`):** Added `ttsEnglishVoiceName` (`tts_english_voice_name`) to `UserProfile`, offline English voice catalog discovery in `GreekVoiceCatalog` & `AndroidSystemSpeechEngine`, an **English Voice (for English boards & words)** selector + **Test English voice** button inside Caregiver Settings → Voices & Speech, concise bilingual routing notes in the Supertonic 3 and Pocket TTS Greek panels, and bilingual search keywords in `SettingsSearchCatalog`.
+
 ## [1.1.0] - 2026-12-12 (Build 24)
 
 ### Added

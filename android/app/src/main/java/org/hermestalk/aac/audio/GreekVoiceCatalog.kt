@@ -91,6 +91,96 @@ object GreekVoiceCatalog {
         return normalized == "el" || normalized == "ell"
     }
 
+    fun isEnglishLanguage(language: String?): Boolean {
+        val normalized = language?.trim()?.lowercase(Locale.ROOT) ?: return false
+        return normalized == "en" || normalized == "eng"
+    }
+
+    /**
+     * Filters to installed, strictly offline English (`en`) voices for bilingual English boards
+     * and mixed-script words (F53a), prioritizing `en-US` and `en-GB` then voice quality.
+     */
+    fun buildEnglishCatalog(rawVoices: Iterable<RawTtsVoiceDescriptor>): List<GreekVoiceInfo> {
+        val offlineInstalled = rawVoices
+            .filter { descriptor ->
+                isEnglishLanguage(descriptor.language) &&
+                    !descriptor.isNetworkConnectionRequired &&
+                    descriptor.isInstalled &&
+                    !descriptor.features.contains(FEATURE_NOT_INSTALLED)
+            }
+            .distinctBy { it.name }
+
+        val engineLocalesWithConcreteLocal = offlineInstalled
+            .filter { isConcreteLocalVoice(it.name) }
+            .map { "${resolveEngineKey(it)}|${it.localeTag.lowercase(Locale.ROOT)}" }
+            .toSet()
+
+        val deduplicated = offlineInstalled.filter { descriptor ->
+            if (isLegacyLanguageAlias(descriptor.name)) {
+                val key = "${resolveEngineKey(descriptor)}|${descriptor.localeTag.lowercase(Locale.ROOT)}"
+                key !in engineLocalesWithConcreteLocal
+            } else {
+                true
+            }
+        }
+
+        val sorted = deduplicated.sortedWith(
+            compareBy<RawTtsVoiceDescriptor> { englishRegionRank(it.localeTag) }
+                .thenByDescending { it.quality }
+                .thenBy { it.name }
+        )
+
+        val baseLabels = sorted.map { formatEnglishBaseLabel(it) }
+        val baseLabelCounts = baseLabels.groupingBy { it }.eachCount()
+        val seenByBaseLabel = mutableMapOf<String, Int>()
+
+        return sorted.mapIndexed { index, descriptor ->
+            val baseLabel = baseLabels[index]
+            val finalLabel = if ((baseLabelCounts[baseLabel] ?: 0) > 1) {
+                val ordinal = (seenByBaseLabel[baseLabel] ?: 0) + 1
+                seenByBaseLabel[baseLabel] = ordinal
+                "$baseLabel · Voice $ordinal"
+            } else {
+                baseLabel
+            }
+
+            GreekVoiceInfo(
+                name = descriptor.name,
+                localeTag = descriptor.localeTag.ifBlank { "en-US" },
+                friendlyLabel = finalLabel,
+                isOffline = true,
+                isInstalled = true,
+                quality = descriptor.quality
+            )
+        }
+    }
+
+    private fun englishRegionRank(localeTag: String): Int {
+        val norm = localeTag.trim().lowercase(Locale.ROOT).replace('_', '-')
+        return when {
+            norm == "en-us" -> 0
+            norm == "en-gb" -> 1
+            norm == "en-au" -> 2
+            norm == "en-ca" -> 3
+            else -> 4
+        }
+    }
+
+    private fun formatEnglishBaseLabel(descriptor: RawTtsVoiceDescriptor): String {
+        val region = when (descriptor.localeTag.trim().lowercase(Locale.ROOT).replace('_', '-')) {
+            "en-us" -> "US"
+            "en-gb" -> "UK"
+            "en-au" -> "AU"
+            "en-ca" -> "CA"
+            "en-in" -> "IN"
+            "en-ie" -> "IE"
+            else -> descriptor.localeTag.substringAfter('-', "").uppercase(Locale.ROOT).ifBlank { null }
+        }
+        val provider = resolveProviderName(descriptor.enginePackage, descriptor.name)
+        val details = listOfNotNull(region, provider?.let { "$it Offline" } ?: "Offline").joinToString(" · ")
+        return "English ($details)"
+    }
+
     private fun isConcreteLocalVoice(voiceName: String): Boolean =
         voiceName.endsWith("-local", ignoreCase = true) ||
             voiceName.endsWith("_local", ignoreCase = true)

@@ -51,6 +51,8 @@ data class SpeechState(
     val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING,
     val availableVoices: List<GreekVoiceInfo> = emptyList(),
     val selectedVoiceName: String? = null,
+    val availableEnglishVoices: List<GreekVoiceInfo> = emptyList(),
+    val selectedEnglishVoiceName: String? = null,
     val activeEngineId: String = SpeechEngineId.SYSTEM,
     val neuralSpeakerId: Int = 0,
     val pocketVoiceId: String = PocketVoicePresets.DEFAULT_VOICE_ID,
@@ -80,6 +82,10 @@ interface TtsSpeaker {
     fun stop()
 
     fun setPreferredVoice(voiceName: String?)
+
+    fun setPreferredEnglishVoice(voiceName: String?) {}
+
+    fun setBoardLocale(locale: String?) {}
 
     fun setSpeechTuning(rate: Float, pitch: Float)
 

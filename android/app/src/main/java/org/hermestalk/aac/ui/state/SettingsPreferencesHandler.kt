@@ -165,6 +165,14 @@ internal class SettingsPreferencesHandler(
         )
     }
 
+    fun selectEnglishVoice(voiceName: String) {
+        ttsSpeaker.setPreferredEnglishVoice(voiceName)
+        persistProfileUpdate(
+            transformProfile = { it.copy(ttsEnglishVoiceName = voiceName) },
+            transformState = { it.copy(selectedEnglishVoiceName = voiceName) }
+        )
+    }
+
     fun selectSpeechEngine(engineId: String) {
         ttsSpeaker.setSpeechEngine(engineId)
         val effective = ttsSpeaker.speechState.value.activeEngineId

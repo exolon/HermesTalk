@@ -61,6 +61,8 @@ fun VoicesSpeechTab(
     voiceStatus: GreekVoiceStatus,
     availableVoices: List<GreekVoiceInfo>,
     selectedVoiceName: String?,
+    availableEnglishVoices: List<GreekVoiceInfo> = emptyList(),
+    selectedEnglishVoiceName: String? = null,
     supertonicPackState: VoicePackUiState,
     pocketPackState: VoicePackUiState,
     isPocketRamEligible: Boolean,
@@ -70,6 +72,7 @@ fun VoicesSpeechTab(
     speechRate: Float,
     speechPitch: Float,
     onSelectVoice: (String) -> Unit,
+    onSelectEnglishVoice: (String) -> Unit = {},
     onSelectSpeechEngine: (String) -> Unit,
     onSelectNeuralSpeaker: (Int) -> Unit,
     onSelectPocketVoice: (String) -> Unit,
@@ -80,7 +83,8 @@ fun VoicesSpeechTab(
     onSpeechRateChange: (Float) -> Unit,
     onSpeechPitchChange: (Float) -> Unit,
     onResetSpeechTuning: () -> Unit,
-    onTestGreekVoice: () -> Unit
+    onTestGreekVoice: () -> Unit,
+    onTestEnglishVoice: () -> Unit = {}
 ) {
     // T15 Fix: track which engine tab the caregiver is viewing and render ONLY that engine's panel.
     var viewedEngineId by remember { mutableStateOf<String?>(null) }
@@ -119,18 +123,28 @@ fun VoicesSpeechTab(
                             voiceStatus = voiceStatus,
                             availableVoices = availableVoices,
                             selectedVoiceName = selectedVoiceName,
+                            availableEnglishVoices = availableEnglishVoices,
+                            selectedEnglishVoiceName = selectedEnglishVoiceName,
                             onSelectVoice = onSelectVoice,
+                            onSelectEnglishVoice = onSelectEnglishVoice,
                             onTestVoice = {
                                 if (activeEngineId != SpeechEngineId.SYSTEM) {
                                     onSelectSpeechEngine(SpeechEngineId.SYSTEM)
                                 }
                                 onTestGreekVoice()
+                            },
+                            onTestEnglishVoice = {
+                                if (activeEngineId != SpeechEngineId.SYSTEM) {
+                                    onSelectSpeechEngine(SpeechEngineId.SYSTEM)
+                                }
+                                onTestEnglishVoice()
                             }
                         )
 
                         SpeechEngineId.SUPERTONIC -> NeuralEnginePanel(
                             title = stringResource(R.string.voice_pack_supertonic_title),
                             licenseNotice = stringResource(R.string.voice_pack_supertonic_notice),
+                            bilingualRoutingNote = stringResource(R.string.voice_pack_supertonic_bilingual_note),
                             downloadButtonLabel = stringResource(R.string.voice_pack_supertonic_download),
                             approxSizeLabel = "~139 MB",
                             packState = supertonicPackState,
@@ -157,6 +171,7 @@ fun VoicesSpeechTab(
                         SpeechEngineId.POCKET_GREEK -> NeuralEnginePanel(
                             title = stringResource(R.string.voice_pack_pocket_title),
                             licenseNotice = stringResource(R.string.voice_pack_pocket_notice),
+                            bilingualRoutingNote = stringResource(R.string.voice_pack_pocket_bilingual_note),
                             downloadButtonLabel = stringResource(R.string.voice_pack_pocket_download),
                             approxSizeLabel = "~207 MB",
                             packState = pocketPackState,

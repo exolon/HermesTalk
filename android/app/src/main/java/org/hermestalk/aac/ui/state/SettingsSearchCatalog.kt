@@ -345,11 +345,11 @@ object SettingsSearchCatalog {
         SettingsSearchEntry(
             id = SettingCardId.SPEECH_ENGINE,
             tab = CaregiverSettingsTab.VOICES_SPEECH,
-            titleEn = "Greek Voice Engine",
-            titleEl = "Μηχανή Ελληνικής Φωνής",
-            descEn = "Select Android System TTS, Supertonic 3, or Pocket TTS Greek neural voices.",
-            descEl = "Επιλέξτε Φωνή Συστήματος, Supertonic 3 ή Pocket TTS Ελληνικά.",
-            keywords = listOf("voice", "tts", "speech", "supertonic", "pocket", "athina", "kostas", "φωνη", "ομιλια", "αθηνα", "κωστας")
+            titleEn = "Greek & English Voice Engine",
+            titleEl = "Μηχανή Ελληνικής & Αγγλικής Φωνής",
+            descEn = "Select Android System TTS (Greek & English), Supertonic 3, or Pocket TTS Greek with automatic bilingual routing.",
+            descEl = "Επιλέξτε Φωνή Συστήματος (Ελληνικά & Αγγλικά), Supertonic 3 ή Pocket TTS Ελληνικά με αυτόματη δίγλωσση εκφώνηση.",
+            keywords = listOf("voice", "tts", "speech", "supertonic", "pocket", "athina", "kostas", "english", "bilingual", "φωνη", "ομιλια", "αθηνα", "κωστας", "αγγλικη", "αγγλικα", "διγλωσση")
         ),
         SettingsSearchEntry(
             id = SettingCardId.SPEECH_RATE_PITCH,

@@ -105,21 +105,47 @@ class SherpaNeuralSpeechEngine(
     }
 
     override fun speakWord(text: String) {
+        speakWord(text = text, language = SpeechLanguageRouter.LANG_GREEK, overridePackId = null)
+    }
+
+    fun speakWord(
+        text: String,
+        language: String = SpeechLanguageRouter.LANG_GREEK,
+        overridePackId: String? = null
+    ) {
         val cleaned = text.trim()
         if (cleaned.isEmpty()) {
             onSpeechFinished()
             return
         }
-        launchPlayback(fullText = cleaned, wordCount = 0)
+        launchPlayback(
+            fullText = cleaned,
+            wordCount = 0,
+            language = SpeechLanguageRouter.normalizeLanguage(language),
+            targetPackId = overridePackId?.takeIf { SpeechEngineId.isNeural(it) } ?: activePackId
+        )
     }
 
     override fun speakSequence(words: List<String>) {
+        speakSequence(words = words, language = SpeechLanguageRouter.LANG_GREEK, overridePackId = null)
+    }
+
+    fun speakSequence(
+        words: List<String>,
+        language: String = SpeechLanguageRouter.LANG_GREEK,
+        overridePackId: String? = null
+    ) {
         val cleanedWords = words.map { it.trim() }.filter { it.isNotEmpty() }
         if (cleanedWords.isEmpty()) {
             onSpeechFinished()
             return
         }
-        launchPlayback(fullText = cleanedWords.joinToString(" "), wordCount = cleanedWords.size)
+        launchPlayback(
+            fullText = cleanedWords.joinToString(" "),
+            wordCount = cleanedWords.size,
+            language = SpeechLanguageRouter.normalizeLanguage(language),
+            targetPackId = overridePackId?.takeIf { SpeechEngineId.isNeural(it) } ?: activePackId
+        )
     }
 
     override fun stop() {
@@ -137,12 +163,14 @@ class SherpaNeuralSpeechEngine(
     suspend fun synthesizeForCacheOnly(
         packId: String,
         voiceKey: String,
-        text: String
+        text: String,
+        language: String = SpeechLanguageRouter.LANG_GREEK
     ): Boolean {
         val cleaned = text.trim()
+        val normLang = SpeechLanguageRouter.normalizeLanguage(language)
         if (cleaned.isEmpty() || !SpeechEngineId.isNeural(packId)) return false
-        if (audioCache.has(packId, voiceKey, cleaned)) return true
-        return synthesizeOnJniThread(packId, voiceKey, cleaned) != null
+        if (audioCache.has(packId, voiceKey, cleaned, normLang)) return true
+        return synthesizeOnJniThread(packId, voiceKey, cleaned, normLang) != null
     }
 
     suspend fun releaseModel(targetPackId: String? = null) {
@@ -164,11 +192,15 @@ class SherpaNeuralSpeechEngine(
         jniExecutor.shutdown()
     }
 
-    private fun launchPlayback(fullText: String, wordCount: Int) {
+    private fun launchPlayback(
+        fullText: String,
+        wordCount: Int,
+        language: String,
+        targetPackId: String
+    ) {
         activeSpeakJob?.cancel()
         pcmPlayer.stop()
 
-        val targetPackId = activePackId
         val targetVoiceKey = currentVoiceKeyFor(targetPackId)
         val utteranceId = UUID.randomUUID().toString()
 
@@ -183,7 +215,7 @@ class SherpaNeuralSpeechEngine(
                 }
 
                 val tStart = System.nanoTime()
-                val cached = audioCache.get(targetPackId, targetVoiceKey, fullText)
+                val cached = audioCache.get(targetPackId, targetVoiceKey, fullText, language)
                 val audioToPlay: CachedPcmAudio?
                 val fromCache: Boolean
 
@@ -191,7 +223,7 @@ class SherpaNeuralSpeechEngine(
                     audioToPlay = cached
                     fromCache = true
                 } else {
-                    audioToPlay = synthesizeOnJniThread(targetPackId, targetVoiceKey, fullText)
+                    audioToPlay = synthesizeOnJniThread(targetPackId, targetVoiceKey, fullText, language)
                     fromCache = false
                 }
 
@@ -246,18 +278,19 @@ class SherpaNeuralSpeechEngine(
     private suspend fun synthesizeOnJniThread(
         packId: String,
         voiceKey: String,
-        text: String
+        text: String,
+        language: String
     ): CachedPcmAudio? = withContext(jniDispatcher) {
         runCatching {
             val tts = ensureModelLoadedOnJniThread(packId) ?: return@withContext null
-            val genConfig = buildGenerationConfigOnJniThread(packId, voiceKey, tts)
+            val genConfig = buildGenerationConfigOnJniThread(packId, voiceKey, language, tts)
                 ?: return@withContext null
             val generated = tts.generateWithConfig(text = text, config = genConfig)
             if (generated.samples.isEmpty() || generated.sampleRate <= 0) {
                 return@withContext null
             }
             val pcm16 = UtteranceAudioCache.floatSamplesToPcm16(generated.samples)
-            audioCache.put(packId, voiceKey, text, pcm16, generated.sampleRate)
+            audioCache.put(packId, voiceKey, text, pcm16, generated.sampleRate, language)
             onCacheMutated()
             CachedPcmAudio(pcm16 = pcm16, sampleRate = generated.sampleRate)
         }.getOrNull()
@@ -266,17 +299,19 @@ class SherpaNeuralSpeechEngine(
     private fun buildGenerationConfigOnJniThread(
         packId: String,
         voiceKey: String,
+        language: String,
         tts: OfflineTts
     ): GenerationConfig? {
         return when (packId) {
             SpeechEngineId.SUPERTONIC -> {
                 val requestedSid = voiceKey.toIntOrNull() ?: 0
                 val safeSid = SupertonicSpeakerPresets.clampSpeakerId(requestedSid, tts.numSpeakers())
+                val langTag = SpeechLanguageRouter.normalizeLanguage(language)
                 GenerationConfig(
                     sid = safeSid,
                     speed = 1.0f,
                     numSteps = SUPERTONIC_NUM_STEPS,
-                    extra = mapOf("lang" to GREEK_LANG_TAG)
+                    extra = mapOf("lang" to langTag)
                 )
             }
 

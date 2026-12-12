@@ -108,6 +108,8 @@ fun CaregiverSettingsScreen(
     voiceStatus: GreekVoiceStatus,
     availableVoices: List<GreekVoiceInfo>,
     selectedVoiceName: String?,
+    availableEnglishVoices: List<GreekVoiceInfo> = emptyList(),
+    selectedEnglishVoiceName: String? = null,
     supertonicPackState: VoicePackUiState,
     pocketPackState: VoicePackUiState,
     isPocketRamEligible: Boolean,
@@ -168,6 +170,7 @@ fun CaregiverSettingsScreen(
     onRunSetupWizard: () -> Unit,
     onFolderNavSoundChange: (Boolean) -> Unit,
     onSelectVoice: (String) -> Unit,
+    onSelectEnglishVoice: (String) -> Unit = {},
     onSelectSpeechEngine: (String) -> Unit,
     onSelectNeuralSpeaker: (Int) -> Unit,
     onSelectPocketVoice: (String) -> Unit,
@@ -179,6 +182,7 @@ fun CaregiverSettingsScreen(
     onSpeechPitchChange: (Float) -> Unit,
     onResetSpeechTuning: () -> Unit,
     onTestGreekVoice: () -> Unit,
+    onTestEnglishVoice: () -> Unit = {},
     showWhatsNewBanner: Boolean = false,
     appUpdateState: AppUpdateState = AppUpdateState(),
     onDismissWhatsNewBanner: () -> Unit = {},
@@ -559,6 +563,8 @@ fun CaregiverSettingsScreen(
                                             voiceStatus = voiceStatus,
                                             availableVoices = availableVoices,
                                             selectedVoiceName = selectedVoiceName,
+                                            availableEnglishVoices = availableEnglishVoices,
+                                            selectedEnglishVoiceName = selectedEnglishVoiceName,
                                             supertonicPackState = supertonicPackState,
                                             pocketPackState = pocketPackState,
                                             isPocketRamEligible = isPocketRamEligible,
@@ -568,6 +574,7 @@ fun CaregiverSettingsScreen(
                                             speechRate = settings.speechRate,
                                             speechPitch = settings.speechPitch,
                                             onSelectVoice = onSelectVoice,
+                                            onSelectEnglishVoice = onSelectEnglishVoice,
                                             onSelectSpeechEngine = onSelectSpeechEngine,
                                             onSelectNeuralSpeaker = onSelectNeuralSpeaker,
                                             onSelectPocketVoice = onSelectPocketVoice,
@@ -578,7 +585,8 @@ fun CaregiverSettingsScreen(
                                             onSpeechRateChange = onSpeechRateChange,
                                             onSpeechPitchChange = onSpeechPitchChange,
                                             onResetSpeechTuning = onResetSpeechTuning,
-                                            onTestGreekVoice = onTestGreekVoice
+                                            onTestGreekVoice = onTestGreekVoice,
+                                            onTestEnglishVoice = onTestEnglishVoice
                                         )
 
                                         CaregiverSettingsTab.SYMBOLS -> SymbolsTab(
