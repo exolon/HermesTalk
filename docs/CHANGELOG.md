@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-12 (Build 24 — Pass 1)
+
+### Added
+- **Hold Delete to Clear Phrase (`F78`):** Added `MessageStripHoldPolicy` (`650 ms` standard, `max(800 ms, dwell + 450 ms)` when `Touch & Hold` dwell is active) and `HoldToClearBackspaceButton` on `MessageStrip` with a bottom-to-top fill indicator (honoring Reduced Motion), long-press haptic feedback, TalkBack click/long-click semantics, and preserved 1-tap `Undo` (`F25`).
+- **Share Composed Message as Text or PNG Picture Card (`F27`):** Added caregiver opt-in `showStripShareButton` (default `false` for Families Policy safety), `MessageCardRenderer` rendering symbol+Greek word PNG cards into `cacheDir/shared_cards/` (auto-pruning past 5 files), and `ShareMessageSheet` using `FileProvider` + `Intent.createChooser`.
+- **Muted-Volume & Low-Battery Top-Bar Alerts (`F34`):** Added `DeviceStatusMonitor` (`ContextCompat.RECEIVER_NOT_EXPORTED`, `rememberDeviceAlertStatus`, `DeviceStatusAlertPills`) with a 1-tap **Muted** pill raising media volume to 50% (only on explicit user tap) and a low-battery (`<= 15%`) pill.
+- **Session Private Mode (`F70a`):** Added ephemeral `isPrivateMode` (always resets `false` on cold launch) pausing `SentenceHistoryReducer.recordSpoken` writes while active, toggled from `HistoryFavoritesSheet` or Caregiver Settings with a subtle History-button dot indicator.
+- **Keyguard-Ready Fixed Geometry (`F20`):** Added `GridGeometryPolicy` (`8.dp` cell gap, `12.dp` outer padding) pinning coordinates across root boards, sub-folders, and pinned core panes for physical keyguards.
+- **Car / Travel Context Board Preset (`F76`):** Added `"car-travel-el-v1"` (`Αυτοκίνητο / Διαδρομή`) 3×3 board preset (`StarterCarTravel`) with bundled offline icons, selectable from Caregiver Settings behind the backup-reminder confirmation dialog.
+
 ## [0.9.12] - 2026-12-12 (Build 23)
 
 ### Security

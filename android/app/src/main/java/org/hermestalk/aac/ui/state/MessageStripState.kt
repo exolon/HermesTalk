@@ -3,6 +3,7 @@ package org.hermestalk.aac.ui.state
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.symbols.TileSymbolOverride
+import org.hermestalk.aac.ui.components.TouchActivationMode
 import java.util.UUID
 
 data class StripItem(
@@ -124,5 +125,24 @@ object AutoReturnPolicy {
             "always", "inherit" -> true
             else -> true
         }
+    }
+}
+
+/**
+ * Pure JVM policy for Hold-to-Clear on the Message Strip Delete/Backspace button (F78).
+ * Scales cleanly above Touch & Hold dwell duration so dwell users never trigger accidental clears.
+ */
+object MessageStripHoldPolicy {
+    const val DEFAULT_HOLD_TO_CLEAR_MS: Int = 650
+    const val MIN_DWELL_HOLD_TO_CLEAR_MS: Int = 800
+    const val DWELL_CLEAR_EXTRA_MS: Int = 450
+
+    fun resolveClearHoldDurationMs(
+        activationMode: TouchActivationMode,
+        touchHoldDurationMs: Int
+    ): Int = if (activationMode == TouchActivationMode.TOUCH_AND_HOLD) {
+        maxOf(MIN_DWELL_HOLD_TO_CLEAR_MS, touchHoldDurationMs + DWELL_CLEAR_EXTRA_MS)
+    } else {
+        DEFAULT_HOLD_TO_CLEAR_MS
     }
 }

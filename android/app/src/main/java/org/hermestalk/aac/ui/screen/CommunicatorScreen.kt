@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.NearMe
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -58,6 +59,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -68,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.R
+import org.hermestalk.aac.board.GridGeometryPolicy
 import org.hermestalk.aac.board.GuidedPathwayState
 import org.hermestalk.aac.board.WordSearchResult
 import org.hermestalk.aac.data.model.ObfBoard
@@ -83,6 +86,7 @@ import org.hermestalk.aac.keyboard.KeyboardLayoutMetrics
 import org.hermestalk.aac.symbols.BatchApplyOptions
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
+import org.hermestalk.aac.ui.components.DeviceStatusAlertPills
 import org.hermestalk.aac.ui.components.FlippedBannerOverlay
 import org.hermestalk.aac.ui.components.FringeGridPane
 import org.hermestalk.aac.ui.components.GreekKeyboardPane
@@ -91,15 +95,19 @@ import org.hermestalk.aac.ui.components.MessageStrip
 import org.hermestalk.aac.ui.components.PageScrollRequest
 import org.hermestalk.aac.ui.components.PinnedCorePane
 import org.hermestalk.aac.ui.components.ProvideGridTouchCoordinator
+import org.hermestalk.aac.ui.components.ShareMessageSheet
 import org.hermestalk.aac.ui.components.TouchActivationConfig
 import org.hermestalk.aac.ui.components.TouchActivationMode
+import org.hermestalk.aac.ui.components.rememberDeviceAlertStatus
 import org.hermestalk.aac.ui.screen.settings.CaregiverSettingsScreen
 import org.hermestalk.aac.ui.state.CaregiverLockState
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
 import org.hermestalk.aac.ui.state.CommunicatorUiState
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.LockdownStatus
+import org.hermestalk.aac.ui.state.MessageStripHoldPolicy
 import org.hermestalk.aac.ui.state.PagingMode
+import org.hermestalk.aac.ui.state.StripItem
 import org.hermestalk.aac.ui.state.TopBarLockUiState
 import org.hermestalk.aac.ui.state.rememberSystemReducedMotion
 import org.hermestalk.aac.ui.theme.ThemeMode
@@ -246,6 +254,13 @@ fun CommunicatorScreen(
     onQuickAddConfirm: () -> Unit = {},
     onTouchActivationModeChange: (TouchActivationMode) -> Unit = {},
     onTouchHoldDurationChange: (Int) -> Unit = {},
+    onShowStripShareButtonChange: (Boolean) -> Unit = {},
+    onDeviceAlertsEnabledChange: (Boolean) -> Unit = {},
+    onKeyguardFixedGeometryChange: (Boolean) -> Unit = {},
+    onPrivateModeChange: (Boolean) -> Unit = {},
+    isShareCardBusy: Boolean = false,
+    onShareStripAsText: (String) -> Unit = {},
+    onShareStripAsCardPng: (items: List<StripItem>, composingWord: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val boardset = uiState.boardset
@@ -254,8 +269,22 @@ fun CommunicatorScreen(
     val currentFolderTile = uiState.currentFolderTile
     val isReducedMotion = rememberSystemReducedMotion()
     val holdDurationMs = boardset?.profile?.lock?.holdMs ?: 2000
+    val clearHoldDurationMs = MessageStripHoldPolicy.resolveClearHoldDurationMs(
+        activationMode = uiState.settings.touchActivationMode,
+        touchHoldDurationMs = uiState.settings.touchHoldDurationMs
+    )
     var scrollToPageRequest by remember { mutableStateOf<PageScrollRequest?>(null) }
     var scrollRequestNonce by remember { mutableLongStateOf(0L) }
+    var speakAlertRefreshNonce by remember { mutableLongStateOf(0L) }
+    var showShareMessageSheet by remember { mutableStateOf(false) }
+    val (deviceAlertStatus, onUnmuteMediaTapped) = rememberDeviceAlertStatus(
+        enabled = uiState.settings.deviceAlertsEnabled,
+        refreshNonce = speakAlertRefreshNonce
+    )
+    val effectiveSpeakStrip: () -> Unit = {
+        speakAlertRefreshNonce += 1L
+        onSpeakStrip()
+    }
     val effectiveScrollRequest = uiState.pathwayScrollRequest ?: scrollToPageRequest
     val activeTouchConfig = TouchActivationConfig(
         mode = uiState.settings.touchActivationMode,
@@ -265,6 +294,10 @@ fun CommunicatorScreen(
     val pathwayFringeTileId = uiState.guidedPathway?.highlightedFringeButtonId(currentBoard?.id)
     val isAnySpotlightActive = uiState.guidedPathway != null && !uiState.isEditMode
     val lockState = uiState.caregiverLockState
+    val resolvedGeometry = GridGeometryPolicy.resolve(
+        keyguardFixedGeometry = uiState.settings.keyguardFixedGeometry,
+        boardLayoutGeometry = currentBoard?.extHermesLayoutGeometry
+    )
 
     ProvideGridTouchCoordinator {
     Box(
@@ -300,13 +333,22 @@ fun CommunicatorScreen(
             }
 
             else -> {
-                val outerPadding = (currentBoard.extHermesLayoutGeometry?.gridPaddingDp ?: 12).dp
+                val outerPadding = resolvedGeometry.outerPaddingDp.dp
 
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(outerPadding)
                 ) {
+                    if (uiState.settings.deviceAlertsEnabled && deviceAlertStatus.hasAnyAlert) {
+                        DeviceStatusAlertPills(
+                            status = deviceAlertStatus,
+                            onUnmuteTapped = onUnmuteMediaTapped,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+
                     if (uiState.guidedPathway != null && !uiState.isEditMode) {
                         GuidedPathwayBanner(
                             pathway = uiState.guidedPathway,
@@ -383,7 +425,7 @@ fun CommunicatorScreen(
                                     isSpeaking = uiState.isSpeaking,
                                     activeSpokenWordIndex = uiState.activeSpokenWordIndex,
                                     boardsetDir = boardset.boardsetDir,
-                                    onSpeak = onSpeakStrip,
+                                    onSpeak = effectiveSpeakStrip,
                                     onStopSpeaking = onStopSpeaking,
                                     onBackspace = onBackspace,
                                     onClear = onClearStrip,
@@ -394,6 +436,11 @@ fun CommunicatorScreen(
                                     onToggleSelectToken = onToggleSelectStripToken,
                                     onRemoveTokenAt = onRemoveStripTokenAt,
                                     onClearTokenSelection = onClearStripTokenSelection,
+                                    holdToClearDurationMs = clearHoldDurationMs,
+                                    isReducedMotion = isReducedMotion,
+                                    isPrivateMode = uiState.isPrivateMode,
+                                    showShareButton = uiState.settings.showStripShareButton,
+                                    onShareMessage = { showShareMessageSheet = true },
                                     isCompactPhone = true,
                                     composingWord = activeComposingWord,
                                     modifier = Modifier.fillMaxWidth()
@@ -406,6 +453,8 @@ fun CommunicatorScreen(
                                     isEditMode = uiState.isEditMode,
                                     isKeyboardOpen = uiState.isKeyboardOpen,
                                     isExploreMode = uiState.isExploreMode,
+                                    isPrivateMode = uiState.isPrivateMode,
+                                    showShareButton = uiState.settings.showStripShareButton,
                                     lockState = lockState,
                                     holdDurationMs = holdDurationMs,
                                     onClear = onClearStrip,
@@ -413,6 +462,7 @@ fun CommunicatorScreen(
                                     onOpenHistory = onOpenHistorySheet,
                                     onPlayChime = onPlayAttentionChime,
                                     onToggleFlip = onToggleFlipBanner,
+                                    onShareMessage = { showShareMessageSheet = true },
                                     onToggleKeyboard = onToggleKeyboard,
                                     onTurnOffExploreMode = { onExploreModeChange(false) },
                                     onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
@@ -435,7 +485,7 @@ fun CommunicatorScreen(
                                         isSpeaking = uiState.isSpeaking,
                                         activeSpokenWordIndex = uiState.activeSpokenWordIndex,
                                         boardsetDir = boardset.boardsetDir,
-                                        onSpeak = onSpeakStrip,
+                                        onSpeak = effectiveSpeakStrip,
                                         onStopSpeaking = onStopSpeaking,
                                         onBackspace = onBackspace,
                                         onClear = onClearStrip,
@@ -446,6 +496,11 @@ fun CommunicatorScreen(
                                         onToggleSelectToken = onToggleSelectStripToken,
                                         onRemoveTokenAt = onRemoveStripTokenAt,
                                         onClearTokenSelection = onClearStripTokenSelection,
+                                        holdToClearDurationMs = clearHoldDurationMs,
+                                        isReducedMotion = isReducedMotion,
+                                        isPrivateMode = uiState.isPrivateMode,
+                                        showShareButton = uiState.settings.showStripShareButton,
+                                        onShareMessage = { showShareMessageSheet = true },
                                         isCompactPhone = false,
                                         composingWord = activeComposingWord,
                                         modifier = Modifier.weight(1f)
@@ -552,10 +607,12 @@ fun CommunicatorScreen(
                                         isAnySpotlightActive = isAnySpotlightActive,
                                         isReducedMotion = isReducedMotion,
                                         touchConfig = activeTouchConfig,
+                                        fixedCellGapDp = resolvedGeometry.cellGapDp,
+                                        fixedPanePaddingDp = resolvedGeometry.corePanePaddingDp,
                                         onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
                                         modifier = Modifier.fillMaxWidth()
                                     )
-                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Spacer(modifier = Modifier.height(resolvedGeometry.paneSpacingDp.dp))
                                 }
 
                                 FringeGridPane(
@@ -589,6 +646,7 @@ fun CommunicatorScreen(
                                     touchConfig = activeTouchConfig,
                                     isReducedMotion = isReducedMotion,
                                     scrollToPageRequest = effectiveScrollRequest,
+                                    fixedCellGapDp = resolvedGeometry.cellGapDp,
                                     onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
                                     modifier = Modifier
                                         .weight(1f)
@@ -616,12 +674,14 @@ fun CommunicatorScreen(
                                         isAnySpotlightActive = isAnySpotlightActive,
                                         isReducedMotion = isReducedMotion,
                                         touchConfig = activeTouchConfig,
+                                        fixedCellGapDp = resolvedGeometry.cellGapDp,
+                                        fixedPanePaddingDp = resolvedGeometry.corePanePaddingDp,
                                         onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
                                         modifier = Modifier
                                             .weight(0.32f)
                                             .fillMaxHeight()
                                     )
-                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Spacer(modifier = Modifier.width(resolvedGeometry.paneSpacingDp.dp))
                                 }
 
                                 FringeGridPane(
@@ -655,6 +715,7 @@ fun CommunicatorScreen(
                                     touchConfig = activeTouchConfig,
                                     isReducedMotion = isReducedMotion,
                                     scrollToPageRequest = effectiveScrollRequest,
+                                    fixedCellGapDp = resolvedGeometry.cellGapDp,
                                     onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
                                     modifier = Modifier
                                         .weight(if (pinnedCore != null) 0.68f else 1f)
@@ -671,7 +732,7 @@ fun CommunicatorScreen(
             FlippedBannerOverlay(
                 items = uiState.stripState.items,
                 isSpeaking = uiState.isSpeaking,
-                onReplay = onSpeakStrip,
+                onReplay = effectiveSpeakStrip,
                 onStopSpeaking = onStopSpeaking,
                 onDismiss = onDismissFlipBanner
             )
@@ -682,6 +743,7 @@ fun CommunicatorScreen(
                 selectedTab = uiState.caregiverSettingsTab,
                 settings = uiState.settings,
                 isExploreMode = uiState.isExploreMode,
+                isPrivateMode = uiState.isPrivateMode,
                 activeStarterId = uiState.boardset?.profile?.activeStarterId ?: "starter_el_l2_4x5",
                 lastAppliedSymbolPackId = uiState.boardset?.profile?.lastAppliedSymbolPackId,
                 voiceStatus = uiState.voiceStatus,
@@ -733,6 +795,10 @@ fun CommunicatorScreen(
                 onSpeakOnTapChange = onSpeakOnTapChange,
                 onAutoReturnChange = onAutoReturnChange,
                 onModelingHaloChange = onModelingHaloChange,
+                onShowStripShareButtonChange = onShowStripShareButtonChange,
+                onDeviceAlertsEnabledChange = onDeviceAlertsEnabledChange,
+                onKeyguardFixedGeometryChange = onKeyguardFixedGeometryChange,
+                onPrivateModeChange = onPrivateModeChange,
                 onThemeModeChange = onThemeModeChange,
                 onOledTrueBlackChange = onOledTrueBlackChange,
                 onFullScreenChange = onFullScreenChange,
@@ -788,7 +854,30 @@ fun CommunicatorScreen(
                 onClearHistory = onClearSentenceHistory,
                 onSharePlainText = onShareHistoryPlainText,
                 onCopyPhrase = onCopyHistoryPhrase,
+                isPrivateMode = uiState.isPrivateMode,
+                onPrivateModeChange = onPrivateModeChange,
+                showRowShareButton = uiState.settings.showStripShareButton,
+                onShareSinglePhrase = onShareStripAsText,
                 onDismiss = onCloseHistorySheet
+            )
+        }
+
+        if (showShareMessageSheet) {
+            val activeComposing = if (uiState.isKeyboardOpen && !uiState.isEditMode) {
+                uiState.keyboardDraft.draftWord.trim()
+            } else {
+                ""
+            }
+            val fullPhrase = buildList {
+                addAll(uiState.stripState.items.map { it.label })
+                if (activeComposing.isNotEmpty()) add(activeComposing)
+            }.joinToString(" ")
+            ShareMessageSheet(
+                phrasePreview = fullPhrase,
+                isBusy = isShareCardBusy,
+                onShareAsText = { onShareStripAsText(fullPhrase) },
+                onShareAsPictureCard = { onShareStripAsCardPng(uiState.stripState.items, activeComposing) },
+                onDismiss = { showShareMessageSheet = false }
             )
         }
 
@@ -983,6 +1072,8 @@ private fun CompactPhoneUtilityStrip(
     isEditMode: Boolean,
     isKeyboardOpen: Boolean,
     isExploreMode: Boolean,
+    isPrivateMode: Boolean,
+    showShareButton: Boolean,
     lockState: CaregiverLockState,
     holdDurationMs: Int,
     onClear: () -> Unit,
@@ -990,6 +1081,7 @@ private fun CompactPhoneUtilityStrip(
     onOpenHistory: () -> Unit,
     onPlayChime: () -> Unit,
     onToggleFlip: () -> Unit,
+    onShareMessage: () -> Unit,
     onToggleKeyboard: () -> Unit,
     onTurnOffExploreMode: () -> Unit,
     onHoldUnlocked: () -> Unit,
@@ -1026,12 +1118,30 @@ private fun CompactPhoneUtilityStrip(
             }
         }
 
-        FilledTonalIconButton(
-            onClick = onOpenHistory,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-            modifier = Modifier.size(38.dp)
-        ) {
-            Icon(Icons.Rounded.History, contentDescription = stringResource(R.string.strip_history_cd), modifier = Modifier.size(19.dp))
+        Box(modifier = Modifier.size(38.dp)) {
+            FilledTonalIconButton(
+                onClick = onOpenHistory,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.History,
+                    contentDescription = stringResource(
+                        if (isPrivateMode) R.string.strip_history_private_cd else R.string.strip_history_cd
+                    ),
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            if (isPrivateMode) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp)
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.tertiary)
+                )
+            }
         }
 
         FilledTonalIconButton(
@@ -1053,6 +1163,21 @@ private fun CompactPhoneUtilityStrip(
             modifier = Modifier.size(38.dp)
         ) {
             Icon(Icons.Rounded.ScreenRotation, contentDescription = "Περιστροφή 180°", modifier = Modifier.size(19.dp))
+        }
+
+        if (showShareButton) {
+            FilledTonalIconButton(
+                onClick = onShareMessage,
+                enabled = stripHasContent,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                modifier = Modifier.size(38.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Share,
+                    contentDescription = stringResource(R.string.strip_share_cd),
+                    modifier = Modifier.size(19.dp)
+                )
+            }
         }
 
         if (!isEditMode) {

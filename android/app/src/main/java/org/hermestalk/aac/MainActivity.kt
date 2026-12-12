@@ -29,6 +29,7 @@ import org.hermestalk.aac.audio.TileVoiceRecorder
 import org.hermestalk.aac.data.repository.BoardsetRepository
 import org.hermestalk.aac.data.repository.SentenceHistoryReducer
 import org.hermestalk.aac.export.BoardPdfExporter
+import org.hermestalk.aac.export.MessageCardRenderer
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.media.LocalPhotoStore
 import org.hermestalk.aac.security.SensitiveClipboardHelper
@@ -43,6 +44,7 @@ import org.hermestalk.aac.ui.state.CommunicatorViewModel
 import org.hermestalk.aac.ui.state.DeviceLockdownManager
 import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PhotoCaptureDestination
+import org.hermestalk.aac.ui.state.StripItem
 import org.hermestalk.aac.ui.state.SystemBarVisibilityPolicy
 import org.hermestalk.aac.ui.theme.HermesTalkTheme
 import org.hermestalk.aac.update.PlayStoreAppUpdateChecker
@@ -81,6 +83,7 @@ class MainActivity : AppCompatActivity() {
     private val isRecordingTileAudioState = mutableStateOf(false)
     private val micPermissionDeniedState = mutableStateOf(false)
     private val isPdfExportBusyState = mutableStateOf(false)
+    private val isShareCardBusyState = mutableStateOf(false)
     private var pendingSharedPdfFile: java.io.File? = null
     private var isAwaitingMicPermission: Boolean = false
     private val tileVoiceRecorder: TileVoiceRecorder by lazy { TileVoiceRecorder(applicationContext) }
@@ -381,7 +384,14 @@ class MainActivity : AppCompatActivity() {
                         onQuickAddSelectStyle = viewModel::selectQuickAddStyle,
                         onQuickAddConfirm = { viewModel.confirmQuickAddWord() },
                         onTouchActivationModeChange = viewModel::setTouchActivationMode,
-                        onTouchHoldDurationChange = viewModel::setTouchHoldDurationMs
+                        onTouchHoldDurationChange = viewModel::setTouchHoldDurationMs,
+                        onShowStripShareButtonChange = viewModel::setShowStripShareButton,
+                        onDeviceAlertsEnabledChange = viewModel::setDeviceAlertsEnabled,
+                        onKeyguardFixedGeometryChange = viewModel::setKeyguardFixedGeometry,
+                        onPrivateModeChange = viewModel::setPrivateMode,
+                        isShareCardBusy = isShareCardBusyState.value,
+                        onShareStripAsText = ::shareComposedPhraseAsText,
+                        onShareStripAsCardPng = ::shareComposedPhraseAsCardPng
                     )
 
                     val activeCrop = uiState.pendingPhotoCrop
@@ -547,6 +557,54 @@ class MainActivity : AppCompatActivity() {
                 }
             }.onFailure {
                 Toast.makeText(this@MainActivity, getString(R.string.pdf_export_error), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun shareComposedPhraseAsText(phrase: String) {
+        val clean = phrase.trim()
+        if (clean.isEmpty()) return
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, clean)
+        }
+        runCatching {
+            startActivity(Intent.createChooser(shareIntent, getString(R.string.share_message_sheet_title)))
+        }
+    }
+
+    private fun shareComposedPhraseAsCardPng(items: List<StripItem>, composingWord: String) {
+        val boardset = viewModel.uiState.value.boardset ?: return
+        if (isShareCardBusyState.value) return
+        if (items.isEmpty() && composingWord.isBlank()) return
+        isShareCardBusyState.value = true
+        lifecycleScope.launch {
+            val result = runCatching {
+                MessageCardRenderer.renderMessageCardPng(
+                    context = applicationContext,
+                    items = items,
+                    composingWord = composingWord,
+                    boardsetDir = boardset.boardsetDir,
+                    symbolBitmapLoader = viewModel.symbolBitmapLoader
+                )
+            }
+            isShareCardBusyState.value = false
+            result.onSuccess { cardFile ->
+                val uri = FileProvider.getUriForFile(
+                    this@MainActivity,
+                    "${applicationContext.packageName}.fileprovider",
+                    cardFile
+                )
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "image/png"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                runCatching {
+                    startActivity(Intent.createChooser(shareIntent, getString(R.string.share_message_sheet_title)))
+                }
+            }.onFailure {
+                Toast.makeText(this@MainActivity, getString(R.string.share_message_error), Toast.LENGTH_SHORT).show()
             }
         }
     }

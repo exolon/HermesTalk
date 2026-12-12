@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -39,6 +40,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -74,6 +76,10 @@ fun HistoryFavoritesSheet(
     onClearHistory: () -> Unit,
     onSharePlainText: (includeRecent: Boolean) -> Unit,
     onCopyPhrase: (String) -> Unit = {},
+    isPrivateMode: Boolean = false,
+    onPrivateModeChange: (Boolean) -> Unit = {},
+    showRowShareButton: Boolean = false,
+    onShareSinglePhrase: (String) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -119,6 +125,53 @@ fun HistoryFavoritesSheet(
                 }
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
+                }
+            }
+
+            // Session-scoped Private Mode toggle & pause banner (F70a)
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (isPrivateMode) {
+                    MaterialTheme.colorScheme.tertiaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                },
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (isPrivateMode) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outlineVariant
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VisibilityOff,
+                        contentDescription = null,
+                        tint = if (isPrivateMode) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.private_mode_title),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (isPrivateMode) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(
+                                if (isPrivateMode) R.string.private_mode_banner_paused
+                                else R.string.private_mode_sheet_desc
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isPrivateMode) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = isPrivateMode,
+                        onCheckedChange = onPrivateModeChange
+                    )
                 }
             }
 
@@ -225,11 +278,13 @@ fun HistoryFavoritesSheet(
                         PhraseHistoryRow(
                             entry = entry,
                             isFavorited = history.isPhraseFavorited(entry.text),
+                            showShareButton = showRowShareButton,
                             onSpeak = {
                                 onSpeakEntry(entry)
                                 onDismiss()
                             },
                             onCopy = { onCopyPhrase(entry.text) },
+                            onShare = { onShareSinglePhrase(entry.text) },
                             onToggleFavorite = { onToggleFavorite(entry.text, entry.resolvedTokens()) }
                         )
                     }
@@ -295,8 +350,10 @@ fun HistoryFavoritesSheet(
 private fun PhraseHistoryRow(
     entry: HistoryPhraseEntry,
     isFavorited: Boolean,
+    showShareButton: Boolean,
     onSpeak: () -> Unit,
     onCopy: () -> Unit,
+    onShare: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
     Surface(
@@ -333,6 +390,15 @@ private fun PhraseHistoryRow(
                     contentDescription = stringResource(R.string.history_copy_phrase_cd),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+            if (showShareButton) {
+                IconButton(onClick = onShare) {
+                    Icon(
+                        imageVector = Icons.Rounded.Share,
+                        contentDescription = stringResource(R.string.strip_share_cd),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             IconButton(onClick = onToggleFavorite) {
                 Icon(

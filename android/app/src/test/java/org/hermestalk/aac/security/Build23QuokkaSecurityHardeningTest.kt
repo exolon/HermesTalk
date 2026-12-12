@@ -282,9 +282,8 @@ class Build23QuokkaSecurityHardeningTest {
         assertFalse(stalePdf.exists())
         assertTrue(freshPdf.exists())
 
-        val latest = AppChangelog.entries.first()
-        assertEquals("0.9.12", latest.version)
-        assertEquals(23, latest.buildNumber)
+        val build23 = AppChangelog.entries.first { it.buildNumber == 23 }
+        assertEquals("0.9.12", build23.version)
 
         val resDir = listOf(
             File("src/main/res"),

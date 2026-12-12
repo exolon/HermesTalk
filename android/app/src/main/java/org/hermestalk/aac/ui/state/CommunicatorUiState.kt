@@ -167,6 +167,9 @@ data class CaregiverRuntimeSettings(
     val touchActivationMode: TouchActivationMode = TouchActivationMode.ON_TAP,
     val touchHoldDurationMs: Int = TouchActivationMode.DEFAULT_HOLD_DURATION_MS,
     val requireCaregiverLock: Boolean = true,
+    val showStripShareButton: Boolean = false,
+    val deviceAlertsEnabled: Boolean = true,
+    val keyguardFixedGeometry: Boolean = false,
     val speechRate: Float = TtsSpeaker.DEFAULT_SPEECH_RATE,
     val speechPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH,
     val speechEngineId: String = SpeechEngineId.SYSTEM,
@@ -187,6 +190,8 @@ data class CommunicatorUiState(
     val stripState: MessageStripState = MessageStripState(),
     val sentenceHistory: SentenceHistoryData = SentenceHistoryData(),
     val isHistorySheetOpen: Boolean = false,
+    // Ephemeral session toggle (F70a): always defaults OFF on cold launch and never persisted.
+    val isPrivateMode: Boolean = false,
     val isSpeaking: Boolean = false,
     val activeSpokenWordIndex: Int? = null,
     val isBannerFlipped: Boolean = false,

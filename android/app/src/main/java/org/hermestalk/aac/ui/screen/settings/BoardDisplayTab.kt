@@ -78,6 +78,7 @@ import org.hermestalk.aac.ui.theme.ThemeMode
 fun BoardDisplayTab(
     settings: CaregiverRuntimeSettings,
     isExploreMode: Boolean,
+    isPrivateMode: Boolean = false,
     activeStarterId: String,
     lastAppliedSymbolPackId: String?,
     symbolPacks: SymbolPacksSnapshot,
@@ -105,6 +106,10 @@ fun BoardDisplayTab(
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
     onModelingHaloChange: (Boolean) -> Unit,
+    onShowStripShareButtonChange: (Boolean) -> Unit = {},
+    onDeviceAlertsEnabledChange: (Boolean) -> Unit = {},
+    onKeyguardFixedGeometryChange: (Boolean) -> Unit = {},
+    onPrivateModeChange: (Boolean) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
     onFullScreenChange: (Boolean) -> Unit,
@@ -194,6 +199,30 @@ fun BoardDisplayTab(
             subtitle = stringResource(R.string.board_modeling_halo_desc),
             checked = settings.modelingHaloEnabled,
             onCheckedChange = onModelingHaloChange
+        )
+        SwitchSettingsCard(
+            title = stringResource(R.string.board_strip_share_title),
+            subtitle = stringResource(R.string.board_strip_share_desc),
+            checked = settings.showStripShareButton,
+            onCheckedChange = onShowStripShareButtonChange
+        )
+        SwitchSettingsCard(
+            title = stringResource(R.string.board_device_alerts_title),
+            subtitle = stringResource(R.string.board_device_alerts_desc),
+            checked = settings.deviceAlertsEnabled,
+            onCheckedChange = onDeviceAlertsEnabledChange
+        )
+        SwitchSettingsCard(
+            title = stringResource(R.string.private_mode_title),
+            subtitle = stringResource(R.string.private_mode_settings_desc),
+            checked = isPrivateMode,
+            onCheckedChange = onPrivateModeChange
+        )
+        SwitchSettingsCard(
+            title = stringResource(R.string.board_keyguard_fixed_title),
+            subtitle = stringResource(R.string.board_keyguard_fixed_desc),
+            checked = settings.keyguardFixedGeometry,
+            onCheckedChange = onKeyguardFixedGeometryChange
         )
         SegmentedSettingsCard(
             title = stringResource(R.string.board_keyboard_layout_title),

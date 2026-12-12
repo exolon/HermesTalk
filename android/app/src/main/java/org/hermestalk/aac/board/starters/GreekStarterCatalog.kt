@@ -26,10 +26,11 @@ object GreekStarterCatalog {
     const val LEVEL_1_ID = "starter_el_l1_3x3"
     const val LEVEL_2_ID = "starter_el_l2_4x5"
     const val LEVEL_3_ID = "starter_el_l3_5x6"
+    const val CAR_TRAVEL_ID = "car-travel-el-v1"
 
     const val DEFAULT_STARTER_ID = LEVEL_2_ID
 
-    val ALL: List<StarterBoardsetSpec> by lazy {
+    val PROGRESSION_LEVELS: List<StarterBoardsetSpec> by lazy {
         val dummyDir = File(".")
         val dummyProfile = UserProfile(id = "catalog-probe")
         listOf(
@@ -60,8 +61,21 @@ object GreekStarterCatalog {
         )
     }
 
+    val ALL: List<StarterBoardsetSpec> by lazy {
+        val dummyDir = File(".")
+        val dummyProfile = UserProfile(id = "catalog-probe")
+        PROGRESSION_LEVELS + createSpec(
+            id = CAR_TRAVEL_ID,
+            titleRes = R.string.starter_car_travel_title,
+            descriptionRes = R.string.starter_car_travel_desc,
+            gridRows = 3,
+            gridColumns = 3,
+            boardset = StarterCarTravel.build(CAR_TRAVEL_ID, dummyDir, dummyProfile)
+        )
+    }
+
     fun normalizeId(starterId: String?): String = when (starterId) {
-        LEVEL_1_ID, LEVEL_2_ID, LEVEL_3_ID -> starterId
+        LEVEL_1_ID, LEVEL_2_ID, LEVEL_3_ID, CAR_TRAVEL_ID -> starterId
         else -> DEFAULT_STARTER_ID
     }
 
@@ -76,6 +90,7 @@ object GreekStarterCatalog {
         return when (safeId) {
             LEVEL_1_ID -> StarterLevel1Early.build(boardsetId, boardsetDir, updatedProfile)
             LEVEL_3_ID -> StarterLevel3Expanding.build(boardsetId, boardsetDir, updatedProfile)
+            CAR_TRAVEL_ID -> StarterCarTravel.build(boardsetId, boardsetDir, updatedProfile)
             else -> StarterLevel2CoreFringe.build(boardsetId, boardsetDir, updatedProfile)
         }
     }
