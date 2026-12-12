@@ -119,6 +119,7 @@ fun FringeGridPane(
     isReducedMotion: Boolean = false,
     scrollToPageRequest: PageScrollRequest? = null,
     showQuickAddInFolderHeader: Boolean = false,
+    fixedCellGapDp: Int? = null,
     onQuickAddInFolder: ((boardId: String) -> Unit)? = null
 ) {
     val targetFrame = FringeBoardFrame(
@@ -183,6 +184,7 @@ fun FringeGridPane(
             isReducedMotion = isReducedMotion,
             scrollToPageRequest = scrollToPageRequest,
             showQuickAddInFolderHeader = showQuickAddInFolderHeader,
+            fixedCellGapDp = fixedCellGapDp,
             onQuickAddInFolder = onQuickAddInFolder
         )
     }
@@ -217,11 +219,12 @@ private fun FringeBoardBody(
     isReducedMotion: Boolean,
     scrollToPageRequest: PageScrollRequest?,
     showQuickAddInFolderHeader: Boolean,
+    fixedCellGapDp: Int?,
     onQuickAddInFolder: ((boardId: String) -> Unit)?
 ) {
     val buttonMap = remember(board) { board.buttonMap() }
     val imageMap = remember(board) { board.imageMap() }
-    val cellGap: Dp = (board.extHermesLayoutGeometry?.cellGapDp ?: 8).dp
+    val cellGap: Dp = (fixedCellGapDp ?: board.extHermesLayoutGeometry?.cellGapDp ?: 8).dp
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (!isAtHome) {

@@ -81,6 +81,21 @@ internal class SettingsPreferencesHandler(
         transformState = { it.copy(settings = it.settings.copy(modelingHaloEnabled = enabled)) }
     )
 
+    fun setShowStripShareButton(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(showStripShareButton = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(showStripShareButton = enabled)) }
+    )
+
+    fun setDeviceAlertsEnabled(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(deviceAlertsEnabled = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(deviceAlertsEnabled = enabled)) }
+    )
+
+    fun setKeyguardFixedGeometry(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(keyguardFixedGeometry = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(keyguardFixedGeometry = enabled)) }
+    )
+
     fun setTouchActivationMode(mode: TouchActivationMode) = persistProfileUpdate(
         transformProfile = {
             it.copy(

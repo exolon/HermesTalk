@@ -22,6 +22,10 @@ object SettingCardId {
     const val SPEAK_ON_TAP = "speak_on_tap"
     const val AUTO_RETURN = "auto_return"
     const val MODELING_HALO = "modeling_halo"
+    const val SHOW_STRIP_SHARE = "show_strip_share"
+    const val DEVICE_ALERTS = "device_alerts"
+    const val PRIVATE_MODE = "private_mode"
+    const val KEYGUARD_FIXED_GEOMETRY = "keyguard_fixed_geometry"
     const val KEYBOARD_LAYOUT = "keyboard_layout"
     const val KEYBOARD_MODE = "keyboard_mode"
     const val KEYBOARD_SPEAK_SPACE = "keyboard_speak_space"
@@ -127,9 +131,9 @@ object SettingsSearchCatalog {
             tab = CaregiverSettingsTab.BOARD_DISPLAY,
             titleEn = "Greek Starter Boardsets",
             titleEl = "Ελληνικοί Πίνακες Εκκίνησης",
-            descEn = "Switch between Level 1 (3x3), Level 2 (4x5), and Level 3 (5x6) grids.",
-            descEl = "Εναλλαγή μεταξύ Επίπεδο 1 (3x3), Επίπεδο 2 (4x5) και Επίπεδο 3 (5x6).",
-            keywords = listOf("starter", "level", "grid", "size", "3x3", "4x5", "5x6", "boardset", "επιπεδο", "πινακας", "εκκινηση", "πλεγμα")
+            descEn = "Switch between Level 1 (3x3), Level 2 (4x5), Level 3 (5x6), and Car / Travel (3x3) boards.",
+            descEl = "Εναλλαγή μεταξύ Επίπεδο 1 (3x3), Επίπεδο 2 (4x5), Επίπεδο 3 (5x6) και Αυτοκίνητο / Διαδρομή.",
+            keywords = listOf("starter", "level", "grid", "size", "3x3", "4x5", "5x6", "boardset", "car", "travel", "επιπεδο", "πινακας", "εκκινηση", "πλεγμα", "αυτοκινητο", "διαδρομη")
         ),
         SettingsSearchEntry(
             id = SettingCardId.CAREGIVER_LANGUAGE,
@@ -211,6 +215,42 @@ object SettingsSearchCatalog {
             descEn = "Show a gentle high-contrast pulse ring around tapped tiles during coaching.",
             descEl = "Απαλή επισήμανση γύρω από το πατημένο πλακίδιο κατά τη μοντελοποίηση.",
             keywords = listOf("halo", "modeling", "pulse", "partner", "coaching", "φωτοστεφανο", "μοντελοποιηση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SHOW_STRIP_SHARE,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Share Button on Message Strip",
+            titleEl = "Κουμπί Κοινοποίησης στη Μπάρα Φράσης",
+            descEn = "Allow sharing composed messages as plain text or a symbol picture card (PNG).",
+            descEl = "Επιτρέπει την κοινοποίηση φράσεων ως κείμενο ή κάρτα εικόνων (PNG).",
+            keywords = listOf("share", "export", "card", "png", "message", "strip", "κοινοποιηση", "καρτα", "φραση", "μπαρα")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.DEVICE_ALERTS,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Muted Volume & Low Battery Alerts",
+            titleEl = "Ειδοποιήσεις Σίγασης & Χαμηλής Μπαταρίας",
+            descEn = "Show top-bar warning pills when media volume is muted or battery drops to 15% or lower.",
+            descEl = "Εμφάνιση ειδοποιήσεων όταν ο ήχος είναι στο 0 ή η μπαταρία πέσει κάτω από 15%.",
+            keywords = listOf("mute", "volume", "battery", "alert", "warning", "sound", "σιγαση", "ενταση", "μπαταρια", "ειδοποιηση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.PRIVATE_MODE,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Private Mode (Pause History)",
+            titleEl = "Ιδιωτική Λειτουργία (Παύση Ιστορικού)",
+            descEn = "Temporarily pause automatic saving of spoken phrases to Sentence History for this session.",
+            descEl = "Προσωρινή παύση της αυτόματης καταγραφής φράσεων στο Ιστορικό για αυτή τη συνεδρία.",
+            keywords = listOf("private", "privacy", "history", "pause", "incognito", "ιδιωτικη", "απορρητο", "ιστορικο", "παυση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.KEYGUARD_FIXED_GEOMETRY,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Keyguard-Ready Fixed Geometry",
+            titleEl = "Σταθερή Γεωμετρία για Πλέγμα (Keyguard)",
+            descEn = "Pin fixed cell spacing and outer padding across boards for physical acrylic or 3D-printed keyguards.",
+            descEl = "Κλειδώνει σταθερά κενά και περιθώρια για φυσικά προστατευτικά πλέγματα keyguard.",
+            keywords = listOf("keyguard", "acrylic", "geometry", "spacing", "padding", "fixed", "πλεγμα", "σταθερο", "γεωμετρια")
         ),
         SettingsSearchEntry(
             id = SettingCardId.KEYBOARD_LAYOUT,
@@ -322,7 +362,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.FOLDER_NAV_SOUND,
-            tab = CaregiverSettingsTab.VOICES_SPEECH,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
             titleEn = "Folder Navigation Sound",
             titleEl = "Ήχος Πλοήγησης Φακέλων",
             descEn = "Play a soft acoustic wood-pop cue when opening or leaving folders.",
@@ -433,9 +473,9 @@ object SettingsSearchCatalog {
             tab = CaregiverSettingsTab.CREDITS_LICENSES,
             titleEn = "Contributors & Team",
             titleEl = "Συντελεστές & Ομάδα",
-            descEn = "Themistocles Papassilekas, Athena Kakogianni, Dr. Nikos Kiourtis, Maritina Dimopoulou and closed-testing families & therapists.",
-            descEl = "Θεμιστοκλής Παπασιλέκας, Αθηνά Κακογιάννη, Δρ. Νίκος Κιούρτης, Μαριτίνα Δημοπούλου και οι οικογένειες & λογοθεραπευτές της κλειστής δοκιμής.",
-            keywords = listOf("credits", "contributors", "team", "author", "clinical", "security", "beta", "συντελεστες", "ομαδα", "αθηνα", "νικος", "θεμιστοκλης", "μαριτινα")
+            descEn = "Themistocles Papassilekas, Athena Kakoyianni, SLP, Dr. Nikos Kiourtis, Maritina Dimopoulou and closed-testing families & therapists.",
+            descEl = "Θεμιστοκλής Παπασιλέκας, Αθηνά Κακογιάννη, Λογοθεραπεύτρια, Δρ. Νίκος Κιούρτης, Μαριτίνα Δημοπούλου και οι οικογένειες & λογοθεραπευτές της κλειστής δοκιμής.",
+            keywords = listOf("credits", "contributors", "team", "author", "clinical", "slp", "kakoyianni", "security", "beta", "συντελεστες", "ομαδα", "αθηνα", "λογοθεραπευτρια", "νικος", "θεμιστοκλης", "μαριτινα")
         ),
         SettingsSearchEntry(
             id = SettingCardId.QUOKKA_AUDIT,

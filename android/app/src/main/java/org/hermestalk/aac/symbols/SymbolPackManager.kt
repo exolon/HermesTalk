@@ -13,10 +13,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.hermestalk.aac.BuildConfig
+import org.hermestalk.aac.security.SafeDownloadPolicy
 import java.io.File
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
@@ -120,7 +120,7 @@ class SymbolPackManager(
                 }
 
                 val expectedSha = definition.expectedSha256.lowercase()
-                if (actualSha != expectedSha) {
+                if (!SafeDownloadPolicy.verifySha256(actualSha, expectedSha)) {
                     partFile.delete()
                     stateFlow.value = SymbolPackUiState(
                         packId = packId,
@@ -188,7 +188,10 @@ class SymbolPackManager(
         partFile: File,
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit
     ): String {
-        val connection = openFollowingRedirects(definition.downloadUrl)
+        val connection = SafeDownloadPolicy.openValidatedHttpsConnection(
+            startUrl = definition.downloadUrl,
+            userAgent = "HermesTalk-Android/${BuildConfig.VERSION_NAME}"
+        )
         try {
             val code = connection.responseCode
             if (code !in 200..299) {
@@ -225,30 +228,6 @@ class SymbolPackManager(
         } finally {
             connection.disconnect()
         }
-    }
-
-    private fun openFollowingRedirects(startUrl: String): HttpURLConnection {
-        var currentUrl = startUrl
-        repeat(MAX_REDIRECTS) {
-            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = false
-                connectTimeout = 20_000
-                readTimeout = 60_000
-                setRequestProperty("User-Agent", "HermesTalk-Android/0.6.0")
-            }
-            val status = conn.responseCode
-            if (status in listOf(301, 302, 303, 307, 308)) {
-                val location = conn.getHeaderField("Location")
-                conn.disconnect()
-                if (location.isNullOrBlank()) {
-                    throw IOException("Redirect without Location header for $currentUrl")
-                }
-                currentUrl = URL(URL(currentUrl), location).toString()
-            } else {
-                return conn
-            }
-        }
-        throw IOException("Too many redirects downloading $startUrl")
     }
 
     private fun refreshPackState(definition: SymbolPackDefinition) {
@@ -290,7 +269,6 @@ class SymbolPackManager(
 
     companion object {
         private const val MIN_VALID_SQLITE_BYTES = 4096L
-        private const val MAX_REDIRECTS = 6
         private const val PROGRESS_EMIT_STEP_BYTES = 256L * 1024L
 
         private fun queryStatFsAvailableBytes(dir: File): Long {

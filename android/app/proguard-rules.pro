@@ -49,3 +49,10 @@
 -keepclasseswithmembers class org.hermestalk.aac.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+# Strip verbose, debug, and info Android Log calls in release builds (F75)
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}

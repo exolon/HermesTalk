@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-12 (Build 24)
+
+### Added
+- **Material 3 Expressive Adaptive Two-Pane & Segmented Caregiver Settings (`F77`):** Upgraded `SettingsLayoutPolicy`, `SettingsCard` (`SettingsSegmentedGroup`, `SegmentedCardPosition`, `SettingsOledPalette`), `SettingsNavigationPane`, `CaregiverSettingsScreen`, and all category tabs to render an adaptive 35%/65% two-pane layout on `>= 600dp` tablets (hiding circular pastel category icon badges whenever left-pane width `< 260dp` so Greek labels never clip), single-pane category drill-down with `BackHandler` interception on `< 600dp` phones, grouped segmented cards (`20dp` outer / `4dp` inner corners, `2dp` sibling gaps, `12dp` group spacing), pill cross-tab search in both layouts, and calibrated OLED True Black surfaces (`#000000` canvas, `#121214` containers, `#1C1C1F` selected pill & search fill).
+- **Hold Delete to Clear Phrase (`F78`):** Added `MessageStripHoldPolicy` (`650 ms` standard, `max(800 ms, dwell + 450 ms)` when `Touch & Hold` dwell is active) and `HoldToClearBackspaceButton` on `MessageStrip` with a bottom-to-top fill indicator (honoring Reduced Motion), long-press haptic feedback, TalkBack click/long-click semantics, and preserved 1-tap `Undo` (`F25`).
+- **Share Composed Message as Text or PNG Picture Card (`F27`):** Added caregiver opt-in `showStripShareButton` (default `false` for Families Policy safety), `MessageCardRenderer` rendering symbol+Greek word PNG cards into `cacheDir/shared_cards/` (auto-pruning past 5 files), and `ShareMessageSheet` using `FileProvider` + `Intent.createChooser`.
+- **Muted-Volume & Low-Battery Top-Bar Alerts (`F34`):** Added `DeviceStatusMonitor` (`ContextCompat.RECEIVER_NOT_EXPORTED`, `rememberDeviceAlertStatus`, `DeviceStatusAlertPills`) with a 1-tap **Muted** pill raising media volume to 50% (only on explicit user tap) and a low-battery (`<= 15%`) pill.
+- **Session Private Mode (`F70a`):** Added ephemeral `isPrivateMode` (always resets `false` on cold launch) pausing `SentenceHistoryReducer.recordSpoken` writes while active, toggled from `HistoryFavoritesSheet` or Caregiver Settings with a subtle History-button dot indicator.
+- **Keyguard-Ready Fixed Geometry (`F20`):** Added `GridGeometryPolicy` (`8.dp` cell gap, `12.dp` outer padding) pinning coordinates across root boards, sub-folders, and pinned core panes for physical keyguards.
+- **Car / Travel Context Board Preset (`F76`):** Added `"car-travel-el-v1"` (`Αυτοκίνητο / Διαδρομή`) 3×3 board preset (`StarterCarTravel`) with bundled offline icons, selectable from Caregiver Settings behind the backup-reminder confirmation dialog.
+
+## [0.9.12] - 2026-12-12 (Build 23)
+
+### Security
+- **Data-at-Rest Encryption (`SecureStorageCipher`, `SentenceHistoryStore` — `F75`):** Added hardware/OS-backed AES-256-GCM encryption via native `AndroidKeyStore`, `KeyGenerator`, and `SecureRandom` 12-byte IVs (zero third-party crypto dependencies) for `files/workspace/history/say_again.json`, using atomic `.tmp` writes, automatic one-time migration of existing plaintext history on first read, and graceful empty-history recovery on `AEADBadTagException` / `KeyStoreException`.
+- **Download Integrity, Immutable Model Commit & Redirect Domain Pinning (`SafeDownloadPolicy`, `VoicePackCatalog`, `VoicePackManager`, `SymbolPackManager` — `F75`):** Pinned Supertonic 3 INT8 downloads to immutable Hugging Face commit `cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4` (replacing `/resolve/main`), added exact per-file SHA-256 verification before promoting any `.part` file into active storage (deleting mismatched staged files immediately), and hardened HTTP redirects (max 6 hops) against `http://` downgrades and hosts outside the explicit GitHub / Hugging Face allowlist.
+- **Parameterized Symbol Search SQL & Canonical `.obz` ZIP Guards (`SymbolSearchSql`, `ZipSecurityGuard`, `ObzArchiveManager`, `ObzSoundAssetHelper` — `F75`):** Removed dynamic SQL clause concatenation from `SymbolRepository` in favor of fixed constant SQL statements (`FTS5` & `LIKE ... ESCAPE '\'`) with `selectionArgs` binding; enforced canonical-path (`targetDir.canonicalPath + File.separator`) checks on all `.obz` ZIP entries and extraction targets alongside `2,000`-entry and `250 MB` uncompressed limits.
+- **Privacy, Backup Exclusions, Sensitive Clipboard & Log Hygiene (`F75`):** Added `res/xml/data_extraction_rules.xml` and `res/xml/backup_rules.xml` (keeping `android:allowBackup="false"`) to exclude `workspace/`, `profiles/`, `history/`, `tile_audio/`, `imported_images/`, and `backups/`; added API 33+ `ClipDescription.EXTRA_IS_SENSITIVE` phrase copying (`SensitiveClipboardHelper`) in History & Favorites; added post-share cleanup and 24-hour startup pruning of cached export PDFs (`BoardPdfExporter`); added `-assumenosideeffects` `Log.v/d/i` stripping in `proguard-rules.pro`; and documented the native SBOM and Quokka audit dispositions in `docs/SECURITY_SBOM.md`.
+
+### Changed
+- **Clinical Supervision Credit (`F74`):** Updated the clinical supervision credit in Caregiver Settings → **Credits & Licenses** (`strings.xml`, `values-el/strings.xml`, and `SettingsSearchCatalog.kt`) to **Αθηνά Κακογιάννη, Λογοθεραπεύτρια** / **Athena Kakoyianni, SLP**.
+
 ## [0.9.11] - 2026-12-11 (Build 22)
 
 ### Added

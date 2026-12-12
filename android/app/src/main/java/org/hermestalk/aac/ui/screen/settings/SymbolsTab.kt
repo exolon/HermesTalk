@@ -134,7 +134,7 @@ fun SymbolsTab(
     var pendingApplySpec by remember { mutableStateOf<LocalizedPackSpec?>(null) }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
@@ -145,7 +145,7 @@ fun SymbolsTab(
 
         if (batchApplyProgress.isRunning) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -188,23 +188,28 @@ fun SymbolsTab(
             }
         }
 
-        LOCALIZED_PACK_SPECS.forEach { spec ->
-            val definition = SymbolPackCatalog.definitionFor(spec.packId)
-            LocalizedSymbolPackCard(
-                title = stringResource(spec.titleRes),
-                shortName = stringResource(spec.shortNameRes),
-                licenseNotice = stringResource(spec.licenseRes),
-                downloadButtonLabel = stringResource(spec.downloadRes),
-                previewRes = spec.previewRes,
-                approxSizeLabel = definition.approxSizeLabel,
-                state = symbolPacks.stateFor(spec.packId),
-                isBatchBusy = batchApplyProgress.isRunning,
-                onStartDownload = { onStartDownload(spec.packId) },
-                onCancelDownload = { onCancelDownload(spec.packId) },
-                onApplyToBoard = { pendingApplySpec = spec },
-                onDeletePack = { onDeletePack(spec.packId) }
-            )
-        }
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_group_symbol_libraries),
+            items = LOCALIZED_PACK_SPECS.map { spec ->
+                {
+                    val definition = SymbolPackCatalog.definitionFor(spec.packId)
+                    LocalizedSymbolPackCard(
+                        title = stringResource(spec.titleRes),
+                        shortName = stringResource(spec.shortNameRes),
+                        licenseNotice = stringResource(spec.licenseRes),
+                        downloadButtonLabel = stringResource(spec.downloadRes),
+                        previewRes = spec.previewRes,
+                        approxSizeLabel = definition.approxSizeLabel,
+                        state = symbolPacks.stateFor(spec.packId),
+                        isBatchBusy = batchApplyProgress.isRunning,
+                        onStartDownload = { onStartDownload(spec.packId) },
+                        onCancelDownload = { onCancelDownload(spec.packId) },
+                        onApplyToBoard = { pendingApplySpec = spec },
+                        onDeletePack = { onDeletePack(spec.packId) }
+                    )
+                }
+            }
+        )
     }
 
     val applySpec = pendingApplySpec

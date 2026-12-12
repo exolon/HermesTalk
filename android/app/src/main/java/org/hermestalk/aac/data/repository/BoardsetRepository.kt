@@ -14,6 +14,7 @@ import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.keyboard.GreekAutocompleteEngine
 import org.hermestalk.aac.keyboard.PersonalWordFrequencyStore
+import org.hermestalk.aac.security.SecureStorageCipher
 import org.hermestalk.aac.symbols.SymbolBlobPayload
 import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverride
@@ -38,13 +39,15 @@ class BoardsetRepository internal constructor(
     private val workspaceRoot: File,
     val importedImagesDir: File,
     val backupsDir: File,
-    val tileAudioDir: File = File(importedImagesDir.parentFile ?: workspaceRoot, ObzSoundAssetHelper.TILE_AUDIO_SUBDIR)
+    val tileAudioDir: File = File(importedImagesDir.parentFile ?: workspaceRoot, ObzSoundAssetHelper.TILE_AUDIO_SUBDIR),
+    private val historyCipher: SecureStorageCipher? = null
 ) {
     constructor(context: Context) : this(
         workspaceRoot = File(context.filesDir, WORKSPACE_DIR),
         importedImagesDir = File(context.filesDir, ObzArchiveManager.IMPORTED_IMAGES_SUBDIR),
         backupsDir = File(context.filesDir, BACKUPS_DIR),
-        tileAudioDir = File(context.filesDir, ObzSoundAssetHelper.TILE_AUDIO_SUBDIR)
+        tileAudioDir = File(context.filesDir, ObzSoundAssetHelper.TILE_AUDIO_SUBDIR),
+        historyCipher = SecureStorageCipher.forAndroidKeyStore()
     )
 
     private val devBoardsetDir: File
@@ -60,7 +63,10 @@ class BoardsetRepository internal constructor(
         get() = PersonalWordFrequencyStore(File(workspaceRoot, "profiles/${PersonalWordFrequencyStore.FILE_NAME}"))
 
     private val sentenceHistoryStore: SentenceHistoryStore
-        get() = SentenceHistoryStore(File(workspaceRoot, SentenceHistoryStore.RELATIVE_PATH))
+        get() = SentenceHistoryStore(
+            storageFile = File(workspaceRoot, SentenceHistoryStore.RELATIVE_PATH),
+            cipher = historyCipher
+        )
 
     suspend fun loadPersonalWordFrequencies(): Map<String, Int> =
         withContext(Dispatchers.IO) {

@@ -46,11 +46,14 @@ fun PinnedCorePane(
     isAnySpotlightActive: Boolean = false,
     isReducedMotion: Boolean = false,
     touchConfig: TouchActivationConfig = TouchActivationConfig(),
+    fixedCellGapDp: Int? = null,
+    fixedPanePaddingDp: Int? = null,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)? = null
 ) {
     val buttonMap = remember(coreBoard) { coreBoard.buttonMap() }
     val imageMap = remember(coreBoard) { coreBoard.imageMap() }
-    val cellGap: Dp = (coreBoard.extHermesLayoutGeometry?.cellGapDp ?: 8).dp
+    val cellGap: Dp = (fixedCellGapDp ?: coreBoard.extHermesLayoutGeometry?.cellGapDp ?: 8).dp
+    val panePadding: Dp = (fixedPanePaddingDp ?: 8).dp
 
     if (isHorizontalStrip) {
         val orderedIds = remember(coreBoard) {
@@ -63,7 +66,7 @@ fun PinnedCorePane(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     shape = RoundedCornerShape(16.dp)
                 )
-                .padding(8.dp)
+                .padding(panePadding)
         ) {
             // Generous 1x6 core strip on wider portrait tablets; comfortable 2x3 strip on compact phones
             val useSingleRow = maxWidth >= 540.dp || orderedIds.size <= 4
@@ -153,7 +156,7 @@ fun PinnedCorePane(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                 shape = RoundedCornerShape(16.dp)
             )
-            .padding(8.dp)
+            .padding(panePadding)
     ) {
         for (rowIndex in 0 until rowCount) {
             val rowIds = coreBoard.grid.order.getOrNull(rowIndex).orEmpty()

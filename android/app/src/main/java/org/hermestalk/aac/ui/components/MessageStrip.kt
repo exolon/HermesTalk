@@ -1,7 +1,11 @@
 package org.hermestalk.aac.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,6 +32,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -39,14 +44,32 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.hermestalk.aac.R
+import org.hermestalk.aac.ui.state.MessageStripHoldPolicy
 import org.hermestalk.aac.ui.state.MessageStripState
 import org.hermestalk.aac.ui.state.StripItem
 import java.io.File
@@ -68,6 +91,11 @@ fun MessageStrip(
     onToggleSelectToken: (Int) -> Unit = {},
     onRemoveTokenAt: (Int) -> Unit = {},
     onClearTokenSelection: () -> Unit = {},
+    holdToClearDurationMs: Int = MessageStripHoldPolicy.DEFAULT_HOLD_TO_CLEAR_MS,
+    isReducedMotion: Boolean = false,
+    isPrivateMode: Boolean = false,
+    showShareButton: Boolean = false,
+    onShareMessage: () -> Unit = {},
     isCompactPhone: Boolean = false,
     modifier: Modifier = Modifier,
     composingWord: String = ""
@@ -209,18 +237,13 @@ fun MessageStrip(
                     }
                 }
 
-                FilledTonalIconButton(
-                    onClick = onBackspace,
-                    enabled = stripState.items.isNotEmpty(),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.size(56.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Backspace,
-                        contentDescription = "Διαγραφή τελευταίας λέξης",
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+                HoldToClearBackspaceButton(
+                    enabled = hasContent,
+                    holdToClearDurationMs = holdToClearDurationMs,
+                    isReducedMotion = isReducedMotion,
+                    onBackspace = onBackspace,
+                    onClearAll = onClear
+                )
 
                 // On compact phones (<600dp), secondary controls live in the dedicated slim utility bar
                 // below Row 1 so the phrase area stays wide (75-80% width) and 4-5+ tokens stay readable.
@@ -276,18 +299,48 @@ fun MessageStrip(
                         )
                     }
 
-                    // Sentence History ("Say Again") & Favorite Phrases button (F05)
-                    FilledTonalIconButton(
-                        onClick = onOpenHistorySheet,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(),
-                        modifier = Modifier.size(52.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.History,
-                            contentDescription = stringResource(R.string.strip_history_cd),
-                            modifier = Modifier.size(22.dp)
-                        )
+                    // Sentence History ("Say Again") & Favorite Phrases button (F05) + Private Mode dot (F70a)
+                    Box(modifier = Modifier.size(52.dp)) {
+                        FilledTonalIconButton(
+                            onClick = onOpenHistorySheet,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(),
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.History,
+                                contentDescription = stringResource(
+                                    if (isPrivateMode) R.string.strip_history_private_cd else R.string.strip_history_cd
+                                ),
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        if (isPrivateMode) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp)
+                                    .size(9.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.tertiary)
+                            )
+                        }
+                    }
+
+                    if (showShareButton) {
+                        FilledTonalIconButton(
+                            onClick = onShareMessage,
+                            enabled = hasContent,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(),
+                            modifier = Modifier.size(52.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = stringResource(R.string.strip_share_cd),
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     }
 
                     // Room-Attention Bell Chime button (F01)
@@ -308,6 +361,124 @@ fun MessageStrip(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Dual-function Delete button (F78):
+ * - Short tap deletes the last word/char/selected chip (`onBackspace`).
+ * - Press-and-hold (`holdToClearDurationMs`) animates a bottom-to-top fill and triggers
+ *   a long-press haptic before clearing the entire phrase (`onClearAll`) with Undo preserved.
+ */
+@Composable
+private fun HoldToClearBackspaceButton(
+    enabled: Boolean,
+    holdToClearDurationMs: Int,
+    isReducedMotion: Boolean,
+    onBackspace: () -> Unit,
+    onClearAll: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val currentOnBackspace by rememberUpdatedState(onBackspace)
+    val currentOnClearAll by rememberUpdatedState(onClearAll)
+    var isPressed by remember { mutableStateOf(false) }
+    var holdProgress by remember { mutableFloatStateOf(0f) }
+
+    val cdText = stringResource(R.string.strip_backspace_hold_clear_cd)
+    val tapActionLabel = stringResource(R.string.strip_backspace_action_label)
+    val holdActionLabel = stringResource(R.string.strip_hold_clear_action_label)
+
+    val containerColor = if (enabled) {
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    }
+    val contentColor = if (enabled) {
+        if (holdProgress > 0.35f) MaterialTheme.colorScheme.onErrorContainer
+        else MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = containerColor,
+        modifier = Modifier
+            .size(56.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = cdText
+                if (enabled) {
+                    onClick(label = tapActionLabel) {
+                        currentOnBackspace()
+                        true
+                    }
+                    onLongClick(label = holdActionLabel) {
+                        currentOnClearAll()
+                        true
+                    }
+                }
+            }
+            .pointerInput(enabled, holdToClearDurationMs) {
+                if (!enabled) return@pointerInput
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    isPressed = true
+                    holdProgress = 0f
+                    var clearedByHold = false
+                    val totalMs = holdToClearDurationMs.coerceAtLeast(350).toLong()
+                    val stepMs = 20L
+                    val timerJob = scope.launch {
+                        var elapsed = 0L
+                        while (elapsed < totalMs) {
+                            delay(stepMs)
+                            elapsed += stepMs
+                            holdProgress = (elapsed.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
+                        }
+                        clearedByHold = true
+                        holdProgress = 0f
+                        isPressed = false
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        currentOnClearAll()
+                    }
+                    val upEvent = waitForUpOrCancellation()
+                    timerJob.cancel()
+                    isPressed = false
+                    holdProgress = 0f
+                    if (upEvent != null && !clearedByHold) {
+                        upEvent.consume()
+                        currentOnBackspace()
+                    }
+                }
+            }
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (enabled) {
+                if (isReducedMotion && isPressed) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f))
+                    )
+                } else if (!isReducedMotion && holdProgress > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .fillMaxHeight(holdProgress)
+                            .background(MaterialTheme.colorScheme.errorContainer)
+                    )
+                }
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.Backspace,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(22.dp)
+            )
         }
     }
 }

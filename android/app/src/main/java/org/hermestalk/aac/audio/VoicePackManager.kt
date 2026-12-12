@@ -15,13 +15,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
+import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.data.model.ObfJson
+import org.hermestalk.aac.security.SafeDownloadPolicy
 import java.io.File
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 import java.time.Instant
 import kotlin.coroutines.coroutineContext
 
@@ -110,7 +111,10 @@ class VoicePackManager(
                 for (spec in definition.files) {
                     coroutineContext.ensureActive()
                     val target = File(packDir, spec.localRelativePath)
-                    if (target.exists() && target.length() == spec.expectedBytes) {
+                    if (target.exists() &&
+                        target.length() == spec.expectedBytes &&
+                        SafeDownloadPolicy.verifySha256(SafeDownloadPolicy.computeSha256Hex(target), spec.expectedSha256)
+                    ) {
                         completedFiles += 1
                         completedBytes += target.length()
                         publishProgress(stateFlow, definition, completedFiles, completedBytes)
@@ -202,12 +206,16 @@ class VoicePackManager(
         target.parentFile?.mkdirs()
         val partFile = File(target.parentFile, "${target.name}.part")
         val url = "$baseDownloadUrl/${spec.remoteFileName}"
-        val connection = openFollowingRedirects(url)
+        val connection = SafeDownloadPolicy.openValidatedHttpsConnection(
+            startUrl = url,
+            userAgent = "HermesTalk-Android/${BuildConfig.VERSION_NAME}"
+        )
         try {
             val code = connection.responseCode
             if (code !in 200..299) {
                 throw IOException("HTTP $code downloading ${spec.remoteFileName}")
             }
+            val digest = MessageDigest.getInstance("SHA-256")
             connection.inputStream.use { input ->
                 partFile.outputStream().use { output ->
                     val buffer = ByteArray(64 * 1024)
@@ -218,6 +226,7 @@ class VoicePackManager(
                         val read = input.read(buffer)
                         if (read <= 0) break
                         output.write(buffer, 0, read)
+                        digest.update(buffer, 0, read)
                         written += read
                         if (written - lastEmit >= PROGRESS_EMIT_STEP_BYTES) {
                             lastEmit = written
@@ -230,37 +239,19 @@ class VoicePackManager(
             if (partFile.length() <= 0L) {
                 throw IOException("Downloaded empty file for ${spec.remoteFileName}")
             }
-            Files.move(partFile.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            val actualSha = digest.digest().joinToString("") { "%02x".format(it) }
+            SafeDownloadPolicy.verifyAndPromoteStagedFile(
+                stagedFile = partFile,
+                targetFile = target,
+                expectedSha256 = spec.expectedSha256,
+                actualSha256 = actualSha
+            )
         } catch (t: Throwable) {
             partFile.delete()
             throw t
         } finally {
             connection.disconnect()
         }
-    }
-
-    private fun openFollowingRedirects(startUrl: String): HttpURLConnection {
-        var currentUrl = startUrl
-        repeat(MAX_REDIRECTS) {
-            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = false
-                connectTimeout = 20_000
-                readTimeout = 60_000
-                setRequestProperty("User-Agent", "HermesTalk-Android/0.4.0")
-            }
-            val status = conn.responseCode
-            if (status in listOf(301, 302, 303, 307, 308)) {
-                val location = conn.getHeaderField("Location")
-                conn.disconnect()
-                if (location.isNullOrBlank()) {
-                    throw IOException("Redirect without Location header for $currentUrl")
-                }
-                currentUrl = URL(URL(currentUrl), location).toString()
-            } else {
-                return conn
-            }
-        }
-        throw IOException("Too many redirects downloading $startUrl")
     }
 
     private fun writeCompletionManifest(packDir: File, definition: VoicePackDefinition) {
@@ -318,7 +309,6 @@ class VoicePackManager(
 
     companion object {
         const val MANIFEST_FILE_NAME = VoicePackCatalog.MANIFEST_FILE_NAME
-        private const val MAX_REDIRECTS = 6
         private const val PROGRESS_EMIT_STEP_BYTES = 256L * 1024L
 
         fun isPackComplete(

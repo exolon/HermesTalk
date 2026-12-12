@@ -23,18 +23,109 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
+import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 
 /**
- * Self-contained single-setting card container for Caregiver Settings (F68).
- * Keeps compact vertical rhythm (`14dp/12dp` inner padding, crisp subtle outline)
- * legible across Light, Dark, and OLED True Black themes, with an optional parent-tab
- * pill badge when rendered inside cross-tab Settings Search results.
+ * Calibrated Material 3 Expressive OLED True Black surface ladder for Caregiver Settings (F77).
+ */
+object SettingsOledPalette {
+    val Canvas: Color = Color(0xFF000000)
+    val Container: Color = Color(0xFF121214)
+    val SelectedPill: Color = Color(0xFF1C1C1F)
+    val Border: Color = Color(0xFF2C2C32)
+    val Divider: Color = Color(0xFF222228)
+}
+
+/**
+ * Position of a row inside a Material 3 Expressive segmented group (F77).
+ */
+enum class SegmentedCardPosition {
+    SINGLE,
+    TOP,
+    MIDDLE,
+    BOTTOM
+}
+
+val LocalSegmentedCardPosition = compositionLocalOf { SegmentedCardPosition.SINGLE }
+
+fun segmentedCardShape(position: SegmentedCardPosition): RoundedCornerShape = when (position) {
+    SegmentedCardPosition.SINGLE -> RoundedCornerShape(20.dp)
+    SegmentedCardPosition.TOP -> RoundedCornerShape(
+        topStart = 20.dp,
+        topEnd = 20.dp,
+        bottomStart = 4.dp,
+        bottomEnd = 4.dp
+    )
+    SegmentedCardPosition.MIDDLE -> RoundedCornerShape(4.dp)
+    SegmentedCardPosition.BOTTOM -> RoundedCornerShape(
+        topStart = 4.dp,
+        topEnd = 4.dp,
+        bottomStart = 20.dp,
+        bottomEnd = 20.dp
+    )
+}
+
+@Composable
+internal fun settingsCardContainerColor(): Color =
+    if (LocalOledTrueBlack.current) SettingsOledPalette.Container else MaterialTheme.colorScheme.surfaceVariant
+
+@Composable
+internal fun settingsCardBorderColor(highlighted: Boolean = false): Color = when {
+    highlighted -> MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+    LocalOledTrueBlack.current -> SettingsOledPalette.Border
+    else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.48f)
+}
+
+/**
+ * Material 3 Expressive segmented container grouping related settings rows with
+ * `20.dp` outer corners, `4.dp` inner corners, and `2.dp` sibling separation (F77).
+ */
+@Composable
+fun SettingsSegmentedGroup(
+    title: String? = null,
+    items: List<@Composable () -> Unit>,
+    modifier: Modifier = Modifier
+) {
+    if (items.isEmpty()) return
+    Column(
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        if (!title.isNullOrBlank()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 8.dp, top = 2.dp, bottom = 4.dp)
+            )
+        }
+        items.forEachIndexed { index, itemContent ->
+            val position = when {
+                items.size == 1 -> SegmentedCardPosition.SINGLE
+                index == 0 -> SegmentedCardPosition.TOP
+                index == items.lastIndex -> SegmentedCardPosition.BOTTOM
+                else -> SegmentedCardPosition.MIDDLE
+            }
+            CompositionLocalProvider(LocalSegmentedCardPosition provides position) {
+                itemContent()
+            }
+        }
+    }
+}
+
+/**
+ * Self-contained single-setting card container for Caregiver Settings (F68 / F77).
+ * Automatically adapts corner radii to [LocalSegmentedCardPosition] when nested inside
+ * [SettingsSegmentedGroup] and applies calibrated `#121214` surfaces in OLED True Black mode.
  */
 @Composable
 fun SettingsCard(
@@ -42,16 +133,13 @@ fun SettingsCard(
     @StringRes tabBadgeRes: Int? = null,
     onJumpToTab: (() -> Unit)? = null,
     highlightedBorder: Boolean = false,
+    position: SegmentedCardPosition = LocalSegmentedCardPosition.current,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val borderColor = if (highlightedBorder) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-    } else {
-        MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
-    }
+    val borderColor = settingsCardBorderColor(highlighted = highlightedBorder)
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = segmentedCardShape(position),
+        color = settingsCardContainerColor(),
         border = BorderStroke(if (highlightedBorder) 1.25.dp else 1.dp, borderColor),
         modifier = modifier.fillMaxWidth()
     ) {

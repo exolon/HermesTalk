@@ -2,6 +2,7 @@ package org.hermestalk.aac.data.repository
 
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfSound
+import org.hermestalk.aac.security.ZipSecurityGuard
 import java.io.File
 
 /**
@@ -61,7 +62,7 @@ internal object ObzSoundAssetHelper {
         val relPathToLocalPath = linkedMapOf<String, String>()
         for ((entryPath, bytes) in embeddedSounds) {
             val safeName = sanitizeFilename(File(entryPath).name)
-            val dest = File(tileAudioDir, safeName)
+            val dest = ZipSecurityGuard.resolveSafeZipEntryFile(tileAudioDir, safeName)
             dest.writeBytes(bytes)
             relPathToLocalPath[normalizePath(entryPath)] = "$TILE_AUDIO_SUBDIR/$safeName"
         }

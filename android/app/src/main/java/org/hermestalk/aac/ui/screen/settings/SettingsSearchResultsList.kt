@@ -58,6 +58,7 @@ internal fun SettingsSearchResultsList(
     matches: List<SettingsSearchEntry>,
     settings: CaregiverRuntimeSettings,
     isExploreMode: Boolean,
+    isPrivateMode: Boolean = false,
     activeStarterId: String,
     lastAppliedSymbolPackId: String?,
     supertonicPackState: VoicePackUiState,
@@ -96,6 +97,10 @@ internal fun SettingsSearchResultsList(
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
     onModelingHaloChange: (Boolean) -> Unit,
+    onShowStripShareButtonChange: (Boolean) -> Unit = {},
+    onDeviceAlertsEnabledChange: (Boolean) -> Unit = {},
+    onKeyguardFixedGeometryChange: (Boolean) -> Unit = {},
+    onPrivateModeChange: (Boolean) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
     onFullScreenChange: (Boolean) -> Unit,
@@ -248,6 +253,38 @@ internal fun SettingsSearchResultsList(
                     subtitle = stringResource(R.string.board_modeling_halo_desc),
                     checked = settings.modelingHaloEnabled,
                     onCheckedChange = onModelingHaloChange,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
+                SettingCardId.SHOW_STRIP_SHARE -> SwitchSettingsCard(
+                    title = stringResource(R.string.board_strip_share_title),
+                    subtitle = stringResource(R.string.board_strip_share_desc),
+                    checked = settings.showStripShareButton,
+                    onCheckedChange = onShowStripShareButtonChange,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
+                SettingCardId.DEVICE_ALERTS -> SwitchSettingsCard(
+                    title = stringResource(R.string.board_device_alerts_title),
+                    subtitle = stringResource(R.string.board_device_alerts_desc),
+                    checked = settings.deviceAlertsEnabled,
+                    onCheckedChange = onDeviceAlertsEnabledChange,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
+                SettingCardId.PRIVATE_MODE -> SwitchSettingsCard(
+                    title = stringResource(R.string.private_mode_title),
+                    subtitle = stringResource(R.string.private_mode_settings_desc),
+                    checked = isPrivateMode,
+                    onCheckedChange = onPrivateModeChange,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
+                SettingCardId.KEYGUARD_FIXED_GEOMETRY -> SwitchSettingsCard(
+                    title = stringResource(R.string.board_keyguard_fixed_title),
+                    subtitle = stringResource(R.string.board_keyguard_fixed_desc),
+                    checked = settings.keyguardFixedGeometry,
+                    onCheckedChange = onKeyguardFixedGeometryChange,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )

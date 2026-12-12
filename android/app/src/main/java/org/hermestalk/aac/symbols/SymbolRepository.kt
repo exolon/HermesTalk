@@ -11,10 +11,71 @@ data class SymbolBlobPayload(
     val data: ByteArray
 )
 
+internal object SymbolSearchSql {
+    const val FTS5_QUERY: String = """
+        SELECT s.id, s.primary_label_el, s.primary_label_en, s.mime_type, s.el_source, s.keywords_el
+        FROM symbols_fts f
+        JOIN symbols s ON s.id = f.symbol_id
+        WHERE symbols_fts MATCH ?
+        ORDER BY
+            CASE s.el_source
+                WHEN 'upstream' THEN 0
+                WHEN 'override' THEN 1
+                WHEN 'omw' THEN 2
+                ELSE 3
+            END,
+            bm25(symbols_fts)
+        LIMIT ?
+    """
+
+    const val LIKE_FALLBACK_QUERY: String = """
+        SELECT id, primary_label_el, primary_label_en, mime_type, el_source, keywords_el, normalized_search
+        FROM symbols
+        WHERE normalized_search LIKE ? ESCAPE '\'
+        ORDER BY
+            CASE el_source
+                WHEN 'upstream' THEN 0
+                WHEN 'override' THEN 1
+                WHEN 'omw' THEN 2
+                ELSE 3
+            END,
+            LENGTH(primary_label_el) ASC
+        LIMIT ?
+    """
+
+    const val FEATURED_DEFAULTS_QUERY: String = """
+        SELECT id, primary_label_el, primary_label_en, mime_type, el_source
+        FROM symbols
+        WHERE TRIM(primary_label_el) != ''
+        ORDER BY
+            CASE el_source
+                WHEN 'override' THEN 0
+                WHEN 'upstream' THEN 1
+                WHEN 'omw' THEN 2
+                ELSE 3
+            END,
+            primary_label_el ASC
+        LIMIT ?
+    """
+
+    fun escapeLikePattern(token: String): String = token
+        .replace("\\", "\\\\")
+        .replace("%", "\\%")
+        .replace("_", "\\_")
+
+    fun buildLikeFallbackSelection(rawQuery: String, limit: Int): Pair<Array<String>, List<String>>? {
+        val tokens = GreekQueryNormalizer.tokenize(rawQuery)
+        if (tokens.isEmpty()) return null
+        val fetchLimit = if (tokens.size > 1) limit * 4 else limit
+        val primaryPattern = "%${escapeLikePattern(tokens.first())}%"
+        return arrayOf(primaryPattern, fetchLimit.toString()) to tokens
+    }
+}
+
 /**
  * Offline read-only SQLite + FTS5 symbol search and lazy BLOB reader across installed packs.
- * Opens packs strictly with `SQLiteDatabase.OPEN_READONLY`, sorts strictly by provenance tier
- * (`upstream` < `override` < `omw` < `mt`), and falls back safely to `LIKE` if FTS5 is unavailable.
+ * Opens packs strictly with `SQLiteDatabase.OPEN_READONLY`, uses strictly fixed parameterized SQL
+ * statements with all user input bound via `selectionArgs`, and sorts by provenance tier.
  */
 class SymbolRepository(
     private val sqliteFileProvider: (packId: String) -> File
@@ -146,24 +207,8 @@ class SymbolRepository(
         ftsMatch: String,
         limit: Int
     ): List<SymbolSearchHit> {
-        val sql = """
-            SELECT s.id, s.primary_label_el, s.primary_label_en, s.mime_type, s.el_source, s.keywords_el
-            FROM symbols_fts f
-            JOIN symbols s ON s.id = f.symbol_id
-            WHERE symbols_fts MATCH ?
-            ORDER BY
-                CASE s.el_source
-                    WHEN 'upstream' THEN 0
-                    WHEN 'override' THEN 1
-                    WHEN 'omw' THEN 2
-                    ELSE 3
-                END,
-                bm25(symbols_fts)
-            LIMIT ?
-        """.trimIndent()
-
         val results = mutableListOf<SymbolSearchHit>()
-        db.rawQuery(sql, arrayOf(ftsMatch, limit.toString())).use { cursor ->
+        db.rawQuery(SymbolSearchSql.FTS5_QUERY, arrayOf(ftsMatch, limit.toString())).use { cursor ->
             while (cursor.moveToNext()) {
                 results.add(
                     SymbolSearchHit(
@@ -187,30 +232,18 @@ class SymbolRepository(
         rawQuery: String,
         limit: Int
     ): List<SymbolSearchHit> {
-        val tokens = GreekQueryNormalizer.tokenize(rawQuery)
-        if (tokens.isEmpty()) return emptyList()
-        val whereClause = tokens.joinToString(" AND ") { "normalized_search LIKE ?" }
-        val args = tokens.map { "%$it%" }.toMutableList().apply { add(limit.toString()) }
-
-        val sql = """
-            SELECT id, primary_label_el, primary_label_en, mime_type, el_source, keywords_el
-            FROM symbols
-            WHERE $whereClause
-            ORDER BY
-                CASE el_source
-                    WHEN 'upstream' THEN 0
-                    WHEN 'override' THEN 1
-                    WHEN 'omw' THEN 2
-                    ELSE 3
-                END,
-                LENGTH(primary_label_el) ASC
-            LIMIT ?
-        """.trimIndent()
+        val (selectionArgs, tokens) = SymbolSearchSql.buildLikeFallbackSelection(rawQuery, limit)
+            ?: return emptyList()
+        val extraTokens = tokens.drop(1)
 
         val results = mutableListOf<SymbolSearchHit>()
         runCatching {
-            db.rawQuery(sql, args.toTypedArray()).use { cursor ->
-                while (cursor.moveToNext()) {
+            db.rawQuery(SymbolSearchSql.LIKE_FALLBACK_QUERY, selectionArgs).use { cursor ->
+                while (cursor.moveToNext() && results.size < limit) {
+                    val normalizedSearch = cursor.getString(6) ?: ""
+                    if (extraTokens.isNotEmpty() && !extraTokens.all { normalizedSearch.contains(it) }) {
+                        continue
+                    }
                     results.add(
                         SymbolSearchHit(
                             packId = packId,
@@ -233,24 +266,9 @@ class SymbolRepository(
         packId: String,
         limit: Int
     ): List<SymbolSearchHit> {
-        val sql = """
-            SELECT id, primary_label_el, primary_label_en, mime_type, el_source
-            FROM symbols
-            WHERE TRIM(primary_label_el) != ''
-            ORDER BY
-                CASE el_source
-                    WHEN 'override' THEN 0
-                    WHEN 'upstream' THEN 1
-                    WHEN 'omw' THEN 2
-                    ELSE 3
-                END,
-                primary_label_el ASC
-            LIMIT ?
-        """.trimIndent()
-
         val results = mutableListOf<SymbolSearchHit>()
         runCatching {
-            db.rawQuery(sql, arrayOf(limit.toString())).use { cursor ->
+            db.rawQuery(SymbolSearchSql.FEATURED_DEFAULTS_QUERY, arrayOf(limit.toString())).use { cursor ->
                 while (cursor.moveToNext()) {
                     results.add(
                         SymbolSearchHit(

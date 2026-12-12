@@ -294,6 +294,9 @@ class CommunicatorViewModel(
                         touchActivationMode = touchMode,
                         touchHoldDurationMs = touchHoldMs,
                         requireCaregiverLock = initialLockState.requireCaregiverLock,
+                        showStripShareButton = loaded.profile.showStripShareButton,
+                        deviceAlertsEnabled = loaded.profile.deviceAlertsEnabled,
+                        keyguardFixedGeometry = loaded.profile.keyguardFixedGeometry,
                         speechRate = rate,
                         speechPitch = pitch,
                         speechEngineId = ttsSpeaker.speechState.value.activeEngineId,
@@ -695,7 +698,17 @@ class CommunicatorViewModel(
     fun toggleSelectStripToken(index: Int) = _uiState.update { it.copy(stripState = it.stripState.toggleSelectToken(index)) }
     fun removeStripTokenAt(index: Int) = _uiState.update { it.copy(stripState = it.stripState.removeAt(index)) }
     fun clearStripTokenSelection() = _uiState.update { it.copy(stripState = it.stripState.clearSelection()) }
-    fun backspace() = _uiState.update { it.copy(stripState = it.stripState.backspace()) }
+    fun backspace() {
+        val state = _uiState.value
+        if (state.stripState.selectedTokenIndex == null &&
+            state.isKeyboardOpen &&
+            state.keyboardDraft.draftWord.isNotEmpty()
+        ) {
+            keyboardHandler.onKeyboardKeyPressed(KeyboardKey.Backspace)
+        } else {
+            _uiState.update { it.copy(stripState = it.stripState.backspace()) }
+        }
+    }
     fun clearStrip() {
         if (_uiState.value.isSpeaking) ttsSpeaker.stop()
         _uiState.update {
@@ -727,6 +740,8 @@ class CommunicatorViewModel(
     fun playAttentionChime() = folderSoundPlayer.playAttentionChime()
     fun openHistorySheet() = _uiState.update { it.copy(isHistorySheetOpen = true) }
     fun closeHistorySheet() = _uiState.update { it.copy(isHistorySheetOpen = false) }
+    fun setPrivateMode(enabled: Boolean) = _uiState.update { it.copy(isPrivateMode = enabled) }
+    fun togglePrivateMode() = _uiState.update { it.copy(isPrivateMode = !it.isPrivateMode) }
     fun speakAndLoadHistoryEntry(entry: HistoryPhraseEntry) {
         val tokens = entry.resolvedTokens()
         if (tokens.isEmpty()) return
@@ -768,6 +783,7 @@ class CommunicatorViewModel(
         viewModelScope.launch { runCatching { saveSentenceHistory(updated) } }
     }
     private fun recordSpokenPhraseToHistory(phraseText: String, tokens: List<SpokenToken> = emptyList()) {
+        if (_uiState.value.isPrivateMode) return
         val updated = SentenceHistoryReducer.recordSpoken(
             data = _uiState.value.sentenceHistory,
             phraseText = phraseText,
@@ -859,6 +875,9 @@ class CommunicatorViewModel(
     fun setKeyboardSpeakWordOnSpace(enabled: Boolean) = settingsHandler.setKeyboardSpeakWordOnSpace(enabled)
     fun setKeyboardUppercaseKeycaps(enabled: Boolean) = settingsHandler.setKeyboardUppercaseKeycaps(enabled)
     fun setModelingHaloEnabled(enabled: Boolean) = settingsHandler.setModelingHaloEnabled(enabled)
+    fun setShowStripShareButton(enabled: Boolean) = settingsHandler.setShowStripShareButton(enabled)
+    fun setDeviceAlertsEnabled(enabled: Boolean) = settingsHandler.setDeviceAlertsEnabled(enabled)
+    fun setKeyguardFixedGeometry(enabled: Boolean) = settingsHandler.setKeyguardFixedGeometry(enabled)
     fun setTouchActivationMode(mode: TouchActivationMode) = settingsHandler.setTouchActivationMode(mode)
     fun setTouchHoldDurationMs(durationMs: Int) = settingsHandler.setTouchHoldDurationMs(durationMs)
     fun setRequireCaregiverLock(required: Boolean) = settingsHandler.setRequireCaregiverLock(required)

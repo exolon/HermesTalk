@@ -143,10 +143,9 @@ class Build22SpotlightLockButtonsCreditsTest {
     }
 
     @Test
-    fun appChangelogTopEntryIsBuild22V0911AndContributorsStringsExistInGreekAndEnglish() {
-        val latest = AppChangelog.entries.first()
-        assertEquals("0.9.11", latest.version)
-        assertEquals(22, latest.buildNumber)
+    fun appChangelogContainsBuild22V0911AndContributorsStringsExistInGreekAndEnglish() {
+        val build22 = AppChangelog.entries.first { it.buildNumber == 22 }
+        assertEquals("0.9.11", build22.version)
 
         val resDir = listOf(
             File("src/main/res"),
@@ -161,13 +160,13 @@ class Build22SpotlightLockButtonsCreditsTest {
 
         // Exact English contributor roster check (F74)
         assertTrue(enStrings.contains("Themistocles Papassilekas"))
-        assertTrue(enStrings.contains("Athena Kakogianni"))
+        assertTrue(enStrings.contains("Athena Kakoyianni, SLP"))
         assertTrue(enStrings.contains("Dr. Nikos Kiourtis"))
         assertTrue(enStrings.contains("Maritina Dimopoulou and our closed-testing families &amp; therapists"))
 
         // Exact Greek contributor roster check (F74)
         assertTrue(elStrings.contains("Θεμιστοκλής Παπασιλέκας"))
-        assertTrue(elStrings.contains("Αθηνά Κακογιάννη"))
+        assertTrue(elStrings.contains("Αθηνά Κακογιάννη, Λογοθεραπεύτρια"))
         assertTrue(elStrings.contains("Δρ. Νίκος Κιούρτης"))
         assertTrue(elStrings.contains("Μαριτίνα Δημοπούλου και οι οικογένειες &amp; λογοθεραπευτές της κλειστής δοκιμής"))
     }

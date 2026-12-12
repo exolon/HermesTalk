@@ -125,7 +125,7 @@ fun SymbolImage(
 }
 
 @DrawableRes
-private fun resolveBundledDrawable(name: String): Int? = when (name) {
+internal fun resolveBundledDrawable(name: String): Int? = when (name) {
     "sym_want" -> R.drawable.sym_want
     "sym_no" -> R.drawable.sym_no
     "sym_yes" -> R.drawable.sym_yes

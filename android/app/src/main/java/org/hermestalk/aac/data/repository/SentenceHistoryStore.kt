@@ -4,10 +4,13 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import org.hermestalk.aac.data.model.ObfJson
+import org.hermestalk.aac.security.SecureStorageCipher
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.security.GeneralSecurityException
 import java.util.UUID
+import javax.crypto.AEADBadTagException
 
 /**
  * Structured token inside a spoken History or Favorite phrase so replaying a phrase
@@ -194,21 +197,63 @@ object SentenceHistoryReducer {
 }
 
 /**
- * Device-local JSON persistence for Sentence History & Favorite Phrases (`history/say_again.json`, ADR-001 2.2).
+ * Device-local persistence for Sentence History & Favorite Phrases (`history/say_again.json`, ADR-001 2.2).
+ * Encrypts payloads at rest using AES-256-GCM via [SecureStorageCipher] (`AndroidKeyStore`) and
+ * transparently migrates pre-v0.9.12 plaintext JSON on first read (F75).
  */
-class SentenceHistoryStore(private val storageFile: File) {
+class SentenceHistoryStore(
+    private val storageFile: File,
+    private val cipher: SecureStorageCipher? = null,
+    private val onWarning: (String) -> Unit = { message ->
+        runCatching { android.util.Log.w("SentenceHistoryStore", message) }
+    }
+) {
 
     fun load(): SentenceHistoryData {
         if (!storageFile.isFile) return SentenceHistoryData()
-        return runCatching {
-            ObfJson.codec.decodeFromString<SentenceHistoryData>(storageFile.readText(Charsets.UTF_8))
-        }.getOrDefault(SentenceHistoryData())
+        val rawBytes = runCatching { storageFile.readBytes() }.getOrElse {
+            onWarning("Unable to read sentence history file; resetting to empty history.")
+            return SentenceHistoryData()
+        }
+        if (rawBytes.isEmpty()) return SentenceHistoryData()
+
+        if (cipher != null && SecureStorageCipher.isEncryptedEnvelope(rawBytes)) {
+            return try {
+                val plainJson = cipher.decrypt(rawBytes).toString(Charsets.UTF_8)
+                ObfJson.codec.decodeFromString<SentenceHistoryData>(plainJson)
+            } catch (_: AEADBadTagException) {
+                onWarning("Sentence history integrity check failed; resetting to empty history.")
+                SentenceHistoryData()
+            } catch (_: GeneralSecurityException) {
+                onWarning("Keystore decryption unavailable; resetting to empty history.")
+                SentenceHistoryData()
+            } catch (_: Exception) {
+                onWarning("Corrupt encrypted sentence history; resetting to empty history.")
+                SentenceHistoryData()
+            }
+        }
+
+        val parsed = runCatching {
+            ObfJson.codec.decodeFromString<SentenceHistoryData>(rawBytes.toString(Charsets.UTF_8))
+        }.getOrElse {
+            onWarning("Unreadable plaintext sentence history; resetting to empty history.")
+            return SentenceHistoryData()
+        }
+
+        // One-time transparent migration from pre-v0.9.12 plaintext JSON to AES-256-GCM at rest
+        if (cipher != null) {
+            runCatching { save(parsed) }
+                .onFailure { onWarning("Deferred encryption migration for sentence history.") }
+        }
+        return parsed
     }
 
     fun save(data: SentenceHistoryData) {
         storageFile.parentFile?.mkdirs()
+        val jsonBytes = ObfJson.codec.encodeToString(data).toByteArray(Charsets.UTF_8)
+        val payloadBytes = if (cipher != null) cipher.encrypt(jsonBytes) else jsonBytes
         val tmp = File(storageFile.parentFile, "${storageFile.name}.tmp")
-        tmp.writeText(ObfJson.codec.encodeToString(data), Charsets.UTF_8)
+        tmp.writeBytes(payloadBytes)
         Files.move(tmp.toPath(), storageFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 

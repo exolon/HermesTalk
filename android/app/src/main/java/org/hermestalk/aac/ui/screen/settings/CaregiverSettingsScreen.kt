@@ -1,5 +1,6 @@
 package org.hermestalk.aac.ui.screen.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -21,19 +22,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.HelpOutline
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Gavel
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -43,25 +39,22 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -98,24 +91,10 @@ import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.state.SettingsLayoutPolicy
 import org.hermestalk.aac.ui.state.SettingsSearchCatalog
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
+import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 import org.hermestalk.aac.ui.theme.ThemeMode
 import org.hermestalk.aac.update.AppUpdateState
 import org.hermestalk.aac.update.AppUpdateUiStatus
-
-private data class SettingsNavItem(
-    val tab: CaregiverSettingsTab,
-    val labelRes: Int,
-    val icon: ImageVector
-)
-
-private val SETTINGS_NAV_ITEMS = listOf(
-    SettingsNavItem(CaregiverSettingsTab.BOARD_DISPLAY, R.string.settings_tab_board, Icons.Rounded.GridView),
-    SettingsNavItem(CaregiverSettingsTab.VOICES_SPEECH, R.string.settings_tab_voices, Icons.AutoMirrored.Rounded.VolumeUp),
-    SettingsNavItem(CaregiverSettingsTab.SYMBOLS, R.string.settings_tab_symbols, Icons.Rounded.Collections),
-    SettingsNavItem(CaregiverSettingsTab.HELP_GUIDE, R.string.settings_tab_help, Icons.AutoMirrored.Rounded.HelpOutline),
-    SettingsNavItem(CaregiverSettingsTab.CHANGELOG, R.string.settings_tab_changelog, Icons.Rounded.History),
-    SettingsNavItem(CaregiverSettingsTab.CREDITS_LICENSES, R.string.settings_tab_credits, Icons.Rounded.Gavel)
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,6 +102,7 @@ fun CaregiverSettingsScreen(
     selectedTab: CaregiverSettingsTab,
     settings: CaregiverRuntimeSettings,
     isExploreMode: Boolean,
+    isPrivateMode: Boolean = false,
     activeStarterId: String,
     lastAppliedSymbolPackId: String?,
     voiceStatus: GreekVoiceStatus,
@@ -173,6 +153,10 @@ fun CaregiverSettingsScreen(
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
     onModelingHaloChange: (Boolean) -> Unit,
+    onShowStripShareButtonChange: (Boolean) -> Unit = {},
+    onDeviceAlertsEnabledChange: (Boolean) -> Unit = {},
+    onKeyguardFixedGeometryChange: (Boolean) -> Unit = {},
+    onPrivateModeChange: (Boolean) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
     onFullScreenChange: (Boolean) -> Unit,
@@ -204,6 +188,22 @@ fun CaregiverSettingsScreen(
     onOpenExternalUrl: (String) -> Unit = {}
 ) {
     var pendingExternalUrl by remember { mutableStateOf<String?>(null) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var isCompactDetailOpen by rememberSaveable { mutableStateOf(false) }
+    var currentUseTwoPane by remember { mutableStateOf(false) }
+
+    val handleBackNavigation: () -> Unit = {
+        when {
+            !currentUseTwoPane && isCompactDetailOpen -> {
+                isCompactDetailOpen = false
+            }
+            searchQuery.isNotBlank() -> {
+                searchQuery = ""
+            }
+            else -> onDismiss()
+        }
+    }
+
     val guardedOpenExternalUrl: (String) -> Unit = { url ->
         if (!settings.requireCaregiverLock) {
             pendingExternalUrl = url
@@ -213,7 +213,7 @@ fun CaregiverSettingsScreen(
     }
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = handleBackNavigation,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false
@@ -225,8 +225,16 @@ fun CaregiverSettingsScreen(
             hideStatusBar = false,
             isDarkTheme = LocalIsDarkTheme.current
         )
+        val isOled = LocalOledTrueBlack.current
+        val canvasColor = if (isOled) SettingsOledPalette.Canvas else MaterialTheme.colorScheme.background
+        val dividerColor = if (isOled) {
+            SettingsOledPalette.Divider
+        } else {
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+        }
+
         Surface(
-            color = MaterialTheme.colorScheme.background,
+            color = canvasColor,
             modifier = Modifier.fillMaxSize()
         ) {
             BoxWithConstraints(
@@ -239,13 +247,30 @@ fun CaregiverSettingsScreen(
                     widthDp = maxWidth.value,
                     heightDp = maxHeight.value
                 )
+                val useTwoPane = layoutMetrics.useTwoPane
+                val showCategoryIconBadges = layoutMetrics.showCategoryIconBadges
                 val isShortLandscapePhone = layoutMetrics.isShortLandscapePhone
-                val useRail = layoutMetrics.useNavigationRail
                 val horizontalContentPad = layoutMetrics.horizontalPaddingDp.dp
                 val verticalContentPad = layoutMetrics.verticalPaddingDp.dp
-                var searchQuery by remember { mutableStateOf("") }
                 val searchMatches = remember(searchQuery) { SettingsSearchCatalog.search(searchQuery) }
                 val isSearchActive = searchQuery.isNotBlank()
+
+                SideEffect {
+                    currentUseTwoPane = useTwoPane
+                }
+
+                // Intercept hardware Back inside phone drill-down detail screen before dismissing Settings (F77)
+                BackHandler(
+                    enabled = !useTwoPane && (isCompactDetailOpen || isSearchActive),
+                    onBack = handleBackNavigation
+                )
+
+                val showCompactBackArrow = !useTwoPane && isCompactDetailOpen
+                val headerTitle = if (showCompactBackArrow) {
+                    stringResource(settingsTabLabelRes(selectedTab))
+                } else {
+                    stringResource(R.string.settings_title)
+                }
 
                 Column(modifier = Modifier.fillMaxSize()) {
                     if (isShortLandscapePhone) {
@@ -257,17 +282,26 @@ fun CaregiverSettingsScreen(
                                 .height(48.dp)
                                 .padding(horizontal = 12.dp)
                         ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.hermestalk_app_emblem),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(26.dp)
-                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            if (showCompactBackArrow) {
+                                IconButton(onClick = { isCompactDetailOpen = false }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = stringResource(R.string.action_back)
+                                    )
+                                }
+                            } else {
+                                Image(
+                                    painter = painterResource(id = R.drawable.hermestalk_app_emblem),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                            }
                             Text(
-                                text = stringResource(R.string.settings_title),
+                                text = headerTitle,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -275,7 +309,7 @@ fun CaregiverSettingsScreen(
                             )
                             FilledTonalButton(
                                 onClick = onDismiss,
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
                                 modifier = Modifier.height(34.dp)
                             ) {
                                 Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -285,19 +319,36 @@ fun CaregiverSettingsScreen(
                         }
                     } else {
                         TopAppBar(
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = canvasColor,
+                                titleContentColor = MaterialTheme.colorScheme.onBackground,
+                                navigationIconContentColor = MaterialTheme.colorScheme.onBackground
+                            ),
+                            navigationIcon = {
+                                if (showCompactBackArrow) {
+                                    IconButton(onClick = { isCompactDetailOpen = false }) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                            contentDescription = stringResource(R.string.action_back)
+                                        )
+                                    }
+                                }
+                            },
                             title = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.hermestalk_app_emblem),
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
+                                    if (!showCompactBackArrow) {
+                                        Image(
+                                            painter = painterResource(id = R.drawable.hermestalk_app_emblem),
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                    }
                                     Text(
-                                        text = stringResource(R.string.settings_title),
+                                        text = headerTitle,
                                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -320,45 +371,7 @@ fun CaregiverSettingsScreen(
                             }
                         )
                     }
-                    HorizontalDivider()
-
-                    // Persistent compact cross-tab bilingual Settings Search bar (F68)
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        singleLine = true,
-                        placeholder = {
-                            Text(
-                                text = stringResource(R.string.settings_search_placeholder),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Rounded.Search,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = stringResource(R.string.action_clear)
-                                    )
-                                }
-                            }
-                        },
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal = horizontalContentPad,
-                                vertical = if (isShortLandscapePhone) 4.dp else 8.dp
-                            )
-                    )
+                    HorizontalDivider(color = dividerColor)
 
                     val settingsBanners: @Composable () -> Unit = {
                         if (showWhatsNewBanner) {
@@ -374,103 +387,125 @@ fun CaregiverSettingsScreen(
                         }
                     }
 
-                    val detailPane: @Composable (Modifier) -> Unit = { paneModifier ->
-                        if (isSearchActive) {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = paneModifier
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(horizontal = horizontalContentPad, vertical = verticalContentPad)
-                            ) {
-                                SettingsSearchResultsList(
-                                    matches = searchMatches,
-                                    settings = settings,
-                                    isExploreMode = isExploreMode,
-                                    activeStarterId = activeStarterId,
-                                    lastAppliedSymbolPackId = lastAppliedSymbolPackId,
-                                    supertonicPackState = supertonicPackState,
-                                    pocketPackState = pocketPackState,
-                                    isPocketRamEligible = isPocketRamEligible,
-                                    cacheSizeBytes = cacheSizeBytes,
-                                    symbolPacks = symbolPacks,
-                                    batchApplyProgress = batchApplyProgress,
-                                    lockdownStatus = lockdownStatus,
-                                    isBackupBusy = isBackupBusy,
-                                    isPdfExportBusy = isPdfExportBusy,
-                                    backupFeedback = backupFeedback,
-                                    appUpdateState = appUpdateState,
-                                    onJumpToTab = { tab ->
-                                        searchQuery = ""
-                                        onSelectTab(tab)
-                                    },
-                                    onOpenFindWord = onOpenFindWord,
-                                    onOpenQuickAddWord = onOpenQuickAddWord,
-                                    onEnterEditMode = onEnterEditMode,
-                                    onExploreModeChange = onExploreModeChange,
-                                    onSwitchStarterBoardset = onSwitchStarterBoardset,
-                                    onTouchActivationModeChange = onTouchActivationModeChange,
-                                    onTouchHoldDurationChange = onTouchHoldDurationChange,
-                                    onToggleScreenPinning = onToggleScreenPinning,
-                                    onEnableDedicatedHome = onEnableDedicatedHome,
-                                    onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
-                                    onDisableHomeMode = onDisableHomeMode,
-                                    onExportBackup = onExportBackup,
-                                    onImportBackup = onImportBackup,
-                                    onExportPdf = onExportPdf,
-                                    onResetToDefaultBoard = onResetToDefaultBoard,
-                                    onBrowseSymbols = onBrowseSymbols,
-                                    onStartSymbolPackDownload = onStartSymbolPackDownload,
-                                    onCancelSymbolPackDownload = onCancelSymbolPackDownload,
-                                    onDeleteSymbolPack = onDeleteSymbolPack,
-                                    onPagingModeChange = onPagingModeChange,
-                                    onLabelPositionChange = onLabelPositionChange,
-                                    onSpeakOnTapChange = onSpeakOnTapChange,
-                                    onAutoReturnChange = onAutoReturnChange,
-                                    onModelingHaloChange = onModelingHaloChange,
-                                    onThemeModeChange = onThemeModeChange,
-                                    onOledTrueBlackChange = onOledTrueBlackChange,
-                                    onFullScreenChange = onFullScreenChange,
-                                    onKeyboardLayoutChange = onKeyboardLayoutChange,
-                                    onKeyboardModeChange = onKeyboardModeChange,
-                                    onKeyboardSpeakOnSpaceChange = onKeyboardSpeakOnSpaceChange,
-                                    onKeyboardUppercaseKeycapsChange = onKeyboardUppercaseKeycapsChange,
-                                    onRequireCaregiverLockChange = onRequireCaregiverLockChange,
-                                    onRunSetupWizard = onRunSetupWizard,
-                                    onFolderNavSoundChange = onFolderNavSoundChange,
-                                    onSelectSpeechEngine = onSelectSpeechEngine,
-                                    onClearAudioCache = onClearAudioCache,
-                                    onSpeechRateChange = onSpeechRateChange,
-                                    onSpeechPitchChange = onSpeechPitchChange,
-                                    onResetSpeechTuning = onResetSpeechTuning,
-                                    onCheckForUpdates = onCheckForUpdates,
-                                    onStartUpdateDownload = onStartUpdateDownload,
-                                    onCompleteAppUpdate = onCompleteAppUpdate,
-                                    onOpenExternalUrl = guardedOpenExternalUrl
-                                )
-                            }
-                        } else if (selectedTab == CaregiverSettingsTab.CHANGELOG) {
+                    val onJumpToTabFromSearch: (CaregiverSettingsTab) -> Unit = { tab ->
+                        searchQuery = ""
+                        onSelectTab(tab)
+                        if (!useTwoPane) {
+                            isCompactDetailOpen = true
+                        }
+                    }
+
+                    val searchResultsView: @Composable () -> Unit = {
+                        SettingsSearchResultsList(
+                            matches = searchMatches,
+                            settings = settings,
+                            isExploreMode = isExploreMode,
+                            isPrivateMode = isPrivateMode,
+                            activeStarterId = activeStarterId,
+                            lastAppliedSymbolPackId = lastAppliedSymbolPackId,
+                            supertonicPackState = supertonicPackState,
+                            pocketPackState = pocketPackState,
+                            isPocketRamEligible = isPocketRamEligible,
+                            cacheSizeBytes = cacheSizeBytes,
+                            symbolPacks = symbolPacks,
+                            batchApplyProgress = batchApplyProgress,
+                            lockdownStatus = lockdownStatus,
+                            isBackupBusy = isBackupBusy,
+                            isPdfExportBusy = isPdfExportBusy,
+                            backupFeedback = backupFeedback,
+                            appUpdateState = appUpdateState,
+                            onJumpToTab = onJumpToTabFromSearch,
+                            onOpenFindWord = onOpenFindWord,
+                            onOpenQuickAddWord = onOpenQuickAddWord,
+                            onEnterEditMode = onEnterEditMode,
+                            onExploreModeChange = onExploreModeChange,
+                            onSwitchStarterBoardset = onSwitchStarterBoardset,
+                            onTouchActivationModeChange = onTouchActivationModeChange,
+                            onTouchHoldDurationChange = onTouchHoldDurationChange,
+                            onToggleScreenPinning = onToggleScreenPinning,
+                            onEnableDedicatedHome = onEnableDedicatedHome,
+                            onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
+                            onDisableHomeMode = onDisableHomeMode,
+                            onExportBackup = onExportBackup,
+                            onImportBackup = onImportBackup,
+                            onExportPdf = onExportPdf,
+                            onResetToDefaultBoard = onResetToDefaultBoard,
+                            onBrowseSymbols = onBrowseSymbols,
+                            onStartSymbolPackDownload = onStartSymbolPackDownload,
+                            onCancelSymbolPackDownload = onCancelSymbolPackDownload,
+                            onDeleteSymbolPack = onDeleteSymbolPack,
+                            onPagingModeChange = onPagingModeChange,
+                            onLabelPositionChange = onLabelPositionChange,
+                            onSpeakOnTapChange = onSpeakOnTapChange,
+                            onAutoReturnChange = onAutoReturnChange,
+                            onModelingHaloChange = onModelingHaloChange,
+                            onShowStripShareButtonChange = onShowStripShareButtonChange,
+                            onDeviceAlertsEnabledChange = onDeviceAlertsEnabledChange,
+                            onKeyguardFixedGeometryChange = onKeyguardFixedGeometryChange,
+                            onPrivateModeChange = onPrivateModeChange,
+                            onThemeModeChange = onThemeModeChange,
+                            onOledTrueBlackChange = onOledTrueBlackChange,
+                            onFullScreenChange = onFullScreenChange,
+                            onKeyboardLayoutChange = onKeyboardLayoutChange,
+                            onKeyboardModeChange = onKeyboardModeChange,
+                            onKeyboardSpeakOnSpaceChange = onKeyboardSpeakOnSpaceChange,
+                            onKeyboardUppercaseKeycapsChange = onKeyboardUppercaseKeycapsChange,
+                            onRequireCaregiverLockChange = onRequireCaregiverLockChange,
+                            onRunSetupWizard = onRunSetupWizard,
+                            onFolderNavSoundChange = onFolderNavSoundChange,
+                            onSelectSpeechEngine = onSelectSpeechEngine,
+                            onClearAudioCache = onClearAudioCache,
+                            onSpeechRateChange = onSpeechRateChange,
+                            onSpeechPitchChange = onSpeechPitchChange,
+                            onResetSpeechTuning = onResetSpeechTuning,
+                            onCheckForUpdates = onCheckForUpdates,
+                            onStartUpdateDownload = onStartUpdateDownload,
+                            onCompleteAppUpdate = onCompleteAppUpdate,
+                            onOpenExternalUrl = guardedOpenExternalUrl
+                        )
+                    }
+
+                    val categoryDetailPane: @Composable (Modifier, Boolean) -> Unit = { paneModifier, showCategoryHeader ->
+                        if (selectedTab == CaregiverSettingsTab.CHANGELOG) {
                             // Dedicated bounded-height Changelog viewport with pinned header,
                             // LazyColumn scroll body, and pinned Close button (T65).
                             ChangelogTab(
                                 horizontalPadding = horizontalContentPad,
                                 verticalPadding = verticalContentPad,
-                                headerContent = settingsBanners,
+                                headerContent = {
+                                    if (showCategoryHeader) {
+                                        Text(
+                                            text = stringResource(settingsTabLabelRes(selectedTab)),
+                                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                    }
+                                    settingsBanners()
+                                },
                                 onClose = onDismiss,
                                 modifier = paneModifier
                             )
                         } else {
                             Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = paneModifier
                                     .verticalScroll(rememberScrollState())
                                     .padding(horizontal = horizontalContentPad, vertical = verticalContentPad)
                             ) {
+                                if (showCategoryHeader) {
+                                    Text(
+                                        text = stringResource(settingsTabLabelRes(selectedTab)),
+                                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                }
                                 settingsBanners()
                                 Box(modifier = Modifier.fillMaxWidth()) {
                                     when (selectedTab) {
                                         CaregiverSettingsTab.BOARD_DISPLAY -> BoardDisplayTab(
                                             settings = settings,
                                             isExploreMode = isExploreMode,
+                                            isPrivateMode = isPrivateMode,
                                             activeStarterId = activeStarterId,
                                             lastAppliedSymbolPackId = lastAppliedSymbolPackId,
                                             symbolPacks = symbolPacks,
@@ -498,6 +533,11 @@ fun CaregiverSettingsScreen(
                                             onSpeakOnTapChange = onSpeakOnTapChange,
                                             onAutoReturnChange = onAutoReturnChange,
                                             onModelingHaloChange = onModelingHaloChange,
+                                            onShowStripShareButtonChange = onShowStripShareButtonChange,
+                                            onDeviceAlertsEnabledChange = onDeviceAlertsEnabledChange,
+                                            onFolderNavSoundChange = onFolderNavSoundChange,
+                                            onKeyguardFixedGeometryChange = onKeyguardFixedGeometryChange,
+                                            onPrivateModeChange = onPrivateModeChange,
                                             onThemeModeChange = onThemeModeChange,
                                             onOledTrueBlackChange = onOledTrueBlackChange,
                                             onFullScreenChange = onFullScreenChange,
@@ -506,7 +546,10 @@ fun CaregiverSettingsScreen(
                                             onKeyboardSpeakOnSpaceChange = onKeyboardSpeakOnSpaceChange,
                                             onKeyboardUppercaseKeycapsChange = onKeyboardUppercaseKeycapsChange,
                                             onRequireCaregiverLockChange = onRequireCaregiverLockChange,
-                                            onOpenChangelogTab = { onSelectTab(CaregiverSettingsTab.CHANGELOG) }
+                                            onOpenChangelogTab = {
+                                                onSelectTab(CaregiverSettingsTab.CHANGELOG)
+                                                if (!useTwoPane) isCompactDetailOpen = true
+                                            }
                                         )
 
                                         CaregiverSettingsTab.VOICES_SPEECH -> VoicesSpeechTab(
@@ -524,7 +567,6 @@ fun CaregiverSettingsScreen(
                                             lastLatency = lastLatency,
                                             speechRate = settings.speechRate,
                                             speechPitch = settings.speechPitch,
-                                            folderNavSoundEnabled = settings.folderNavSoundEnabled,
                                             onSelectVoice = onSelectVoice,
                                             onSelectSpeechEngine = onSelectSpeechEngine,
                                             onSelectNeuralSpeaker = onSelectNeuralSpeaker,
@@ -536,7 +578,6 @@ fun CaregiverSettingsScreen(
                                             onSpeechRateChange = onSpeechRateChange,
                                             onSpeechPitchChange = onSpeechPitchChange,
                                             onResetSpeechTuning = onResetSpeechTuning,
-                                            onFolderNavSoundChange = onFolderNavSoundChange,
                                             onTestGreekVoice = onTestGreekVoice
                                         )
 
@@ -572,91 +613,119 @@ fun CaregiverSettingsScreen(
                         }
                     }
 
-                    if (useRail) {
+                    if (useTwoPane) {
+                        // Tablet / Expanded (>= 600dp): Material 3 Expressive 35% / 65% Two-Pane split (F77)
+                        val leftPaneColor = if (isOled) {
+                            SettingsOledPalette.Container
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        }
                         Row(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
                         ) {
-                            NavigationRail(
-                                containerColor = MaterialTheme.colorScheme.surface,
+                            Surface(
+                                color = leftPaneColor,
                                 modifier = Modifier
+                                    .weight(layoutMetrics.leftPaneFraction)
                                     .fillMaxHeight()
-                                    .padding(vertical = 8.dp)
                             ) {
-                                SETTINGS_NAV_ITEMS.forEach { item ->
-                                    val label = stringResource(item.labelRes)
-                                    NavigationRailItem(
-                                        selected = selectedTab == item.tab,
-                                        onClick = { onSelectTab(item.tab) },
-                                        icon = { Icon(item.icon, contentDescription = label) },
-                                        label = {
-                                            Text(
-                                                text = label,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        },
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(horizontal = 12.dp, vertical = 14.dp)
+                                ) {
+                                    SettingsPillSearchBar(
+                                        query = searchQuery,
+                                        onQueryChange = { searchQuery = it }
+                                    )
+                                    TwoPaneCategoryList(
+                                        selectedTab = selectedTab,
+                                        isSearchActive = isSearchActive,
+                                        showIconBadges = showCategoryIconBadges,
+                                        onSelectTab = { tab ->
+                                            searchQuery = ""
+                                            onSelectTab(tab)
+                                        }
                                     )
                                 }
                             }
-                            VerticalDivider()
-                            detailPane(
-                                Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            )
+
+                            VerticalDivider(color = dividerColor)
+
+                            if (isSearchActive) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f - layoutMetrics.leftPaneFraction)
+                                        .fillMaxHeight()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(horizontal = horizontalContentPad, vertical = verticalContentPad)
+                                ) {
+                                    searchResultsView()
+                                }
+                            } else {
+                                categoryDetailPane(
+                                    Modifier
+                                        .weight(1f - layoutMetrics.leftPaneFraction)
+                                        .fillMaxHeight(),
+                                    true
+                                )
+                            }
                         }
-                    } else {
+                    } else if (!isCompactDetailOpen) {
+                        // Phone / Compact (< 600dp) Root View: Pill Search Bar + Category Drill-Down List (F77)
                         Column(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
                         ) {
-                            val selectedIndex = SETTINGS_NAV_ITEMS
-                                .indexOfFirst { it.tab == selectedTab }
-                                .coerceAtLeast(0)
-                            ScrollableTabRow(
-                                selectedTabIndex = selectedIndex,
-                                edgePadding = 12.dp
-                            ) {
-                                SETTINGS_NAV_ITEMS.forEach { item ->
-                                    val label = stringResource(item.labelRes)
-                                    Tab(
-                                        selected = selectedTab == item.tab,
-                                        onClick = { onSelectTab(item.tab) }
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.padding(
-                                                horizontal = 12.dp,
-                                                vertical = if (isShortLandscapePhone) 8.dp else 12.dp
-                                            )
-                                        ) {
-                                            Icon(
-                                                imageVector = item.icon,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = label,
-                                                maxLines = 1,
-                                                softWrap = false,
-                                                overflow = TextOverflow.Visible,
-                                                style = MaterialTheme.typography.labelLarge
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            detailPane(
-                                Modifier
+                            SettingsPillSearchBar(
+                                query = searchQuery,
+                                onQueryChange = { searchQuery = it },
+                                modifier = Modifier.padding(
+                                    horizontal = horizontalContentPad,
+                                    vertical = if (isShortLandscapePhone) 6.dp else 10.dp
+                                )
+                            )
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier
                                     .weight(1f)
                                     .fillMaxWidth()
-                            )
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(
+                                        start = horizontalContentPad,
+                                        end = horizontalContentPad,
+                                        top = 4.dp,
+                                        bottom = verticalContentPad
+                                    )
+                            ) {
+                                if (isSearchActive) {
+                                    searchResultsView()
+                                } else {
+                                    settingsBanners()
+                                    CompactCategoryDrillDownList(
+                                        showIconBadges = showCategoryIconBadges,
+                                        onSelectTab = { tab ->
+                                            onSelectTab(tab)
+                                            isCompactDetailOpen = true
+                                        }
+                                    )
+                                }
+                            }
                         }
+                    } else {
+                        // Phone / Compact (< 600dp) Detail View: Top Back arrow returns to category list (F77)
+                        categoryDetailPane(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            false
+                        )
                     }
                 }
             }

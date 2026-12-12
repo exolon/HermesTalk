@@ -401,7 +401,8 @@ class Build8EditorAndObzTest {
         assertNotNull(entriesErr)
         assertEquals(ObzImportErrorReason.TOO_MANY_ENTRIES, entriesErr!!.reason)
 
-        // 3. Oversized uncompressed stream (> 50 MB)
+        // 3. Oversized uncompressed stream (> explicit byte cap; production default is 250 MB)
+        assertEquals(250L * 1024L * 1024L, ObzArchiveManager.MAX_UNCOMPRESSED_BYTES)
         val oversizedZip = ByteArrayOutputStream().apply {
             ZipOutputStream(this).use { zos ->
                 zos.putNextEntry(ZipEntry("images/bomb.bin"))
@@ -411,7 +412,10 @@ class Build8EditorAndObzTest {
             }
         }.toByteArray()
         val sizeErr = runCatching {
-            ObzArchiveManager.inspectImportStream(ByteArrayInputStream(oversizedZip))
+            ObzArchiveManager.inspectImportStream(
+                inputStream = ByteArrayInputStream(oversizedZip),
+                maxUncompressedBytes = 50L * 1024L * 1024L
+            )
         }.exceptionOrNull() as? ObzImportException
         assertNotNull(sizeErr)
         assertEquals(ObzImportErrorReason.TOO_LARGE, sizeErr!!.reason)

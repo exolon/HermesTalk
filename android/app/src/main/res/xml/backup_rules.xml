@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="file" path="workspace" />
+    <exclude domain="file" path="workspace/profiles" />
+    <exclude domain="file" path="workspace/history" />
+    <exclude domain="file" path="tile_audio" />
+    <exclude domain="file" path="imported_images" />
+    <exclude domain="file" path="backups" />
+</full-backup-content>

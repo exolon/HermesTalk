@@ -273,7 +273,7 @@ private fun StarterLevelStep(
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
-    GreekStarterCatalog.ALL.forEach { spec ->
+    GreekStarterCatalog.PROGRESSION_LEVELS.forEach { spec ->
         val isSelected = spec.id == selectedStarterId
         Surface(
             shape = RoundedCornerShape(14.dp),

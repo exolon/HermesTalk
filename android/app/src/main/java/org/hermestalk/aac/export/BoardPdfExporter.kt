@@ -39,6 +39,7 @@ object BoardPdfExporter {
     private const val EXPORTS_SUBDIR = "exports"
     private const val MAX_PHOTO_DECODE_PX = 280
     private const val MAX_CACHED_EXPORTS = 6
+    const val STALE_EXPORT_MAX_AGE_MS: Long = 24L * 60L * 60L * 1000L
 
     suspend fun exportPdf(
         context: Context,
@@ -403,6 +404,26 @@ object BoardPdfExporter {
             }
         }
         return result
+    }
+
+    fun pruneStaleExports(
+        cacheDir: File,
+        nowMs: Long = System.currentTimeMillis(),
+        maxAgeMs: Long = STALE_EXPORT_MAX_AGE_MS
+    ) {
+        val exportsDir = File(cacheDir, EXPORTS_SUBDIR)
+        if (!exportsDir.isDirectory) return
+        val cutoff = nowMs - maxAgeMs
+        exportsDir.listFiles { f -> f.isFile && f.name.endsWith(".pdf") }
+            ?.filter { it.lastModified() < cutoff }
+            ?.forEach { runCatching { it.delete() } }
+    }
+
+    fun deleteExportedFile(file: File?) {
+        if (file == null) return
+        runCatching {
+            if (file.isFile) file.delete()
+        }
     }
 
     private fun pruneOldExports(dir: File) {
