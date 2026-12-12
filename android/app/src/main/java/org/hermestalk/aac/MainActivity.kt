@@ -21,6 +21,7 @@ import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.audio.SoundPoolFolderSoundPlayer
 import org.hermestalk.aac.audio.SpeechCoordinator
@@ -30,6 +31,7 @@ import org.hermestalk.aac.data.repository.SentenceHistoryReducer
 import org.hermestalk.aac.export.BoardPdfExporter
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.media.LocalPhotoStore
+import org.hermestalk.aac.security.SensitiveClipboardHelper
 import org.hermestalk.aac.symbols.SymbolLibraryCoordinator
 import org.hermestalk.aac.ui.components.LocalSymbolBitmapLoader
 import org.hermestalk.aac.ui.components.LocalSymbolPacksRevision
@@ -79,8 +81,16 @@ class MainActivity : AppCompatActivity() {
     private val isRecordingTileAudioState = mutableStateOf(false)
     private val micPermissionDeniedState = mutableStateOf(false)
     private val isPdfExportBusyState = mutableStateOf(false)
+    private var pendingSharedPdfFile: java.io.File? = null
     private var isAwaitingMicPermission: Boolean = false
     private val tileVoiceRecorder: TileVoiceRecorder by lazy { TileVoiceRecorder(applicationContext) }
+
+    private val sharePdfLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        BoardPdfExporter.deleteExportedFile(pendingSharedPdfFile)
+        pendingSharedPdfFile = null
+    }
 
     // Requested lazily ONLY when the caregiver taps Record inside the Tile Editor (F01)
     private val requestMicPermissionLauncher = registerForActivityResult(
@@ -142,6 +152,9 @@ class MainActivity : AppCompatActivity() {
         // tablets rotate gracefully without compatibility letterboxing or state loss (T12).
         enableEdgeToEdge()
         lockdownStatusState.value = DeviceLockdownManager.queryStatus(this)
+        lifecycleScope.launch(Dispatchers.IO) {
+            BoardPdfExporter.pruneStaleExports(applicationContext.cacheDir)
+        }
         handleIncomingShareIntent(intent)
 
         setContent {
@@ -197,6 +210,20 @@ class MainActivity : AppCompatActivity() {
                         onClearSentenceHistory = viewModel::clearSentenceHistory,
                         onShareHistoryPlainText = { includeRecent ->
                             shareSentenceHistoryPlainText(uiState.sentenceHistory, includeRecent)
+                        },
+                        onCopyHistoryPhrase = { phrase ->
+                            if (SensitiveClipboardHelper.copySensitivePhrase(
+                                    context = this@MainActivity,
+                                    label = getString(R.string.app_name),
+                                    text = phrase
+                                )
+                            ) {
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    getString(R.string.history_copied_toast),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
                         },
                         onOpenCaregiverSheet = {
                             lockdownStatusState.value = DeviceLockdownManager.queryStatus(this@MainActivity)
@@ -509,8 +536,14 @@ class MainActivity : AppCompatActivity() {
                     putExtra(Intent.EXTRA_SUBJECT, getString(R.string.pdf_export_dialog_title))
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
+                pendingSharedPdfFile = pdfFile
                 runCatching {
-                    startActivity(Intent.createChooser(shareIntent, getString(R.string.pdf_export_button)))
+                    sharePdfLauncher.launch(
+                        Intent.createChooser(shareIntent, getString(R.string.pdf_export_button))
+                    )
+                }.onFailure {
+                    BoardPdfExporter.deleteExportedFile(pdfFile)
+                    pendingSharedPdfFile = null
                 }
             }.onFailure {
                 Toast.makeText(this@MainActivity, getString(R.string.pdf_export_error), Toast.LENGTH_SHORT).show()

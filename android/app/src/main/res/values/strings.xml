@@ -306,6 +306,8 @@
     <string name="history_export_heading_favorites">Favorites</string>
     <string name="history_export_heading_recent">Recent History</string>
     <string name="history_export_empty">(none)</string>
+    <string name="history_copy_phrase_cd">Copy phrase</string>
+    <string name="history_copied_toast">Copied to clipboard</string>
 
     <!-- Reusable Fitzgerald Key Semantic Style Presets (F07) -->
     <string name="style_preset_core_verb">Core / Verb</string>
@@ -369,6 +371,7 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">What is new in HermesTalk</string>
+    <string name="changelog_v0912">Strengthened device privacy and security: saved sentence history and favorites are now encrypted on the device, optional voice and symbol pack downloads verify exact checksums and approved HTTPS sources before saving, backup imports and symbol search queries have extra safety checks, copied sentences are marked sensitive on Android 13+, and the clinical supervision credit was updated for Athena Kakoyianni, SLP.</string>
     <string name="changelog_v0911">Upgraded Find Word with a dimmed board backdrop and a glowing attention spotlight so folders and words stand out instantly, added a persistent Caregiver Unlock session with 1-tap Re-Lock plus an optional Lock-Off setting for independent adult communicators, refined Caregiver Settings action buttons into compact responsive layouts on tablets, and added the bilingual Contributors &amp; Credits roster in Credits &amp; Licenses.</string>
     <string name="changelog_v0910">Added Find Word vocabulary search with visual folder-to-tile pathway highlighting, added four motor-friendly Touch Activation modes (On Tap, On Release, First Item Touched, and Touch &amp; Hold dwell timing), added Quick Add Word to add words and symbols straight into any folder without entering Edit Mode, added a per-tile Stay in Folder option for Auto-Return folders, and redesigned Caregiver Settings into clean one-setting-per-card rows with instant bilingual cross-tab search.</string>
     <string name="changelog_v099">Improved phone Caregiver Settings in landscape and portrait with safe camera-cutout and navigation-bar spacing, cleaner wrapping buttons and labels, and a smoothly scrolling Changelog view with a pinned Close button. Enforced HTTPS-only security at the system level for optional voice and symbol pack downloads.</string>
@@ -501,7 +504,7 @@
     <string name="credits_role_dev">App Design &amp; Development</string>
     <string name="credits_name_dev">Themistocles Papassilekas</string>
     <string name="credits_role_clinical">Clinical Supervision</string>
-    <string name="credits_name_clinical">Athena Kakogianni</string>
+    <string name="credits_name_clinical">Athena Kakoyianni, SLP</string>
     <string name="credits_role_security">Security Advisor</string>
     <string name="credits_name_security">Dr. Nikos Kiourtis</string>
     <string name="credits_role_beta">Beta Testing &amp; Feedback</string>

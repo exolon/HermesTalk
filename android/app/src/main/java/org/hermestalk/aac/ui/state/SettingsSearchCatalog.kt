@@ -433,9 +433,9 @@ object SettingsSearchCatalog {
             tab = CaregiverSettingsTab.CREDITS_LICENSES,
             titleEn = "Contributors & Team",
             titleEl = "Συντελεστές & Ομάδα",
-            descEn = "Themistocles Papassilekas, Athena Kakogianni, Dr. Nikos Kiourtis, Maritina Dimopoulou and closed-testing families & therapists.",
-            descEl = "Θεμιστοκλής Παπασιλέκας, Αθηνά Κακογιάννη, Δρ. Νίκος Κιούρτης, Μαριτίνα Δημοπούλου και οι οικογένειες & λογοθεραπευτές της κλειστής δοκιμής.",
-            keywords = listOf("credits", "contributors", "team", "author", "clinical", "security", "beta", "συντελεστες", "ομαδα", "αθηνα", "νικος", "θεμιστοκλης", "μαριτινα")
+            descEn = "Themistocles Papassilekas, Athena Kakoyianni, SLP, Dr. Nikos Kiourtis, Maritina Dimopoulou and closed-testing families & therapists.",
+            descEl = "Θεμιστοκλής Παπασιλέκας, Αθηνά Κακογιάννη, Λογοθεραπεύτρια, Δρ. Νίκος Κιούρτης, Μαριτίνα Δημοπούλου και οι οικογένειες & λογοθεραπευτές της κλειστής δοκιμής.",
+            keywords = listOf("credits", "contributors", "team", "author", "clinical", "slp", "kakoyianni", "security", "beta", "συντελεστες", "ομαδα", "αθηνα", "λογοθεραπευτρια", "νικος", "θεμιστοκλης", "μαριτινα")
         ),
         SettingsSearchEntry(
             id = SettingCardId.QUOKKA_AUDIT,

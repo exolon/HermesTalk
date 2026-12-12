@@ -128,6 +128,7 @@ fun CommunicatorScreen(
     onToggleFavoritePhrase: (phraseText: String, tokens: List<SpokenToken>) -> Unit,
     onClearSentenceHistory: () -> Unit,
     onShareHistoryPlainText: (includeRecent: Boolean) -> Unit,
+    onCopyHistoryPhrase: (String) -> Unit = {},
     onOpenCaregiverSheet: () -> Unit,
     onUnlockCaregiverAndOpenSettings: () -> Unit = onOpenCaregiverSheet,
     onRelockCaregiverSession: () -> Unit = {},
@@ -786,6 +787,7 @@ fun CommunicatorScreen(
                 onToggleFavorite = onToggleFavoritePhrase,
                 onClearHistory = onClearSentenceHistory,
                 onSharePlainText = onShareHistoryPlainText,
+                onCopyPhrase = onCopyHistoryPhrase,
                 onDismiss = onCloseHistorySheet
             )
         }

@@ -9,6 +9,7 @@ import org.hermestalk.aac.data.model.ObfImage
 import org.hermestalk.aac.data.model.ObfJson
 import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.data.model.UserProfile
+import org.hermestalk.aac.security.ZipSecurityGuard
 import org.hermestalk.aac.symbols.SymbolBlobPayload
 import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverride
@@ -56,8 +57,8 @@ data class ObzImportPreview(
  * Pure JVM (no Android framework dependencies) so round-trip & security tests run directly in JUnit.
  */
 object ObzArchiveManager {
-    const val MAX_UNCOMPRESSED_BYTES: Long = 50L * 1024L * 1024L
-    const val MAX_ZIP_ENTRIES: Int = 2_000
+    const val MAX_UNCOMPRESSED_BYTES: Long = ZipSecurityGuard.MAX_UNCOMPRESSED_BYTES
+    const val MAX_ZIP_ENTRIES: Int = ZipSecurityGuard.MAX_ZIP_ENTRIES
     const val IMPORTED_IMAGES_SUBDIR: String = "imported_images"
 
     suspend fun exportObz(
@@ -186,13 +187,17 @@ object ObzArchiveManager {
         }
     }
 
-    fun inspectImportStream(inputStream: InputStream): ObzImportPreview {
-        val rawBytes = inputStream.use { readBoundedBytes(it, MAX_UNCOMPRESSED_BYTES) }
+    fun inspectImportStream(
+        inputStream: InputStream,
+        maxUncompressedBytes: Long = MAX_UNCOMPRESSED_BYTES,
+        maxZipEntries: Int = MAX_ZIP_ENTRIES
+    ): ObzImportPreview {
+        val rawBytes = inputStream.use { readBoundedBytes(it, maxUncompressedBytes) }
         if (rawBytes.isEmpty()) {
             throw ObzImportException(ObzImportErrorReason.INVALID_FORMAT, "Backup file is empty.")
         }
         val payload = if (isZipMagic(rawBytes)) {
-            parseObzZip(rawBytes)
+            parseObzZip(rawBytes, maxUncompressedBytes, maxZipEntries)
         } else {
             parseSingleObf(rawBytes)
         }
@@ -218,12 +223,12 @@ object ObzArchiveManager {
         importedImagesDir.mkdirs()
         val payload = preview.payload
 
-        // Extract embedded images into filesDir/imported_images/ with safe flattened names
+        // Extract embedded images into filesDir/imported_images/ with safe flattened names & canonical check
         val relPathToLocalPath = linkedMapOf<String, String>()
         for ((entryPath, bytes) in payload.embeddedImages) {
             val baseName = File(entryPath).name
             val safeName = sanitizeFilename(baseName)
-            val dest = File(importedImagesDir, safeName)
+            val dest = ZipSecurityGuard.resolveSafeZipEntryFile(importedImagesDir, safeName)
             dest.writeBytes(bytes)
             relPathToLocalPath[normalizeEntryPath(entryPath)] = "$IMPORTED_IMAGES_SUBDIR/$safeName"
         }
@@ -319,45 +324,48 @@ object ObzArchiveManager {
         return loaded to customizations
     }
 
-    fun isSafeZipEntryName(rawName: String): Boolean {
-        if (rawName.isBlank() || rawName.contains('\u0000')) return false
-        if (rawName.startsWith("/") || rawName.startsWith("\\")) return false
-        val normalized = rawName.replace('\\', '/')
-        if (normalized.contains(":")) return false
-        val segments = normalized.split('/')
-        return segments.none { it == ".." }
-    }
+    fun isSafeZipEntryName(rawName: String, validationRoot: File? = null): Boolean =
+        if (validationRoot != null) {
+            ZipSecurityGuard.isSafeZipEntryName(rawName, validationRoot)
+        } else {
+            ZipSecurityGuard.isSafeZipEntryName(rawName)
+        }
 
-    private fun parseObzZip(zipBytes: ByteArray): ParsedObzPayload {
+    private fun parseObzZip(
+        zipBytes: ByteArray,
+        maxUncompressedBytes: Long = MAX_UNCOMPRESSED_BYTES,
+        maxZipEntries: Int = MAX_ZIP_ENTRIES
+    ): ParsedObzPayload {
         val entries = linkedMapOf<String, ByteArray>()
         var totalUncompressed = 0L
         var entryCount = 0
+        val canonicalValidationRoot = File(System.getProperty("java.io.tmpdir", "."), "hermestalk_obz_staging")
 
         try {
             ZipInputStream(ByteArrayInputStream(zipBytes)).use { zis ->
                 while (true) {
                     val entry = zis.nextEntry ?: break
                     entryCount += 1
-                    if (entryCount > MAX_ZIP_ENTRIES) {
+                    if (entryCount > maxZipEntries) {
                         throw ObzImportException(
                             ObzImportErrorReason.TOO_MANY_ENTRIES,
-                            "Archive exceeds maximum of $MAX_ZIP_ENTRIES entries."
+                            "Archive exceeds maximum of $maxZipEntries entries."
                         )
                     }
-                    if (!isSafeZipEntryName(entry.name)) {
+                    if (!isSafeZipEntryName(entry.name, canonicalValidationRoot)) {
                         throw ObzImportException(
                             ObzImportErrorReason.ZIP_SLIP,
                             "Unsafe path in archive: ${entry.name}"
                         )
                     }
                     if (!entry.isDirectory) {
-                        val remaining = MAX_UNCOMPRESSED_BYTES - totalUncompressed
+                        val remaining = maxUncompressedBytes - totalUncompressed
                         val data = readBoundedBytes(zis, remaining)
                         totalUncompressed += data.size
-                        if (totalUncompressed > MAX_UNCOMPRESSED_BYTES) {
+                        if (totalUncompressed > maxUncompressedBytes) {
                             throw ObzImportException(
                                 ObzImportErrorReason.TOO_LARGE,
-                                "Archive exceeds 50 MB uncompressed limit."
+                                "Archive exceeds maximum uncompressed limit."
                             )
                         }
                         entries[normalizeEntryPath(entry.name)] = data

@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Share
@@ -72,6 +73,7 @@ fun HistoryFavoritesSheet(
     onToggleFavorite: (phraseText: String, tokens: List<SpokenToken>) -> Unit,
     onClearHistory: () -> Unit,
     onSharePlainText: (includeRecent: Boolean) -> Unit,
+    onCopyPhrase: (String) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -157,6 +159,13 @@ fun HistoryFavoritesSheet(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                        IconButton(onClick = { onCopyPhrase(cleanCurrent) }) {
+                            Icon(
+                                imageVector = Icons.Rounded.ContentCopy,
+                                contentDescription = stringResource(R.string.history_copy_phrase_cd),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }
@@ -220,6 +229,7 @@ fun HistoryFavoritesSheet(
                                 onSpeakEntry(entry)
                                 onDismiss()
                             },
+                            onCopy = { onCopyPhrase(entry.text) },
                             onToggleFavorite = { onToggleFavorite(entry.text, entry.resolvedTokens()) }
                         )
                     }
@@ -286,6 +296,7 @@ private fun PhraseHistoryRow(
     entry: HistoryPhraseEntry,
     isFavorited: Boolean,
     onSpeak: () -> Unit,
+    onCopy: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
     Surface(
@@ -316,6 +327,13 @@ private fun PhraseHistoryRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            IconButton(onClick = onCopy) {
+                Icon(
+                    imageVector = Icons.Rounded.ContentCopy,
+                    contentDescription = stringResource(R.string.history_copy_phrase_cd),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             IconButton(onClick = onToggleFavorite) {
                 Icon(
                     imageVector = if (isFavorited) Icons.Rounded.Star else Icons.Rounded.StarBorder,

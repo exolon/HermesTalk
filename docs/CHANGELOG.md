@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.12] - 2026-12-12 (Build 23)
+
+### Security
+- **Data-at-Rest Encryption (`SecureStorageCipher`, `SentenceHistoryStore` — `F75`):** Added hardware/OS-backed AES-256-GCM encryption via native `AndroidKeyStore`, `KeyGenerator`, and `SecureRandom` 12-byte IVs (zero third-party crypto dependencies) for `files/workspace/history/say_again.json`, using atomic `.tmp` writes, automatic one-time migration of existing plaintext history on first read, and graceful empty-history recovery on `AEADBadTagException` / `KeyStoreException`.
+- **Download Integrity, Immutable Model Commit & Redirect Domain Pinning (`SafeDownloadPolicy`, `VoicePackCatalog`, `VoicePackManager`, `SymbolPackManager` — `F75`):** Pinned Supertonic 3 INT8 downloads to immutable Hugging Face commit `cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4` (replacing `/resolve/main`), added exact per-file SHA-256 verification before promoting any `.part` file into active storage (deleting mismatched staged files immediately), and hardened HTTP redirects (max 6 hops) against `http://` downgrades and hosts outside the explicit GitHub / Hugging Face allowlist.
+- **Parameterized Symbol Search SQL & Canonical `.obz` ZIP Guards (`SymbolSearchSql`, `ZipSecurityGuard`, `ObzArchiveManager`, `ObzSoundAssetHelper` — `F75`):** Removed dynamic SQL clause concatenation from `SymbolRepository` in favor of fixed constant SQL statements (`FTS5` & `LIKE ... ESCAPE '\'`) with `selectionArgs` binding; enforced canonical-path (`targetDir.canonicalPath + File.separator`) checks on all `.obz` ZIP entries and extraction targets alongside `2,000`-entry and `250 MB` uncompressed limits.
+- **Privacy, Backup Exclusions, Sensitive Clipboard & Log Hygiene (`F75`):** Added `res/xml/data_extraction_rules.xml` and `res/xml/backup_rules.xml` (keeping `android:allowBackup="false"`) to exclude `workspace/`, `profiles/`, `history/`, `tile_audio/`, `imported_images/`, and `backups/`; added API 33+ `ClipDescription.EXTRA_IS_SENSITIVE` phrase copying (`SensitiveClipboardHelper`) in History & Favorites; added post-share cleanup and 24-hour startup pruning of cached export PDFs (`BoardPdfExporter`); added `-assumenosideeffects` `Log.v/d/i` stripping in `proguard-rules.pro`; and documented the native SBOM and Quokka audit dispositions in `docs/SECURITY_SBOM.md`.
+
+### Changed
+- **Clinical Supervision Credit (`F74`):** Updated the clinical supervision credit in Caregiver Settings → **Credits & Licenses** (`strings.xml`, `values-el/strings.xml`, and `SettingsSearchCatalog.kt`) to **Αθηνά Κακογιάννη, Λογοθεραπεύτρια** / **Athena Kakoyianni, SLP**.
+
 ## [0.9.11] - 2026-12-11 (Build 22)
 
 ### Added
