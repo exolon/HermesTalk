@@ -70,8 +70,9 @@ import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 
 /**
- * Board & Display tab refactored into strict one-setting-per-card layout (F68)
- * with compact `8dp` vertical spacing and reusable individual cards for Settings Search.
+ * Board & Display category organized into Material 3 Expressive segmented groups (F68 / F77),
+ * keeping `2.dp` separation inside groups and `12.dp` spacing between distinct groups while
+ * preserving standalone card reusability for cross-tab Settings Search.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -108,6 +109,7 @@ fun BoardDisplayTab(
     onModelingHaloChange: (Boolean) -> Unit,
     onShowStripShareButtonChange: (Boolean) -> Unit = {},
     onDeviceAlertsEnabledChange: (Boolean) -> Unit = {},
+    onFolderNavSoundChange: (Boolean) -> Unit = {},
     onKeyguardFixedGeometryChange: (Boolean) -> Unit = {},
     onPrivateModeChange: (Boolean) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -121,167 +123,282 @@ fun BoardDisplayTab(
     onOpenChangelogTab: () -> Unit
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        FindWordSettingsCard(onOpenFindWord = onOpenFindWord)
-        QuickAddWordSettingsCard(onOpenQuickAddWord = onOpenQuickAddWord)
-        EditModeSettingsCard(onEnterEditMode = onEnterEditMode)
-        SwitchSettingsCard(
-            title = stringResource(R.string.board_explore_mode_title),
-            subtitle = stringResource(R.string.board_explore_mode_desc),
-            checked = isExploreMode,
-            onCheckedChange = onExploreModeChange
-        )
-        TouchActivationSettingsCard(
-            mode = settings.touchActivationMode,
-            holdDurationMs = settings.touchHoldDurationMs,
-            onModeChange = onTouchActivationModeChange,
-            onHoldDurationChange = onTouchHoldDurationChange
-        )
-        StarterBoardsetCard(
-            activeStarterId = activeStarterId,
-            lastAppliedSymbolPackId = lastAppliedSymbolPackId,
-            symbolPacks = symbolPacks,
-            isBusy = isBackupBusy,
-            showSwitchSuccessBanner = backupFeedback == BackupFeedbackKind.STARTER_SWITCH_SUCCESS,
-            onSwitchStarterBoardset = onSwitchStarterBoardset
-        )
-        CaregiverLanguageSettingsCard()
-        AppearanceThemeSettingsCard(
-            themeMode = settings.themeMode,
-            onThemeModeChange = onThemeModeChange
-        )
-        if (settings.themeMode != ThemeMode.LIGHT) {
-            SwitchSettingsCard(
-                title = stringResource(R.string.board_theme_oled_title),
-                subtitle = stringResource(R.string.board_theme_oled_desc),
-                checked = settings.oledTrueBlack,
-                onCheckedChange = onOledTrueBlackChange
+        // 1. Quick Actions
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_group_quick_actions),
+            items = listOf(
+                { FindWordSettingsCard(onOpenFindWord = onOpenFindWord) },
+                { QuickAddWordSettingsCard(onOpenQuickAddWord = onOpenQuickAddWord) },
+                { EditModeSettingsCard(onEnterEditMode = onEnterEditMode) },
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.board_explore_mode_title),
+                        subtitle = stringResource(R.string.board_explore_mode_desc),
+                        checked = isExploreMode,
+                        onCheckedChange = onExploreModeChange
+                    )
+                }
             )
+        )
+
+        // 2. Boards & Keyguard
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_group_boards_keyguard),
+            items = listOf(
+                {
+                    StarterBoardsetCard(
+                        activeStarterId = activeStarterId,
+                        lastAppliedSymbolPackId = lastAppliedSymbolPackId,
+                        symbolPacks = symbolPacks,
+                        isBusy = isBackupBusy,
+                        showSwitchSuccessBanner = backupFeedback == BackupFeedbackKind.STARTER_SWITCH_SUCCESS,
+                        onSwitchStarterBoardset = onSwitchStarterBoardset
+                    )
+                },
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.board_keyguard_fixed_title),
+                        subtitle = stringResource(R.string.board_keyguard_fixed_desc),
+                        checked = settings.keyguardFixedGeometry,
+                        onCheckedChange = onKeyguardFixedGeometryChange
+                    )
+                },
+                {
+                    SegmentedSettingsCard(
+                        title = stringResource(R.string.board_label_position_title),
+                        leftLabel = stringResource(R.string.board_label_below),
+                        rightLabel = stringResource(R.string.board_label_above),
+                        isLeftSelected = settings.labelPosition == LabelPosition.BELOW,
+                        onLeftSelected = { onLabelPositionChange(LabelPosition.BELOW) },
+                        onRightSelected = { onLabelPositionChange(LabelPosition.ABOVE) }
+                    )
+                },
+                {
+                    SegmentedSettingsCard(
+                        title = stringResource(R.string.board_paging_title),
+                        leftLabel = stringResource(R.string.board_paging_snap),
+                        rightLabel = stringResource(R.string.board_paging_scroll),
+                        isLeftSelected = settings.pagingMode == PagingMode.VERTICAL_SNAP,
+                        onLeftSelected = { onPagingModeChange(PagingMode.VERTICAL_SNAP) },
+                        onRightSelected = { onPagingModeChange(PagingMode.VERTICAL_SCROLL) }
+                    )
+                },
+                {
+                    TouchActivationSettingsCard(
+                        mode = settings.touchActivationMode,
+                        holdDurationMs = settings.touchHoldDurationMs,
+                        onModeChange = onTouchActivationModeChange,
+                        onHoldDurationChange = onTouchHoldDurationChange
+                    )
+                }
+            )
+        )
+
+        // 3. Message Strip & Privacy
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_group_strip_privacy),
+            items = listOf(
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.board_strip_share_title),
+                        subtitle = stringResource(R.string.board_strip_share_desc),
+                        checked = settings.showStripShareButton,
+                        onCheckedChange = onShowStripShareButtonChange
+                    )
+                },
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.private_mode_title),
+                        subtitle = stringResource(R.string.private_mode_settings_desc),
+                        checked = isPrivateMode,
+                        onCheckedChange = onPrivateModeChange
+                    )
+                },
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.board_speak_on_tap_title),
+                        subtitle = stringResource(R.string.board_speak_on_tap_desc),
+                        checked = settings.speakOnTap,
+                        onCheckedChange = onSpeakOnTapChange
+                    )
+                },
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.board_auto_return_title),
+                        subtitle = stringResource(R.string.board_auto_return_desc),
+                        checked = settings.autoReturnEnabled,
+                        onCheckedChange = onAutoReturnChange
+                    )
+                },
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.board_modeling_halo_title),
+                        subtitle = stringResource(R.string.board_modeling_halo_desc),
+                        checked = settings.modelingHaloEnabled,
+                        onCheckedChange = onModelingHaloChange
+                    )
+                }
+            )
+        )
+
+        // 4. Device Alerts & Audio
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_group_alerts_audio),
+            items = listOf(
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.board_device_alerts_title),
+                        subtitle = stringResource(R.string.board_device_alerts_desc),
+                        checked = settings.deviceAlertsEnabled,
+                        onCheckedChange = onDeviceAlertsEnabledChange
+                    )
+                },
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.voice_folder_nav_sound_title),
+                        subtitle = stringResource(R.string.voice_folder_nav_sound_desc),
+                        checked = settings.folderNavSoundEnabled,
+                        onCheckedChange = onFolderNavSoundChange
+                    )
+                }
+            )
+        )
+
+        // 5. Display & Language
+        val displayLanguageItems = buildList<@Composable () -> Unit> {
+            add { CaregiverLanguageSettingsCard() }
+            add {
+                AppearanceThemeSettingsCard(
+                    themeMode = settings.themeMode,
+                    onThemeModeChange = onThemeModeChange
+                )
+            }
+            if (settings.themeMode != ThemeMode.LIGHT) {
+                add {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.board_theme_oled_title),
+                        subtitle = stringResource(R.string.board_theme_oled_desc),
+                        checked = settings.oledTrueBlack,
+                        onCheckedChange = onOledTrueBlackChange
+                    )
+                }
+            }
+            add {
+                SwitchSettingsCard(
+                    title = stringResource(R.string.board_fullscreen_title),
+                    subtitle = stringResource(R.string.board_fullscreen_desc),
+                    checked = settings.fullScreenHideStatusBar,
+                    onCheckedChange = onFullScreenChange
+                )
+            }
         }
-        SwitchSettingsCard(
-            title = stringResource(R.string.board_fullscreen_title),
-            subtitle = stringResource(R.string.board_fullscreen_desc),
-            checked = settings.fullScreenHideStatusBar,
-            onCheckedChange = onFullScreenChange
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_group_display_language),
+            items = displayLanguageItems
         )
-        SegmentedSettingsCard(
-            title = stringResource(R.string.board_label_position_title),
-            leftLabel = stringResource(R.string.board_label_below),
-            rightLabel = stringResource(R.string.board_label_above),
-            isLeftSelected = settings.labelPosition == LabelPosition.BELOW,
-            onLeftSelected = { onLabelPositionChange(LabelPosition.BELOW) },
-            onRightSelected = { onLabelPositionChange(LabelPosition.ABOVE) }
+
+        // 6. Greek Keyboard
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_group_greek_keyboard),
+            items = listOf(
+                {
+                    SegmentedSettingsCard(
+                        title = stringResource(R.string.board_keyboard_layout_title),
+                        leftLabel = "QWERTY",
+                        rightLabel = "ΑΒΓ (ABC)",
+                        isLeftSelected = settings.keyboardLayout == GreekKeyboardLayout.QWERTY,
+                        onLeftSelected = { onKeyboardLayoutChange(GreekKeyboardLayout.QWERTY) },
+                        onRightSelected = { onKeyboardLayoutChange(GreekKeyboardLayout.ABC) }
+                    )
+                },
+                {
+                    SegmentedSettingsCard(
+                        title = stringResource(R.string.board_keyboard_mode_title),
+                        leftLabel = stringResource(R.string.keyboard_mode_typing_short),
+                        rightLabel = stringResource(R.string.keyboard_mode_learning_short),
+                        isLeftSelected = settings.keyboardMode == GreekKeyboardMode.TYPING,
+                        onLeftSelected = { onKeyboardModeChange(GreekKeyboardMode.TYPING) },
+                        onRightSelected = { onKeyboardModeChange(GreekKeyboardMode.LEARNING) }
+                    )
+                },
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.board_keyboard_speak_space_title),
+                        subtitle = stringResource(R.string.board_keyboard_speak_space_desc),
+                        checked = settings.keyboardSpeakWordOnSpace,
+                        onCheckedChange = onKeyboardSpeakOnSpaceChange
+                    )
+                },
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.board_keyboard_uppercase_title),
+                        subtitle = stringResource(R.string.board_keyboard_uppercase_desc),
+                        checked = settings.keyboardUppercaseKeycaps,
+                        onCheckedChange = onKeyboardUppercaseKeycapsChange
+                    )
+                }
+            )
         )
-        SegmentedSettingsCard(
-            title = stringResource(R.string.board_paging_title),
-            leftLabel = stringResource(R.string.board_paging_snap),
-            rightLabel = stringResource(R.string.board_paging_scroll),
-            isLeftSelected = settings.pagingMode == PagingMode.VERTICAL_SNAP,
-            onLeftSelected = { onPagingModeChange(PagingMode.VERTICAL_SNAP) },
-            onRightSelected = { onPagingModeChange(PagingMode.VERTICAL_SCROLL) }
+
+        // 7. Safety & Lockdown
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_group_safety_lockdown),
+            items = listOf(
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.lock_require_title),
+                        subtitle = stringResource(R.string.lock_require_desc),
+                        checked = settings.requireCaregiverLock,
+                        onCheckedChange = onRequireCaregiverLockChange
+                    )
+                },
+                {
+                    ScreenPinningSettingsCard(
+                        status = lockdownStatus,
+                        onToggleScreenPinning = onToggleScreenPinning
+                    )
+                },
+                {
+                    DedicatedHomeSettingsCard(
+                        status = lockdownStatus,
+                        onEnableDedicatedHome = onEnableDedicatedHome,
+                        onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
+                        onDisableHomeMode = onDisableHomeMode
+                    )
+                }
+            )
         )
-        SwitchSettingsCard(
-            title = stringResource(R.string.board_speak_on_tap_title),
-            subtitle = stringResource(R.string.board_speak_on_tap_desc),
-            checked = settings.speakOnTap,
-            onCheckedChange = onSpeakOnTapChange
+
+        // 8. Backup & Print
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_group_backup_print),
+            items = listOf(
+                {
+                    BackupExportImportSettingsCard(
+                        isBusy = isBackupBusy || isPdfExportBusy,
+                        backupFeedback = backupFeedback,
+                        onExportBackup = onExportBackup,
+                        onImportBackup = onImportBackup
+                    )
+                },
+                {
+                    PrintablePdfSettingsCard(
+                        isBusy = isBackupBusy || isPdfExportBusy,
+                        onExportPdf = onExportPdf
+                    )
+                },
+                {
+                    ResetBoardSettingsCard(
+                        isBusy = isBackupBusy,
+                        onResetToDefaultBoard = onResetToDefaultBoard
+                    )
+                }
+            )
         )
-        SwitchSettingsCard(
-            title = stringResource(R.string.board_auto_return_title),
-            subtitle = stringResource(R.string.board_auto_return_desc),
-            checked = settings.autoReturnEnabled,
-            onCheckedChange = onAutoReturnChange
-        )
-        SwitchSettingsCard(
-            title = stringResource(R.string.board_modeling_halo_title),
-            subtitle = stringResource(R.string.board_modeling_halo_desc),
-            checked = settings.modelingHaloEnabled,
-            onCheckedChange = onModelingHaloChange
-        )
-        SwitchSettingsCard(
-            title = stringResource(R.string.board_strip_share_title),
-            subtitle = stringResource(R.string.board_strip_share_desc),
-            checked = settings.showStripShareButton,
-            onCheckedChange = onShowStripShareButtonChange
-        )
-        SwitchSettingsCard(
-            title = stringResource(R.string.board_device_alerts_title),
-            subtitle = stringResource(R.string.board_device_alerts_desc),
-            checked = settings.deviceAlertsEnabled,
-            onCheckedChange = onDeviceAlertsEnabledChange
-        )
-        SwitchSettingsCard(
-            title = stringResource(R.string.private_mode_title),
-            subtitle = stringResource(R.string.private_mode_settings_desc),
-            checked = isPrivateMode,
-            onCheckedChange = onPrivateModeChange
-        )
-        SwitchSettingsCard(
-            title = stringResource(R.string.board_keyguard_fixed_title),
-            subtitle = stringResource(R.string.board_keyguard_fixed_desc),
-            checked = settings.keyguardFixedGeometry,
-            onCheckedChange = onKeyguardFixedGeometryChange
-        )
-        SegmentedSettingsCard(
-            title = stringResource(R.string.board_keyboard_layout_title),
-            leftLabel = "QWERTY",
-            rightLabel = "ΑΒΓ (ABC)",
-            isLeftSelected = settings.keyboardLayout == GreekKeyboardLayout.QWERTY,
-            onLeftSelected = { onKeyboardLayoutChange(GreekKeyboardLayout.QWERTY) },
-            onRightSelected = { onKeyboardLayoutChange(GreekKeyboardLayout.ABC) }
-        )
-        SegmentedSettingsCard(
-            title = stringResource(R.string.board_keyboard_mode_title),
-            leftLabel = stringResource(R.string.keyboard_mode_typing_short),
-            rightLabel = stringResource(R.string.keyboard_mode_learning_short),
-            isLeftSelected = settings.keyboardMode == GreekKeyboardMode.TYPING,
-            onLeftSelected = { onKeyboardModeChange(GreekKeyboardMode.TYPING) },
-            onRightSelected = { onKeyboardModeChange(GreekKeyboardMode.LEARNING) }
-        )
-        SwitchSettingsCard(
-            title = stringResource(R.string.board_keyboard_speak_space_title),
-            subtitle = stringResource(R.string.board_keyboard_speak_space_desc),
-            checked = settings.keyboardSpeakWordOnSpace,
-            onCheckedChange = onKeyboardSpeakOnSpaceChange
-        )
-        SwitchSettingsCard(
-            title = stringResource(R.string.board_keyboard_uppercase_title),
-            subtitle = stringResource(R.string.board_keyboard_uppercase_desc),
-            checked = settings.keyboardUppercaseKeycaps,
-            onCheckedChange = onKeyboardUppercaseKeycapsChange
-        )
-        SwitchSettingsCard(
-            title = stringResource(R.string.lock_require_title),
-            subtitle = stringResource(R.string.lock_require_desc),
-            checked = settings.requireCaregiverLock,
-            onCheckedChange = onRequireCaregiverLockChange
-        )
-        ScreenPinningSettingsCard(
-            status = lockdownStatus,
-            onToggleScreenPinning = onToggleScreenPinning
-        )
-        DedicatedHomeSettingsCard(
-            status = lockdownStatus,
-            onEnableDedicatedHome = onEnableDedicatedHome,
-            onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
-            onDisableHomeMode = onDisableHomeMode
-        )
-        BackupExportImportSettingsCard(
-            isBusy = isBackupBusy || isPdfExportBusy,
-            backupFeedback = backupFeedback,
-            onExportBackup = onExportBackup,
-            onImportBackup = onImportBackup
-        )
-        PrintablePdfSettingsCard(
-            isBusy = isBackupBusy || isPdfExportBusy,
-            onExportPdf = onExportPdf
-        )
-        ResetBoardSettingsCard(
-            isBusy = isBackupBusy,
-            onResetToDefaultBoard = onResetToDefaultBoard
-        )
+
         SettingsCard {
             Text(
                 text = stringResource(R.string.board_keyguard_tip),

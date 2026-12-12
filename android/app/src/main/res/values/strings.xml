@@ -373,7 +373,7 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">What is new in HermesTalk</string>
-    <string name="changelog_v110">Added Press-and-Hold on the Delete key to clear the whole phrase (with Undo), optional sharing of composed sentences as text or picture cards, top-bar alerts when media volume is muted or battery is low (15% or less), Session Private Mode to pause automatic Sentence History saving, Keyguard-Ready Fixed Geometry for physical board overlays, and a new Car / Travel 3×3 board preset.</string>
+    <string name="changelog_v110">Redesigned Caregiver Settings with Material 3 Expressive adaptive two-pane navigation on tablets, single-pane drill-down on phones, grouped segmented cards, and calibrated OLED True Black contrast; added Press-and-Hold on the Delete key to clear the whole phrase (with Undo), optional sharing of composed sentences as text or picture cards, top-bar alerts when media volume is muted or battery is low (15% or less), Session Private Mode to pause automatic Sentence History saving, Keyguard-Ready Fixed Geometry for physical board overlays, and a new Car / Travel 3×3 board preset.</string>
     <string name="changelog_v0912">Strengthened device privacy and security: saved sentence history and favorites are now encrypted on the device, optional voice and symbol pack downloads verify exact checksums and approved HTTPS sources before saving, backup imports and symbol search queries have extra safety checks, copied sentences are marked sensitive on Android 13+, and the clinical supervision credit was updated for Athena Kakoyianni, SLP.</string>
     <string name="changelog_v0911">Upgraded Find Word with a dimmed board backdrop and a glowing attention spotlight so folders and words stand out instantly, added a persistent Caregiver Unlock session with 1-tap Re-Lock plus an optional Lock-Off setting for independent adult communicators, refined Caregiver Settings action buttons into compact responsive layouts on tablets, and added the bilingual Contributors &amp; Credits roster in Credits &amp; Licenses.</string>
     <string name="changelog_v0910">Added Find Word vocabulary search with visual folder-to-tile pathway highlighting, added four motor-friendly Touch Activation modes (On Tap, On Release, First Item Touched, and Touch &amp; Hold dwell timing), added Quick Add Word to add words and symbols straight into any folder without entering Edit Mode, added a per-tile Stay in Folder option for Auto-Return folders, and redesigned Caregiver Settings into clean one-setting-per-card rows with instant bilingual cross-tab search.</string>
@@ -535,4 +535,21 @@
     <string name="board_device_alerts_desc">Show a clear top-bar alert pill when device media volume is muted (tap to unmute) or battery reaches 15% or lower.</string>
     <string name="board_keyguard_fixed_title">Keyguard-Ready Fixed Geometry</string>
     <string name="board_keyguard_fixed_desc">Lock cell gaps and outer board padding across Home, folders, and core tiles so physical acrylic or 3D-printed keyguards stay aligned. Note: On Android 16+ tablets (600dp+), apps cannot lock screen orientation — turn Android Auto-rotate OFF when using a physical keyguard.</string>
+
+    <!-- Build 24 Pass 2: Material 3 Expressive Two-Pane & Segmented Settings (F77) -->
+    <string name="action_back">Back</string>
+    <string name="settings_group_quick_actions">Quick Actions</string>
+    <string name="settings_group_boards_keyguard">Boards &amp; Keyguard</string>
+    <string name="settings_group_strip_privacy">Message Strip &amp; Privacy</string>
+    <string name="settings_group_alerts_audio">Device Alerts &amp; Audio</string>
+    <string name="settings_group_display_language">Display &amp; Language</string>
+    <string name="settings_group_greek_keyboard">Greek Keyboard</string>
+    <string name="settings_group_safety_lockdown">Safety &amp; Lockdown</string>
+    <string name="settings_group_backup_print">Backup &amp; Print</string>
+    <string name="settings_group_voice_engine">Greek Voice Engine</string>
+    <string name="settings_group_speech_tuning">Speech Tuning &amp; Cache</string>
+    <string name="settings_group_symbol_libraries">Offline Symbol Libraries</string>
+    <string name="settings_group_about_updates">About &amp; Updates</string>
+    <string name="settings_group_team_security">Team &amp; Security</string>
+    <string name="settings_group_licenses">Open-Source &amp; Asset Licenses</string>
 </resources>

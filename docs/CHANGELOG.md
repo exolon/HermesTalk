@@ -7,9 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-12 (Build 24 — Pass 1)
+## [1.1.0] - 2026-12-12 (Build 24)
 
 ### Added
+- **Material 3 Expressive Adaptive Two-Pane & Segmented Caregiver Settings (`F77`):** Upgraded `SettingsLayoutPolicy`, `SettingsCard` (`SettingsSegmentedGroup`, `SegmentedCardPosition`, `SettingsOledPalette`), `SettingsNavigationPane`, `CaregiverSettingsScreen`, and all category tabs to render an adaptive 35%/65% two-pane layout on `>= 600dp` tablets (hiding circular pastel category icon badges whenever left-pane width `< 260dp` so Greek labels never clip), single-pane category drill-down with `BackHandler` interception on `< 600dp` phones, grouped segmented cards (`20dp` outer / `4dp` inner corners, `2dp` sibling gaps, `12dp` group spacing), pill cross-tab search in both layouts, and calibrated OLED True Black surfaces (`#000000` canvas, `#121214` containers, `#1C1C1F` selected pill & search fill).
 - **Hold Delete to Clear Phrase (`F78`):** Added `MessageStripHoldPolicy` (`650 ms` standard, `max(800 ms, dwell + 450 ms)` when `Touch & Hold` dwell is active) and `HoldToClearBackspaceButton` on `MessageStrip` with a bottom-to-top fill indicator (honoring Reduced Motion), long-press haptic feedback, TalkBack click/long-click semantics, and preserved 1-tap `Undo` (`F25`).
 - **Share Composed Message as Text or PNG Picture Card (`F27`):** Added caregiver opt-in `showStripShareButton` (default `false` for Families Policy safety), `MessageCardRenderer` rendering symbol+Greek word PNG cards into `cacheDir/shared_cards/` (auto-pruning past 5 files), and `ShareMessageSheet` using `FileProvider` + `Intent.createChooser`.
 - **Muted-Volume & Low-Battery Top-Bar Alerts (`F34`):** Added `DeviceStatusMonitor` (`ContextCompat.RECEIVER_NOT_EXPORTED`, `rememberDeviceAlertStatus`, `DeviceStatusAlertPills`) with a 1-tap **Muted** pill raising media volume to 50% (only on explicit user tap) and a low-battery (`<= 15%`) pill.

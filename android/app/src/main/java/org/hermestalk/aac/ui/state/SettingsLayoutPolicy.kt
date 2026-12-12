@@ -1,9 +1,9 @@
 package org.hermestalk.aac.ui.state
 
 /**
- * Pure JVM responsive viewport policy for Caregiver Settings and modal dialogs (T65).
- * Keeps landscape phones, narrow portrait phones, and tablets free from horizontal clipping
- * and guarantees bounded vertical height for scrolling dialogs like Changelog.
+ * Pure JVM responsive viewport policy for Caregiver Settings and modal dialogs (T65 / F77).
+ * Resolves tablet two-pane (`>= 600dp`) vs. phone single-pane drill-down (`< 600dp`),
+ * left-pane category icon badge visibility (`>= 260dp` left pane width), and bounded dialog heights.
  */
 data class SettingsViewportMetrics(
     val isCompactViewport: Boolean,
@@ -12,14 +12,24 @@ data class SettingsViewportMetrics(
     val horizontalPaddingDp: Int,
     val verticalPaddingDp: Int,
     val dialogMaxHeightFraction: Float,
-    val dialogMaxWidthFraction: Float
+    val dialogMaxWidthFraction: Float,
+    val useTwoPane: Boolean = false,
+    val leftPaneFraction: Float = SettingsLayoutPolicy.TWO_PANE_LEFT_PANE_FRACTION,
+    val leftPaneWidthDp: Float = 0f,
+    val showCategoryIconBadges: Boolean = true
 )
 
 object SettingsLayoutPolicy {
     const val COMPACT_WIDTH_THRESHOLD_DP: Float = 600f
+    const val TWO_PANE_WIDTH_THRESHOLD_DP: Float = 600f
+    const val TWO_PANE_LEFT_PANE_FRACTION: Float = 0.35f
+    const val CATEGORY_BADGE_MIN_LEFT_PANE_DP: Float = 260f
     const val SHORT_LANDSCAPE_HEIGHT_THRESHOLD_DP: Float = 500f
     const val PORTRAIT_DIALOG_MAX_HEIGHT_FRACTION: Float = 0.85f
     const val LANDSCAPE_DIALOG_MAX_HEIGHT_FRACTION: Float = 0.92f
+
+    fun shouldShowCategoryIconBadges(leftPaneWidthDp: Float): Boolean =
+        leftPaneWidthDp >= CATEGORY_BADGE_MIN_LEFT_PANE_DP
 
     fun resolve(widthDp: Float, heightDp: Float): SettingsViewportMetrics {
         val safeW = widthDp.coerceAtLeast(1f)
@@ -27,6 +37,8 @@ object SettingsLayoutPolicy {
         val isCompact = safeW < COMPACT_WIDTH_THRESHOLD_DP || safeH < SHORT_LANDSCAPE_HEIGHT_THRESHOLD_DP
         val isShortLandscape = safeH < SHORT_LANDSCAPE_HEIGHT_THRESHOLD_DP
         val useRail = !isCompact && safeW >= COMPACT_WIDTH_THRESHOLD_DP && safeW > safeH
+        val useTwoPane = safeW >= TWO_PANE_WIDTH_THRESHOLD_DP
+        val leftPaneWidthDp = if (useTwoPane) safeW * TWO_PANE_LEFT_PANE_FRACTION else safeW
         return SettingsViewportMetrics(
             isCompactViewport = isCompact,
             isShortLandscapePhone = isShortLandscape,
@@ -38,7 +50,11 @@ object SettingsLayoutPolicy {
             } else {
                 PORTRAIT_DIALOG_MAX_HEIGHT_FRACTION
             },
-            dialogMaxWidthFraction = if (safeW < COMPACT_WIDTH_THRESHOLD_DP) 0.94f else 0.86f
+            dialogMaxWidthFraction = if (safeW < COMPACT_WIDTH_THRESHOLD_DP) 0.94f else 0.86f,
+            useTwoPane = useTwoPane,
+            leftPaneFraction = TWO_PANE_LEFT_PANE_FRACTION,
+            leftPaneWidthDp = leftPaneWidthDp,
+            showCategoryIconBadges = shouldShowCategoryIconBadges(leftPaneWidthDp)
         )
     }
 }

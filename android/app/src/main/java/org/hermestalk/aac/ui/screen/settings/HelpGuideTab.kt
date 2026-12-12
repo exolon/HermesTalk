@@ -66,7 +66,7 @@ fun HelpGuideTab(
     }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         ActionSettingsCard(
@@ -106,21 +106,25 @@ fun HelpGuideTab(
             }
         }
 
-        visibleSections.forEach { section ->
-            val isExpanded = selectedSectionId != null || section.id in expandedSectionIds
-            CollapsibleDocCard(
-                section = section,
-                isGreek = isGreek,
-                isExpanded = isExpanded,
-                onToggleExpand = {
-                    expandedSectionIds = if (section.id in expandedSectionIds) {
-                        expandedSectionIds - section.id
-                    } else {
-                        expandedSectionIds + section.id
-                    }
+        SettingsSegmentedGroup(
+            items = visibleSections.map { section ->
+                {
+                    val isExpanded = selectedSectionId != null || section.id in expandedSectionIds
+                    CollapsibleDocCard(
+                        section = section,
+                        isGreek = isGreek,
+                        isExpanded = isExpanded,
+                        onToggleExpand = {
+                            expandedSectionIds = if (section.id in expandedSectionIds) {
+                                expandedSectionIds - section.id
+                            } else {
+                                expandedSectionIds + section.id
+                            }
+                        }
+                    )
                 }
-            )
-        }
+            }
+        )
     }
 }
 
@@ -132,11 +136,11 @@ private fun CollapsibleDocCard(
     onToggleExpand: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = segmentedCardShape(LocalSegmentedCardPosition.current),
+        color = settingsCardContainerColor(),
         border = BorderStroke(
             width = if (isExpanded) 1.25.dp else 1.dp,
-            color = if (isExpanded) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outline
+            color = settingsCardBorderColor(highlighted = isExpanded)
         ),
         modifier = Modifier.fillMaxWidth()
     ) {

@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -76,89 +77,92 @@ fun CreditsLicensesTab(
     val versionLine = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE} · ${BuildConfig.GIT_SHA})$buildTag"
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        // About HermesTalk header emblem card (F51)
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.hermestalk_app_emblem),
-                    contentDescription = stringResource(R.string.app_name),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(60.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                )
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = versionLine,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = stringResource(R.string.credits_intro),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp)
+        // Group 1: About HermesTalk & App Updates (F51 / F60)
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_group_about_updates),
+            items = listOf(
+                {
+                    SettingsCard {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.hermestalk_app_emblem),
+                                contentDescription = stringResource(R.string.app_name),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(60.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                            )
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.app_name),
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = versionLine,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = stringResource(R.string.credits_intro),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                },
+                {
+                    AppUpdatesCard(
+                        appUpdateState = appUpdateState,
+                        onCheckForUpdates = onCheckForUpdates,
+                        onStartUpdateDownload = onStartUpdateDownload,
+                        onCompleteAppUpdate = onCompleteAppUpdate
                     )
                 }
-            }
-        }
-
-        // Caregiver-gated App Updates & Manual Check card (F60)
-        AppUpdatesCard(
-            appUpdateState = appUpdateState,
-            onCheckForUpdates = onCheckForUpdates,
-            onStartUpdateDownload = onStartUpdateDownload,
-            onCompleteAppUpdate = onCompleteAppUpdate
+            )
         )
 
-        // Bilingual Contributors & Credits roster (F74)
-        ContributorsCreditCard()
+        // Group 2: Contributors Roster & Quokka Independent Security Audit (F74 / F61)
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_group_team_security),
+            items = listOf(
+                { ContributorsCreditCard() },
+                { QuokkaAuditCreditCard(onOpenExternalUrl = onOpenExternalUrl) }
+            )
+        )
 
-        // Independent Security Audit credit card by Quokka (quokka.io) — strictly inside Caregiver Settings
-        QuokkaAuditCreditCard(onOpenExternalUrl = onOpenExternalUrl)
-
-        CREDIT_ITEMS.forEach { item ->
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(16.dp)
-                ) {
-                    Text(
-                        text = stringResource(item.titleRes),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(item.bodyRes),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+        // Group 3: Open-Source & Asset Licenses
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_group_licenses),
+            items = CREDIT_ITEMS.map { item ->
+                {
+                    SettingsCard {
+                        Text(
+                            text = stringResource(item.titleRes),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(item.bodyRes),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
-        }
+        )
     }
 }
 
@@ -237,7 +241,7 @@ internal fun QuokkaAuditCreditCard(
         Surface(
             onClick = { onOpenExternalUrl(QUOKKA_URL) },
             shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = Color.Transparent,
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(

@@ -1,5 +1,6 @@
 package org.hermestalk.aac.ui.screen.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,8 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.FilledTonalButton
@@ -32,9 +32,10 @@ import org.hermestalk.aac.R
 import org.hermestalk.aac.data.model.AppChangelog
 
 /**
- * Bounded-viewport Changelog tab (T65):
- * Pinned header + independently scrollable [LazyColumn] body (`weight(1f)`) + pinned Close action
- * so cumulative release notes never push the header or Close button past the screen edge.
+ * Bounded-viewport Changelog tab (T65 / F77):
+ * Pinned header + independently scrollable [LazyColumn] body (`weight(1f)`) with
+ * Material 3 Expressive segmented cards + pinned Close action so cumulative release notes
+ * never push the header or Close button past the screen edge.
  */
 @Composable
 fun ChangelogTab(
@@ -44,6 +45,7 @@ fun ChangelogTab(
     onClose: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val entries = AppChangelog.entries
     Column(modifier = modifier.fillMaxSize()) {
         // Pinned header
         Column(
@@ -61,21 +63,28 @@ fun ChangelogTab(
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 
-        // Bounded scrollable release list
+        // Bounded scrollable release list with segmented group corners
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
             contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 12.dp),
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
         ) {
-            items(
-                items = AppChangelog.entries,
-                key = { it.buildNumber }
-            ) { entry ->
+            itemsIndexed(
+                items = entries,
+                key = { _, item -> item.buildNumber }
+            ) { index, entry ->
+                val position = when {
+                    entries.size == 1 -> SegmentedCardPosition.SINGLE
+                    index == 0 -> SegmentedCardPosition.TOP
+                    index == entries.lastIndex -> SegmentedCardPosition.BOTTOM
+                    else -> SegmentedCardPosition.MIDDLE
+                }
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = segmentedCardShape(position),
+                    color = settingsCardContainerColor(),
+                    border = BorderStroke(1.dp, settingsCardBorderColor()),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(

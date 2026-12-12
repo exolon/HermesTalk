@@ -362,7 +362,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.FOLDER_NAV_SOUND,
-            tab = CaregiverSettingsTab.VOICES_SPEECH,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
             titleEn = "Folder Navigation Sound",
             titleEl = "Ήχος Πλοήγησης Φακέλων",
             descEn = "Play a soft acoustic wood-pop cue when opening or leaving folders.",
