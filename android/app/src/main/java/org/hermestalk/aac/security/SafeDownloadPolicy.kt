@@ -23,10 +23,29 @@ object SafeDownloadPolicy {
         "objects.githubusercontent.com",
         "release-assets.githubusercontent.com",
         "huggingface.co",
+        "hf.co",
         "cdn-lfs.hf.co",
         "cdn-lfs-us-1.hf.co",
         "cas-bridge.xethub.hf.co"
     )
+
+    private val ALLOWED_MULTI_LEVEL_SUFFIXES: Set<String> = setOf(
+        "huggingface.co",
+        "hf.co"
+    )
+
+    fun isAllowedHost(rawHost: String): Boolean {
+        val host = rawHost.trim().lowercase(Locale.ROOT)
+        if (host.isEmpty() || !DNS_HOSTNAME_REGEX.matches(host)) {
+            return false
+        }
+        if (host in ALLOWED_DOWNLOAD_HOSTS) {
+            return true
+        }
+        return ALLOWED_MULTI_LEVEL_SUFFIXES.any { domain ->
+            host.endsWith(".$domain") && host.length > domain.length + 1
+        }
+    }
 
     fun validateHttpsUrl(rawUrl: String): URL {
         val parsed = try {
@@ -42,7 +61,7 @@ object SafeDownloadPolicy {
             throw IOException("Blocked download URL containing credentials")
         }
         val host = parsed.host?.lowercase(Locale.ROOT).orEmpty()
-        if (host !in ALLOWED_DOWNLOAD_HOSTS) {
+        if (!isAllowedHost(host)) {
             throw IOException("Blocked download redirect/host '$host' outside allowlist")
         }
         return parsed
@@ -124,4 +143,5 @@ object SafeDownloadPolicy {
 
     private val REDIRECT_STATUS_CODES = setOf(301, 302, 303, 307, 308)
     private val SHA256_HEX_REGEX = Regex("^[0-9a-f]{64}$")
+    private val DNS_HOSTNAME_REGEX = Regex("^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
 }

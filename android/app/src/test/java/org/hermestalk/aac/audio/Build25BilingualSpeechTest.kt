@@ -217,9 +217,9 @@ class Build25BilingualSpeechTest {
         assertTrue(SettingCardId.SPEECH_ENGINE in SettingsSearchCatalog.search("διγλωσση").map { it.id })
         assertTrue(SettingCardId.SPEECH_ENGINE in SettingsSearchCatalog.search("φωνη").map { it.id })
 
-        // Top changelog entry is Build 25 / v1.2.0
-        val top = AppChangelog.entries.first()
-        assertEquals("1.2.0", top.version)
-        assertEquals(25, top.buildNumber)
+        // Changelog retains Build 25 / v1.2.0 entry
+        val build25 = AppChangelog.entries.first { it.buildNumber == 25 }
+        assertEquals("1.2.0", build25.version)
+        assertEquals(25, build25.buildNumber)
     }
 }
