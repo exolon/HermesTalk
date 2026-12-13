@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-13 (Build 26)
+
+### Fixed
+- **Hugging Face Multi-Level CDN & Xet Redirects (`SafeDownloadPolicy`):** Allowed HTTPS downloads and redirects to exact `huggingface.co`, exact `hf.co`, and validated multi-level subdomains ending in `.huggingface.co` or `.hf.co` (such as `us.aws.cdn.hf.co`, `us.gcp.cdn.hf.co`, `cas-server.xethub.hf.co`, `transfer.xethub.hf.co`, `xethub-eu.hf.co`, and `cdn-lfs-*.hf.co`) while strictly rejecting lookalike/suffix-spoofed hosts (`evil-hf.co`, `not-huggingface.co`, `hf.co.attacker.com`) and all non-HTTPS redirects, keeping SHA-256 verification and redirect hop limits intact.
+- **Mobile Portrait Caregiver Settings Scrolling & Gesture-Bar Clearance (`CaregiverSettingsScreen`, `DialogWindowInsetsHelper`, `ChangelogTab`):** Added explicit `ViewCompat.requestApplyInsets` inside `EdgeToEdgeDialogWindowEffect`, keyed each category's `rememberScrollState()` per `selectedTab`, removed the intermediate `Box` wrapper, and applied `navigationBarsPadding()` plus `32.dp` bottom content clearance across scrollable settings panes so the bottom action button (`Delete Cute Pack` in **Symbols** and final actions in all other tabs) scrolls cleanly into view above the Android navigation bar.
+
+### Changed
+- **Voices & Speech Bilingual Copy Cleanup (`strings.xml`, `values-el/strings.xml`):** Updated the Voices & Speech intro text, section header (`Voice Engine` / `Μηχανή φωνής`), Supertonic 3 title/picker labels, and OpenRAIL-M notice to reflect Build 25's bilingual Greek & English capability.
+
 ## [1.2.0] - 2026-12-12 (Build 25)
 
 ### Added

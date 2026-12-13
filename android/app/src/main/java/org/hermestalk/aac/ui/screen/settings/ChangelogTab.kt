@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -119,13 +120,14 @@ fun ChangelogTab(
             }
         }
 
-        // Pinned bottom Close bar so closing is always reachable on portrait & landscape phones
+        // Pinned bottom Close bar so closing is always reachable above the navigation bar on phones
         if (onClose != null) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
             Row(
                 horizontalArrangement = Arrangement.End,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .navigationBarsPadding()
                     .padding(horizontal = horizontalPadding, vertical = 10.dp)
             ) {
                 FilledTonalButton(

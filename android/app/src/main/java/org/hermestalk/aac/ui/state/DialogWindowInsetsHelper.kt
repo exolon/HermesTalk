@@ -4,15 +4,17 @@ import android.os.Build
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 
 /**
  * Ensures full-screen Compose [androidx.compose.ui.window.Dialog] windows span MATCH_PARENT
- * edge-to-edge with short-edge display cutout support so `WindowInsets.safeDrawing` reports
- * exact left/right cutout and navigation-bar insets in phone landscape (T65).
+ * edge-to-edge with short-edge display cutout support and explicitly re-dispatches system
+ * WindowInsets so `statusBars`, `displayCutout`, and `navigationBars` report accurate bounds (T65).
  */
 @Composable
 fun EdgeToEdgeDialogWindowEffect() {
@@ -29,5 +31,8 @@ fun EdgeToEdgeDialogWindowEffect() {
                 }
             }
         }
+    }
+    LaunchedEffect(dialogWindow) {
+        dialogWindow?.decorView?.let { ViewCompat.requestApplyInsets(it) }
     }
 }

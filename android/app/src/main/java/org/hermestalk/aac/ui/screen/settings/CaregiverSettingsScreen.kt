@@ -10,17 +10,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -48,6 +48,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -244,7 +245,8 @@ fun CaregiverSettingsScreen(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .statusBarsPadding()
+                    .displayCutoutPadding()
                     .imePadding()
             ) {
                 val layoutMetrics = SettingsLayoutPolicy.resolve(
@@ -490,21 +492,30 @@ fun CaregiverSettingsScreen(
                                 modifier = paneModifier
                             )
                         } else {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = paneModifier
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(horizontal = horizontalContentPad, vertical = verticalContentPad)
-                            ) {
-                                if (showCategoryHeader) {
-                                    Text(
-                                        text = stringResource(settingsTabLabelRes(selectedTab)),
-                                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onBackground
-                                    )
-                                }
-                                settingsBanners()
-                                Box(modifier = Modifier.fillMaxWidth()) {
+                            // Independent scroll state per category + navigationBarsPadding & 32dp bottom clearance
+                            // so the final action button (e.g. Symbols -> Delete Cute Pack) never clips behind gesture nav.
+                            val detailBottomPadding = verticalContentPad + 32.dp
+                            key(selectedTab) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = paneModifier
+                                        .verticalScroll(rememberScrollState())
+                                        .navigationBarsPadding()
+                                        .padding(
+                                            start = horizontalContentPad,
+                                            end = horizontalContentPad,
+                                            top = verticalContentPad,
+                                            bottom = detailBottomPadding
+                                        )
+                                ) {
+                                    if (showCategoryHeader) {
+                                        Text(
+                                            text = stringResource(settingsTabLabelRes(selectedTab)),
+                                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                    }
+                                    settingsBanners()
                                     when (selectedTab) {
                                         CaregiverSettingsTab.BOARD_DISPLAY -> BoardDisplayTab(
                                             settings = settings,
@@ -644,7 +655,8 @@ fun CaregiverSettingsScreen(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .verticalScroll(rememberScrollState())
-                                        .padding(horizontal = 12.dp, vertical = 14.dp)
+                                        .navigationBarsPadding()
+                                        .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 28.dp)
                                 ) {
                                     SettingsPillSearchBar(
                                         query = searchQuery,
@@ -671,7 +683,13 @@ fun CaregiverSettingsScreen(
                                         .weight(1f - layoutMetrics.leftPaneFraction)
                                         .fillMaxHeight()
                                         .verticalScroll(rememberScrollState())
-                                        .padding(horizontal = horizontalContentPad, vertical = verticalContentPad)
+                                        .navigationBarsPadding()
+                                        .padding(
+                                            start = horizontalContentPad,
+                                            end = horizontalContentPad,
+                                            top = verticalContentPad,
+                                            bottom = verticalContentPad + 32.dp
+                                        )
                                 ) {
                                     searchResultsView()
                                 }
@@ -705,11 +723,12 @@ fun CaregiverSettingsScreen(
                                     .weight(1f)
                                     .fillMaxWidth()
                                     .verticalScroll(rememberScrollState())
+                                    .navigationBarsPadding()
                                     .padding(
                                         start = horizontalContentPad,
                                         end = horizontalContentPad,
                                         top = 4.dp,
-                                        bottom = verticalContentPad
+                                        bottom = verticalContentPad + 32.dp
                                     )
                             ) {
                                 if (isSearchActive) {
