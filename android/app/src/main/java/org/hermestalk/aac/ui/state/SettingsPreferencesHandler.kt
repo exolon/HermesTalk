@@ -12,6 +12,7 @@ import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
+import org.hermestalk.aac.ui.components.HoverDwellConfig
 import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 
@@ -146,6 +147,32 @@ internal class SettingsPreferencesHandler(
         persistProfileUpdate(
             transformProfile = { it.copy(dualChannelAudioPreviewEnabled = enabled) },
             transformState = { it.copy(settings = it.settings.copy(dualChannelAudioPreviewEnabled = enabled)) }
+        )
+    }
+
+    fun setPointerHoverHighlightEnabled(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(pointerHoverHighlightEnabled = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(pointerHoverHighlightEnabled = enabled)) }
+    )
+
+    fun setHoverDwellActivationEnabled(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(hoverDwellActivationEnabled = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(hoverDwellActivationEnabled = enabled)) }
+    )
+
+    fun setHoverDwellDurationMs(durationMs: Int) {
+        val safeMs = HoverDwellConfig.sanitizeDwellDurationMs(durationMs)
+        persistProfileUpdate(
+            transformProfile = { it.copy(hoverDwellDurationMs = safeMs) },
+            transformState = { it.copy(settings = it.settings.copy(hoverDwellDurationMs = safeMs)) }
+        )
+    }
+
+    fun setHoverSaccadeGraceMs(graceMs: Int) {
+        val safeMs = HoverDwellConfig.sanitizeSaccadeGraceMs(graceMs)
+        persistProfileUpdate(
+            transformProfile = { it.copy(hoverSaccadeGraceMs = safeMs) },
+            transformState = { it.copy(settings = it.settings.copy(hoverSaccadeGraceMs = safeMs)) }
         )
     }
 

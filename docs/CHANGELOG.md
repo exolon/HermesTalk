@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-14 (Build 29)
+
+### Added
+- **Shared Radial Progress Ring (`RadialProgressOverlay`):** Added a lightweight, reusable Compose canvas overlay rendering a high-contrast circular progress sweep adapted for Light, Dark, and OLED True Black themes while respecting system Reduced Motion, shared across hover-dwell (`F79`) and single-tile countdown timers (`F12`).
+- **Drag-to-Reposition Tiles in Edit Mode (`F81`, `GridReorderEngine`, `EditModeDragOverlay`, `CommunicatorScreen`):** Added long-press drag repositioning strictly inside Caregiver Edit Mode (`F44`) with lifted ghost elevation, target drop outlines, Pinned Core vs. Fringe boundary enforcement, a compact **Swap** (default) vs. **Shift** ("Insert & Shift / Push Down" with automatic overflow page growth) toolbar toggle, ~600 ms multi-page edge hover auto-flip, 1-tap **Undo**, and immediate `.obf` persistence.
+- **External USB-C IR Eye-Tracker & Head-Mouse Hover/Dwell Visuals (`F79`, `HoverDwellController`, `HoverGazeSettingsCard`):** Added zero-permission pointer hover focus rings (`PointerEventType.Enter` / `Move` / `Exit`, default ON), opt-in built-in radial hover-dwell activation (`400–2000 ms`, default OFF to avoid double-firing with native tracker click drivers), `<120 ms` micro-saccade exit hysteresis pause, post-fire cooldown, `+400 ms` destructive confirmation dwell guardrails on Message Strip **Delete** / **Clear**, gaze-accessible **Back** and multi-page arrows, strict isolation from `F65` touch activation, and bilingual Settings Search indexing.
+- **Single-Tile Visual Countdown Ring (`F12`, `TileCountdownController`, `ObfButton`, `TileEditSheet`, `AacTile`):** Added lossless `ext_hermes_timer_seconds` serialization on `ObfButton` (`.obf`/`.obz` round-trip safe), preset (`Off`, `30s`, `1m`, `2m`, `5m`, `10m`) and custom seconds configuration in the Tile Editor, quiet in-cell radial countdown with `mm:ss` badge (tap to start/pause/resume, long-press to reset), and gentle chime + spoken label on completion.
+
 ## [1.4.0] - 2026-12-14 (Build 28)
 
 ### Fixed

@@ -30,7 +30,8 @@ data class ObfButton(
     @SerialName("ext_hermestalk_stay_in_folder") val extHermestalkStayInFolder: Boolean = false,
     @SerialName("ext_hermes_sequence_lines") val extHermesSequenceLines: List<String> = emptyList(),
     @SerialName("ext_hermes_tile_action") val extHermesTileAction: String? = null,
-    @SerialName("ext_hermes_action_payload") val extHermesActionPayload: String? = null
+    @SerialName("ext_hermes_action_payload") val extHermesActionPayload: String? = null,
+    @SerialName("ext_hermes_timer_seconds") val extHermesTimerSeconds: Int? = null
 ) {
     val spokenText: String
         get() = vocalization?.takeIf { it.isNotBlank() } ?: label
@@ -53,6 +54,12 @@ data class ObfButton(
 
     val isSystemMacroTile: Boolean
         get() = !isFolder && resolvedTileActionType == TileActionType.SYSTEM_MACRO
+
+    val countdownSeconds: Int?
+        get() = (extHermesTimerSeconds ?: extHermesBehavior?.countdownSec)?.takeIf { it > 0 }
+
+    val isCountdownTile: Boolean
+        get() = !isFolder && countdownSeconds != null
 
     val effectiveSequenceLines: List<String>
         get() {

@@ -82,6 +82,9 @@ internal fun SettingsSearchResultsList(
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
     onTouchActivationModeChange: (TouchActivationMode) -> Unit,
     onTouchHoldDurationChange: (Int) -> Unit,
+    onPointerHoverHighlightChange: (Boolean) -> Unit = {},
+    onHoverDwellActivationChange: (Boolean) -> Unit = {},
+    onHoverDwellDurationChange: (Int) -> Unit = {},
     onToggleScreenPinning: () -> Unit,
     onEnableDedicatedHome: () -> Unit,
     onSwitchDefaultHomeApp: () -> Unit,
@@ -181,6 +184,16 @@ internal fun SettingsSearchResultsList(
                     holdDurationMs = settings.touchHoldDurationMs,
                     onModeChange = onTouchActivationModeChange,
                     onHoldDurationChange = onTouchHoldDurationChange,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
+                SettingCardId.HOVER_GAZE_POINTER -> HoverGazeSettingsCard(
+                    hoverHighlightEnabled = settings.pointerHoverHighlightEnabled,
+                    hoverDwellEnabled = settings.hoverDwellActivationEnabled,
+                    hoverDwellDurationMs = settings.hoverDwellDurationMs,
+                    onHoverHighlightChange = onPointerHoverHighlightChange,
+                    onHoverDwellChange = onHoverDwellActivationChange,
+                    onHoverDwellDurationChange = onHoverDwellDurationChange,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )

@@ -8,6 +8,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,9 +28,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +70,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.hermestalk.aac.R
 import org.hermestalk.aac.board.FindWordSpotlightVisualPolicy
+import org.hermestalk.aac.board.TileCountdownReducer
+import org.hermestalk.aac.board.TileCountdownState
+import org.hermestalk.aac.board.TileTimerPhase
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.symbols.TileSymbolOverride
@@ -98,6 +105,10 @@ fun AacTile(
     touchConfig: TouchActivationConfig = TouchActivationConfig(),
     tileKey: String = button?.id.orEmpty(),
     sequenceBadgeText: String? = null,
+    countdownState: TileCountdownState? = null,
+    onResetCountdown: (() -> Unit)? = null,
+    isDragSource: Boolean = false,
+    isDragTargetHovered: Boolean = false,
     onEmptySlotTap: (() -> Unit)? = null
 ) {
     val tileShape = RoundedCornerShape(14.dp)
@@ -111,6 +122,7 @@ fun AacTile(
             EmptySlotAddTile(
                 tileShape = tileShape,
                 accentColor = editAmber,
+                isDragTargetHovered = isDragTargetHovered,
                 onTap = onEmptySlotTap,
                 modifier = modifier
             )
@@ -190,6 +202,8 @@ fun AacTile(
             editAmber = editAmber,
             interactionSource = interactionSource,
             scale = scale,
+            isDragSource = isDragSource,
+            isDragTargetHovered = isDragTargetHovered,
             onTap = onTap,
             modifier = modifier
         )
@@ -231,6 +245,7 @@ fun AacTile(
     val spotlightColor = if (isDark || isOledBlack) Color(0xFF22D3EE) else Color(0xFFF59E0B)
     val spotlightSecondaryGlow = if (isDark || isOledBlack) Color(0xFFFACC15) else Color(0xFF06B6D4)
     val tileBorder = when {
+        isEditMode && isDragTargetHovered -> BorderStroke(3.5.dp, Color(0xFFF59E0B))
         isEditMode -> BorderStroke(2.dp, editAmber)
         isPathwaySpotlight -> BorderStroke(4.dp, spotlightColor)
         coordinatorHovered -> BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
@@ -240,6 +255,7 @@ fun AacTile(
         else -> BorderStroke(1.5.dp, accent.border)
     }
     val tileSurfaceColor = when {
+        isEditMode && isDragTargetHovered -> Color(0xFFF59E0B).copy(alpha = if (isDark) 0.28f else 0.18f)
         isPathwaySpotlight && !isEditMode -> spotlightColor.copy(alpha = if (isDark) 0.28f else 0.18f)
         coordinatorHovered && !isEditMode -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.42f else 0.35f)
         isModelingHaloActive && !isEditMode -> haloBorderColor.copy(alpha = if (isDark) 0.28f else 0.16f)
@@ -247,6 +263,20 @@ fun AacTile(
         isExploreHidden -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
         else -> MaterialTheme.colorScheme.surface
     }
+    val gazeTargetId = "tile:$tileKey"
+    val hoverHost = LocalHoverDwellHost.current
+    val hoverSnapshot = hoverHost?.snapshot
+    val gazeDwellProgress = if (!isEditMode &&
+        hoverHost != null &&
+        hoverHost.config.dwellActivationEnabled &&
+        hoverSnapshot?.activeDwellTargetId == gazeTargetId
+    ) {
+        hoverSnapshot.dwellProgress
+    } else {
+        0f
+    }
+    val gazeDwellPaused = hoverSnapshot?.isPausedInGrace == true &&
+        hoverSnapshot.activeDwellTargetId == gazeTargetId
 
     val tileBody: @Composable () -> Unit = {
         BoxWithConstraints(
@@ -331,9 +361,11 @@ fun AacTile(
                     .align(Alignment.TopCenter)
             )
 
-            // Subtle edit cue when Caregiver Edit Mode is active, or eye-off cue in Explore Mode (F06)
+            // Subtle edit + drag-grip cue when Caregiver Edit Mode is active, or eye-off cue in Explore Mode (F06 / F81)
             if (isEditMode) {
-                Box(
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(top = 8.dp, start = 8.dp)
@@ -341,13 +373,19 @@ fun AacTile(
                             color = editAmber.copy(alpha = 0.18f),
                             shape = RoundedCornerShape(6.dp)
                         )
-                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
                 ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DragIndicator,
+                        contentDescription = null,
+                        tint = editAmber,
+                        modifier = Modifier.size(14.dp)
+                    )
                     Icon(
                         imageVector = Icons.Rounded.Edit,
                         contentDescription = null,
                         tint = editAmber,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                 }
             } else if (isExploreHidden) {
@@ -443,6 +481,35 @@ fun AacTile(
                         modifier = Modifier.size(16.dp)
                     )
                 }
+            } else if (button.isCountdownTile) {
+                val durationLabel = button.countdownSeconds?.let { TileCountdownReducer.formatCompactDuration(it) }.orEmpty()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 8.dp, end = 8.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .padding(horizontal = 6.dp, vertical = 3.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Timer,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    if (durationLabel.isNotEmpty()) {
+                        Text(
+                            text = durationLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1
+                        )
+                    }
+                }
             } else if (!sequenceBadgeText.isNullOrBlank()) {
                 Box(
                     modifier = Modifier
@@ -511,26 +578,55 @@ fun AacTile(
                     }
                 }
             }
+
+            // F12: Single-tile visual countdown radial ring overlay (active or paused)
+            if (!isEditMode && countdownState != null &&
+                (countdownState.phase == TileTimerPhase.RUNNING || countdownState.phase == TileTimerPhase.PAUSED)
+            ) {
+                RadialProgressOverlay(
+                    progress = countdownState.remainingFraction,
+                    ringColor = if (isDark || isOledBlack) Color(0xFF38BDF8) else MaterialTheme.colorScheme.primary,
+                    strokeWidth = 5.5.dp,
+                    isReducedMotion = isReducedMotion,
+                    isPaused = countdownState.phase == TileTimerPhase.PAUSED,
+                    centerBadgeText = countdownState.formattedRemaining,
+                    backdropAlpha = 0.24f,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            // F79: External USB-C IR eye-tracker / head-mouse radial hover-dwell progress ring
+            if (!isEditMode && gazeDwellProgress > 0.01f) {
+                RadialProgressOverlay(
+                    progress = gazeDwellProgress,
+                    ringColor = if (isDark || isOledBlack) Color(0xFF22D3EE) else Color(0xFF0284C7),
+                    strokeWidth = 5.dp,
+                    isReducedMotion = isReducedMotion,
+                    isPaused = gazeDwellPaused,
+                    backdropAlpha = 0.14f,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
     }
 
-    // T23 Fix: In Edit Mode use non-clickable Surface + combinedClickable so both tap and
-    // long-press route reliably to the Tile Edit Sheet without a disabled Surface swallowing events.
+    // T23 / F81: In Edit Mode use clickable for short-tap editing while leaving long-press
+    // free for EditModeDragOverlay's detectDragGesturesAfterLongPress on the cell modifier.
     if (isEditMode) {
         Surface(
             shape = tileShape,
-            color = MaterialTheme.colorScheme.surface,
+            color = tileSurfaceColor,
             border = tileBorder,
             tonalElevation = 0.dp,
-            shadowElevation = if (isPressed) 0.dp else 1.5.dp,
+            shadowElevation = if (isPressed || isDragSource) 0.dp else 1.5.dp,
             modifier = modifier
+                .alpha(if (isDragSource) 0.32f else 1f)
                 .scale(scale)
                 .clip(tileShape)
-                .combinedClickable(
+                .clickable(
                     interactionSource = interactionSource,
                     indication = null,
-                    onClick = { onTap(button) },
-                    onLongClick = { onTap(button) }
+                    onClick = { onTap(button) }
                 )
                 .semantics {
                     role = Role.Button
@@ -539,31 +635,7 @@ fun AacTile(
             content = tileBody
         )
     } else if (touchConfig.mode == TouchActivationMode.ON_TAP) {
-        // Default immediate tap mode with standard Compose accessibility semantics
-        Surface(
-            onClick = { onTap(button) },
-            interactionSource = interactionSource,
-            shape = tileShape,
-            color = tileSurfaceColor,
-            border = tileBorder,
-            tonalElevation = 0.dp,
-            shadowElevation = when {
-                isPathwaySpotlight -> 8.dp
-                isActivelyPressed -> 0.dp
-                else -> 1.5.dp
-            },
-            modifier = modifier
-                .zIndex(if (isPathwaySpotlight) 10f else 0f)
-                .alpha(spotlightScrimAlpha)
-                .scale(scale)
-                .semantics {
-                    role = Role.Button
-                    contentDescription = button.label
-                },
-            content = tileBody
-        )
-    } else {
-        // Motor-friendly Touch Activation modes (ON_RELEASE / FIRST_ITEM_TOUCHED / TOUCH_AND_HOLD) (F65)
+        // Default immediate tap mode with standard Compose accessibility semantics + F79 hover + F12 long-press reset
         Surface(
             shape = tileShape,
             color = tileSurfaceColor,
@@ -579,6 +651,53 @@ fun AacTile(
                 .alpha(spotlightScrimAlpha)
                 .scale(scale)
                 .clip(tileShape)
+                .gazeHoverDwell(
+                    targetId = gazeTargetId,
+                    enabled = true,
+                    isDestructive = false,
+                    cornerRadiusDp = 14.dp,
+                    onDwellActivate = { onTap(button) }
+                )
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = { onTap(button) },
+                    onLongClick = if (button.isCountdownTile && onResetCountdown != null) {
+                        { onResetCountdown() }
+                    } else {
+                        null
+                    }
+                )
+                .semantics {
+                    role = Role.Button
+                    contentDescription = button.label
+                },
+            content = tileBody
+        )
+    } else {
+        // Motor-friendly Touch Activation modes (ON_RELEASE / FIRST_ITEM_TOUCHED / TOUCH_AND_HOLD) (F65) + F79 hover
+        Surface(
+            shape = tileShape,
+            color = tileSurfaceColor,
+            border = tileBorder,
+            tonalElevation = 0.dp,
+            shadowElevation = when {
+                isPathwaySpotlight -> 8.dp
+                isActivelyPressed -> 0.dp
+                else -> 1.5.dp
+            },
+            modifier = modifier
+                .zIndex(if (isPathwaySpotlight) 10f else 0f)
+                .alpha(spotlightScrimAlpha)
+                .scale(scale)
+                .clip(tileShape)
+                .gazeHoverDwell(
+                    targetId = gazeTargetId,
+                    enabled = true,
+                    isDestructive = false,
+                    cornerRadiusDp = 14.dp,
+                    onDwellActivate = { onTap(button) }
+                )
                 .aacTileTouchActivation(
                     tileKey = tileKey,
                     config = touchConfig,
@@ -596,7 +715,6 @@ fun AacTile(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HiddenSlotEditTile(
     button: ObfButton,
@@ -604,23 +722,30 @@ private fun HiddenSlotEditTile(
     editAmber: Color,
     interactionSource: MutableInteractionSource,
     scale: Float,
+    isDragSource: Boolean = false,
+    isDragTargetHovered: Boolean = false,
     onTap: (ObfButton) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dashColor = editAmber.copy(alpha = 0.72f)
+    val dashColor = if (isDragTargetHovered) Color(0xFFF59E0B) else editAmber.copy(alpha = 0.72f)
     Surface(
         shape = tileShape,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        color = if (isDragTargetHovered) {
+            Color(0xFFF59E0B).copy(alpha = 0.22f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        },
+        border = if (isDragTargetHovered) BorderStroke(3.dp, Color(0xFFF59E0B)) else null,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         modifier = modifier
+            .alpha(if (isDragSource) 0.32f else 1f)
             .scale(scale)
             .clip(tileShape)
-            .combinedClickable(
+            .clickable(
                 interactionSource = interactionSource,
                 indication = null,
-                onClick = { onTap(button) },
-                onLongClick = { onTap(button) }
+                onClick = { onTap(button) }
             )
             .semantics {
                 role = Role.Button
@@ -674,27 +799,29 @@ private fun HiddenSlotEditTile(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun EmptySlotAddTile(
     tileShape: RoundedCornerShape,
     accentColor: Color,
+    isDragTargetHovered: Boolean = false,
     onTap: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dashColor = accentColor.copy(alpha = 0.55f)
+    val dashColor = if (isDragTargetHovered) Color(0xFFF59E0B) else accentColor.copy(alpha = 0.55f)
     val addDesc = stringResource(R.string.edit_mode_add_slot_cd)
     Surface(
         shape = tileShape,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
+        color = if (isDragTargetHovered) {
+            Color(0xFFF59E0B).copy(alpha = 0.22f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f)
+        },
+        border = if (isDragTargetHovered) BorderStroke(3.dp, Color(0xFFF59E0B)) else null,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         modifier = modifier
             .clip(tileShape)
-            .combinedClickable(
-                onClick = onTap,
-                onLongClick = onTap
-            )
+            .clickable(onClick = onTap)
             .semantics {
                 role = Role.Button
                 contentDescription = addDesc

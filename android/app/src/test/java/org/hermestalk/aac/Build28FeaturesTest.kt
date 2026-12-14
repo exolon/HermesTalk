@@ -260,9 +260,9 @@ class Build28FeaturesTest {
 
     @Test
     fun build28ChangelogSearchCatalogAndEdgeToEdgeHygieneAreValid() {
-        val top = AppChangelog.entries.first()
-        assertEquals("1.4.0", top.version)
-        assertEquals(28, top.buildNumber)
+        val build28Entry = AppChangelog.entries.first { it.buildNumber == 28 }
+        assertEquals("1.4.0", build28Entry.version)
+        assertEquals(28, build28Entry.buildNumber)
 
         // Bilingual search catalog hits for F32 & F70b
         assertTrue(SettingCardId.ROUTINE_SWITCHER in SettingsSearchCatalog.search("routine").map { it.id })

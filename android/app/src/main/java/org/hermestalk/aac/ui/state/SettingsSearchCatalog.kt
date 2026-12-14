@@ -14,6 +14,7 @@ object SettingCardId {
     const val QUICK_ADD_WORD = "quick_add_word"
     const val STARTER_BOARDSET = "starter_boardset"
     const val TOUCH_ACTIVATION = "touch_activation"
+    const val HOVER_GAZE_POINTER = "hover_gaze_pointer"
     const val CAREGIVER_LANGUAGE = "caregiver_language"
     const val APPEARANCE_THEME = "appearance_theme"
     const val OLED_TRUE_BLACK = "oled_true_black"
@@ -137,6 +138,15 @@ object SettingsSearchCatalog {
             descEn = "Choose On Tap, On Release, First Item Touched, or Touch & Hold dwell timing.",
             descEl = "Επιλέξτε Άγγιγμα, Απελευθέρωση, Πρώτο Πλακίδιο ή Παρατεταμένο Πάτημα.",
             keywords = listOf("touch", "access", "motor", "tremor", "dwell", "hold", "release", "tap", "αφη", "κινητικο", "παρατεταμενο", "κρατημα", "απελευθερωση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.HOVER_GAZE_POINTER,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Eye-Tracker & Head-Mouse Hover / Dwell",
+            titleEl = "Ιχνηλάτηση Βλέμματος & Δείκτης Κεφαλής (Αιώρηση)",
+            descEn = "Show high-contrast hover focus rings for USB-C IR eye-trackers or head-mice and opt-in radial dwell activation.",
+            descEl = "Εμφάνιση δακτυλίου εστίασης αιώρησης για eye-tracker ή ποντίκι κεφαλής και προαιρετική ενεργοποίηση με παραμονή βλέμματος.",
+            keywords = listOf("eye tracking", "eye tracker", "gaze", "hover", "dwell", "head mouse", "skyle", "hiru", "pointer", "mouse", "βλεμμα", "ματια", "αιωρηση", "ποντικι", "παραμονη")
         ),
         SettingsSearchEntry(
             id = SettingCardId.STARTER_BOARDSET,

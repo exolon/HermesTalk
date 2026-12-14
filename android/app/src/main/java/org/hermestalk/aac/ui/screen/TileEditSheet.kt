@@ -66,11 +66,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import org.hermestalk.aac.R
 import org.hermestalk.aac.board.ExpressiveSoundEffect
 import org.hermestalk.aac.board.SequenceTileState
 import org.hermestalk.aac.board.SystemMacroType
 import org.hermestalk.aac.board.TileActionType
+import org.hermestalk.aac.board.TileCountdownReducer
 import org.hermestalk.aac.data.DeviceAppCatalog
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.ui.components.AppPickerDialog
@@ -107,7 +110,8 @@ fun TileEditSheet(
         stayInFolder: Boolean?,
         sequenceLines: List<String>?,
         tileActionType: TileActionType?,
-        actionPayload: String?
+        actionPayload: String?,
+        countdownSeconds: Int?
     ) -> Unit,
     onChangePicture: () -> Unit,
     onTakePhoto: () -> Unit,
@@ -137,6 +141,12 @@ fun TileEditSheet(
         mutableStateOf(SystemMacroType.fromPayload(target.actionPayload))
     }
     var stayInFolder by remember(target.boardId, target.buttonId) { mutableStateOf(target.stayInFolder) }
+    var countdownSeconds by remember(target.boardId, target.buttonId) { mutableStateOf(target.countdownSeconds) }
+    var customCountdownInput by remember(target.boardId, target.buttonId) {
+        mutableStateOf(
+            target.countdownSeconds?.takeIf { it !in TileCountdownReducer.PRESET_SECONDS }?.toString().orEmpty()
+        )
+    }
     var sequenceLinesText by remember(target.boardId, target.buttonId) {
         mutableStateOf(target.sequenceLines.joinToString("\n"))
     }
@@ -425,6 +435,72 @@ fun TileEditSheet(
                 }
             }
 
+            // F12: Single-tile visual countdown timer configuration (non-folder tiles)
+            if (!target.isFolder) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.tile_timer_title),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.tile_timer_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            FilterChip(
+                                selected = countdownSeconds == null,
+                                onClick = {
+                                    countdownSeconds = null
+                                    customCountdownInput = ""
+                                },
+                                label = { Text(stringResource(R.string.tile_timer_off)) }
+                            )
+                            TileCountdownReducer.PRESET_SECONDS.forEach { presetSec ->
+                                FilterChip(
+                                    selected = countdownSeconds == presetSec && customCountdownInput.isEmpty(),
+                                    onClick = {
+                                        countdownSeconds = presetSec
+                                        customCountdownInput = ""
+                                    },
+                                    label = { Text(TileCountdownReducer.formatCompactDuration(presetSec)) }
+                                )
+                            }
+                        }
+                        OutlinedTextField(
+                            value = customCountdownInput,
+                            onValueChange = { raw ->
+                                val digits = raw.filter { it.isDigit() }.take(4)
+                                customCountdownInput = digits
+                                val parsed = digits.toIntOrNull()
+                                countdownSeconds = TileCountdownReducer.sanitizeSeconds(parsed)
+                            },
+                            label = { Text(stringResource(R.string.tile_timer_custom_seconds_label)) },
+                            placeholder = { Text("5–3600") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+
             Button(
                 onClick = {
                     val activeCustom = if (selectedStyleId == FitzgeraldPresets.STYLE_CUSTOM) customColorHex else null
@@ -442,6 +518,7 @@ fun TileEditSheet(
                     } else {
                         emptyList()
                     }
+                    val resolvedTimerSec = if (target.isFolder) null else TileCountdownReducer.sanitizeSeconds(countdownSeconds)
                     onSaveDetails(
                         displayLabel,
                         spokenText,
@@ -451,7 +528,8 @@ fun TileEditSheet(
                         stayOverride,
                         parsedSeq,
                         resolvedType,
-                        resolvedPayload
+                        resolvedPayload,
+                        resolvedTimerSec
                     )
                 },
                 enabled = displayLabel.isNotBlank(),

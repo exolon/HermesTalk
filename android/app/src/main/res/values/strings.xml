@@ -622,4 +622,28 @@
     <string name="sfx_attention_chime">Attention Chime</string>
     <string name="macro_battery_level">Battery Level</string>
     <string name="macro_current_time">Current Time</string>
+
+    <!-- Build 29 (v1.5.0): Edit Mode Drag Reorder (F81), Eye-Tracker / Head-Mouse Hover & Dwell (F79), Tile Countdown Ring (F12) -->
+    <string name="changelog_v150">• Drag-to-Reposition Tiles in Edit Mode: Long-press and drag any tile to reorder with a Swap Cells (default) vs. Insert &amp; Shift toolbar toggle, multi-page edge hover flipping, and 1-tap Undo.\n• Eye-Tracker &amp; Head-Mouse Hover Visuals: High-contrast hover focus rings for USB-C IR eye-trackers and head-mice, opt-in radial hover-dwell activation (400–2000 ms) with micro-saccade grace pause, and extra dwell guardrails on Delete and Clear.\n• Single-Tile Visual Countdown Ring: Turn any non-folder tile into a quiet in-cell visual timer (30s–10m or custom) with tap to pause/resume, long-press to reset, and a gentle chime + spoken label on completion.</string>
+
+    <string name="edit_reorder_mode_swap">Swap</string>
+    <string name="edit_reorder_mode_shift">Shift</string>
+    <string name="edit_reorder_undo">Undo</string>
+
+    <string name="nav_page_prev_cd">Previous page</string>
+    <string name="nav_page_next_cd">Next page</string>
+
+    <string name="gaze_hover_card_title">Eye-Tracker &amp; Head-Mouse Hover</string>
+    <string name="gaze_hover_card_desc">Works out of the box with USB-C IR eye-trackers (e.g., Skyle 3, Hiru), Bluetooth head-mice, and USB pointers with zero extra permissions.</string>
+    <string name="gaze_hover_highlight_title">Hover Focus Ring</string>
+    <string name="gaze_hover_highlight_desc">Show a crisp high-contrast outline around tiles, Message Strip buttons, and navigation controls while hovering.</string>
+    <string name="gaze_hover_dwell_title">Built-In Hover Dwell Activation</string>
+    <string name="gaze_hover_dwell_desc">Opt-in radial dwell timer to trigger tiles by gaze or pointer hover. Leave OFF if your tracker already uses its own click driver.</string>
+    <string name="gaze_hover_dwell_duration_label">Hover dwell time: %1$d ms</string>
+    <string name="gaze_hover_dwell_guardrail_hint">Includes 120 ms eye-jitter grace pause and +400 ms extra confirmation on Delete &amp; Clear.</string>
+
+    <string name="tile_timer_title">Visual Countdown Timer</string>
+    <string name="tile_timer_desc">Tap in Communicator Mode to start or pause a quiet radial countdown ring inside this cell; long-press to reset.</string>
+    <string name="tile_timer_off">Off</string>
+    <string name="tile_timer_custom_seconds_label">Custom duration (seconds)</string>
 </resources>

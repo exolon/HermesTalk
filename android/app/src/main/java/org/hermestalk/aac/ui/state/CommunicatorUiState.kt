@@ -12,6 +12,8 @@ import org.hermestalk.aac.audio.VoicePackUiState
 import org.hermestalk.aac.board.GuidedPathwayState
 import org.hermestalk.aac.board.SavedRoutineSnapshot
 import org.hermestalk.aac.board.TileActionType
+import org.hermestalk.aac.board.TileCountdownState
+import org.hermestalk.aac.board.TileDragReorderMode
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.LoadedBoardset
@@ -26,6 +28,7 @@ import org.hermestalk.aac.symbols.BatchApplySummary
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverride
+import org.hermestalk.aac.ui.components.HoverDwellConfig
 import org.hermestalk.aac.ui.components.PageScrollRequest
 import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.theme.ThemeMode
@@ -126,7 +129,8 @@ data class EditingTileTarget(
     val isInsideFolder: Boolean = false,
     val sequenceLines: List<String> = emptyList(),
     val tileActionType: TileActionType = TileActionType.SPEAK_TEXT,
-    val actionPayload: String? = null
+    val actionPayload: String? = null,
+    val countdownSeconds: Int? = null
 )
 
 data class QuickAddWordState(
@@ -189,7 +193,11 @@ data class CaregiverRuntimeSettings(
     val neuralSpeakerId: Int = 0,
     val pocketVoiceId: String = PocketVoicePresets.DEFAULT_VOICE_ID,
     val pocketEnglishVoiceId: String = PocketEnglishVoicePresets.DEFAULT_VOICE_ID,
-    val dualChannelAudioPreviewEnabled: Boolean = false
+    val dualChannelAudioPreviewEnabled: Boolean = false,
+    val pointerHoverHighlightEnabled: Boolean = true,
+    val hoverDwellActivationEnabled: Boolean = false,
+    val hoverDwellDurationMs: Int = HoverDwellConfig.DEFAULT_DWELL_MS,
+    val hoverSaccadeGraceMs: Int = HoverDwellConfig.DEFAULT_SACCADE_GRACE_MS
 )
 
 data class CommunicatorUiState(
@@ -226,11 +234,14 @@ data class CommunicatorUiState(
     val lastLearningLetter: Char? = null,
     val learningSpotlightPulseNonce: Long = 0L,
     val sequenceStepByTileKey: Map<String, Int> = emptyMap(),
+    val activeTileCountdowns: Map<String, TileCountdownState> = emptyMap(),
     val isOnboardingOpen: Boolean = false,
     val pendingPhotoCrop: PendingPhotoCropTarget? = null,
     val pendingCroppedSharedPhotoPath: String? = null,
     // Always defaults OFF and never persisted across restarts (F44)
     val isEditMode: Boolean = false,
+    val editReorderMode: TileDragReorderMode = TileDragReorderMode.SWAP,
+    val canUndoEditReorder: Boolean = false,
     val tileEditSheetTarget: EditingTileTarget? = null,
     val addTileSlotTarget: AddTileSlotTarget? = null,
     val tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),

@@ -2,9 +2,12 @@ package org.hermestalk.aac
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import org.hermestalk.aac.board.BoardDragRegion
 import org.hermestalk.aac.board.ExpressiveSoundEffect
+import org.hermestalk.aac.board.GridCellCoord
 import org.hermestalk.aac.board.SystemMacroType
 import org.hermestalk.aac.board.TileActionType
+import org.hermestalk.aac.board.TileDragReorderMode
 import org.hermestalk.aac.board.WordSearchResult
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
@@ -43,7 +46,7 @@ internal class MainActivityScreenBindings(
     val onUnlockCaregiverAndOpenSettings: () -> Unit,
     val onExitEditMode: () -> Unit,
     val onOpenFolderFromEditSheet: () -> Unit,
-    val onSaveEditingTileDetails: (String, String?, String?, String?, String?, Boolean?, List<String>?, TileActionType?, String?) -> Unit,
+    val onSaveEditingTileDetails: (String, String?, String?, String?, String?, Boolean?, List<String>?, TileActionType?, String?, Int?) -> Unit,
     val onStartTileVoiceRecording: () -> Unit,
     val onStopTileVoiceRecording: () -> Unit,
     val onDeleteEditingTile: () -> Unit,
@@ -90,6 +93,10 @@ internal class MainActivityScreenBindings(
     val onExploreModeChange: (Boolean) -> Unit = viewModel::setExploreMode
     val onSwitchStarterBoardset: (String, String?) -> Unit = viewModel::switchStarterBoardset
     val onEmptySlotTapped: (String, Int, Int) -> Unit = viewModel::openAddTileSlot
+    val onEditReorderModeChange: (TileDragReorderMode) -> Unit = viewModel::setEditReorderMode
+    val onReorderTile: (String, BoardDragRegion, GridCellCoord, GridCellCoord) -> Unit = viewModel::reorderTileInEditMode
+    val onUndoEditReorder: () -> Unit = viewModel::undoLastEditReorder
+    val onResetTileCountdown: (String, String) -> Unit = viewModel::resetTileCountdown
     val onPreviewSoundEffect: (ExpressiveSoundEffect) -> Unit = viewModel::previewExpressiveSoundEffect
     val onPreviewSystemMacro: (SystemMacroType) -> Unit = viewModel::previewSystemMacro
     val onPlayTileVoicePreview: () -> Unit = viewModel::playEditingTileAudioPreview
@@ -191,6 +198,9 @@ internal class MainActivityScreenBindings(
     val onQuickAddConfirm: () -> Unit = { viewModel.confirmQuickAddWord() }
     val onTouchActivationModeChange: (TouchActivationMode) -> Unit = viewModel::setTouchActivationMode
     val onTouchHoldDurationChange: (Int) -> Unit = viewModel::setTouchHoldDurationMs
+    val onPointerHoverHighlightChange: (Boolean) -> Unit = viewModel::setPointerHoverHighlightEnabled
+    val onHoverDwellActivationChange: (Boolean) -> Unit = viewModel::setHoverDwellActivationEnabled
+    val onHoverDwellDurationChange: (Int) -> Unit = viewModel::setHoverDwellDurationMs
     val onShowStripShareButtonChange: (Boolean) -> Unit = viewModel::setShowStripShareButton
     val onDeviceAlertsEnabledChange: (Boolean) -> Unit = viewModel::setDeviceAlertsEnabled
     val onKeyguardFixedGeometryChange: (Boolean) -> Unit = viewModel::setKeyguardFixedGeometry
@@ -246,6 +256,10 @@ internal fun MainActivityCommunicatorHost(
         onEmptySlotTapped = bindings.onEmptySlotTapped,
         onOpenFolderFromEditSheet = bindings.onOpenFolderFromEditSheet,
         onSaveEditingTileDetails = bindings.onSaveEditingTileDetails,
+        onEditReorderModeChange = bindings.onEditReorderModeChange,
+        onReorderTile = bindings.onReorderTile,
+        onUndoEditReorder = bindings.onUndoEditReorder,
+        onResetTileCountdown = bindings.onResetTileCountdown,
         onPreviewSoundEffect = bindings.onPreviewSoundEffect,
         onPreviewSystemMacro = bindings.onPreviewSystemMacro,
         isRecordingTileAudio = isRecordingTileAudio,
@@ -363,6 +377,9 @@ internal fun MainActivityCommunicatorHost(
         onQuickAddConfirm = bindings.onQuickAddConfirm,
         onTouchActivationModeChange = bindings.onTouchActivationModeChange,
         onTouchHoldDurationChange = bindings.onTouchHoldDurationChange,
+        onPointerHoverHighlightChange = bindings.onPointerHoverHighlightChange,
+        onHoverDwellActivationChange = bindings.onHoverDwellActivationChange,
+        onHoverDwellDurationChange = bindings.onHoverDwellDurationChange,
         onShowStripShareButtonChange = bindings.onShowStripShareButtonChange,
         onDeviceAlertsEnabledChange = bindings.onDeviceAlertsEnabledChange,
         onKeyguardFixedGeometryChange = bindings.onKeyguardFixedGeometryChange,

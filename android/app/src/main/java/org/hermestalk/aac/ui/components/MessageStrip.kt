@@ -205,83 +205,130 @@ fun MessageStrip(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (isSpeaking) {
-                    Button(
-                        onClick = onStopSpeaking,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                        modifier = Modifier.height(56.dp)
+                    GazeHoverDwellBox(
+                        targetId = "strip:stop",
+                        enabled = true,
+                        isDestructive = false,
+                        isReducedMotion = isReducedMotion,
+                        cornerRadiusDp = 12.dp,
+                        onDwellActivate = onStopSpeaking
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Stop,
-                            contentDescription = "Στοπ",
-                            modifier = Modifier.size(24.dp)
-                        )
+                        Button(
+                            onClick = onStopSpeaking,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                            modifier = Modifier.height(56.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Stop,
+                                contentDescription = "Στοπ",
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
                 } else {
-                    Button(
-                        onClick = onSpeak,
+                    GazeHoverDwellBox(
+                        targetId = "strip:speak",
                         enabled = hasContent,
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                        modifier = Modifier.height(56.dp)
+                        isDestructive = false,
+                        isReducedMotion = isReducedMotion,
+                        cornerRadiusDp = 12.dp,
+                        onDwellActivate = onSpeak
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                            contentDescription = "Εκφώνηση",
-                            modifier = Modifier.size(24.dp)
-                        )
+                        Button(
+                            onClick = onSpeak,
+                            enabled = hasContent,
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                            modifier = Modifier.height(56.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                contentDescription = "Εκφώνηση",
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
                 }
 
-                HoldToClearBackspaceButton(
+                // Destructive Backspace/Delete button uses +400ms gaze dwell guardrail (F79)
+                GazeHoverDwellBox(
+                    targetId = "strip:backspace",
                     enabled = hasContent,
-                    holdToClearDurationMs = holdToClearDurationMs,
+                    isDestructive = true,
                     isReducedMotion = isReducedMotion,
-                    onBackspace = onBackspace,
-                    onClearAll = onClear
-                )
+                    cornerRadiusDp = 12.dp,
+                    onDwellActivate = onBackspace
+                ) {
+                    HoldToClearBackspaceButton(
+                        enabled = hasContent,
+                        holdToClearDurationMs = holdToClearDurationMs,
+                        isReducedMotion = isReducedMotion,
+                        onBackspace = onBackspace,
+                        onClearAll = onClear
+                    )
+                }
 
                 // On compact phones (<600dp), secondary controls live in the dedicated slim utility bar
                 // below Row 1 so the phrase area stays wide (75-80% width) and 4-5+ tokens stay readable.
                 if (!isCompactPhone) {
                     if (stripState.canUndoClear) {
-                        Button(
-                            onClick = onUndoClear,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                            modifier = Modifier.height(56.dp)
+                        GazeHoverDwellBox(
+                            targetId = "strip:undo_clear",
+                            enabled = true,
+                            isDestructive = false,
+                            isReducedMotion = isReducedMotion,
+                            cornerRadiusDp = 12.dp,
+                            onDwellActivate = onUndoClear
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Undo,
-                                contentDescription = "Αναίρεση καθαρισμού",
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Αναίρεση",
-                                style = MaterialTheme.typography.labelMedium
-                            )
+                            Button(
+                                onClick = onUndoClear,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                modifier = Modifier.height(56.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.Undo,
+                                    contentDescription = "Αναίρεση καθαρισμού",
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Αναίρεση",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
                         }
                     } else {
-                        FilledTonalIconButton(
-                            onClick = onClear,
+                        // Destructive Clear button uses +400ms gaze dwell guardrail (F79)
+                        GazeHoverDwellBox(
+                            targetId = "strip:clear",
                             enabled = hasContent,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.size(52.dp)
+                            isDestructive = true,
+                            isReducedMotion = isReducedMotion,
+                            cornerRadiusDp = 12.dp,
+                            onDwellActivate = onClear
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = "Καθαρισμός",
-                                modifier = Modifier.size(22.dp)
-                            )
+                            FilledTonalIconButton(
+                                onClick = onClear,
+                                enabled = hasContent,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.size(52.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = "Καθαρισμός",
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                         }
                     }
 
