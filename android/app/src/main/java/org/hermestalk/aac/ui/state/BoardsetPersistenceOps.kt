@@ -1,5 +1,6 @@
 package org.hermestalk.aac.ui.state
 
+import org.hermestalk.aac.board.SavedRoutineSnapshot
 import org.hermestalk.aac.data.repository.BoardsetRepository
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzImportPreview
@@ -56,6 +57,31 @@ interface BoardsetPersistenceOps {
         currentBoardset: LoadedBoardset
     ): Pair<LoadedBoardset, TileCustomizations>? = null
 
+    suspend fun listSavedRoutines(): List<SavedRoutineSnapshot> = emptyList()
+
+    suspend fun saveCurrentBoardAsRoutine(
+        name: String,
+        boardset: LoadedBoardset,
+        customizations: TileCustomizations,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): SavedRoutineSnapshot? = null
+
+    suspend fun deleteSavedRoutine(routineId: String): List<SavedRoutineSnapshot> = emptyList()
+
+    suspend fun switchToBuiltInRoutine(
+        starterId: String,
+        currentBoardset: LoadedBoardset,
+        currentCustomizations: TileCustomizations,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): Pair<LoadedBoardset, TileCustomizations> = currentBoardset to currentCustomizations
+
+    suspend fun switchToSavedRoutine(
+        routineId: String,
+        currentBoardset: LoadedBoardset,
+        currentCustomizations: TileCustomizations,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): Pair<LoadedBoardset, TileCustomizations>? = null
+
     companion object {
         val NoOp: BoardsetPersistenceOps = object : BoardsetPersistenceOps {}
 
@@ -107,6 +133,36 @@ interface BoardsetPersistenceOps {
                     currentBoardset: LoadedBoardset
                 ): Pair<LoadedBoardset, TileCustomizations>? =
                     repository.restorePreBatchApplySnapshot(currentBoardset)
+
+                override suspend fun listSavedRoutines(): List<SavedRoutineSnapshot> =
+                    repository.listSavedRoutines()
+
+                override suspend fun saveCurrentBoardAsRoutine(
+                    name: String,
+                    boardset: LoadedBoardset,
+                    customizations: TileCustomizations,
+                    loadPackBlob: suspend (String, String) -> SymbolBlobPayload?
+                ): SavedRoutineSnapshot =
+                    repository.saveCurrentBoardAsRoutine(name, boardset, customizations, loadPackBlob)
+
+                override suspend fun deleteSavedRoutine(routineId: String): List<SavedRoutineSnapshot> =
+                    repository.deleteSavedRoutine(routineId)
+
+                override suspend fun switchToBuiltInRoutine(
+                    starterId: String,
+                    currentBoardset: LoadedBoardset,
+                    currentCustomizations: TileCustomizations,
+                    loadPackBlob: suspend (String, String) -> SymbolBlobPayload?
+                ): Pair<LoadedBoardset, TileCustomizations> =
+                    repository.switchToBuiltInRoutine(starterId, currentBoardset, currentCustomizations, loadPackBlob)
+
+                override suspend fun switchToSavedRoutine(
+                    routineId: String,
+                    currentBoardset: LoadedBoardset,
+                    currentCustomizations: TileCustomizations,
+                    loadPackBlob: suspend (String, String) -> SymbolBlobPayload?
+                ): Pair<LoadedBoardset, TileCustomizations>? =
+                    repository.switchToSavedRoutine(routineId, currentBoardset, currentCustomizations, loadPackBlob)
             }
     }
 }

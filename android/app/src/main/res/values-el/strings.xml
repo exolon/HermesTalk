@@ -374,6 +374,7 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">Τι νέο υπάρχει στο HermesTalk</string>
+    <string name="changelog_v140">Προστέθηκε γρήγορη Εναλλαγή Ρουτίνας / Πλαισίου για φροντιστές (άμεση εναλλαγή μεταξύ Αρχικής, Αυτοκινήτου, Αγγλικών και αποθηκευμένων ρουτινών με αυτόματο αντίγραφο ασφαλείας και ένδειξη Πρωί/Απόγευμα/Βράδυ από το τοπικό ρολόι), προστέθηκε προαιρετικό Διπλό Κανάλι Ήχου (ιδιωτική προεπισκόπηση πλακιδίων στα ακουστικά και εκφώνηση της φράσης από το κύριο ηχείο), προστέθηκαν εκφραστικά ηχητικά εφέ εκτός σύνδεσης (Γέλιο, Χειροκρότημα, Ωχ/Αναστεναγμός, Τυμπανοκρουσία, Κουδουνάκι) και φωνητικές μακροεντολές (Επίπεδο Μπαταρίας και Τρέχουσα Ώρα) στον επεξεργαστή πλακιδίων, και εκσυγχρονίστηκε η πλήρης οθόνη edge-to-edge για Android 15/16.</string>
     <string name="changelog_v130">Εξαλείφθηκαν οι παύσεις ανάμεσα στις λέξεις σε μεικτές ελληνικές και αγγλικές φράσεις με προ-σύνθεση ομιλίας και αποκοπή κενών, προστέθηκε προαιρετικό πακέτο αγγλικών φωνών Pocket TTS Αγγλικά (8 φωνές Kyutai για tablet με 6 GB+ μνήμη) με αυτόματη δίγλωσση δρομολόγηση, προστέθηκε διακόπτης ΕΛ / EN στο ενσωματωμένο πληκτρολόγιο (Πληκτρολόγηση και Εκμάθηση), προστέθηκε έτοιμος αγγλικός πίνακας Core + Fringe (4×5), προστέθηκε προαιρετικό χρονόμετρο αυτόματου επανακλειδώματος φροντιστή (Ανενεργό / 2λ / 5λ / 10λ), και προστέθηκαν διαδοχικά πλακίδια Ιστορίας / Αστείου / Μέτρησης με ένδειξη βήματος.</string>
     <string name="changelog_v121">Διορθώθηκαν οι λήψεις του πακέτου φωνών Supertonic 3 μέσω των περιφερειακών ανακατευθύνσεων CDN του Hugging Face με διατήρηση της αυστηρής επαλήθευσης HTTPS και SHA-256, διορθώθηκε η αποκοπή και κύλιση στο κάτω μέρος των Ρυθμίσεων Φροντιστή → Σύμβολα σε κατακόρυφα κινητά, και ενημερώθηκαν οι ετικέτες στις Φωνές &amp; Ομιλία ώστε να αντικατοπτρίζουν τη δίγλωσση υποστήριξη Ελληνικών και Αγγλικών.</string>
     <string name="changelog_v120">Προστέθηκε αυτόματη δίγλωσση εκφώνηση Ελληνικών και Αγγλικών: οι αγγλικοί πίνακες, τα αγγλικά πλακίδια και οι μεικτές φράσεις (π.χ. «Θέλω YouTube») εκφωνούνται πλέον φυσικά στα Αγγλικά με το Supertonic 3 ή την επιλεγμένη φωνή Αγγλικών του Android, με ασφαλή αυτόματη μετάβαση όταν είναι ενεργό το ελληνικό Pocket TTS, ξεχωριστή μνήμη cache ανά γλώσσα και νέο επιλογέα αγγλικής φωνής στις Ρυθμίσεις Φροντιστή → Φωνές &amp; Ομιλία.</string>
@@ -581,4 +582,44 @@
     <string name="lock_auto_relock_10m">10λ</string>
     <string name="tile_edit_sequence_lines_label">Διαδοχικές γραμμές (Ιστορία / Αστείο / Μέτρηση)</string>
     <string name="tile_edit_sequence_lines_hint">Προαιρετικό: γράψτε μία φράση ανά γραμμή. Κάθε πάτημα εκφωνεί την επόμενη γραμμή και επιστρέφει στην 1η.</string>
+
+    <!-- Build 28: Routine Quick-Switcher (F32), Dual-Channel Audio (F70b), Sound Effects & Macros (F11) -->
+    <string name="routine_switcher_title">Εναλλαγή Ρουτίνας / Πλαισίου</string>
+    <string name="routine_switcher_card_desc">Γρήγορη εναλλαγή μεταξύ Αρχικής, Αυτοκινήτου, Αγγλικών ή δικών σας αποθηκευμένων ρουτινών με αυτόματο αντίγραφο ασφαλείας.</string>
+    <string name="routine_switcher_open_button">Εναλλαγή Ρουτίνας</string>
+    <string name="routine_switcher_desc">Αλλάξτε ενεργό πίνακα για διαφορετικές στιγμές της ημέρας χωρίς επιλογέα αρχείων. Πριν από κάθε αλλαγή αποθηκεύεται αυτόματα αντίγραφο ασφαλείας.</string>
+    <string name="routine_time_morning">Πρωί</string>
+    <string name="routine_time_afternoon">Απόγευμα</string>
+    <string name="routine_time_evening">Βράδυ</string>
+    <string name="routine_time_badge">Τοπική ώρα: %1$s</string>
+    <string name="routine_section_builtin">Έτοιμοι πίνακες πλαισίου</string>
+    <string name="routine_section_saved">Αποθηκευμένες ρουτίνες</string>
+    <string name="routine_suggested_badge">Προτεινόμενο</string>
+    <string name="routine_saved_empty">Δεν έχετε αποθηκεύσει ακόμη κάποια ρουτίνα. Αποθηκεύστε τον τρέχοντα πίνακα παρακάτω για άμεση χρήση.</string>
+    <string name="routine_saved_meta">%1$d πίνακες · %2$d πλακίδια</string>
+    <string name="routine_switch_button">Επιλογή</string>
+    <string name="routine_save_current_title">Αποθήκευση τρέχοντος πίνακα ως Ρουτίνα</string>
+    <string name="routine_save_name_placeholder">π.χ. Σχολείο, Λογοθεραπεία, Πάρκο…</string>
+    <string name="routine_save_current_button">Αποθήκευση Ρουτίνας</string>
+    <string name="routine_feedback_switch_ok">Η ρουτίνα φορτώθηκε. Ο προηγούμενος πίνακας αποθηκεύτηκε με ασφάλεια.</string>
+    <string name="routine_feedback_saved_ok">Ο τρέχων πίνακας αποθηκεύτηκε ως ρουτίνα.</string>
+
+    <string name="voice_dual_channel_title">Διπλό Κανάλι Ήχου (Προεπισκόπηση)</string>
+    <string name="voice_dual_channel_desc">Αναπαραγωγή ιδιωτικής προεπισκόπησης πλακιδίων σε συνδεδεμένα ακουστικά (ενσύρματα ή Bluetooth), ενώ η Εκφώνηση φράσης ακούγεται από το κύριο ηχείο του tablet.</string>
+    <string name="voice_dual_channel_status_connected">Εντοπίστηκαν ακουστικά: το διπλό κανάλι είναι ενεργό.</string>
+    <string name="voice_dual_channel_status_no_headset">Δεν υπάρχουν συνδεδεμένα ακουστικά: χρήση κανονικού ήχου.</string>
+
+    <string name="tile_action_type_title">Ενέργεια Πλακιδίου</string>
+    <string name="tile_action_speak_text">Εκφώνηση Κειμένου</string>
+    <string name="tile_action_sound_effect">Ηχητικό Εφέ</string>
+    <string name="tile_action_system_macro">Μακροεντολή</string>
+    <string name="tile_action_open_app">Άνοιγμα Εφαρμογής</string>
+    <string name="tile_action_preview">Δοκιμή</string>
+    <string name="sfx_laugh">Γέλιο</string>
+    <string name="sfx_cheer">Χειροκρότημα</string>
+    <string name="sfx_sigh_oops">Ωχ / Αναστεναγμός</string>
+    <string name="sfx_drumroll">Τυμπανοκρουσία</string>
+    <string name="sfx_attention_chime">Κουδουνάκι Προσοχής</string>
+    <string name="macro_battery_level">Επίπεδο Μπαταρίας</string>
+    <string name="macro_current_time">Τρέχουσα Ώρα</string>
 </resources>

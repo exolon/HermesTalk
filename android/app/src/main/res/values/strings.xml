@@ -374,6 +374,7 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">What is new in HermesTalk</string>
+    <string name="changelog_v140">Added a Caregiver Routine / Context Quick-Switcher (with one-tap switching between Home, Car / Travel, English, and custom saved board snapshots, automatic safety backups, and local-clock Morning/Afternoon/Evening badges), added optional Dual-Channel Audio Preview (private headset cue on tile tap, main speaker on Message Strip Speak), added offline Expressive Sound Effect tiles (Laugh, Cheer, Sigh/Oops, Drumroll, Chime) and spoken System Macro tiles (Battery Level and Current Time) in the Tile Editor, and modernized Android 15/16 edge-to-edge display handling.</string>
     <string name="changelog_v130">Eliminated inter-word pauses on mixed Greek and English phrases with lookahead speech synthesis and silence trimming, added an optional downloadable Pocket TTS English voice pack (8 Kyutai voices for 6 GB+ tablets) with automatic bilingual routing, added a 1-tap ΕΛ / EN Latin QWERTY toggle to the built-in keyboard (Typing and Learning modes), added a built-in English Core + Fringe (4×5) starter boardset, added an optional Caregiver Inactivity Auto-Relock timer (Off / 2m / 5m / 10m), and added Sequential Story / Joke / Counting tiles that cycle through ordered lines with a live step badge.</string>
     <string name="changelog_v121">Fixed Supertonic 3 voice-pack downloads across Hugging Face regional CDN redirects while preserving strict HTTPS and SHA-256 verification, fixed bottom clipping and scrolling on portrait phones in Caregiver Settings → Symbols and other tabs, and updated Voices &amp; Speech labels to reflect bilingual Greek &amp; English speech.</string>
     <string name="changelog_v120">Added automatic bilingual Greek and English speech routing: English boards, tiles, and mixed Greek-English phrases now speak naturally in English using Supertonic 3 or your chosen offline Android English voice, with safe automatic fallback when Greek-only Pocket TTS is active, language-isolated audio caching, and a new English voice selector &amp; tester inside Caregiver Settings → Voices &amp; Speech.</string>
@@ -581,4 +582,44 @@
     <string name="lock_auto_relock_10m">10m</string>
     <string name="tile_edit_sequence_lines_label">Sequential lines (Story / Joke / Counting)</string>
     <string name="tile_edit_sequence_lines_hint">Optional: enter one line per row. Each tap speaks the next line and wraps back to 1.</string>
+
+    <!-- Build 28: Routine Quick-Switcher (F32), Dual-Channel Audio (F70b), Sound Effects & Macros (F11) -->
+    <string name="routine_switcher_title">Switch Routine / Context</string>
+    <string name="routine_switcher_card_desc">Swap quickly between Home, Car / Travel, English, or your saved custom routine boards with automatic safety backup.</string>
+    <string name="routine_switcher_open_button">Switch Routine</string>
+    <string name="routine_switcher_desc">Switch active boards for different parts of the day without opening the file picker. A safety snapshot is saved automatically before every switch.</string>
+    <string name="routine_time_morning">Morning</string>
+    <string name="routine_time_afternoon">Afternoon</string>
+    <string name="routine_time_evening">Evening</string>
+    <string name="routine_time_badge">Local time: %1$s</string>
+    <string name="routine_section_builtin">Built-in Context Boards</string>
+    <string name="routine_section_saved">Saved Custom Routines</string>
+    <string name="routine_suggested_badge">Suggested</string>
+    <string name="routine_saved_empty">No custom routines saved yet. Save your current board below to reuse it anytime.</string>
+    <string name="routine_saved_meta">%1$d boards · %2$d tiles</string>
+    <string name="routine_switch_button">Switch</string>
+    <string name="routine_save_current_title">Save Current Board as Routine</string>
+    <string name="routine_save_name_placeholder">e.g. School, Therapy, Park…</string>
+    <string name="routine_save_current_button">Save Routine Snapshot</string>
+    <string name="routine_feedback_switch_ok">Routine board loaded. Previous board saved safely.</string>
+    <string name="routine_feedback_saved_ok">Current board saved as a reusable routine.</string>
+
+    <string name="voice_dual_channel_title">Dual-Channel Audio Preview</string>
+    <string name="voice_dual_channel_desc">Play private tile-tap cues to a connected wired or Bluetooth headset while Message Strip Speak plays out loud on the main tablet speaker.</string>
+    <string name="voice_dual_channel_status_connected">Headset detected: dual-channel routing active.</string>
+    <string name="voice_dual_channel_status_no_headset">No headset connected: using normal single-channel audio.</string>
+
+    <string name="tile_action_type_title">Tile Action Type</string>
+    <string name="tile_action_speak_text">Speak Text</string>
+    <string name="tile_action_sound_effect">Sound Effect</string>
+    <string name="tile_action_system_macro">System Macro</string>
+    <string name="tile_action_open_app">Open App</string>
+    <string name="tile_action_preview">Preview</string>
+    <string name="sfx_laugh">Laugh</string>
+    <string name="sfx_cheer">Cheer / Applause</string>
+    <string name="sfx_sigh_oops">Sigh / Oops</string>
+    <string name="sfx_drumroll">Drumroll</string>
+    <string name="sfx_attention_chime">Attention Chime</string>
+    <string name="macro_battery_level">Battery Level</string>
+    <string name="macro_current_time">Current Time</string>
 </resources>

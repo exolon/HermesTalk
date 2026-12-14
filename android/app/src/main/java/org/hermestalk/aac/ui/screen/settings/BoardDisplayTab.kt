@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -89,6 +90,7 @@ fun BoardDisplayTab(
     backupFeedback: BackupFeedbackKind?,
     onOpenFindWord: () -> Unit,
     onOpenQuickAddWord: () -> Unit,
+    onOpenRoutineSwitcher: () -> Unit = {},
     onEnterEditMode: () -> Unit,
     onExploreModeChange: (Boolean) -> Unit,
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
@@ -131,6 +133,7 @@ fun BoardDisplayTab(
         SettingsSegmentedGroup(
             title = stringResource(R.string.settings_group_quick_actions),
             items = listOf(
+                { RoutineSwitcherSettingsCard(onOpenRoutineSwitcher = onOpenRoutineSwitcher) },
                 { FindWordSettingsCard(onOpenFindWord = onOpenFindWord) },
                 { QuickAddWordSettingsCard(onOpenQuickAddWord = onOpenQuickAddWord) },
                 { EditModeSettingsCard(onEnterEditMode = onEnterEditMode) },
@@ -433,6 +436,26 @@ fun BoardDisplayTab(
 }
 
 @Composable
+internal fun RoutineSwitcherSettingsCard(
+    onOpenRoutineSwitcher: () -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    ActionSettingsCard(
+        title = stringResource(R.string.routine_switcher_title),
+        subtitle = stringResource(R.string.routine_switcher_card_desc),
+        tabBadgeRes = tabBadgeRes,
+        onJumpToTab = onJumpToTab
+    ) { buttonModifier ->
+        FilledTonalButton(onClick = onOpenRoutineSwitcher, modifier = buttonModifier) {
+            Icon(Icons.Rounded.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(stringResource(R.string.routine_switcher_open_button))
+        }
+    }
+}
+
+@Composable
 internal fun FindWordSettingsCard(
     onOpenFindWord: () -> Unit,
     @StringRes tabBadgeRes: Int? = null,
@@ -652,12 +675,16 @@ internal fun BackupExportImportSettingsCard(
             val isError = backupFeedback != BackupFeedbackKind.EXPORT_SUCCESS &&
                 backupFeedback != BackupFeedbackKind.IMPORT_SUCCESS &&
                 backupFeedback != BackupFeedbackKind.RESET_SUCCESS &&
-                backupFeedback != BackupFeedbackKind.STARTER_SWITCH_SUCCESS
+                backupFeedback != BackupFeedbackKind.STARTER_SWITCH_SUCCESS &&
+                backupFeedback != BackupFeedbackKind.ROUTINE_SWITCH_SUCCESS &&
+                backupFeedback != BackupFeedbackKind.ROUTINE_SAVED_SUCCESS
             val feedbackText = when (backupFeedback) {
                 BackupFeedbackKind.EXPORT_SUCCESS -> stringResource(R.string.backup_feedback_export_ok)
                 BackupFeedbackKind.IMPORT_SUCCESS -> stringResource(R.string.backup_feedback_import_ok)
                 BackupFeedbackKind.RESET_SUCCESS -> stringResource(R.string.backup_feedback_reset_ok)
                 BackupFeedbackKind.STARTER_SWITCH_SUCCESS -> stringResource(R.string.starter_switch_feedback_ok)
+                BackupFeedbackKind.ROUTINE_SWITCH_SUCCESS -> stringResource(R.string.routine_feedback_switch_ok)
+                BackupFeedbackKind.ROUTINE_SAVED_SUCCESS -> stringResource(R.string.routine_feedback_saved_ok)
                 BackupFeedbackKind.ERROR_ZIP_SLIP -> stringResource(R.string.backup_feedback_error_zip_slip)
                 BackupFeedbackKind.ERROR_TOO_LARGE -> stringResource(R.string.backup_feedback_error_too_large)
                 BackupFeedbackKind.ERROR_INVALID_FORMAT -> stringResource(R.string.backup_feedback_error_invalid)

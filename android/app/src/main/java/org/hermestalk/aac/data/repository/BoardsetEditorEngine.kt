@@ -1,5 +1,6 @@
 package org.hermestalk.aac.data.repository
 
+import org.hermestalk.aac.board.TileActionType
 import org.hermestalk.aac.data.model.HermesBehavior
 import org.hermestalk.aac.data.model.LoadBoardRef
 import org.hermestalk.aac.data.model.ObfBoard
@@ -35,7 +36,9 @@ object BoardsetEditorEngine {
         launchPackageName: String? = null,
         customColorHex: String? = null,
         stayInFolder: Boolean? = null,
-        sequenceLines: List<String>? = null
+        sequenceLines: List<String>? = null,
+        tileActionType: TileActionType? = null,
+        actionPayload: String? = null
     ): LoadedBoardset {
         val board = boardset.boardsById[boardId] ?: return boardset
         val cleanLabel = displayLabel.trim()
@@ -43,6 +46,7 @@ object BoardsetEditorEngine {
         val cleanVocalization = spokenTextOverride?.trim()?.takeIf { it.isNotEmpty() }
         val cleanPkg = launchPackageName?.trim()?.takeIf { it.isNotEmpty() }
         val cleanSeq = sequenceLines?.map { it.trim() }?.filter { it.isNotEmpty() }
+        val cleanPayload = actionPayload?.trim()?.takeIf { it.isNotEmpty() }
         val (bgColor, borderColor) = FitzgeraldPresets.obfColorsFor(styleId, customColorHex)
 
         var linkedChildBoardId: String? = null
@@ -51,11 +55,31 @@ object BoardsetEditorEngine {
                 btn
             } else {
                 linkedChildBoardId = btn.loadBoard?.id
-                val isAppTile = !btn.isFolder && cleanPkg != null
-                val resolvedSeq = if (btn.isFolder || isAppTile) {
+                val effectiveAction = if (btn.isFolder) {
+                    TileActionType.SPEAK_TEXT
+                } else {
+                    tileActionType ?: if (cleanPkg != null) TileActionType.OPEN_APP else btn.resolvedTileActionType
+                }
+                val isAppTile = !btn.isFolder && effectiveAction == TileActionType.OPEN_APP && cleanPkg != null
+                val isSoundTile = !btn.isFolder && effectiveAction == TileActionType.SOUND_EFFECT
+                val isMacroTile = !btn.isFolder && effectiveAction == TileActionType.SYSTEM_MACRO
+                val resolvedSeq = if (btn.isFolder || effectiveAction != TileActionType.SPEAK_TEXT) {
                     emptyList()
                 } else {
                     cleanSeq ?: btn.extHermesSequenceLines
+                }
+                val persistedAction = when {
+                    btn.isFolder -> null
+                    isAppTile -> TileActionType.OPEN_APP.persistedValue
+                    isSoundTile -> TileActionType.SOUND_EFFECT.persistedValue
+                    isMacroTile -> TileActionType.SYSTEM_MACRO.persistedValue
+                    else -> null
+                }
+                val persistedPayload = when {
+                    btn.isFolder -> null
+                    isAppTile -> cleanPkg
+                    isSoundTile || isMacroTile -> cleanPayload
+                    else -> null
                 }
                 btn.copy(
                     label = cleanLabel,
@@ -67,15 +91,18 @@ object BoardsetEditorEngine {
                     extHermesBehavior = when {
                         btn.isFolder -> btn.extHermesBehavior
                         isAppTile -> HermesBehavior(kind = ObfButton.BehaviorKind.LAUNCH_APP, speakOnTap = true)
+                        isSoundTile -> HermesBehavior(kind = ObfButton.BehaviorKind.CHIME, speakOnTap = true)
                         resolvedSeq.isNotEmpty() -> HermesBehavior(
                             kind = ObfButton.BehaviorKind.SEQUENCE_LIST,
                             speakOnTap = true
                         )
                         else -> HermesBehavior(kind = ObfButton.BehaviorKind.WORD, speakOnTap = true)
                     },
-                    extHermestalkLaunchPackage = if (btn.isFolder) null else cleanPkg,
+                    extHermestalkLaunchPackage = if (isAppTile) cleanPkg else null,
                     extHermestalkStayInFolder = if (btn.isFolder) false else (stayInFolder ?: btn.extHermestalkStayInFolder),
-                    extHermesSequenceLines = resolvedSeq
+                    extHermesSequenceLines = resolvedSeq,
+                    extHermesTileAction = persistedAction,
+                    extHermesActionPayload = persistedPayload
                 )
             }
         }

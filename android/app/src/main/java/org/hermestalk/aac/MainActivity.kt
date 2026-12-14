@@ -3,9 +3,11 @@ package org.hermestalk.aac
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +28,7 @@ import kotlinx.coroutines.launch
 import org.hermestalk.aac.audio.SoundPoolFolderSoundPlayer
 import org.hermestalk.aac.audio.SpeechCoordinator
 import org.hermestalk.aac.audio.TileVoiceRecorder
+import org.hermestalk.aac.board.SystemMacroFormatter
 import org.hermestalk.aac.data.repository.BoardsetRepository
 import org.hermestalk.aac.data.repository.SentenceHistoryReducer
 import org.hermestalk.aac.export.BoardPdfExporter
@@ -36,8 +39,6 @@ import org.hermestalk.aac.security.SensitiveClipboardHelper
 import org.hermestalk.aac.symbols.SymbolLibraryCoordinator
 import org.hermestalk.aac.ui.components.LocalSymbolBitmapLoader
 import org.hermestalk.aac.ui.components.LocalSymbolPacksRevision
-import org.hermestalk.aac.ui.components.SquareImageCropperDialog
-import org.hermestalk.aac.ui.screen.CommunicatorScreen
 import org.hermestalk.aac.ui.state.ApplySystemBarsEffect
 import org.hermestalk.aac.ui.state.BoardsetPersistenceOps
 import org.hermestalk.aac.ui.state.CommunicatorViewModel
@@ -75,7 +76,8 @@ class MainActivity : AppCompatActivity() {
             loadSentenceHistory = { repository.loadSentenceHistory() },
             saveSentenceHistory = { history -> repository.saveSentenceHistory(history) },
             deleteOrphanedAudioFile = { relPath -> TileVoiceRecorder.deleteRecordingFile(applicationContext.filesDir, relPath) },
-            appUpdateChecker = appUpdateChecker
+            appUpdateChecker = appUpdateChecker,
+            batteryPercentProvider = { SystemMacroFormatter.queryBatteryPercent(applicationContext) }
         )
     }
 
@@ -87,6 +89,88 @@ class MainActivity : AppCompatActivity() {
     private var pendingSharedPdfFile: java.io.File? = null
     private var isAwaitingMicPermission: Boolean = false
     private val tileVoiceRecorder: TileVoiceRecorder by lazy { TileVoiceRecorder(applicationContext) }
+    private val screenBindings: MainActivityScreenBindings by lazy {
+        MainActivityScreenBindings(
+            viewModel = viewModel,
+            onShareHistoryPlainText = { includeRecent ->
+                shareSentenceHistoryPlainText(viewModel.uiState.value.sentenceHistory, includeRecent)
+            },
+            onCopyHistoryPhrase = { phrase ->
+                if (SensitiveClipboardHelper.copySensitivePhrase(
+                        context = this,
+                        label = getString(R.string.app_name),
+                        text = phrase
+                    )
+                ) {
+                    Toast.makeText(
+                        this,
+                        getString(R.string.history_copied_toast),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onOpenCaregiverSheet = {
+                lockdownStatusState.value = DeviceLockdownManager.queryStatus(this)
+                viewModel.openCaregiverSheet()
+            },
+            onUnlockCaregiverAndOpenSettings = {
+                lockdownStatusState.value = DeviceLockdownManager.queryStatus(this)
+                viewModel.unlockCaregiverAndOpenSettings()
+            },
+            onExitEditMode = {
+                cancelActiveVoiceRecording()
+                viewModel.exitEditMode()
+            },
+            onOpenFolderFromEditSheet = {
+                cancelActiveVoiceRecording()
+                viewModel.openFolderFromEditSheet()
+            },
+            onSaveEditingTileDetails = { label, spoken, styleId, launchPkg, customHex, stayInFolder, seqLines, actionType, actionPayload ->
+                cancelActiveVoiceRecording()
+                viewModel.saveEditingTileDetails(label, spoken, styleId, launchPkg, customHex, stayInFolder, seqLines, actionType, actionPayload)
+            },
+            onStartTileVoiceRecording = ::requestOrStartTileVoiceRecording,
+            onStopTileVoiceRecording = ::stopTileVoiceRecordingAndBind,
+            onDeleteEditingTile = {
+                cancelActiveVoiceRecording()
+                viewModel.deleteEditingTile()
+            },
+            onDismissTileEditSheet = {
+                cancelActiveVoiceRecording()
+                micPermissionDeniedState.value = false
+                viewModel.dismissTileEditSheet()
+            },
+            onLaunchCamera = ::launchCameraCapture,
+            onLaunchGallery = ::launchGalleryPick,
+            onToggleScreenPinning = {
+                lockdownStatusState.value = DeviceLockdownManager.toggleScreenPinning(this)
+            },
+            onEnableDedicatedHome = {
+                val intent = DeviceLockdownManager.prepareEnableHomeModeIntent(this)
+                lockdownStatusState.value = DeviceLockdownManager.queryStatus(this)
+                runCatching { homeSettingsLauncher.launch(intent) }
+            },
+            onSwitchDefaultHomeApp = {
+                runCatching { homeSettingsLauncher.launch(DeviceLockdownManager.homeSettingsIntent()) }
+            },
+            onDisableHomeMode = {
+                DeviceLockdownManager.setHomeAliasEnabled(this, enabled = false)
+                lockdownStatusState.value = DeviceLockdownManager.queryStatus(this)
+            },
+            onExportBackup = {
+                val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+                exportObzLauncher.launch("hermestalk-boardset-$stamp.obz")
+            },
+            onImportBackup = {
+                importObzLauncher.launch(arrayOf("*/*"))
+            },
+            onExportPdf = ::exportPrintableBoardPdf,
+            onStartUpdateDownload = { viewModel.startFlexibleAppUpdate(this) },
+            onOpenExternalUrl = ::openExternalBrowserSafely,
+            onShareStripAsText = ::shareComposedPhraseAsText,
+            onShareStripAsCardPng = ::shareComposedPhraseAsCardPng
+        )
+    }
 
     private val sharePdfLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -149,11 +233,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Explicit transparent edge-to-edge before super.onCreate so Android 15/16+ displays
+        // full-bleed without deprecated status/navigation bar color APIs (Play Console advisory).
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+        )
         super.onCreate(savedInstanceState)
 
         // Keep screenOrientation non-blocking on large screens (sw >= 600dp) so Android 16+
         // tablets rotate gracefully without compatibility letterboxing or state loss (T12).
-        enableEdgeToEdge()
         lockdownStatusState.value = DeviceLockdownManager.queryStatus(this)
         lifecycleScope.launch(Dispatchers.IO) {
             BoardPdfExporter.pruneStaleExports(applicationContext.cacheDir)
@@ -189,226 +278,15 @@ class MainActivity : AppCompatActivity() {
                     themeMode = uiState.settings.themeMode,
                     oledTrueBlack = uiState.settings.oledTrueBlack
                 ) {
-                    CommunicatorScreen(
+                    MainActivityCommunicatorHost(
                         uiState = uiState,
                         lockdownStatus = lockdownStatus,
-                        onTileTapped = viewModel::onTileTapped,
-                        onNavigateBack = viewModel::navigateBack,
-                        onBoardPageChanged = viewModel::onBoardPageChanged,
-                        onSpeakStrip = viewModel::speakStrip,
-                        onStopSpeaking = viewModel::stopSpeaking,
-                        onBackspace = viewModel::backspace,
-                        onClearStrip = viewModel::clearStrip,
-                        onUndoClear = viewModel::undoClear,
-                        onToggleSelectStripToken = viewModel::toggleSelectStripToken,
-                        onRemoveStripTokenAt = viewModel::removeStripTokenAt,
-                        onClearStripTokenSelection = viewModel::clearStripTokenSelection,
-                        onToggleFlipBanner = viewModel::toggleFlipBanner,
-                        onDismissFlipBanner = viewModel::dismissFlipBanner,
-                        onPlayAttentionChime = viewModel::playAttentionChime,
-                        onOpenHistorySheet = viewModel::openHistorySheet,
-                        onCloseHistorySheet = viewModel::closeHistorySheet,
-                        onSpeakHistoryEntry = viewModel::speakAndLoadHistoryEntry,
-                        onToggleFavoritePhrase = viewModel::toggleFavoritePhrase,
-                        onClearSentenceHistory = viewModel::clearSentenceHistory,
-                        onShareHistoryPlainText = { includeRecent ->
-                            shareSentenceHistoryPlainText(uiState.sentenceHistory, includeRecent)
-                        },
-                        onCopyHistoryPhrase = { phrase ->
-                            if (SensitiveClipboardHelper.copySensitivePhrase(
-                                    context = this@MainActivity,
-                                    label = getString(R.string.app_name),
-                                    text = phrase
-                                )
-                            ) {
-                                Toast.makeText(
-                                    this@MainActivity,
-                                    getString(R.string.history_copied_toast),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        },
-                        onOpenCaregiverSheet = {
-                            lockdownStatusState.value = DeviceLockdownManager.queryStatus(this@MainActivity)
-                            viewModel.openCaregiverSheet()
-                        },
-                        onUnlockCaregiverAndOpenSettings = {
-                            lockdownStatusState.value = DeviceLockdownManager.queryStatus(this@MainActivity)
-                            viewModel.unlockCaregiverAndOpenSettings()
-                        },
-                        onRelockCaregiverSession = viewModel::relockCaregiverSession,
-                        onRequireCaregiverLockChange = viewModel::setRequireCaregiverLock,
-                        onCaregiverAutoRelockMinutesChange = viewModel::setCaregiverAutoRelockMinutes,
-                        onSelectCaregiverTab = viewModel::selectCaregiverTab,
-                        onCloseCaregiverSheet = viewModel::closeCaregiverSheet,
-                        onEnterEditMode = viewModel::enterEditMode,
-                        onExitEditMode = {
-                            cancelActiveVoiceRecording()
-                            viewModel.exitEditMode()
-                        },
-                        onExploreModeChange = viewModel::setExploreMode,
-                        onSwitchStarterBoardset = viewModel::switchStarterBoardset,
-                        onEmptySlotTapped = viewModel::openAddTileSlot,
-                        onOpenFolderFromEditSheet = {
-                            cancelActiveVoiceRecording()
-                            viewModel.openFolderFromEditSheet()
-                        },
-                        onSaveEditingTileDetails = { label, spoken, styleId, launchPkg, customHex, stayInFolder, seqLines ->
-                            cancelActiveVoiceRecording()
-                            viewModel.saveEditingTileDetails(label, spoken, styleId, launchPkg, customHex, stayInFolder, seqLines)
-                        },
                         isRecordingTileAudio = isRecordingTileAudioState.value,
                         micPermissionDenied = micPermissionDeniedState.value,
-                        onStartTileVoiceRecording = ::requestOrStartTileVoiceRecording,
-                        onStopTileVoiceRecording = ::stopTileVoiceRecordingAndBind,
-                        onPlayTileVoicePreview = viewModel::playEditingTileAudioPreview,
-                        onDeleteTileVoiceRecording = viewModel::deleteCustomAudioFromEditingTile,
-                        onDeleteEditingTile = {
-                            cancelActiveVoiceRecording()
-                            viewModel.deleteEditingTile()
-                        },
-                        onOpenPicturePickerForEditingTile = viewModel::openPicturePickerForEditingTile,
-                        onTakePhotoForEditingTile = { launchCameraCapture(PhotoCaptureDestination.EDIT_EXISTING_TILE) },
-                        onPickGalleryPhotoForEditingTile = { launchGalleryPick(PhotoCaptureDestination.EDIT_EXISTING_TILE) },
-                        onToggleEditingTileVisibility = viewModel::toggleEditingTileVisibility,
-                        onDismissTileEditSheet = {
-                            cancelActiveVoiceRecording()
-                            micPermissionDeniedState.value = false
-                            viewModel.dismissTileEditSheet()
-                        },
-                        onPickPictureForAddDialog = viewModel::openPicturePickerForAddDialog,
-                        onTakePhotoForAddDialog = { launchCameraCapture(PhotoCaptureDestination.ADD_NEW_TILE) },
-                        onPickGalleryPhotoForAddDialog = { launchGalleryPick(PhotoCaptureDestination.ADD_NEW_TILE) },
-                        onClearPictureForAddDialog = viewModel::clearPendingSymbolForAddDialog,
-                        onCreateTileAtOpenSlot = viewModel::createTileAtOpenSlot,
-                        onDismissAddTileDialog = viewModel::dismissAddTileDialog,
-                        onToggleScreenPinning = {
-                            lockdownStatusState.value = DeviceLockdownManager.toggleScreenPinning(this@MainActivity)
-                        },
-                        onEnableDedicatedHome = {
-                            val intent = DeviceLockdownManager.prepareEnableHomeModeIntent(this@MainActivity)
-                            lockdownStatusState.value = DeviceLockdownManager.queryStatus(this@MainActivity)
-                            runCatching { homeSettingsLauncher.launch(intent) }
-                        },
-                        onSwitchDefaultHomeApp = {
-                            runCatching { homeSettingsLauncher.launch(DeviceLockdownManager.homeSettingsIntent()) }
-                        },
-                        onDisableHomeMode = {
-                            DeviceLockdownManager.setHomeAliasEnabled(this@MainActivity, enabled = false)
-                            lockdownStatusState.value = DeviceLockdownManager.queryStatus(this@MainActivity)
-                        },
-                        onExportBackup = {
-                            val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-                            exportObzLauncher.launch("hermestalk-boardset-$stamp.obz")
-                        },
-                        onImportBackup = {
-                            importObzLauncher.launch(arrayOf("*/*"))
-                        },
                         isPdfExportBusy = isPdfExportBusyState.value,
-                        onExportPdf = { layout, includeSubFolders ->
-                            exportPrintableBoardPdf(layout, includeSubFolders)
-                        },
-                        onConfirmImportBackup = viewModel::confirmPendingImport,
-                        onDismissImportPreview = viewModel::dismissImportPreview,
-                        onResetToDefaultBoard = viewModel::resetBoardsetToDefault,
-                        onApplySymbolPackToBoard = viewModel::applySymbolPackToBoard,
-                        onUndoBatchSymbolApply = viewModel::undoBatchSymbolApply,
-                        onDismissBatchApplySummary = viewModel::dismissBatchApplySummary,
-                        onBrowseSymbols = viewModel::openSymbolBrowser,
-                        onSymbolSearchQueryChange = viewModel::updateSymbolSearchQuery,
-                        onSymbolPackFilterChange = viewModel::updateSymbolPackFilter,
-                        onAssignSymbolToTile = viewModel::assignSymbolToEditingTile,
-                        onResetTileSymbol = viewModel::resetEditingTileSymbol,
-                        onJumpToSymbolPacks = viewModel::jumpToSymbolPacksFromPicker,
-                        onDismissSymbolPicker = viewModel::closeSymbolPicker,
-                        onStartSymbolPackDownload = viewModel::startSymbolPackDownload,
-                        onCancelSymbolPackDownload = viewModel::cancelSymbolPackDownload,
-                        onDeleteSymbolPack = viewModel::deleteSymbolPack,
-                        onPagingModeChange = viewModel::setPagingMode,
-                        onLabelPositionChange = viewModel::setLabelPosition,
-                        onSpeakOnTapChange = viewModel::setSpeakOnTap,
-                        onAutoReturnChange = viewModel::setAutoReturnEnabled,
-                        onModelingHaloChange = viewModel::setModelingHaloEnabled,
-                        onThemeModeChange = viewModel::setThemeMode,
-                        onOledTrueBlackChange = viewModel::setOledTrueBlack,
-                        onFullScreenChange = viewModel::setFullScreenHideStatusBar,
-                        onKeyboardLayoutChange = viewModel::setKeyboardLayout,
-                        onKeyboardModeChange = viewModel::setKeyboardMode,
-                        onKeyboardSpeakOnSpaceChange = viewModel::setKeyboardSpeakWordOnSpace,
-                        onKeyboardUppercaseKeycapsChange = viewModel::setKeyboardUppercaseKeycaps,
-                        onToggleKeyboard = viewModel::toggleKeyboard,
-                        onKeyboardKeyPressed = viewModel::onKeyboardKeyPressed,
-                        onKeyboardSpacePressed = viewModel::onKeyboardSpacePressed,
-                        onAutocompleteSuggestionTapped = viewModel::onAutocompleteSuggestionTapped,
-                        onQuickPhraseTapped = viewModel::onQuickPhraseTapped,
-                        onReplayLearningLetter = viewModel::replayLearningLetter,
-                        onToggleKeyboardLayout = viewModel::toggleKeyboardLayout,
-                        onToggleKeyboardMode = viewModel::toggleKeyboardMode,
-                        onToggleKeyboardLanguage = viewModel::toggleKeyboardLanguage,
-                        onAssignSharedPhotoToExistingTile = viewModel::assignSharedPhotoToExistingTile,
-                        onCreateTileFromSharedPhoto = viewModel::createTileFromSharedPhoto,
-                        onDismissSharedPhotoDialog = viewModel::dismissSharedPhotoDialog,
-                        onRunSetupWizard = viewModel::openSetupWizard,
-                        onSelectOnboardingStarterLevel = viewModel::selectOnboardingStarterLevel,
-                        onTestOnboardingVoice = viewModel::testOnboardingVoice,
-                        onCompleteOnboarding = viewModel::completeOnboarding,
-                        onSkipOnboarding = viewModel::skipOnboarding,
-                        onFolderNavSoundChange = viewModel::setFolderNavSoundEnabled,
-                        onSelectGreekVoice = viewModel::selectGreekVoice,
-                        onSelectEnglishVoice = viewModel::selectEnglishVoice,
-                        onSelectSpeechEngine = viewModel::selectSpeechEngine,
-                        onSelectNeuralSpeaker = viewModel::selectNeuralSpeaker,
-                        onSelectPocketVoice = viewModel::selectPocketVoice,
-                        onSelectPocketEnglishVoice = viewModel::selectPocketEnglishVoice,
-                        onStartVoicePackDownload = viewModel::startVoicePackDownload,
-                        onCancelVoicePackDownload = viewModel::cancelVoicePackDownload,
-                        onDeleteVoicePack = viewModel::deleteVoicePack,
-                        onClearAudioCache = viewModel::clearAudioCache,
-                        onSpeechRateChange = viewModel::setSpeechRate,
-                        onSpeechPitchChange = viewModel::setSpeechPitch,
-                        onResetSpeechTuning = viewModel::resetSpeechTuning,
-                        onTestGreekVoice = viewModel::testGreekVoice,
-                        onTestEnglishVoice = viewModel::testEnglishVoice,
-                        onDismissWhatsNewBanner = viewModel::dismissWhatsNewBanner,
-                        onCheckForUpdates = viewModel::checkForUpdatesManually,
-                        onStartUpdateDownload = { viewModel.startFlexibleAppUpdate(this@MainActivity) },
-                        onCompleteAppUpdate = viewModel::completeAppUpdate,
-                        onOpenExternalUrl = { url -> openExternalBrowserSafely(url) },
-                        onOpenFindWord = viewModel::openFindWord,
-                        onDismissFindWord = viewModel::dismissFindWord,
-                        onStartGuidedPathway = viewModel::startGuidedPathway,
-                        onDismissGuidedPathway = viewModel::dismissGuidedPathway,
-                        onOpenQuickAddWord = viewModel::openQuickAddWord,
-                        onDismissQuickAddWord = viewModel::dismissQuickAddWord,
-                        onQuickAddWordTextChange = viewModel::updateQuickAddWordText,
-                        onQuickAddSelectFolder = viewModel::selectQuickAddFolder,
-                        onQuickAddSelectSymbol = viewModel::selectQuickAddSymbol,
-                        onQuickAddTakePhoto = { launchCameraCapture(PhotoCaptureDestination.QUICK_ADD_WORD) },
-                        onQuickAddPickGallery = { launchGalleryPick(PhotoCaptureDestination.QUICK_ADD_WORD) },
-                        onQuickAddClearPhoto = viewModel::clearQuickAddPhoto,
-                        onQuickAddSelectStyle = viewModel::selectQuickAddStyle,
-                        onQuickAddConfirm = { viewModel.confirmQuickAddWord() },
-                        onTouchActivationModeChange = viewModel::setTouchActivationMode,
-                        onTouchHoldDurationChange = viewModel::setTouchHoldDurationMs,
-                        onShowStripShareButtonChange = viewModel::setShowStripShareButton,
-                        onDeviceAlertsEnabledChange = viewModel::setDeviceAlertsEnabled,
-                        onKeyguardFixedGeometryChange = viewModel::setKeyguardFixedGeometry,
-                        onPrivateModeChange = viewModel::setPrivateMode,
                         isShareCardBusy = isShareCardBusyState.value,
-                        onShareStripAsText = ::shareComposedPhraseAsText,
-                        onShareStripAsCardPng = ::shareComposedPhraseAsCardPng
+                        bindings = screenBindings
                     )
-
-                    val activeCrop = uiState.pendingPhotoCrop
-                    if (activeCrop != null) {
-                        SquareImageCropperDialog(
-                            sourceUri = Uri.parse(activeCrop.sourceUriString),
-                            onCroppedSaved = { relativePath ->
-                                viewModel.onPhotoCropConfirmed(relativePath, activeCrop)
-                            },
-                            onDismiss = viewModel::dismissPhotoCrop
-                        )
-                    }
                 }
             }
         }

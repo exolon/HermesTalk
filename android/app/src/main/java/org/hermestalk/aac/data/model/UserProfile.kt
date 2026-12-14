@@ -31,6 +31,7 @@ data class UserProfile(
     @SerialName("device_alerts_enabled") val deviceAlertsEnabled: Boolean = true,
     @SerialName("keyguard_fixed_geometry") val keyguardFixedGeometry: Boolean = false,
     @SerialName("caregiver_auto_relock_minutes") val caregiverAutoRelockMinutes: Int = 0,
+    @SerialName("dual_channel_audio_preview") val dualChannelAudioPreviewEnabled: Boolean = false,
     // Defaults true so legacy Builds 1-13 upgrades never interrupt existing users; fresh installs set false explicitly.
     @SerialName("onboarding_completed") val onboardingCompleted: Boolean = true,
     // Defaults 0 so existing upgrades trigger the offline "What's New" card once; fresh installs seed BuildConfig.VERSION_CODE.

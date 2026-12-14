@@ -34,12 +34,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
+import org.hermestalk.aac.audio.DualChannelAudioRouter
 import org.hermestalk.aac.audio.GreekVoiceInfo
 import org.hermestalk.aac.audio.GreekVoiceStatus
 import org.hermestalk.aac.audio.PocketEnglishVoicePresets
@@ -74,6 +76,7 @@ fun VoicesSpeechTab(
     lastLatency: SynthesisLatencyInfo?,
     speechRate: Float,
     speechPitch: Float,
+    dualChannelAudioPreviewEnabled: Boolean = false,
     onSelectVoice: (String) -> Unit,
     onSelectEnglishVoice: (String) -> Unit = {},
     onSelectSpeechEngine: (String) -> Unit,
@@ -87,6 +90,7 @@ fun VoicesSpeechTab(
     onSpeechRateChange: (Float) -> Unit,
     onSpeechPitchChange: (Float) -> Unit,
     onResetSpeechTuning: () -> Unit,
+    onDualChannelAudioPreviewChange: (Boolean) -> Unit = {},
     onTestGreekVoice: () -> Unit,
     onTestEnglishVoice: () -> Unit = {}
 ) {
@@ -233,8 +237,29 @@ fun VoicesSpeechTab(
             )
         )
 
-        // Group 2: Speech Tuning & Audio Cache
+        // Group 2: Speech Tuning, Dual-Channel Preview & Audio Cache
+        val context = LocalContext.current
+        val headsetConnected = remember(dualChannelAudioPreviewEnabled) {
+            DualChannelAudioRouter.hasConnectedHeadset(DualChannelAudioRouter.queryOutputDevices(context))
+        }
         val tuningItems = buildList<@Composable () -> Unit> {
+            add {
+                SwitchSettingsCard(
+                    title = stringResource(R.string.voice_dual_channel_title),
+                    subtitle = if (dualChannelAudioPreviewEnabled) {
+                        val statusRes = if (headsetConnected) {
+                            R.string.voice_dual_channel_status_connected
+                        } else {
+                            R.string.voice_dual_channel_status_no_headset
+                        }
+                        "${stringResource(R.string.voice_dual_channel_desc)} ${stringResource(statusRes)}"
+                    } else {
+                        stringResource(R.string.voice_dual_channel_desc)
+                    },
+                    checked = dualChannelAudioPreviewEnabled,
+                    onCheckedChange = onDualChannelAudioPreviewChange
+                )
+            }
             add {
                 SpeechRatePitchSettingsCard(
                     speechRate = speechRate,

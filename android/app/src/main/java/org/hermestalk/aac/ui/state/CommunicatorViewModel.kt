@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.audio.FolderNavigationSoundPlayer
 import org.hermestalk.aac.audio.NoOpFolderNavigationSoundPlayer
+import org.hermestalk.aac.audio.PlaybackPurpose
 import org.hermestalk.aac.audio.PocketEnglishVoicePresets
 import org.hermestalk.aac.audio.PocketVoicePresets
 import org.hermestalk.aac.audio.SpeechEngineId
@@ -49,7 +50,11 @@ import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.board.BoardWordFinder
+import org.hermestalk.aac.board.ExpressiveSoundEffect
 import org.hermestalk.aac.board.SequenceTileState
+import org.hermestalk.aac.board.SystemMacroFormatter
+import org.hermestalk.aac.board.SystemMacroType
+import org.hermestalk.aac.board.TileActionType
 import org.hermestalk.aac.board.WordSearchResult
 import org.hermestalk.aac.ui.components.PageScrollRequest
 import org.hermestalk.aac.ui.components.TouchActivationMode
@@ -79,7 +84,8 @@ class CommunicatorViewModel(
     private val saveSentenceHistory: suspend (SentenceHistoryData) -> Unit = {},
     private val deleteOrphanedAudioFile: (String) -> Unit = {},
     private val appUpdateChecker: AppUpdateChecker = NoOpAppUpdateChecker(),
-    private val currentVersionCode: Int = BuildConfig.VERSION_CODE
+    private val currentVersionCode: Int = BuildConfig.VERSION_CODE,
+    private val batteryPercentProvider: () -> Int = { 100 }
 ) : ViewModel() {
 
     private var pendingAutoReturnJob: Job? = null
@@ -156,6 +162,7 @@ class CommunicatorViewModel(
         observeAppUpdateState()
         keyboardHandler.initializeAsync()
         loadInitialSentenceHistory()
+        backupHandler.refreshSavedRoutines()
         loadInitialBoardset()
     }
 
@@ -256,6 +263,7 @@ class CommunicatorViewModel(
             ttsSpeaker.setNeuralSpeaker(sid)
             ttsSpeaker.setPocketVoice(pocketVoice)
             ttsSpeaker.setPocketEnglishVoice(pocketEnglishVoice)
+            ttsSpeaker.setDualChannelAudioPreview(loaded.profile.dualChannelAudioPreviewEnabled)
             ttsSpeaker.setSpeechEngine(loaded.profile.speechEngineId)
             val themeMode = ThemeMode.fromPersisted(
                 themeMode = loaded.profile.themeMode,
@@ -319,7 +327,8 @@ class CommunicatorViewModel(
                         speechEngineId = ttsSpeaker.speechState.value.activeEngineId,
                         neuralSpeakerId = sid,
                         pocketVoiceId = pocketVoice,
-                        pocketEnglishVoiceId = pocketEnglishVoice
+                        pocketEnglishVoiceId = pocketEnglishVoice,
+                        dualChannelAudioPreviewEnabled = loaded.profile.dualChannelAudioPreviewEnabled
                     )
                 )
                 photoHandler.applyRestoredState(loaded, customizations, base)
@@ -378,11 +387,30 @@ class CommunicatorViewModel(
             return
         }
 
+        // Expressive Sound Effect tile action (F11)
+        if (button.isSoundEffectTile) {
+            playExpressiveEffect(ExpressiveSoundEffect.fromPayload(button.extHermesActionPayload))
+            return
+        }
+
+        // System Macro tile action (F11: Battery Level / Current Time spoken in board locale)
+        if (button.isSystemMacroTile) {
+            val macro = SystemMacroType.fromPayload(button.extHermesActionPayload)
+            val speech = SystemMacroFormatter.formatMacroSpeech(
+                macro = macro,
+                boardLocale = sourceBoard.locale,
+                batteryPercent = batteryPercentProvider()
+            )
+            ttsSpeaker.speakWord(speech, PlaybackPurpose.MESSAGE_STRIP_SPEAK)
+            return
+        }
+
         // Open App tile action (F47): speak label/vocalization if Speak-on-Tap is enabled, then launch app
-        val launchPkg = button.extHermestalkLaunchPackage?.takeIf { it.isNotBlank() }
+        val launchPkg = (button.extHermestalkLaunchPackage ?: button.extHermesActionPayload)
+            ?.takeIf { button.isLaunchApp && it.isNotBlank() }
         if (launchPkg != null) {
             if (state.settings.speakOnTap && (button.extHermesBehavior?.speakOnTap ?: true)) {
-                ttsSpeaker.speakWord(button.spokenText)
+                ttsSpeaker.speakWord(button.spokenText, PlaybackPurpose.TILE_TAP_PREVIEW)
             }
             _launchAppEvents.tryEmit(launchPkg)
             return
@@ -495,7 +523,9 @@ class CommunicatorViewModel(
         launchPackageName: String? = null,
         customColorHex: String? = null,
         stayInFolder: Boolean? = null,
-        sequenceLines: List<String>? = null
+        sequenceLines: List<String>? = null,
+        tileActionType: TileActionType? = null,
+        actionPayload: String? = null
     ) {
         photoHandler.syncDismissEditingTile()
         editorHandler.saveEditingTileDetails(
@@ -505,8 +535,30 @@ class CommunicatorViewModel(
             launchPackageName = launchPackageName,
             customColorHex = customColorHex,
             stayInFolder = stayInFolder,
-            sequenceLines = sequenceLines
+            sequenceLines = sequenceLines,
+            tileActionType = tileActionType,
+            actionPayload = actionPayload
         )
+    }
+
+    fun previewExpressiveSoundEffect(effect: ExpressiveSoundEffect) = playExpressiveEffect(effect)
+
+    fun previewSystemMacro(macro: SystemMacroType) {
+        val locale = _uiState.value.currentBoard?.locale
+        val speech = SystemMacroFormatter.formatMacroSpeech(
+            macro = macro,
+            boardLocale = locale,
+            batteryPercent = batteryPercentProvider()
+        )
+        ttsSpeaker.speakWord(speech, PlaybackPurpose.MESSAGE_STRIP_SPEAK)
+    }
+
+    private fun playExpressiveEffect(effect: ExpressiveSoundEffect) {
+        if (effect == ExpressiveSoundEffect.ATTENTION_CHIME) {
+            folderSoundPlayer.playAttentionChime()
+        } else {
+            ttsSpeaker.playExpressiveSoundEffect(effect)
+        }
     }
 
     // --- Find Word Vocabulary Finder & Guided Pathway Spotlight (F64) ---
@@ -697,6 +749,23 @@ class CommunicatorViewModel(
     fun undoBatchSymbolApply() = backupHandler.undoBatchApply()
     fun dismissBatchApplySummary() = _uiState.update { it.copy(batchApplySummary = null) }
 
+    // --- Caregiver Routine / Context Quick-Switcher (F32) ---
+    fun openRoutineSwitcher() {
+        backupHandler.refreshSavedRoutines()
+        _uiState.update {
+            it.copy(
+                isCaregiverSheetOpen = false,
+                isRoutineSwitcherOpen = true,
+                isKeyboardOpen = false
+            )
+        }
+    }
+    fun dismissRoutineSwitcher() = _uiState.update { it.copy(isRoutineSwitcherOpen = false) }
+    fun saveCurrentBoardAsRoutine(name: String) = backupHandler.saveCurrentBoardAsRoutine(name)
+    fun switchToBuiltInRoutine(starterId: String) = backupHandler.switchToBuiltInRoutine(starterId)
+    fun switchToSavedRoutine(routineId: String) = backupHandler.switchToSavedRoutine(routineId)
+    fun deleteSavedRoutine(routineId: String) = backupHandler.deleteSavedRoutine(routineId)
+
     fun clearBackupFeedback() = _uiState.update { it.copy(backupFeedback = null) }
     fun startSymbolPackDownload(packId: String) = symbolLibrary?.startPackDownload(packId) ?: Unit
     fun cancelSymbolPackDownload(packId: String) = symbolLibrary?.cancelPackDownload(packId) ?: Unit
@@ -851,9 +920,9 @@ class CommunicatorViewModel(
     }
     private fun playTileVoiceOrTts(soundPath: String?, spokenText: String) {
         if (!soundPath.isNullOrBlank()) {
-            ttsSpeaker.playAudioClip(soundPath, spokenText)
+            ttsSpeaker.playAudioClip(soundPath, spokenText, PlaybackPurpose.TILE_TAP_PREVIEW)
         } else {
-            ttsSpeaker.speakWord(spokenText)
+            ttsSpeaker.speakWord(spokenText, PlaybackPurpose.TILE_TAP_PREVIEW)
         }
     }
     fun stopSpeaking() = ttsSpeaker.stop()
@@ -878,6 +947,7 @@ class CommunicatorViewModel(
             it.copy(
                 isCaregiverSessionUnlocked = nextLock.isSessionUnlocked,
                 isCaregiverSheetOpen = false,
+                isRoutineSwitcherOpen = false,
                 isFindWordOpen = false,
                 isExploreMode = false,
                 quickAddWord = QuickAddWordState(),
@@ -927,6 +997,7 @@ class CommunicatorViewModel(
     fun setTouchHoldDurationMs(durationMs: Int) = settingsHandler.setTouchHoldDurationMs(durationMs)
     fun setRequireCaregiverLock(required: Boolean) = settingsHandler.setRequireCaregiverLock(required)
     fun setCaregiverAutoRelockMinutes(minutes: Int) = settingsHandler.setCaregiverAutoRelockMinutes(minutes)
+    fun setDualChannelAudioPreviewEnabled(enabled: Boolean) = settingsHandler.setDualChannelAudioPreviewEnabled(enabled)
     fun setSpeechRate(rate: Float) = settingsHandler.setSpeechRate(rate)
     fun setSpeechPitch(pitch: Float) = settingsHandler.setSpeechPitch(pitch)
     fun resetSpeechTuning() = settingsHandler.resetSpeechTuning()
@@ -1031,7 +1102,8 @@ class CommunicatorViewModel(
             saveSentenceHistory: suspend (SentenceHistoryData) -> Unit = {},
             deleteOrphanedAudioFile: (String) -> Unit = {},
             appUpdateChecker: AppUpdateChecker = NoOpAppUpdateChecker(),
-            currentVersionCode: Int = BuildConfig.VERSION_CODE
+            currentVersionCode: Int = BuildConfig.VERSION_CODE,
+            batteryPercentProvider: () -> Int = { 100 }
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = CommunicatorViewModel(
@@ -1051,7 +1123,8 @@ class CommunicatorViewModel(
                 saveSentenceHistory = saveSentenceHistory,
                 deleteOrphanedAudioFile = deleteOrphanedAudioFile,
                 appUpdateChecker = appUpdateChecker,
-                currentVersionCode = currentVersionCode
+                currentVersionCode = currentVersionCode,
+                batteryPercentProvider = batteryPercentProvider
             ) as T
 
             @Suppress("UNCHECKED_CAST")
@@ -1072,7 +1145,8 @@ class CommunicatorViewModel(
                 saveSentenceHistory = saveSentenceHistory,
                 deleteOrphanedAudioFile = deleteOrphanedAudioFile,
                 appUpdateChecker = appUpdateChecker,
-                currentVersionCode = currentVersionCode
+                currentVersionCode = currentVersionCode,
+                batteryPercentProvider = batteryPercentProvider
             ) as T
         }
     }

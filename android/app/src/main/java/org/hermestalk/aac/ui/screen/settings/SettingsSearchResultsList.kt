@@ -76,6 +76,7 @@ internal fun SettingsSearchResultsList(
     onJumpToTab: (CaregiverSettingsTab) -> Unit,
     onOpenFindWord: () -> Unit,
     onOpenQuickAddWord: () -> Unit,
+    onOpenRoutineSwitcher: () -> Unit = {},
     onEnterEditMode: () -> Unit,
     onExploreModeChange: (Boolean) -> Unit,
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
@@ -118,6 +119,7 @@ internal fun SettingsSearchResultsList(
     onSpeechRateChange: (Float) -> Unit,
     onSpeechPitchChange: (Float) -> Unit,
     onResetSpeechTuning: () -> Unit,
+    onDualChannelAudioPreviewChange: (Boolean) -> Unit = {},
     onCheckForUpdates: () -> Unit,
     onStartUpdateDownload: () -> Unit,
     onCompleteAppUpdate: () -> Unit,
@@ -162,6 +164,7 @@ internal fun SettingsSearchResultsList(
             val jump: () -> Unit = { onJumpToTab(entry.tab) }
 
             when (entry.id) {
+                SettingCardId.ROUTINE_SWITCHER -> RoutineSwitcherSettingsCard(onOpenRoutineSwitcher, badgeRes, jump)
                 SettingCardId.FIND_WORD -> FindWordSettingsCard(onOpenFindWord, badgeRes, jump)
                 SettingCardId.QUICK_ADD_WORD -> QuickAddWordSettingsCard(onOpenQuickAddWord, badgeRes, jump)
                 SettingCardId.EDIT_MODE -> EditModeSettingsCard(onEnterEditMode, badgeRes, jump)
@@ -386,6 +389,14 @@ internal fun SettingsSearchResultsList(
                         onJumpToTab(CaregiverSettingsTab.VOICES_SPEECH)
                     },
                     onSelectSpeechEngine = onSelectSpeechEngine,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
+                SettingCardId.DUAL_CHANNEL_AUDIO_PREVIEW -> SwitchSettingsCard(
+                    title = stringResource(R.string.voice_dual_channel_title),
+                    subtitle = stringResource(R.string.voice_dual_channel_desc),
+                    checked = settings.dualChannelAudioPreviewEnabled,
+                    onCheckedChange = onDualChannelAudioPreviewChange,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )

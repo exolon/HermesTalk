@@ -405,9 +405,9 @@ class Build27FeaturesTest {
 
     @Test
     fun build27ChangelogAndBilingualSearchCatalogAreWired() {
-        val top = AppChangelog.entries.first()
-        assertEquals("1.3.0", top.version)
-        assertEquals(27, top.buildNumber)
+        val build27 = AppChangelog.entries.first { it.buildNumber == 27 }
+        assertEquals("1.3.0", build27.version)
+        assertEquals(27, build27.buildNumber)
 
         assertTrue(SettingCardId.CAREGIVER_AUTO_RELOCK in SettingsSearchCatalog.search("auto-relock").map { it.id })
         assertTrue(SettingCardId.CAREGIVER_AUTO_RELOCK in SettingsSearchCatalog.search("timeout").map { it.id })

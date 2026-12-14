@@ -2,6 +2,7 @@ package org.hermestalk.aac.audio
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -10,9 +11,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
+import org.hermestalk.aac.board.ExpressiveSoundEffect
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.ui.state.StripItem
 import java.io.File
@@ -27,7 +27,12 @@ class SpeechCoordinator(
 ) : TtsSpeaker {
 
     private val appContext = context.applicationContext
+    private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private val coordinatorScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val expressiveSoundPlayer = ExpressiveSoundPlayer(coordinatorScope)
+
+    @Volatile
+    private var dualChannelAudioPreviewEnabled = false
 
     private val isPocketRamEligible: Boolean =
         DeviceRamGate.isPocketEligible(DeviceRamGate.queryTotalRamBytes(appContext))
@@ -98,6 +103,13 @@ class SpeechCoordinator(
         }
     )
 
+    private val mixedRunHelper: MixedRunPlaybackHelper = MixedRunPlaybackHelper(
+        scope = coordinatorScope,
+        systemEngine = systemEngine,
+        neuralEngine = neuralEngine,
+        onActiveWordIndex = { _mixedActiveWordIndex.value = it }
+    )
+
     init {
         observeCombinedState()
     }
@@ -127,26 +139,31 @@ class SpeechCoordinator(
         }
     }
 
-    override fun speakWord(text: String) {
+    override fun speakWord(text: String) = speakWord(text, PlaybackPurpose.TILE_TAP_PREVIEW)
+
+    override fun speakWord(text: String, purpose: PlaybackPurpose) {
         cancelMixedPlayback()
         tileAudioPlayer.stop()
+        expressiveSoundPlayer.stop()
         prewarmWorker.onForegroundSpeechStarted()
         val lang = SpeechLanguageRouter.detectLanguage(text, activeBoardLocale)
-        dispatchWordByRoute(text, resolveRouteForLanguage(lang))
+        dispatchWordByRoute(text, resolveRouteForLanguage(lang), resolveAudioOutputRoute(purpose))
     }
 
     override fun speakSequence(words: List<String>) {
         cancelMixedPlayback()
         tileAudioPlayer.stop()
+        expressiveSoundPlayer.stop()
         prewarmWorker.onForegroundSpeechStarted()
         val runs = SpeechLanguageRouter.splitByLanguage(words, activeBoardLocale)
         if (runs.isEmpty()) {
             prewarmWorker.onForegroundSpeechEnded()
             return
         }
+        val outputRoute = resolveAudioOutputRoute(PlaybackPurpose.MESSAGE_STRIP_SPEAK)
         if (runs.size == 1) {
             val run = runs.first()
-            dispatchSequenceByRoute(run.words, resolveRouteForLanguage(run.language))
+            dispatchSequenceByRoute(run.words, resolveRouteForLanguage(run.language), outputRoute)
             return
         }
         // Mixed-script phrase (e.g. "Θέλω YouTube"): resolve routes upfront & overlap synthesis with playback (T92)
@@ -155,7 +172,7 @@ class SpeechCoordinator(
         _mixedPlaybackActive.value = true
         mixedPlaybackJob = coordinatorScope.launch {
             try {
-                playLanguageRunsWithLookahead(runs)
+                playLanguageRunsWithLookahead(runs, outputRoute)
             } finally {
                 _mixedPlaybackActive.value = false
                 _mixedActiveWordIndex.value = null
@@ -164,22 +181,41 @@ class SpeechCoordinator(
         }
     }
 
-    override fun playAudioClip(relativePath: String, fallbackText: String) {
+    override fun playAudioClip(relativePath: String, fallbackText: String) =
+        playAudioClip(relativePath, fallbackText, PlaybackPurpose.TILE_TAP_PREVIEW)
+
+    override fun playAudioClip(relativePath: String, fallbackText: String, purpose: PlaybackPurpose) {
         cancelMixedPlayback()
+        expressiveSoundPlayer.stop()
         prewarmWorker.onForegroundSpeechStarted()
         systemEngine.stop()
         neuralEngine.stop()
+        val outputRoute = resolveAudioOutputRoute(purpose)
         val file = TileVoiceRecorder.resolveAudioFile(appContext.filesDir, relativePath)
         if (file != null) {
-            tileAudioPlayer.playOneShot(file) {
+            tileAudioPlayer.playOneShot(
+                audioFile = file,
+                preferredDevice = DualChannelAudioRouter.resolvePreferredAndroidDevice(audioManager, outputRoute),
+                audioAttributesOverride = DualChannelAudioRouter.audioAttributesForRoute(outputRoute, speechAudioAttributes)
+            ) {
                 prewarmWorker.onForegroundSpeechEnded()
             }
         } else if (fallbackText.isNotBlank()) {
             val lang = SpeechLanguageRouter.detectLanguage(fallbackText, activeBoardLocale)
-            dispatchWordByRoute(fallbackText, resolveRouteForLanguage(lang))
+            dispatchWordByRoute(fallbackText, resolveRouteForLanguage(lang), outputRoute)
         } else {
             prewarmWorker.onForegroundSpeechEnded()
         }
+    }
+
+    override fun playExpressiveSoundEffect(effect: ExpressiveSoundEffect) {
+        val outputRoute = resolveAudioOutputRoute(PlaybackPurpose.MESSAGE_STRIP_SPEAK)
+        val device = DualChannelAudioRouter.resolvePreferredAndroidDevice(audioManager, outputRoute)
+        expressiveSoundPlayer.play(effect, device)
+    }
+
+    override fun setDualChannelAudioPreview(enabled: Boolean) {
+        dualChannelAudioPreviewEnabled = enabled
     }
 
     override fun speakMixedSequence(items: List<StripItem>) {
@@ -195,21 +231,24 @@ class SpeechCoordinator(
         prewarmWorker.onForegroundSpeechStarted()
 
         val segments = MixedSpeechSequencer.buildSegments(items)
+        val outputRoute = resolveAudioOutputRoute(PlaybackPurpose.MESSAGE_STRIP_SPEAK)
+        val preferredDevice = DualChannelAudioRouter.resolvePreferredAndroidDevice(audioManager, outputRoute)
+        val attrs = DualChannelAudioRouter.audioAttributesForRoute(outputRoute, speechAudioAttributes)
         _mixedPlaybackActive.value = true
         mixedPlaybackJob = coordinatorScope.launch {
             try {
                 MixedSpeechSequencer.playSequentially(
                     segments = segments,
                     playTtsRun = { words, startIdx ->
-                        playTtsSegmentAndAwait(words, startIdx)
+                        playTtsSegmentAndAwait(words, startIdx, outputRoute)
                     },
                     playAudioClip = { clip ->
                         _mixedActiveWordIndex.value = clip.wordIndex
                         val file = TileVoiceRecorder.resolveAudioFile(appContext.filesDir, clip.relativePath)
                         if (file != null) {
-                            tileAudioPlayer.playAndAwait(file)
+                            tileAudioPlayer.playAndAwait(file, preferredDevice, attrs)
                         } else if (clip.fallbackText.isNotBlank()) {
-                            playTtsSegmentAndAwait(listOf(clip.fallbackText), clip.wordIndex)
+                            playTtsSegmentAndAwait(listOf(clip.fallbackText), clip.wordIndex, outputRoute)
                         }
                     }
                 )
@@ -224,6 +263,7 @@ class SpeechCoordinator(
     override fun stop() {
         cancelMixedPlayback()
         tileAudioPlayer.stop()
+        expressiveSoundPlayer.stop()
         systemEngine.stop()
         neuralEngine.stop()
         prewarmWorker.onForegroundSpeechEnded()
@@ -236,61 +276,25 @@ class SpeechCoordinator(
         _mixedActiveWordIndex.value = null
     }
 
-    private suspend fun playTtsSegmentAndAwait(words: List<String>, startWordIndex: Int) {
+    private suspend fun playTtsSegmentAndAwait(
+        words: List<String>,
+        startWordIndex: Int,
+        outputRoute: AudioOutputRoute
+    ) {
         val runs = SpeechLanguageRouter.splitByLanguage(words, activeBoardLocale, startWordIndex)
-        playLanguageRunsWithLookahead(runs)
+        playLanguageRunsWithLookahead(runs, outputRoute)
     }
 
-    private suspend fun playLanguageRunsWithLookahead(runs: List<LanguageTokenRun>) {
-        if (runs.isEmpty()) return
-        val planned = runs.map { run ->
-            PlannedLanguageRun(
-                words = run.words,
-                startWordIndex = run.startWordIndex,
-                route = resolveRouteForLanguage(run.language)
-            )
-        }
-        LookaheadSpeechRunner.playRunsWithLookahead(
-            runs = planned,
-            prepareNeuralAudio = { route, text ->
-                neuralEngine.prepareAudioForRun(route.engineId, route.language, text)
-            },
-            playNeuralAudio = { audio, wordCount, startWordIndex, appendPause ->
-                systemEngine.stop()
-                _mixedActiveWordIndex.value = startWordIndex
-                neuralEngine.playPreparedAndAwait(
-                    audio = audio,
-                    wordCount = wordCount,
-                    appendBreathPause = appendPause,
-                    onWordProgress = { relIdx ->
-                        _mixedActiveWordIndex.value = startWordIndex + relIdx
-                    }
-                )
-            },
-            playSystemRun = { words, startWordIndex, language ->
-                playSystemRunAndAwait(words, startWordIndex, language)
-            }
+    private suspend fun playLanguageRunsWithLookahead(
+        runs: List<LanguageTokenRun>,
+        outputRoute: AudioOutputRoute
+    ) {
+        mixedRunHelper.playLanguageRunsWithLookahead(
+            runs = runs,
+            resolveRouteForLanguage = ::resolveRouteForLanguage,
+            preferredDevice = DualChannelAudioRouter.resolvePreferredAndroidDevice(audioManager, outputRoute),
+            audioAttributesOverride = DualChannelAudioRouter.audioAttributesForRoute(outputRoute, speechAudioAttributes)
         )
-    }
-
-    private suspend fun playSystemRunAndAwait(words: List<String>, startWordIndex: Int, language: String) {
-        if (words.isEmpty()) return
-        neuralEngine.stop()
-        _mixedActiveWordIndex.value = startWordIndex
-        systemEngine.speakSequence(words = words, language = language)
-        val observerJob = coordinatorScope.launch {
-            systemEngine.state.collect { snap ->
-                if (snap.isSpeaking) {
-                    _mixedActiveWordIndex.value = startWordIndex + (snap.activeWordIndex ?: 0)
-                }
-            }
-        }
-        try {
-            withTimeoutOrNull(1_500L) { systemEngine.state.first { it.isSpeaking } }
-            withTimeoutOrNull(25_000L) { systemEngine.state.first { !it.isSpeaking } }
-        } finally {
-            observerJob.cancel()
-        }
     }
 
     override fun setPreferredVoice(voiceName: String?) {
@@ -429,23 +433,37 @@ class SpeechCoordinator(
             isPocketEnglishInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_ENGLISH)
         )
 
-    private fun dispatchWordByRoute(text: String, route: SpeechRoute) {
+    private fun resolveAudioOutputRoute(purpose: PlaybackPurpose): AudioOutputRoute {
+        if (!dualChannelAudioPreviewEnabled) return AudioOutputRoute.DEFAULT
+        val am = audioManager ?: return AudioOutputRoute.DEFAULT
+        return DualChannelAudioRouter.resolveRoute(
+            dualChannelEnabled = true,
+            purpose = purpose,
+            devices = DualChannelAudioRouter.queryOutputDevices(am)
+        )
+    }
+
+    private fun dispatchWordByRoute(text: String, route: SpeechRoute, outputRoute: AudioOutputRoute) {
+        val device = DualChannelAudioRouter.resolvePreferredAndroidDevice(audioManager, outputRoute)
+        val attrs = DualChannelAudioRouter.audioAttributesForRoute(outputRoute, speechAudioAttributes)
         if (SpeechEngineId.isNeural(route.engineId)) {
             systemEngine.stop()
-            neuralEngine.speakWord(text = text, language = route.language, overridePackId = route.engineId)
+            neuralEngine.speakWord(text, route.language, route.engineId, device, attrs)
         } else {
             neuralEngine.stop()
-            systemEngine.speakWord(text = text, language = route.language)
+            systemEngine.speakWord(text, route.language, attrs)
         }
     }
 
-    private fun dispatchSequenceByRoute(words: List<String>, route: SpeechRoute) {
+    private fun dispatchSequenceByRoute(words: List<String>, route: SpeechRoute, outputRoute: AudioOutputRoute) {
+        val device = DualChannelAudioRouter.resolvePreferredAndroidDevice(audioManager, outputRoute)
+        val attrs = DualChannelAudioRouter.audioAttributesForRoute(outputRoute, speechAudioAttributes)
         if (SpeechEngineId.isNeural(route.engineId)) {
             systemEngine.stop()
-            neuralEngine.speakSequence(words = words, language = route.language, overridePackId = route.engineId)
+            neuralEngine.speakSequence(words, route.language, route.engineId, device, attrs)
         } else {
             neuralEngine.stop()
-            systemEngine.speakSequence(words = words, language = route.language)
+            systemEngine.speakSequence(words, route.language, attrs)
         }
     }
 

@@ -141,6 +141,14 @@ internal class SettingsPreferencesHandler(
         )
     }
 
+    fun setDualChannelAudioPreviewEnabled(enabled: Boolean) {
+        ttsSpeaker.setDualChannelAudioPreview(enabled)
+        persistProfileUpdate(
+            transformProfile = { it.copy(dualChannelAudioPreviewEnabled = enabled) },
+            transformState = { it.copy(settings = it.settings.copy(dualChannelAudioPreviewEnabled = enabled)) }
+        )
+    }
+
     fun markOnboardingCompleted() = persistProfileUpdate(
         transformProfile = { it.copy(onboardingCompleted = true) },
         transformState = { it.copy(isOnboardingOpen = false) }

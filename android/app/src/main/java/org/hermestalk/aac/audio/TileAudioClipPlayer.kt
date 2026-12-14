@@ -1,6 +1,7 @@
 package org.hermestalk.aac.audio
 
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.MediaPlayer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +31,12 @@ class TileAudioClipPlayer(
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
 
-    fun playOneShot(audioFile: File, onFinished: () -> Unit = {}) {
+    fun playOneShot(
+        audioFile: File,
+        preferredDevice: AudioDeviceInfo? = null,
+        audioAttributesOverride: AudioAttributes? = null,
+        onFinished: () -> Unit = {}
+    ) {
         stop()
         if (!audioFile.isFile) {
             onFinished()
@@ -42,7 +48,10 @@ class TileAudioClipPlayer(
 
         val started = runCatching {
             val mp = MediaPlayer().apply {
-                setAudioAttributes(speechAudioAttributes)
+                setAudioAttributes(audioAttributesOverride ?: speechAudioAttributes)
+                if (preferredDevice != null) {
+                    runCatching { setPreferredDevice(preferredDevice) }
+                }
                 setDataSource(audioFile.absolutePath)
                 setOnCompletionListener { player ->
                     releasePlayer(player, utteranceId)
@@ -70,10 +79,14 @@ class TileAudioClipPlayer(
         }
     }
 
-    suspend fun playAndAwait(audioFile: File): Boolean {
+    suspend fun playAndAwait(
+        audioFile: File,
+        preferredDevice: AudioDeviceInfo? = null,
+        audioAttributesOverride: AudioAttributes? = null
+    ): Boolean {
         if (!audioFile.isFile) return false
         return suspendCancellableCoroutine { cont ->
-            playOneShot(audioFile) {
+            playOneShot(audioFile, preferredDevice, audioAttributesOverride) {
                 if (cont.isActive) cont.resume(true)
             }
             cont.invokeOnCancellation {

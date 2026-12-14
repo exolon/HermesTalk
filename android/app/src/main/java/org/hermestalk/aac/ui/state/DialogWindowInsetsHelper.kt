@@ -24,8 +24,16 @@ fun EdgeToEdgeDialogWindowEffect() {
         dialogWindow?.let { window ->
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             WindowCompat.setDecorFitsSystemWindows(window, false)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            // Use LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS on API 30-34 (API 35+ enforces ALWAYS natively);
+            // avoid calling deprecated SHORT_EDGES on API 30+ to keep Play Console edge-to-edge clean.
+            if (Build.VERSION.SDK_INT in Build.VERSION_CODES.R until Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 window.attributes = window.attributes.apply {
+                    layoutInDisplayCutoutMode =
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                }
+            } else if (Build.VERSION.SDK_INT in Build.VERSION_CODES.P until Build.VERSION_CODES.R) {
+                window.attributes = window.attributes.apply {
+                    @Suppress("DEPRECATION")
                     layoutInDisplayCutoutMode =
                         WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 }

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-14 (Build 28)
+
+### Fixed
+- **Play Console Edge-to-Edge Advisories (`MainActivity`, `DialogWindowInsetsHelper`, `libs.versions.toml`):** Called `enableEdgeToEdge(...)` explicitly with transparent `SystemBarStyle.auto` before `super.onCreate()`, upgraded `androidx.activity:activity-compose` to `1.10.1` (`EdgeToEdgeApi35`), and replaced deprecated `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES` on API 30+ dialog windows with `LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS` (leaving API 35+ native enforcement untouched) while preserving Full Screen Mode (`F59`) and safe cutout/gesture insets (`T42`).
+
+### Added
+- **Caregiver Routine / Context Quick-Switcher (`F32`, `RoutineSwitcherPolicy`, `RoutineSnapshotStore`, `RoutineSwitcherDialog`):** Added a 1-tap **Switch Routine / Context** control inside the unlocked Caregiver top-bar pill and **Caregiver Settings → Board & Display**, listing built-in presets (Home Core, Car / Travel, English Core + Fringe), caregiver-saved local `.obz` routine snapshots (`filesDir/routines/`), an inline "Save current board as Routine" action, automatic `pre_routine_switch.obz` safety backups before every swap (no system file picker), and a local-clock `Morning` / `Afternoon` / `Evening` suggestion badge (`LocalTime.now()`, zero GPS/location permissions).
+- **Dual-Channel Audio Preview (`F70b`, `DualChannelAudioRouter`, `AudioTrackPcmPlayer`, `TileAudioClipPlayer`, `SpeechCoordinator`):** Added persisted `dualChannelAudioPreviewEnabled` (`dual_channel_audio_preview`, default `false`) in **Caregiver Settings → Voices & Speech** (bilingual search indexed). When enabled and a wired or Bluetooth headset is connected (detected permission-free via `AudioManager.getDevices`), grid tile taps route private auditory cues to the headset while Message Strip **Speak** routes composed sentences to the built-in main speaker, falling back cleanly to normal single-channel playback whenever no headset is connected.
+- **Expressive Sound Effects & System Macros (`F11`, `TileActionModels`, `ExpressiveSoundSynthesizer`, `TileEditSheet`, `AacTile`):** Added 5 offline synthesized/bundled sound effects (**Laugh**, **Cheer / Applause**, **Sigh / Oops**, **Drumroll**, **Attention Chime**) and 2 spoken system macros (**Battery Level** via `BatteryManager`, **Current Time** in active board locale), configurable via a new **Tile Action Type** selector (`Speak Text`, `Sound Effect`, `System Macro`, `Open App`) in the Tile Editor with live Preview and lossless `.obf`/`.obz` persistence (`ext_hermes_tile_action` / `ext_hermes_action_payload`).
+
 ## [1.3.0] - 2026-12-14 (Build 27)
 
 ### Fixed

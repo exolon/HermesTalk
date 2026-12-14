@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -72,8 +73,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.R
+import org.hermestalk.aac.board.ExpressiveSoundEffect
 import org.hermestalk.aac.board.GridGeometryPolicy
 import org.hermestalk.aac.board.GuidedPathwayState
+import org.hermestalk.aac.board.SystemMacroType
+import org.hermestalk.aac.board.TileActionType
 import org.hermestalk.aac.board.WordSearchResult
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
@@ -153,7 +157,9 @@ fun CommunicatorScreen(
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
     onEmptySlotTapped: (boardId: String, row: Int, col: Int) -> Unit,
     onOpenFolderFromEditSheet: () -> Unit,
-    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?, stayInFolder: Boolean?, sequenceLines: List<String>?) -> Unit,
+    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?, stayInFolder: Boolean?, sequenceLines: List<String>?, tileActionType: TileActionType?, actionPayload: String?) -> Unit,
+    onPreviewSoundEffect: (ExpressiveSoundEffect) -> Unit = {},
+    onPreviewSystemMacro: (SystemMacroType) -> Unit = {},
     isRecordingTileAudio: Boolean,
     micPermissionDenied: Boolean,
     onStartTileVoiceRecording: () -> Unit,
@@ -239,6 +245,7 @@ fun CommunicatorScreen(
     onSpeechRateChange: (Float) -> Unit,
     onSpeechPitchChange: (Float) -> Unit,
     onResetSpeechTuning: () -> Unit,
+    onDualChannelAudioPreviewChange: (Boolean) -> Unit = {},
     onTestGreekVoice: () -> Unit,
     onTestEnglishVoice: () -> Unit = {},
     onDismissWhatsNewBanner: () -> Unit = {},
@@ -248,6 +255,12 @@ fun CommunicatorScreen(
     onOpenExternalUrl: (String) -> Unit = {},
     onOpenFindWord: () -> Unit = {},
     onDismissFindWord: () -> Unit = {},
+    onOpenRoutineSwitcher: () -> Unit = {},
+    onDismissRoutineSwitcher: () -> Unit = {},
+    onSwitchBuiltInRoutine: (starterId: String) -> Unit = {},
+    onSwitchSavedRoutine: (routineId: String) -> Unit = {},
+    onSaveCurrentBoardAsRoutine: (name: String) -> Unit = {},
+    onDeleteSavedRoutine: (routineId: String) -> Unit = {},
     onStartGuidedPathway: (WordSearchResult) -> Unit = {},
     onDismissGuidedPathway: () -> Unit = {},
     onOpenQuickAddWord: (initialFolderBoardId: String?) -> Unit = {},
@@ -444,6 +457,7 @@ fun CommunicatorScreen(
                             onSwitchToTypingMode = onToggleKeyboardMode,
                             onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
                             onOpenCaregiverSheet = onOpenCaregiverSheet,
+                            onOpenRoutineSwitcher = onOpenRoutineSwitcher,
                             onRelockCaregiverSession = onRelockCaregiverSession
                         )
                     } else BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -506,6 +520,7 @@ fun CommunicatorScreen(
                                     onTurnOffExploreMode = { onExploreModeChange(false) },
                                     onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
                                     onOpenCaregiverSheet = onOpenCaregiverSheet,
+                                    onOpenRoutineSwitcher = onOpenRoutineSwitcher,
                                     onRelockCaregiverSession = onRelockCaregiverSession
                                 )
                             }
@@ -577,6 +592,7 @@ fun CommunicatorScreen(
                                         compact = false,
                                         onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
                                         onOpenSettingsDirect = onOpenCaregiverSheet,
+                                        onOpenRoutineSwitcher = onOpenRoutineSwitcher,
                                         onRelock = onRelockCaregiverSession
                                     )
                                 }
@@ -815,6 +831,7 @@ fun CommunicatorScreen(
                 onDismiss = onCloseCaregiverSheet,
                 onOpenFindWord = onOpenFindWord,
                 onOpenQuickAddWord = { onOpenQuickAddWord(null) },
+                onOpenRoutineSwitcher = onOpenRoutineSwitcher,
                 onEnterEditMode = onEnterEditMode,
                 onExploreModeChange = onExploreModeChange,
                 onSwitchStarterBoardset = onSwitchStarterBoardset,
@@ -870,6 +887,7 @@ fun CommunicatorScreen(
                 onSpeechRateChange = onSpeechRateChange,
                 onSpeechPitchChange = onSpeechPitchChange,
                 onResetSpeechTuning = onResetSpeechTuning,
+                onDualChannelAudioPreviewChange = onDualChannelAudioPreviewChange,
                 onTestGreekVoice = onTestGreekVoice,
                 onTestEnglishVoice = onTestEnglishVoice,
                 showWhatsNewBanner = uiState.showWhatsNewBanner,
@@ -948,6 +966,8 @@ fun CommunicatorScreen(
                 onStopVoiceRecording = onStopTileVoiceRecording,
                 onPlayVoicePreview = onPlayTileVoicePreview,
                 onDeleteVoiceRecording = onDeleteTileVoiceRecording,
+                onPreviewSoundEffect = onPreviewSoundEffect,
+                onPreviewSystemMacro = onPreviewSystemMacro,
                 onOpenFolder = onOpenFolderFromEditSheet,
                 onSaveDetails = onSaveEditingTileDetails,
                 onChangePicture = onOpenPicturePickerForEditingTile,
@@ -1019,6 +1039,19 @@ fun CommunicatorScreen(
                 tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                 onShowPathway = onStartGuidedPathway,
                 onDismiss = onDismissFindWord
+            )
+        }
+
+        if (uiState.isRoutineSwitcherOpen && boardset != null) {
+            RoutineSwitcherDialog(
+                activeStarterId = boardset.profile.activeStarterId,
+                savedRoutines = uiState.savedRoutines,
+                isBusy = uiState.isBackupBusy,
+                onSwitchBuiltInRoutine = onSwitchBuiltInRoutine,
+                onSwitchSavedRoutine = onSwitchSavedRoutine,
+                onSaveCurrentAsRoutine = onSaveCurrentBoardAsRoutine,
+                onDeleteSavedRoutine = onDeleteSavedRoutine,
+                onDismiss = onDismissRoutineSwitcher
             )
         }
 
@@ -1138,6 +1171,7 @@ private fun CompactPhoneUtilityStrip(
     onTurnOffExploreMode: () -> Unit,
     onHoldUnlocked: () -> Unit,
     onOpenCaregiverSheet: () -> Unit,
+    onOpenRoutineSwitcher: () -> Unit = {},
     onRelockCaregiverSession: () -> Unit
 ) {
     Row(
@@ -1266,6 +1300,7 @@ private fun CompactPhoneUtilityStrip(
             compact = true,
             onHoldUnlocked = onHoldUnlocked,
             onOpenSettingsDirect = onOpenCaregiverSheet,
+            onOpenRoutineSwitcher = onOpenRoutineSwitcher,
             onRelock = onRelockCaregiverSession
         )
     }
@@ -1348,6 +1383,7 @@ private fun LearningModeTopBar(
     onSwitchToTypingMode: () -> Unit,
     onHoldUnlocked: () -> Unit,
     onOpenCaregiverSheet: () -> Unit,
+    onOpenRoutineSwitcher: () -> Unit = {},
     onRelockCaregiverSession: () -> Unit
 ) {
     Row(
@@ -1403,6 +1439,7 @@ private fun LearningModeTopBar(
             compact = true,
             onHoldUnlocked = onHoldUnlocked,
             onOpenSettingsDirect = onOpenCaregiverSheet,
+            onOpenRoutineSwitcher = onOpenRoutineSwitcher,
             onRelock = onRelockCaregiverSession
         )
     }
@@ -1411,7 +1448,7 @@ private fun LearningModeTopBar(
 /**
  * Caregiver access control supporting all three F72 states:
  * - [TopBarLockUiState.HOLD_TO_UNLOCK]: 2-second hold lock button (child-safe default)
- * - [TopBarLockUiState.UNLOCKED_CONTROLS]: unmistakable amber pill with 1-tap Settings + 1-tap Re-Lock
+ * - [TopBarLockUiState.UNLOCKED_CONTROLS]: unmistakable amber pill with 1-tap Routine Switcher, Settings + Re-Lock
  * - [TopBarLockUiState.DIRECT_SETTINGS_NO_LOCK]: clean 1-tap Settings icon for adult AAC users
  */
 @Composable
@@ -1421,6 +1458,7 @@ private fun CaregiverTopBarAccessControl(
     compact: Boolean,
     onHoldUnlocked: () -> Unit,
     onOpenSettingsDirect: () -> Unit,
+    onOpenRoutineSwitcher: () -> Unit = {},
     onRelock: () -> Unit
 ) {
     when (lockState.topBarUiState) {
@@ -1446,6 +1484,17 @@ private fun CaregiverTopBarAccessControl(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     modifier = Modifier.padding(horizontal = 4.dp)
                 ) {
+                    IconButton(
+                        onClick = onOpenRoutineSwitcher,
+                        modifier = Modifier.size(if (compact) 32.dp else 38.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SwapHoriz,
+                            contentDescription = stringResource(R.string.routine_switcher_title),
+                            tint = Color(0xFF92400E),
+                            modifier = Modifier.size(iconSize)
+                        )
+                    }
                     IconButton(
                         onClick = onOpenSettingsDirect,
                         modifier = Modifier.size(if (compact) 32.dp else 38.dp)

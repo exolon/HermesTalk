@@ -5,6 +5,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.hermestalk.aac.board.TileActionType
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.BoardsetEditorEngine
 import org.hermestalk.aac.data.repository.GridPagerSlicer
@@ -100,7 +101,9 @@ internal class TileEditorHandler(
                     soundPath = soundPath,
                     stayInFolder = button.stayInFolder,
                     isInsideFolder = isInsideFolder,
-                    sequenceLines = button.effectiveSequenceLines
+                    sequenceLines = button.effectiveSequenceLines,
+                    tileActionType = button.resolvedTileActionType,
+                    actionPayload = button.extHermesActionPayload ?: button.extHermestalkLaunchPackage
                 )
             )
         }
@@ -121,7 +124,9 @@ internal class TileEditorHandler(
         launchPackageName: String? = null,
         customColorHex: String? = null,
         stayInFolder: Boolean? = null,
-        sequenceLines: List<String>? = null
+        sequenceLines: List<String>? = null,
+        tileActionType: TileActionType? = null,
+        actionPayload: String? = null
     ) {
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
@@ -136,7 +141,9 @@ internal class TileEditorHandler(
             launchPackageName = launchPackageName,
             customColorHex = customColorHex,
             stayInFolder = stayInFolder,
-            sequenceLines = sequenceLines
+            sequenceLines = sequenceLines,
+            tileActionType = tileActionType,
+            actionPayload = actionPayload
         )
         uiState.update { it.copy(boardset = updated, tileEditSheetTarget = null) }
         onPersistBoardset(updated)
@@ -269,7 +276,9 @@ internal class TileEditorHandler(
                     soundPath = TileAudioBoardBinder.resolveSoundPath(board, updatedBoardset.manifest, button),
                     stayInFolder = button.stayInFolder,
                     isInsideFolder = boardId != updatedBoardset.rootBoardId && boardId != coreBoardId,
-                    sequenceLines = button.effectiveSequenceLines
+                    sequenceLines = button.effectiveSequenceLines,
+                    tileActionType = button.resolvedTileActionType,
+                    actionPayload = button.extHermesActionPayload ?: button.extHermestalkLaunchPackage
                 )
             } else {
                 state.tileEditSheetTarget?.copy(hasCustomSymbol = false, tileImagePath = relativePhotoPath)

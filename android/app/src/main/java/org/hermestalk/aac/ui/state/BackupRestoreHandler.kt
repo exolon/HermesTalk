@@ -233,4 +233,91 @@ internal class BackupRestoreHandler(
             }
         }
     }
+
+    fun refreshSavedRoutines() {
+        scope.launch {
+            val list = runCatching { boardsetOps.listSavedRoutines() }.getOrDefault(emptyList())
+            uiState.update { it.copy(savedRoutines = list) }
+        }
+    }
+
+    fun saveCurrentBoardAsRoutine(name: String) {
+        val state = uiState.value
+        val boardset = state.boardset ?: return
+        val customizations = TileCustomizations(state.tileSymbolOverrides, state.tileVisibilityOverrides)
+        uiState.update { it.copy(isBackupBusy = true, backupFeedback = null) }
+        scope.launch {
+            runCatching {
+                boardsetOps.saveCurrentBoardAsRoutine(name, boardset, customizations, loadPackBlob)
+                boardsetOps.listSavedRoutines()
+            }.onSuccess { routines ->
+                uiState.update {
+                    it.copy(
+                        isBackupBusy = false,
+                        savedRoutines = routines,
+                        backupFeedback = BackupFeedbackKind.ROUTINE_SAVED_SUCCESS
+                    )
+                }
+            }.onFailure {
+                uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.ERROR_IO) }
+            }
+        }
+    }
+
+    fun switchToBuiltInRoutine(starterId: String) {
+        val state = uiState.value
+        val currentBoardset = state.boardset ?: return
+        val currentCustomizations = TileCustomizations(state.tileSymbolOverrides, state.tileVisibilityOverrides)
+        uiState.update { it.copy(isBackupBusy = true, backupFeedback = null) }
+        scope.launch {
+            runCatching {
+                boardsetOps.switchToBuiltInRoutine(starterId, currentBoardset, currentCustomizations, loadPackBlob)
+            }.onSuccess { (switched, customizations) ->
+                onBoardsetReplaced(switched, customizations)
+                uiState.update {
+                    it.copy(
+                        isBackupBusy = false,
+                        isRoutineSwitcherOpen = false,
+                        backupFeedback = BackupFeedbackKind.ROUTINE_SWITCH_SUCCESS
+                    )
+                }
+            }.onFailure {
+                uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.ERROR_IO) }
+            }
+        }
+    }
+
+    fun switchToSavedRoutine(routineId: String) {
+        val state = uiState.value
+        val currentBoardset = state.boardset ?: return
+        val currentCustomizations = TileCustomizations(state.tileSymbolOverrides, state.tileVisibilityOverrides)
+        uiState.update { it.copy(isBackupBusy = true, backupFeedback = null) }
+        scope.launch {
+            runCatching {
+                boardsetOps.switchToSavedRoutine(routineId, currentBoardset, currentCustomizations, loadPackBlob)
+            }.onSuccess { result ->
+                if (result != null) {
+                    onBoardsetReplaced(result.first, result.second)
+                    uiState.update {
+                        it.copy(
+                            isBackupBusy = false,
+                            isRoutineSwitcherOpen = false,
+                            backupFeedback = BackupFeedbackKind.ROUTINE_SWITCH_SUCCESS
+                        )
+                    }
+                } else {
+                    uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.ERROR_IO) }
+                }
+            }.onFailure {
+                uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.ERROR_IO) }
+            }
+        }
+    }
+
+    fun deleteSavedRoutine(routineId: String) {
+        scope.launch {
+            val remaining = runCatching { boardsetOps.deleteSavedRoutine(routineId) }.getOrNull() ?: return@launch
+            uiState.update { it.copy(savedRoutines = remaining) }
+        }
+    }
 }
