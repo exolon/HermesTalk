@@ -5,7 +5,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.hermestalk.aac.board.BoardDragRegion
+import org.hermestalk.aac.board.GridCellCoord
+import org.hermestalk.aac.board.GridReorderEngine
+import org.hermestalk.aac.board.GridReorderSnapshot
+import org.hermestalk.aac.board.GridReorderUndoStack
 import org.hermestalk.aac.board.TileActionType
+import org.hermestalk.aac.board.TileDragReorderMode
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.BoardsetEditorEngine
 import org.hermestalk.aac.data.repository.GridPagerSlicer
@@ -30,13 +36,78 @@ internal class TileEditorHandler(
     private val onDeleteOrphanedAudio: (String) -> Unit = {}
 ) {
     private var symbolSearchJob: Job? = null
+    private val reorderUndoStack = GridReorderUndoStack()
 
-    fun enterEditMode() = uiState.update {
-        it.copy(isCaregiverSheetOpen = false, isEditMode = true, isBannerFlipped = false, isKeyboardOpen = false)
+    fun enterEditMode() {
+        reorderUndoStack.clear()
+        uiState.update {
+            it.copy(
+                isCaregiverSheetOpen = false,
+                isEditMode = true,
+                canUndoEditReorder = false,
+                isBannerFlipped = false,
+                isKeyboardOpen = false
+            )
+        }
+    }
+
+    fun setEditReorderMode(mode: TileDragReorderMode) =
+        uiState.update { it.copy(editReorderMode = mode) }
+
+    fun reorderTileInEditMode(
+        boardId: String,
+        region: BoardDragRegion,
+        from: GridCellCoord,
+        to: GridCellCoord
+    ) {
+        val state = uiState.value
+        if (!state.isEditMode) return
+        val boardset = state.boardset ?: return
+        val board = boardset.boardsById[boardId] ?: return
+        val result = GridReorderEngine.reorder(
+            board = board,
+            sourceRegion = region,
+            targetRegion = region,
+            from = from,
+            to = to,
+            mode = state.editReorderMode
+        )
+        if (!result.didChange) return
+        reorderUndoStack.push(GridReorderSnapshot(boardId = boardId, previousGrid = board.grid))
+        val updatedBoardset = boardset.copy(
+            boardsById = boardset.boardsById + (boardId to result.board)
+        )
+        uiState.update {
+            it.copy(
+                boardset = updatedBoardset,
+                canUndoEditReorder = reorderUndoStack.canUndo
+            )
+        }
+        onPersistBoardset(updatedBoardset)
+    }
+
+    fun undoLastEditReorder() {
+        val state = uiState.value
+        if (!state.isEditMode) return
+        val boardset = state.boardset ?: return
+        val snapshot = reorderUndoStack.pop() ?: return
+        val board = boardset.boardsById[snapshot.boardId] ?: return
+        val restored = GridReorderEngine.restoreSnapshot(board, snapshot)
+        val updatedBoardset = boardset.copy(
+            boardsById = boardset.boardsById + (snapshot.boardId to restored)
+        )
+        uiState.update {
+            it.copy(
+                boardset = updatedBoardset,
+                canUndoEditReorder = reorderUndoStack.canUndo
+            )
+        }
+        onPersistBoardset(updatedBoardset)
     }
 
     fun exitEditMode() {
         symbolSearchJob?.cancel()
+        reorderUndoStack.clear()
         val currentBoardset = uiState.value.boardset
         val prunedBoardset = currentBoardset?.let { BoardsetEditorEngine.pruneTrailingEmptyPages(it) }
         val didPrune = prunedBoardset != null && prunedBoardset !== currentBoardset
@@ -59,6 +130,7 @@ internal class TileEditorHandler(
                 boardset = nextBoardset,
                 pageIndexByBoardId = clampedPageIndices,
                 isEditMode = false,
+                canUndoEditReorder = false,
                 tileEditSheetTarget = null,
                 addTileSlotTarget = null,
                 symbolPicker = if (state.symbolPicker.isBrowseOnly) state.symbolPicker else SymbolPickerState()
@@ -103,7 +175,8 @@ internal class TileEditorHandler(
                     isInsideFolder = isInsideFolder,
                     sequenceLines = button.effectiveSequenceLines,
                     tileActionType = button.resolvedTileActionType,
-                    actionPayload = button.extHermesActionPayload ?: button.extHermestalkLaunchPackage
+                    actionPayload = button.extHermesActionPayload ?: button.extHermestalkLaunchPackage,
+                    countdownSeconds = button.countdownSeconds
                 )
             )
         }
@@ -126,7 +199,9 @@ internal class TileEditorHandler(
         stayInFolder: Boolean? = null,
         sequenceLines: List<String>? = null,
         tileActionType: TileActionType? = null,
-        actionPayload: String? = null
+        actionPayload: String? = null,
+        countdownSeconds: Int? = null,
+        updateCountdownSeconds: Boolean = false
     ) {
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
@@ -143,7 +218,9 @@ internal class TileEditorHandler(
             stayInFolder = stayInFolder,
             sequenceLines = sequenceLines,
             tileActionType = tileActionType,
-            actionPayload = actionPayload
+            actionPayload = actionPayload,
+            countdownSeconds = countdownSeconds,
+            updateCountdownSeconds = updateCountdownSeconds
         )
         uiState.update { it.copy(boardset = updated, tileEditSheetTarget = null) }
         onPersistBoardset(updated)
@@ -278,7 +355,8 @@ internal class TileEditorHandler(
                     isInsideFolder = boardId != updatedBoardset.rootBoardId && boardId != coreBoardId,
                     sequenceLines = button.effectiveSequenceLines,
                     tileActionType = button.resolvedTileActionType,
-                    actionPayload = button.extHermesActionPayload ?: button.extHermestalkLaunchPackage
+                    actionPayload = button.extHermesActionPayload ?: button.extHermestalkLaunchPackage,
+                    countdownSeconds = button.countdownSeconds
                 )
             } else {
                 state.tileEditSheetTarget?.copy(hasCustomSymbol = false, tileImagePath = relativePhotoPath)

@@ -1,6 +1,7 @@
 package org.hermestalk.aac.data.repository
 
 import org.hermestalk.aac.board.TileActionType
+import org.hermestalk.aac.board.TileCountdownReducer
 import org.hermestalk.aac.data.model.HermesBehavior
 import org.hermestalk.aac.data.model.LoadBoardRef
 import org.hermestalk.aac.data.model.ObfBoard
@@ -38,7 +39,9 @@ object BoardsetEditorEngine {
         stayInFolder: Boolean? = null,
         sequenceLines: List<String>? = null,
         tileActionType: TileActionType? = null,
-        actionPayload: String? = null
+        actionPayload: String? = null,
+        countdownSeconds: Int? = null,
+        updateCountdownSeconds: Boolean = false
     ): LoadedBoardset {
         val board = boardset.boardsById[boardId] ?: return boardset
         val cleanLabel = displayLabel.trim()
@@ -81,6 +84,11 @@ object BoardsetEditorEngine {
                     isSoundTile || isMacroTile -> cleanPayload
                     else -> null
                 }
+                val resolvedTimerSec = when {
+                    btn.isFolder -> null
+                    updateCountdownSeconds -> TileCountdownReducer.sanitizeSeconds(countdownSeconds)
+                    else -> btn.extHermesTimerSeconds
+                }
                 btn.copy(
                     label = cleanLabel,
                     vocalization = if (btn.isFolder) null else cleanVocalization,
@@ -90,6 +98,11 @@ object BoardsetEditorEngine {
                     loadBoard = btn.loadBoard?.copy(name = cleanLabel),
                     extHermesBehavior = when {
                         btn.isFolder -> btn.extHermesBehavior
+                        resolvedTimerSec != null -> HermesBehavior(
+                            kind = ObfButton.BehaviorKind.COUNTDOWN_TILE,
+                            speakOnTap = true,
+                            countdownSec = resolvedTimerSec
+                        )
                         isAppTile -> HermesBehavior(kind = ObfButton.BehaviorKind.LAUNCH_APP, speakOnTap = true)
                         isSoundTile -> HermesBehavior(kind = ObfButton.BehaviorKind.CHIME, speakOnTap = true)
                         resolvedSeq.isNotEmpty() -> HermesBehavior(
@@ -102,7 +115,8 @@ object BoardsetEditorEngine {
                     extHermestalkStayInFolder = if (btn.isFolder) false else (stayInFolder ?: btn.extHermestalkStayInFolder),
                     extHermesSequenceLines = resolvedSeq,
                     extHermesTileAction = persistedAction,
-                    extHermesActionPayload = persistedPayload
+                    extHermesActionPayload = persistedPayload,
+                    extHermesTimerSeconds = resolvedTimerSec
                 )
             }
         }

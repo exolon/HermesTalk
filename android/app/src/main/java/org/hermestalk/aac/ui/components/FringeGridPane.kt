@@ -36,26 +36,43 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.hermestalk.aac.R
+import org.hermestalk.aac.board.BoardDragRegion
+import org.hermestalk.aac.board.GridCellCoord
 import org.hermestalk.aac.board.SequenceTileState
+import org.hermestalk.aac.board.TileCountdownReducer
+import org.hermestalk.aac.board.TileCountdownState
 import org.hermestalk.aac.data.model.BoardManifest
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
@@ -122,6 +139,9 @@ fun FringeGridPane(
     showQuickAddInFolderHeader: Boolean = false,
     fixedCellGapDp: Int? = null,
     sequenceStepByTileKey: Map<String, Int> = emptyMap(),
+    activeTileCountdowns: Map<String, TileCountdownState> = emptyMap(),
+    onResetTileCountdown: ((boardId: String, buttonId: String) -> Unit)? = null,
+    onReorderTile: ((boardId: String, region: BoardDragRegion, from: GridCellCoord, to: GridCellCoord) -> Unit)? = null,
     onQuickAddInFolder: ((boardId: String) -> Unit)? = null
 ) {
     val targetFrame = FringeBoardFrame(
@@ -188,6 +208,9 @@ fun FringeGridPane(
             showQuickAddInFolderHeader = showQuickAddInFolderHeader,
             fixedCellGapDp = fixedCellGapDp,
             sequenceStepByTileKey = sequenceStepByTileKey,
+            activeTileCountdowns = activeTileCountdowns,
+            onResetTileCountdown = onResetTileCountdown,
+            onReorderTile = onReorderTile,
             onQuickAddInFolder = onQuickAddInFolder
         )
     }
@@ -224,11 +247,15 @@ private fun FringeBoardBody(
     showQuickAddInFolderHeader: Boolean,
     fixedCellGapDp: Int?,
     sequenceStepByTileKey: Map<String, Int>,
+    activeTileCountdowns: Map<String, TileCountdownState>,
+    onResetTileCountdown: ((boardId: String, buttonId: String) -> Unit)?,
+    onReorderTile: ((boardId: String, region: BoardDragRegion, from: GridCellCoord, to: GridCellCoord) -> Unit)?,
     onQuickAddInFolder: ((boardId: String) -> Unit)?
 ) {
     val buttonMap = remember(board) { board.buttonMap() }
     val imageMap = remember(board) { board.imageMap() }
     val cellGap: Dp = (fixedCellGapDp ?: board.extHermesLayoutGeometry?.cellGapDp ?: 8).dp
+    val dragController = LocalEditModeDragController.current
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (!isAtHome) {
@@ -238,6 +265,7 @@ private fun FringeBoardBody(
                 folderAccentStyleId = folderAccentStyleId,
                 folderBorderColorHex = folderBorderColorHex,
                 showQuickAddButton = (isEditMode || isExploreMode || showQuickAddInFolderHeader) && onQuickAddInFolder != null,
+                isReducedMotion = isReducedMotion,
                 onQuickAdd = { onQuickAddInFolder?.invoke(board.id) },
                 onNavigateBack = onNavigateBack
             )
@@ -309,6 +337,9 @@ private fun FringeBoardBody(
                             isReducedMotion = isReducedMotion,
                             scrollToPageRequest = scrollToPageRequest,
                             sequenceStepByTileKey = sequenceStepByTileKey,
+                            activeTileCountdowns = activeTileCountdowns,
+                            onResetTileCountdown = onResetTileCountdown,
+                            onReorderTile = onReorderTile,
                             onTileTapped = onTileTapped,
                             onEmptySlotTapped = onEmptySlotTapped,
                             onPageChanged = onPageChanged
@@ -378,6 +409,23 @@ private fun FringeBoardBody(
                                     lineCount = it.effectiveSequenceLines.size
                                 )
                             }
+                            val timerState = button?.let {
+                                activeTileCountdowns[TileCountdownReducer.tileKey(board.id, it.id)]
+                            }
+                            val cellCoord = GridCellCoord(rowIdx, colIdx)
+                            val cellDragMod = if (isEditMode && onReorderTile != null) {
+                                Modifier.editModeDraggableCell(
+                                    enabled = true,
+                                    region = BoardDragRegion.FRINGE,
+                                    boardId = board.id,
+                                    row = rowIdx,
+                                    col = colIdx,
+                                    button = button,
+                                    onCommitReorder = onReorderTile
+                                )
+                            } else {
+                                Modifier
+                            }
                             AacTile(
                                 button = button,
                                 imagePath = imagePath,
@@ -397,10 +445,15 @@ private fun FringeBoardBody(
                                 touchConfig = touchConfig,
                                 tileKey = "${board.id}:${button?.id ?: "e_$index"}",
                                 sequenceBadgeText = seqBadge,
+                                countdownState = timerState,
+                                onResetCountdown = button?.let { btn -> onResetTileCountdown?.let { cb -> { cb(board.id, btn.id) } } },
+                                isDragSource = dragController?.isSourceCell(BoardDragRegion.FRINGE, board.id, cellCoord) == true,
+                                isDragTargetHovered = dragController?.isHoveredTargetCell(BoardDragRegion.FRINGE, board.id, cellCoord) == true,
                                 onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(rowIdx, colIdx) } },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(rowHeight)
+                                    .then(cellDragMod)
                             )
                         }
                     }
@@ -417,6 +470,7 @@ private fun TintedFolderHeaderStrip(
     folderAccentStyleId: String?,
     folderBorderColorHex: String?,
     showQuickAddButton: Boolean = false,
+    isReducedMotion: Boolean = false,
     onQuickAdd: () -> Unit = {},
     onNavigateBack: () -> Unit
 ) {
@@ -444,25 +498,33 @@ private fun TintedFolderHeaderStrip(
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 5.dp)
         ) {
-            FilledTonalButton(
-                onClick = onNavigateBack,
-                shape = RoundedCornerShape(999.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = accent.accent.copy(alpha = if (isDark) 0.34f else 0.22f),
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)
+            GazeHoverDwellBox(
+                targetId = "nav:back",
+                isDestructive = false,
+                isReducedMotion = isReducedMotion,
+                cornerRadiusDp = 24.dp,
+                onDwellActivate = onNavigateBack
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Πίσω",
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(5.dp))
-                Text(
-                    text = "Αρχική",
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-                )
+                FilledTonalButton(
+                    onClick = onNavigateBack,
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = accent.accent.copy(alpha = if (isDark) 0.34f else 0.22f),
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Πίσω",
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = "Αρχική",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(12.dp))
             Text(
@@ -518,6 +580,9 @@ private fun VerticalSnapBoardContent(
     isReducedMotion: Boolean,
     scrollToPageRequest: PageScrollRequest?,
     sequenceStepByTileKey: Map<String, Int>,
+    activeTileCountdowns: Map<String, TileCountdownState>,
+    onResetTileCountdown: ((boardId: String, buttonId: String) -> Unit)?,
+    onReorderTile: ((boardId: String, region: BoardDragRegion, from: GridCellCoord, to: GridCellCoord) -> Unit)?,
     onTileTapped: (ObfButton) -> Unit,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)?,
     onPageChanged: (Int) -> Unit
@@ -529,6 +594,10 @@ private fun VerticalSnapBoardContent(
         initialPage = clampedInitialPage,
         pageCount = { pages.size }
     )
+    val scope = rememberCoroutineScope()
+    val dragController = LocalEditModeDragController.current
+    val density = LocalDensity.current
+    var pagerRootBounds by remember(boardId) { mutableStateOf(Rect.Zero) }
 
     LaunchedEffect(pagerState.currentPage) {
         onPageChanged(pagerState.currentPage)
@@ -541,13 +610,43 @@ private fun VerticalSnapBoardContent(
         }
     }
 
+    // F81: Multi-page edge hover (~600 ms) while dragging a tile near left/right (or top/bottom) edge
+    val activeFringeDrag = dragController?.activeDrag?.takeIf {
+        isEditMode && it.region == BoardDragRegion.FRINGE && it.boardId == boardId
+    }
+    val edgeThresholdPx = with(density) { 48.dp.toPx() }
+    val hoveredEdgeDirection = if (activeFringeDrag != null && pages.size > 1 && pagerRootBounds != Rect.Zero) {
+        val p = activeFringeDrag.pointerRootOffset
+        val nearPrev = (p.x - pagerRootBounds.left) < edgeThresholdPx ||
+            (p.y - pagerRootBounds.top) < edgeThresholdPx
+        val nearNext = (pagerRootBounds.right - p.x) < edgeThresholdPx ||
+            (pagerRootBounds.bottom - p.y) < edgeThresholdPx
+        when {
+            nearPrev && pagerState.currentPage > 0 -> -1
+            nearNext && pagerState.currentPage < pages.lastIndex -> 1
+            else -> 0
+        }
+    } else {
+        0
+    }
+    LaunchedEffect(hoveredEdgeDirection, pagerState.currentPage, pages.size) {
+        if (hoveredEdgeDirection == 0) return@LaunchedEffect
+        delay(600L)
+        val targetPage = (pagerState.currentPage + hoveredEdgeDirection).coerceIn(0, pages.lastIndex)
+        if (targetPage != pagerState.currentPage) {
+            pagerState.animateScrollToPage(targetPage)
+        }
+    }
+
     Row(modifier = Modifier.fillMaxSize()) {
         VerticalPager(
             state = pagerState,
             pageSpacing = cellGap,
+            userScrollEnabled = activeFringeDrag == null,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
+                .onGloballyPositioned { coords -> pagerRootBounds = coords.boundsInRoot() }
         ) { pageIndex ->
             val page = pages[pageIndex]
             Column(
@@ -587,6 +686,23 @@ private fun VerticalSnapBoardContent(
                                     lineCount = it.effectiveSequenceLines.size
                                 )
                             }
+                            val timerState = button?.let {
+                                activeTileCountdowns[TileCountdownReducer.tileKey(boardId, it.id)]
+                            }
+                            val cellCoord = GridCellCoord(globalRowIdx, colIdx)
+                            val cellDragMod = if (isEditMode && onReorderTile != null) {
+                                Modifier.editModeDraggableCell(
+                                    enabled = true,
+                                    region = BoardDragRegion.FRINGE,
+                                    boardId = boardId,
+                                    row = globalRowIdx,
+                                    col = colIdx,
+                                    button = button,
+                                    onCommitReorder = onReorderTile
+                                )
+                            } else {
+                                Modifier
+                            }
                             AacTile(
                                 button = button,
                                 imagePath = imagePath,
@@ -606,10 +722,15 @@ private fun VerticalSnapBoardContent(
                                 touchConfig = touchConfig,
                                 tileKey = "${boardId}:${button?.id ?: "e_${globalRowIdx}_$colIdx"}",
                                 sequenceBadgeText = seqBadge,
+                                countdownState = timerState,
+                                onResetCountdown = button?.let { btn -> onResetTileCountdown?.let { cb -> { cb(boardId, btn.id) } } },
+                                isDragSource = dragController?.isSourceCell(BoardDragRegion.FRINGE, boardId, cellCoord) == true,
+                                isDragTargetHovered = dragController?.isHoveredTargetCell(BoardDragRegion.FRINGE, boardId, cellCoord) == true,
                                 onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(globalRowIdx, colIdx) } },
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxSize()
+                                    .then(cellDragMod)
                             )
                         }
                     }
@@ -618,13 +739,41 @@ private fun VerticalSnapBoardContent(
         }
 
         if (pages.size > 1) {
+            val canGoPrev = pagerState.currentPage > 0
+            val canGoNext = pagerState.currentPage < pages.lastIndex
+            val goPrevPage: () -> Unit = {
+                if (canGoPrev) scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+            }
+            val goNextPage: () -> Unit = {
+                if (canGoNext) scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+            }
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxHeight()
-                    .padding(start = 8.dp, end = 2.dp)
+                    .padding(start = 6.dp, end = 2.dp)
             ) {
+                GazeHoverDwellBox(
+                    targetId = "nav:page_prev",
+                    enabled = canGoPrev && !isEditMode,
+                    isDestructive = false,
+                    isReducedMotion = isReducedMotion,
+                    cornerRadiusDp = 16.dp,
+                    onDwellActivate = goPrevPage
+                ) {
+                    IconButton(
+                        onClick = goPrevPage,
+                        enabled = canGoPrev,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowUp,
+                            contentDescription = stringResource(R.string.nav_page_prev_cd),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
                 repeat(pages.size) { index ->
                     val isCurrent = pagerState.currentPage == index
                     Box(
@@ -639,6 +788,26 @@ private fun VerticalSnapBoardContent(
                                 }
                             )
                     )
+                }
+                GazeHoverDwellBox(
+                    targetId = "nav:page_next",
+                    enabled = canGoNext && !isEditMode,
+                    isDestructive = false,
+                    isReducedMotion = isReducedMotion,
+                    cornerRadiusDp = 16.dp,
+                    onDwellActivate = goNextPage
+                ) {
+                    IconButton(
+                        onClick = goNextPage,
+                        enabled = canGoNext,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = stringResource(R.string.nav_page_next_cd),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }

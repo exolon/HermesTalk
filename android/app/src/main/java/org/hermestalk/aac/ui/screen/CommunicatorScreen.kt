@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -73,11 +75,14 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.R
+import org.hermestalk.aac.board.BoardDragRegion
 import org.hermestalk.aac.board.ExpressiveSoundEffect
+import org.hermestalk.aac.board.GridCellCoord
 import org.hermestalk.aac.board.GridGeometryPolicy
 import org.hermestalk.aac.board.GuidedPathwayState
 import org.hermestalk.aac.board.SystemMacroType
 import org.hermestalk.aac.board.TileActionType
+import org.hermestalk.aac.board.TileDragReorderMode
 import org.hermestalk.aac.board.WordSearchResult
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
@@ -97,10 +102,13 @@ import org.hermestalk.aac.ui.components.FlippedBannerOverlay
 import org.hermestalk.aac.ui.components.FringeGridPane
 import org.hermestalk.aac.ui.components.GreekKeyboardPane
 import org.hermestalk.aac.ui.components.HistoryFavoritesSheet
+import org.hermestalk.aac.ui.components.HoverDwellConfig
 import org.hermestalk.aac.ui.components.MessageStrip
 import org.hermestalk.aac.ui.components.PageScrollRequest
 import org.hermestalk.aac.ui.components.PinnedCorePane
+import org.hermestalk.aac.ui.components.ProvideEditModeDragController
 import org.hermestalk.aac.ui.components.ProvideGridTouchCoordinator
+import org.hermestalk.aac.ui.components.ProvideHoverDwellHost
 import org.hermestalk.aac.ui.components.ShareMessageSheet
 import org.hermestalk.aac.ui.components.TouchActivationConfig
 import org.hermestalk.aac.ui.components.TouchActivationMode
@@ -157,7 +165,11 @@ fun CommunicatorScreen(
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
     onEmptySlotTapped: (boardId: String, row: Int, col: Int) -> Unit,
     onOpenFolderFromEditSheet: () -> Unit,
-    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?, stayInFolder: Boolean?, sequenceLines: List<String>?, tileActionType: TileActionType?, actionPayload: String?) -> Unit,
+    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?, stayInFolder: Boolean?, sequenceLines: List<String>?, tileActionType: TileActionType?, actionPayload: String?, countdownSeconds: Int?) -> Unit,
+    onEditReorderModeChange: (TileDragReorderMode) -> Unit = {},
+    onReorderTile: (boardId: String, region: BoardDragRegion, from: GridCellCoord, to: GridCellCoord) -> Unit = { _, _, _, _ -> },
+    onUndoEditReorder: () -> Unit = {},
+    onResetTileCountdown: (boardId: String, buttonId: String) -> Unit = { _, _ -> },
     onPreviewSoundEffect: (ExpressiveSoundEffect) -> Unit = {},
     onPreviewSystemMacro: (SystemMacroType) -> Unit = {},
     isRecordingTileAudio: Boolean,
@@ -275,6 +287,9 @@ fun CommunicatorScreen(
     onQuickAddConfirm: () -> Unit = {},
     onTouchActivationModeChange: (TouchActivationMode) -> Unit = {},
     onTouchHoldDurationChange: (Int) -> Unit = {},
+    onPointerHoverHighlightChange: (Boolean) -> Unit = {},
+    onHoverDwellActivationChange: (Boolean) -> Unit = {},
+    onHoverDwellDurationChange: (Int) -> Unit = {},
     onShowStripShareButtonChange: (Boolean) -> Unit = {},
     onDeviceAlertsEnabledChange: (Boolean) -> Unit = {},
     onKeyguardFixedGeometryChange: (Boolean) -> Unit = {},
@@ -334,6 +349,12 @@ fun CommunicatorScreen(
         mode = uiState.settings.touchActivationMode,
         holdDurationMs = uiState.settings.touchHoldDurationMs
     )
+    val activeHoverConfig = HoverDwellConfig(
+        hoverHighlightEnabled = uiState.settings.pointerHoverHighlightEnabled,
+        dwellActivationEnabled = uiState.settings.hoverDwellActivationEnabled,
+        dwellDurationMs = uiState.settings.hoverDwellDurationMs,
+        saccadeGraceMs = uiState.settings.hoverSaccadeGraceMs
+    )
     val pathwayCoreTileId = uiState.guidedPathway?.highlightedCoreButtonId()
     val pathwayFringeTileId = uiState.guidedPathway?.highlightedFringeButtonId(currentBoard?.id)
     val isAnySpotlightActive = uiState.guidedPathway != null && !uiState.isEditMode
@@ -344,6 +365,11 @@ fun CommunicatorScreen(
     )
 
     ProvideGridTouchCoordinator {
+    ProvideHoverDwellHost(
+        config = activeHoverConfig,
+        enabled = !uiState.isEditMode && !uiState.isCaregiverSheetOpen && !uiState.isBannerFlipped
+    ) {
+    ProvideEditModeDragController(isEditMode = uiState.isEditMode) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -423,7 +449,11 @@ fun CommunicatorScreen(
                         )
                         val firstOpenSlotPage = GridPagerSlicer.findFirstPageWithOpenSlot(editPages)
                         EditModeBannerBar(
+                            reorderMode = uiState.editReorderMode,
+                            canUndoReorder = uiState.canUndoEditReorder,
                             showAddTileJump = !currentPageHasOpenSlot && firstOpenSlotPage != null,
+                            onReorderModeChange = onEditReorderModeChange,
+                            onUndoReorder = onUndoEditReorder,
                             onJumpToAddTilePage = {
                                 if (firstOpenSlotPage != null) {
                                     scrollRequestNonce += 1L
@@ -667,6 +697,9 @@ fun CommunicatorScreen(
                                         fixedCellGapDp = resolvedGeometry.cellGapDp,
                                         fixedPanePaddingDp = resolvedGeometry.corePanePaddingDp,
                                         sequenceStepByTileKey = uiState.sequenceStepByTileKey,
+                                        activeTileCountdowns = uiState.activeTileCountdowns,
+                                        onResetTileCountdown = onResetTileCountdown,
+                                        onReorderTile = onReorderTile,
                                         onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
                                         modifier = Modifier.fillMaxWidth()
                                     )
@@ -706,6 +739,9 @@ fun CommunicatorScreen(
                                     scrollToPageRequest = effectiveScrollRequest,
                                     fixedCellGapDp = resolvedGeometry.cellGapDp,
                                     sequenceStepByTileKey = uiState.sequenceStepByTileKey,
+                                    activeTileCountdowns = uiState.activeTileCountdowns,
+                                    onResetTileCountdown = onResetTileCountdown,
+                                    onReorderTile = onReorderTile,
                                     onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
                                     modifier = Modifier
                                         .weight(1f)
@@ -736,6 +772,9 @@ fun CommunicatorScreen(
                                         fixedCellGapDp = resolvedGeometry.cellGapDp,
                                         fixedPanePaddingDp = resolvedGeometry.corePanePaddingDp,
                                         sequenceStepByTileKey = uiState.sequenceStepByTileKey,
+                                        activeTileCountdowns = uiState.activeTileCountdowns,
+                                        onResetTileCountdown = onResetTileCountdown,
+                                        onReorderTile = onReorderTile,
                                         onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
                                         modifier = Modifier
                                             .weight(0.32f)
@@ -777,6 +816,9 @@ fun CommunicatorScreen(
                                     scrollToPageRequest = effectiveScrollRequest,
                                     fixedCellGapDp = resolvedGeometry.cellGapDp,
                                     sequenceStepByTileKey = uiState.sequenceStepByTileKey,
+                                    activeTileCountdowns = uiState.activeTileCountdowns,
+                                    onResetTileCountdown = onResetTileCountdown,
+                                    onReorderTile = onReorderTile,
                                     onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
                                     modifier = Modifier
                                         .weight(if (pinnedCore != null) 0.68f else 1f)
@@ -837,6 +879,9 @@ fun CommunicatorScreen(
                 onSwitchStarterBoardset = onSwitchStarterBoardset,
                 onTouchActivationModeChange = onTouchActivationModeChange,
                 onTouchHoldDurationChange = onTouchHoldDurationChange,
+                onPointerHoverHighlightChange = onPointerHoverHighlightChange,
+                onHoverDwellActivationChange = onHoverDwellActivationChange,
+                onHoverDwellDurationChange = onHoverDwellDurationChange,
                 onRequireCaregiverLockChange = onRequireCaregiverLockChange,
                 onCaregiverAutoRelockMinutesChange = onCaregiverAutoRelockMinutesChange,
                 onToggleScreenPinning = onToggleScreenPinning,
@@ -1070,6 +1115,8 @@ fun CommunicatorScreen(
                 onDismiss = onDismissQuickAddWord
             )
         }
+    }
+    }
     }
     }
 }
@@ -1306,9 +1353,14 @@ private fun CompactPhoneUtilityStrip(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditModeBannerBar(
+    reorderMode: TileDragReorderMode,
+    canUndoReorder: Boolean,
     showAddTileJump: Boolean,
+    onReorderModeChange: (TileDragReorderMode) -> Unit,
+    onUndoReorder: () -> Unit,
     onJumpToAddTilePage: () -> Unit,
     onDone: () -> Unit
 ) {
@@ -1318,23 +1370,23 @@ private fun EditModeBannerBar(
         border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFD97706)),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f)
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.align(Alignment.CenterVertically)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Edit,
                     contentDescription = null,
                     tint = Color(0xFF92400E),
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
                 Text(
                     text = stringResource(R.string.edit_mode_banner),
@@ -1342,6 +1394,60 @@ private fun EditModeBannerBar(
                     color = Color(0xFF78350F)
                 )
             }
+
+            // F81: Compact Swap vs. Shift segmented toggle inside Edit Mode toolbar
+            Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                color = Color(0xFFFDE68A),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD97706))
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(2.dp)
+                ) {
+                    val swapSelected = reorderMode == TileDragReorderMode.SWAP
+                    Surface(
+                        onClick = { onReorderModeChange(TileDragReorderMode.SWAP) },
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                        color = if (swapSelected) Color(0xFFD97706) else Color.Transparent
+                    ) {
+                        Text(
+                            text = stringResource(R.string.edit_reorder_mode_swap),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (swapSelected) Color.White else Color(0xFF78350F),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                    Surface(
+                        onClick = { onReorderModeChange(TileDragReorderMode.SHIFT) },
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                        color = if (!swapSelected) Color(0xFFD97706) else Color.Transparent
+                    ) {
+                        Text(
+                            text = stringResource(R.string.edit_reorder_mode_shift),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (!swapSelected) Color.White else Color(0xFF78350F),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+
+            OutlinedButton(
+                onClick = onUndoReorder,
+                enabled = canUndoReorder,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.25.dp,
+                    if (canUndoReorder) Color(0xFFD97706) else Color(0xFFD97706).copy(alpha = 0.35f)
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF92400E)),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(stringResource(R.string.edit_reorder_undo))
+            }
+
             if (showAddTileJump) {
                 OutlinedButton(
                     onClick = onJumpToAddTilePage,
@@ -1354,6 +1460,7 @@ private fun EditModeBannerBar(
                     Text(stringResource(R.string.edit_mode_add_tile_shortcut))
                 }
             }
+
             Button(
                 onClick = onDone,
                 colors = ButtonDefaults.buttonColors(

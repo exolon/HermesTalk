@@ -49,13 +49,19 @@ import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.BuildConfig
+import org.hermestalk.aac.board.BoardDragRegion
 import org.hermestalk.aac.board.BoardWordFinder
 import org.hermestalk.aac.board.ExpressiveSoundEffect
+import org.hermestalk.aac.board.GridCellCoord
 import org.hermestalk.aac.board.SequenceTileState
 import org.hermestalk.aac.board.SystemMacroFormatter
 import org.hermestalk.aac.board.SystemMacroType
 import org.hermestalk.aac.board.TileActionType
+import org.hermestalk.aac.board.TileCountdownReducer
+import org.hermestalk.aac.board.TileDragReorderMode
+import org.hermestalk.aac.board.TileTimerPhase
 import org.hermestalk.aac.board.WordSearchResult
+import org.hermestalk.aac.ui.components.HoverDwellConfig
 import org.hermestalk.aac.ui.components.PageScrollRequest
 import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.theme.ThemeMode
@@ -90,6 +96,8 @@ class CommunicatorViewModel(
 
     private var pendingAutoReturnJob: Job? = null
     private var modelingHaloJob: Job? = null
+    private var countdownTickerJob: Job? = null
+    private val countdownLabelByKey = mutableMapOf<String, String>()
     private var pathwayScrollNonce: Long = 0L
 
     private val _uiState = MutableStateFlow(CommunicatorUiState())
@@ -328,13 +336,19 @@ class CommunicatorViewModel(
                         neuralSpeakerId = sid,
                         pocketVoiceId = pocketVoice,
                         pocketEnglishVoiceId = pocketEnglishVoice,
-                        dualChannelAudioPreviewEnabled = loaded.profile.dualChannelAudioPreviewEnabled
+                        dualChannelAudioPreviewEnabled = loaded.profile.dualChannelAudioPreviewEnabled,
+                        pointerHoverHighlightEnabled = loaded.profile.pointerHoverHighlightEnabled,
+                        hoverDwellActivationEnabled = loaded.profile.hoverDwellActivationEnabled,
+                        hoverDwellDurationMs = HoverDwellConfig.sanitizeDwellDurationMs(loaded.profile.hoverDwellDurationMs),
+                        hoverSaccadeGraceMs = HoverDwellConfig.sanitizeSaccadeGraceMs(loaded.profile.hoverSaccadeGraceMs)
                     )
                 )
                 photoHandler.applyRestoredState(loaded, customizations, base)
             }
         } else {
             cancelPendingAutoReturn()
+            countdownTickerJob?.cancel()
+            countdownLabelByKey.clear()
             _uiState.update { state ->
                 state.copy(
                     isLoading = false,
@@ -346,6 +360,7 @@ class CommunicatorViewModel(
                     pageIndexByBoardId = emptyMap(),
                     keyboardLanguage = defaultKeyboardLang,
                     sequenceStepByTileKey = emptyMap(),
+                    activeTileCountdowns = emptyMap(),
                     stripState = MessageStripState(),
                     tileSymbolOverrides = customizations.symbolOverrides,
                     tileVisibilityOverrides = customizations.visibilityOverrides
@@ -384,6 +399,18 @@ class CommunicatorViewModel(
             if (nextPage != null) {
                 emitPathwayScroll(targetBoardId, nextPage)
             }
+            return
+        }
+
+        // Single-tile visual countdown ring action (F12): start / pause / resume quietly in-cell
+        val configuredCountdownSec = button.countdownSeconds
+        if (configuredCountdownSec != null && !button.isFolder) {
+            toggleTileCountdown(
+                boardId = sourceBoard.id,
+                buttonId = button.id,
+                configuredSeconds = configuredCountdownSec,
+                completionSpeechLabel = button.spokenText
+            )
             return
         }
 
@@ -516,6 +543,15 @@ class CommunicatorViewModel(
         photoHandler.syncDismissEditingTile()
         editorHandler.openFolderFromEditSheet()
     }
+    fun setEditReorderMode(mode: TileDragReorderMode) = editorHandler.setEditReorderMode(mode)
+    fun reorderTileInEditMode(
+        boardId: String,
+        region: BoardDragRegion,
+        from: GridCellCoord,
+        to: GridCellCoord
+    ) = editorHandler.reorderTileInEditMode(boardId, region, from, to)
+    fun undoLastEditReorder() = editorHandler.undoLastEditReorder()
+
     fun saveEditingTileDetails(
         displayLabel: String,
         spokenTextOverride: String?,
@@ -525,9 +561,15 @@ class CommunicatorViewModel(
         stayInFolder: Boolean? = null,
         sequenceLines: List<String>? = null,
         tileActionType: TileActionType? = null,
-        actionPayload: String? = null
+        actionPayload: String? = null,
+        countdownSeconds: Int? = null,
+        updateCountdownSeconds: Boolean = false
     ) {
         photoHandler.syncDismissEditingTile()
+        val editingTarget = _uiState.value.tileEditSheetTarget
+        if (editingTarget != null && updateCountdownSeconds) {
+            resetTileCountdown(editingTarget.boardId, editingTarget.buttonId)
+        }
         editorHandler.saveEditingTileDetails(
             displayLabel = displayLabel,
             spokenTextOverride = spokenTextOverride,
@@ -537,8 +579,75 @@ class CommunicatorViewModel(
             stayInFolder = stayInFolder,
             sequenceLines = sequenceLines,
             tileActionType = tileActionType,
-            actionPayload = actionPayload
+            actionPayload = actionPayload,
+            countdownSeconds = countdownSeconds,
+            updateCountdownSeconds = updateCountdownSeconds
         )
+    }
+
+    // --- Single-Tile Visual Countdown Timer (F12) ---
+    fun resetTileCountdown(boardId: String, buttonId: String) {
+        val key = TileCountdownReducer.tileKey(boardId, buttonId)
+        countdownLabelByKey.remove(key)
+        _uiState.update { state ->
+            if (key !in state.activeTileCountdowns) state
+            else state.copy(activeTileCountdowns = state.activeTileCountdowns - key)
+        }
+    }
+
+    private fun toggleTileCountdown(
+        boardId: String,
+        buttonId: String,
+        configuredSeconds: Int,
+        completionSpeechLabel: String
+    ) {
+        val key = TileCountdownReducer.tileKey(boardId, buttonId)
+        countdownLabelByKey[key] = completionSpeechLabel.trim()
+        _uiState.update { state ->
+            val next = TileCountdownReducer.onTap(state.activeTileCountdowns[key], configuredSeconds)
+            state.copy(activeTileCountdowns = state.activeTileCountdowns + (key to next))
+        }
+        ensureCountdownTickerRunning()
+    }
+
+    private fun ensureCountdownTickerRunning() {
+        if (countdownTickerJob?.isActive == true) return
+        countdownTickerJob = viewModelScope.launch {
+            var lastNs = System.nanoTime()
+            while (true) {
+                delay(100L)
+                val nowNs = System.nanoTime()
+                val deltaMs = ((nowNs - lastNs) / 1_000_000L).coerceIn(1L, 1000L)
+                lastNs = nowNs
+
+                val currentMap = _uiState.value.activeTileCountdowns
+                val hasRunning = currentMap.values.any { it.phase == TileTimerPhase.RUNNING }
+                if (!hasRunning) break
+
+                val completedKeys = mutableListOf<String>()
+                val nextMap = linkedMapOf<String, org.hermestalk.aac.board.TileCountdownState>()
+                for ((key, timerState) in currentMap) {
+                    val tick = TileCountdownReducer.onTick(timerState, deltaMs)
+                    if (tick.completedThisTick) {
+                        completedKeys += key
+                    } else {
+                        nextMap[key] = tick.state
+                    }
+                }
+                _uiState.update { it.copy(activeTileCountdowns = nextMap) }
+
+                for (doneKey in completedKeys) {
+                    folderSoundPlayer.playAttentionChime()
+                    val label = countdownLabelByKey.remove(doneKey).orEmpty()
+                    if (label.isNotBlank()) {
+                        ttsSpeaker.speakWord(label, PlaybackPurpose.MESSAGE_STRIP_SPEAK)
+                    }
+                }
+
+                if (nextMap.values.none { it.phase == TileTimerPhase.RUNNING }) break
+            }
+            countdownTickerJob = null
+        }
     }
 
     fun previewExpressiveSoundEffect(effect: ExpressiveSoundEffect) = playExpressiveEffect(effect)
@@ -998,6 +1107,10 @@ class CommunicatorViewModel(
     fun setRequireCaregiverLock(required: Boolean) = settingsHandler.setRequireCaregiverLock(required)
     fun setCaregiverAutoRelockMinutes(minutes: Int) = settingsHandler.setCaregiverAutoRelockMinutes(minutes)
     fun setDualChannelAudioPreviewEnabled(enabled: Boolean) = settingsHandler.setDualChannelAudioPreviewEnabled(enabled)
+    fun setPointerHoverHighlightEnabled(enabled: Boolean) = settingsHandler.setPointerHoverHighlightEnabled(enabled)
+    fun setHoverDwellActivationEnabled(enabled: Boolean) = settingsHandler.setHoverDwellActivationEnabled(enabled)
+    fun setHoverDwellDurationMs(durationMs: Int) = settingsHandler.setHoverDwellDurationMs(durationMs)
+    fun setHoverSaccadeGraceMs(graceMs: Int) = settingsHandler.setHoverSaccadeGraceMs(graceMs)
     fun setSpeechRate(rate: Float) = settingsHandler.setSpeechRate(rate)
     fun setSpeechPitch(pitch: Float) = settingsHandler.setSpeechPitch(pitch)
     fun resetSpeechTuning() = settingsHandler.resetSpeechTuning()
@@ -1021,6 +1134,7 @@ class CommunicatorViewModel(
     override fun onCleared() {
         cancelPendingAutoReturn()
         modelingHaloJob?.cancel()
+        countdownTickerJob?.cancel()
         editorHandler.cancelSearch()
         quickAddHandler.cancelSearch()
         ttsSpeaker.shutdown()

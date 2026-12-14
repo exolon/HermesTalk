@@ -17,7 +17,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.hermestalk.aac.board.BoardDragRegion
+import org.hermestalk.aac.board.GridCellCoord
 import org.hermestalk.aac.board.SequenceTileState
+import org.hermestalk.aac.board.TileCountdownReducer
+import org.hermestalk.aac.board.TileCountdownState
 import org.hermestalk.aac.data.model.BoardManifest
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
@@ -50,12 +54,16 @@ fun PinnedCorePane(
     fixedCellGapDp: Int? = null,
     fixedPanePaddingDp: Int? = null,
     sequenceStepByTileKey: Map<String, Int> = emptyMap(),
+    activeTileCountdowns: Map<String, TileCountdownState> = emptyMap(),
+    onResetTileCountdown: ((boardId: String, buttonId: String) -> Unit)? = null,
+    onReorderTile: ((boardId: String, region: BoardDragRegion, from: GridCellCoord, to: GridCellCoord) -> Unit)? = null,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)? = null
 ) {
     val buttonMap = remember(coreBoard) { coreBoard.buttonMap() }
     val imageMap = remember(coreBoard) { coreBoard.imageMap() }
     val cellGap: Dp = (fixedCellGapDp ?: coreBoard.extHermesLayoutGeometry?.cellGapDp ?: 8).dp
     val panePadding: Dp = (fixedPanePaddingDp ?: 8).dp
+    val dragController = LocalEditModeDragController.current
 
     if (isHorizontalStrip) {
         val orderedIds = remember(coreBoard) {
@@ -120,6 +128,23 @@ fun PinnedCorePane(
                                     lineCount = it.effectiveSequenceLines.size
                                 )
                             }
+                            val timerState = button?.let {
+                                activeTileCountdowns[TileCountdownReducer.tileKey(coreBoard.id, it.id)]
+                            }
+                            val cellCoord = GridCellCoord(origRow, origCol)
+                            val cellDragMod = if (isEditMode && onReorderTile != null && flatIndex < orderedIds.size) {
+                                Modifier.editModeDraggableCell(
+                                    enabled = true,
+                                    region = BoardDragRegion.PINNED_CORE,
+                                    boardId = coreBoard.id,
+                                    row = origRow,
+                                    col = origCol,
+                                    button = button,
+                                    onCommitReorder = onReorderTile
+                                )
+                            } else {
+                                Modifier
+                            }
                             AacTile(
                                 button = button,
                                 imagePath = imagePath,
@@ -138,6 +163,10 @@ fun PinnedCorePane(
                                 touchConfig = touchConfig,
                                 tileKey = "${coreBoard.id}:${button?.id ?: "e_$flatIndex"}",
                                 sequenceBadgeText = seqBadge,
+                                countdownState = timerState,
+                                onResetCountdown = button?.let { btn -> onResetTileCountdown?.let { cb -> { cb(coreBoard.id, btn.id) } } },
+                                isDragSource = dragController?.isSourceCell(BoardDragRegion.PINNED_CORE, coreBoard.id, cellCoord) == true,
+                                isDragTargetHovered = dragController?.isHoveredTargetCell(BoardDragRegion.PINNED_CORE, coreBoard.id, cellCoord) == true,
                                 onEmptySlotTap = if (flatIndex < orderedIds.size && onEmptySlotTapped != null) {
                                     { onEmptySlotTapped(origRow, origCol) }
                                 } else {
@@ -146,6 +175,7 @@ fun PinnedCorePane(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxSize()
+                                    .then(cellDragMod)
                             )
                         }
                     }
@@ -195,6 +225,23 @@ fun PinnedCorePane(
                             lineCount = it.effectiveSequenceLines.size
                         )
                     }
+                    val timerState = button?.let {
+                        activeTileCountdowns[TileCountdownReducer.tileKey(coreBoard.id, it.id)]
+                    }
+                    val cellCoord = GridCellCoord(rowIndex, colIndex)
+                    val cellDragMod = if (isEditMode && onReorderTile != null) {
+                        Modifier.editModeDraggableCell(
+                            enabled = true,
+                            region = BoardDragRegion.PINNED_CORE,
+                            boardId = coreBoard.id,
+                            row = rowIndex,
+                            col = colIndex,
+                            button = button,
+                            onCommitReorder = onReorderTile
+                        )
+                    } else {
+                        Modifier
+                    }
                     AacTile(
                         button = button,
                         imagePath = imagePath,
@@ -213,10 +260,15 @@ fun PinnedCorePane(
                         touchConfig = touchConfig,
                         tileKey = "${coreBoard.id}:${button?.id ?: "e_${rowIndex}_$colIndex"}",
                         sequenceBadgeText = seqBadge,
+                        countdownState = timerState,
+                        onResetCountdown = button?.let { btn -> onResetTileCountdown?.let { cb -> { cb(coreBoard.id, btn.id) } } },
+                        isDragSource = dragController?.isSourceCell(BoardDragRegion.PINNED_CORE, coreBoard.id, cellCoord) == true,
+                        isDragTargetHovered = dragController?.isHoveredTargetCell(BoardDragRegion.PINNED_CORE, coreBoard.id, cellCoord) == true,
                         onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(rowIndex, colIndex) } },
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize()
+                            .then(cellDragMod)
                     )
                 }
             }

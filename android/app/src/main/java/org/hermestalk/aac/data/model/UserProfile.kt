@@ -32,6 +32,10 @@ data class UserProfile(
     @SerialName("keyguard_fixed_geometry") val keyguardFixedGeometry: Boolean = false,
     @SerialName("caregiver_auto_relock_minutes") val caregiverAutoRelockMinutes: Int = 0,
     @SerialName("dual_channel_audio_preview") val dualChannelAudioPreviewEnabled: Boolean = false,
+    @SerialName("pointer_hover_highlight_enabled") val pointerHoverHighlightEnabled: Boolean = true,
+    @SerialName("hover_dwell_activation_enabled") val hoverDwellActivationEnabled: Boolean = false,
+    @SerialName("hover_dwell_duration_ms") val hoverDwellDurationMs: Int = 1000,
+    @SerialName("hover_saccade_grace_ms") val hoverSaccadeGraceMs: Int = 120,
     // Defaults true so legacy Builds 1-13 upgrades never interrupt existing users; fresh installs set false explicitly.
     @SerialName("onboarding_completed") val onboardingCompleted: Boolean = true,
     // Defaults 0 so existing upgrades trigger the offline "What's New" card once; fresh installs seed BuildConfig.VERSION_CODE.

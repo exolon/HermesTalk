@@ -96,6 +96,9 @@ fun BoardDisplayTab(
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
     onTouchActivationModeChange: (TouchActivationMode) -> Unit,
     onTouchHoldDurationChange: (Int) -> Unit,
+    onPointerHoverHighlightChange: (Boolean) -> Unit = {},
+    onHoverDwellActivationChange: (Boolean) -> Unit = {},
+    onHoverDwellDurationChange: (Int) -> Unit = {},
     onToggleScreenPinning: () -> Unit,
     onEnableDedicatedHome: () -> Unit,
     onSwitchDefaultHomeApp: () -> Unit,
@@ -196,6 +199,16 @@ fun BoardDisplayTab(
                         holdDurationMs = settings.touchHoldDurationMs,
                         onModeChange = onTouchActivationModeChange,
                         onHoldDurationChange = onTouchHoldDurationChange
+                    )
+                },
+                {
+                    HoverGazeSettingsCard(
+                        hoverHighlightEnabled = settings.pointerHoverHighlightEnabled,
+                        hoverDwellEnabled = settings.hoverDwellActivationEnabled,
+                        hoverDwellDurationMs = settings.hoverDwellDurationMs,
+                        onHoverHighlightChange = onPointerHoverHighlightChange,
+                        onHoverDwellChange = onHoverDwellActivationChange,
+                        onHoverDwellDurationChange = onHoverDwellDurationChange
                     )
                 }
             )

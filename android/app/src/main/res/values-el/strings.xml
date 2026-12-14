@@ -622,4 +622,28 @@
     <string name="sfx_attention_chime">Κουδουνάκι Προσοχής</string>
     <string name="macro_battery_level">Επίπεδο Μπαταρίας</string>
     <string name="macro_current_time">Τρέχουσα Ώρα</string>
+
+    <!-- Build 29 (v1.5.0): Edit Mode Drag Reorder (F81), Eye-Tracker / Head-Mouse Hover & Dwell (F79), Tile Countdown Ring (F12) -->
+    <string name="changelog_v150">• Μετακίνηση πλακιδίων με σύρσιμο (Edit Mode): Κρατήστε πατημένο και σύρετε οποιοδήποτε πλακίδιο για αλλαγή θέσης, με επιλογή Ανταλλαγή (προεπιλογή) ή Μετατόπιση, αυτόματη αλλαγή σελίδας στα άκρα και Αναίρεση με 1 πάτημα.\n• Εστίαση &amp; Παραμονή Βλέμματος (Eye-Tracker / Ποντίκι Κεφαλής): Δακτύλιος εστίασης υψηλής αντίθεσης κατά την αιώρηση δείκτη, προαιρετική ενεργοποίηση με κυκλικό χρονοδιακόπτη (400–2000 ms) με ανοχή μικρο-κινήσεων ματιών και αυξημένο χρόνο επιβεβαίωσης σε Διαγραφή/Καθαρισμό.\n• Οπτικό Χρονόμετρο σε Πλακίδιο: Μετατρέψτε οποιοδήποτε πλακίδιο σε ήσυχο κυκλικό χρονόμετρο αντίστροφης μέτρησης (30δ–10λ ή προσαρμοσμένο) με πάτημα για παύση/συνέχεια, παρατεταμένο πάτημα για επαναφορά και απαλό κουδουνάκι + εκφώνηση στη λήξη.</string>
+
+    <string name="edit_reorder_mode_swap">Ανταλλαγή</string>
+    <string name="edit_reorder_mode_shift">Μετατόπιση</string>
+    <string name="edit_reorder_undo">Αναίρεση</string>
+
+    <string name="nav_page_prev_cd">Προηγούμενη σελίδα</string>
+    <string name="nav_page_next_cd">Επόμενη σελίδα</string>
+
+    <string name="gaze_hover_card_title">Ιχνηλάτηση Βλέμματος &amp; Δείκτης Κεφαλής</string>
+    <string name="gaze_hover_card_desc">Λειτουργεί άμεσα με εξωτερικούς eye-tracker USB-C (π.χ. Skyle 3, Hiru), ποντίκια κεφαλής Bluetooth και δείκτες USB χωρίς επιπλέον άδειες.</string>
+    <string name="gaze_hover_highlight_title">Δακτύλιος Εστίασης Αιώρησης</string>
+    <string name="gaze_hover_highlight_desc">Εμφανίζει καθαρό περίγραμμα υψηλής αντίθεσης γύρω από πλακίδια, κουμπιά μπάρας και πλοήγηση κατά την αιώρηση του δείκτη.</string>
+    <string name="gaze_hover_dwell_title">Ενσωματωμένη Ενεργοποίηση με Παραμονή (Dwell)</string>
+    <string name="gaze_hover_dwell_desc">Προαιρετικός κυκλικός δακτύλιος επιλογής με αιώρηση. Αφήστε το ΚΛΕΙΣΤΟ αν ο eye-tracker χρησιμοποιεί ήδη δικό του οδηγό κλικ.</string>
+    <string name="gaze_hover_dwell_duration_label">Χρόνος παραμονής αιώρησης: %1$d ms</string>
+    <string name="gaze_hover_dwell_guardrail_hint">Περιλαμβάνει 120 ms ανοχή τρέμουλου βλέμματος και +400 ms επιπλέον ασφάλεια σε Διαγραφή &amp; Καθαρισμό.</string>
+
+    <string name="tile_timer_title">Οπτικό Χρονόμετρο Αντίστροφης Μέτρησης</string>
+    <string name="tile_timer_desc">Πατήστε στη Λειτουργία Επικοινωνίας για εκκίνηση ή παύση κυκλικού χρονομέτρου μέσα στο πλακίδιο· κρατήστε πατημένο για επαναφορά.</string>
+    <string name="tile_timer_off">Ανενεργό</string>
+    <string name="tile_timer_custom_seconds_label">Προσαρμοσμένη διάρκεια (δευτερόλεπτα)</string>
 </resources>
