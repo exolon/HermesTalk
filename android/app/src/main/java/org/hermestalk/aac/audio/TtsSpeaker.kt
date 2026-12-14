@@ -1,6 +1,7 @@
 package org.hermestalk.aac.audio
 
 import kotlinx.coroutines.flow.StateFlow
+import org.hermestalk.aac.board.ExpressiveSoundEffect
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.ui.state.StripItem
 
@@ -71,11 +72,21 @@ interface TtsSpeaker {
 
     fun speakWord(text: String)
 
+    fun speakWord(text: String, purpose: PlaybackPurpose) = speakWord(text)
+
     fun speakSequence(words: List<String>)
 
     fun playAudioClip(relativePath: String, fallbackText: String = "") {
         if (fallbackText.isNotBlank()) speakWord(fallbackText)
     }
+
+    fun playAudioClip(relativePath: String, fallbackText: String = "", purpose: PlaybackPurpose) {
+        playAudioClip(relativePath, fallbackText)
+    }
+
+    fun playExpressiveSoundEffect(effect: ExpressiveSoundEffect) {}
+
+    fun setDualChannelAudioPreview(enabled: Boolean) {}
 
     fun speakMixedSequence(items: List<StripItem>) {
         if (items.isNotEmpty()) speakSequence(items.map { it.vocalization })

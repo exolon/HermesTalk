@@ -6,6 +6,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -22,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -37,6 +40,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,7 +67,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
+import org.hermestalk.aac.board.ExpressiveSoundEffect
 import org.hermestalk.aac.board.SequenceTileState
+import org.hermestalk.aac.board.SystemMacroType
+import org.hermestalk.aac.board.TileActionType
 import org.hermestalk.aac.data.DeviceAppCatalog
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.ui.components.AppPickerDialog
@@ -76,7 +83,7 @@ import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TileEditSheet(
     target: EditingTileTarget,
@@ -88,8 +95,20 @@ fun TileEditSheet(
     onStopVoiceRecording: () -> Unit = {},
     onPlayVoicePreview: () -> Unit = {},
     onDeleteVoiceRecording: () -> Unit = {},
+    onPreviewSoundEffect: (ExpressiveSoundEffect) -> Unit = {},
+    onPreviewSystemMacro: (SystemMacroType) -> Unit = {},
     onOpenFolder: () -> Unit,
-    onSaveDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?, stayInFolder: Boolean?, sequenceLines: List<String>?) -> Unit,
+    onSaveDetails: (
+        displayLabel: String,
+        spokenTextOverride: String?,
+        styleId: String?,
+        launchPackageName: String?,
+        customColorHex: String?,
+        stayInFolder: Boolean?,
+        sequenceLines: List<String>?,
+        tileActionType: TileActionType?,
+        actionPayload: String?
+    ) -> Unit,
     onChangePicture: () -> Unit,
     onTakePhoto: () -> Unit,
     onPickGalleryPhoto: () -> Unit,
@@ -110,6 +129,13 @@ fun TileEditSheet(
         )
     }
     var launchPkg by remember(target.boardId, target.buttonId) { mutableStateOf(target.launchPackageName) }
+    var actionType by remember(target.boardId, target.buttonId) { mutableStateOf(target.tileActionType) }
+    var selectedSoundEffect by remember(target.boardId, target.buttonId) {
+        mutableStateOf(ExpressiveSoundEffect.fromPayload(target.actionPayload))
+    }
+    var selectedSystemMacro by remember(target.boardId, target.buttonId) {
+        mutableStateOf(SystemMacroType.fromPayload(target.actionPayload))
+    }
     var stayInFolder by remember(target.boardId, target.buttonId) { mutableStateOf(target.stayInFolder) }
     var sequenceLinesText by remember(target.boardId, target.buttonId) {
         mutableStateOf(target.sequenceLines.joinToString("\n"))
@@ -212,58 +238,145 @@ fun TileEditSheet(
             )
 
             if (!target.isFolder) {
-                OutlinedTextField(
-                    value = spokenText,
-                    onValueChange = { spokenText = it },
-                    label = { Text(stringResource(R.string.tile_edit_spoken_text)) },
-                    supportingText = { Text(stringResource(R.string.tile_edit_spoken_text_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                // Optional Open App assignment (F47)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    FilledTonalButton(
-                        onClick = { showAppPicker = true },
-                        modifier = Modifier.weight(1f)
+                // Tile Action Type selector (F11 / F47): Speak Text, Sound Effect, System Macro, Open App
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.tile_action_type_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        val appBtnText = launchAppLabel?.let { stringResource(R.string.add_tile_selected_app, it) }
-                            ?: stringResource(R.string.add_tile_choose_app)
-                        Text(appBtnText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    if (!launchPkg.isNullOrBlank()) {
-                        IconButton(
-                            onClick = {
-                                launchPkg = null
-                                launchAppLabel = null
-                            }
-                        ) {
-                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_clear))
+                        val actionChoices = listOf(
+                            TileActionType.SPEAK_TEXT to R.string.tile_action_speak_text,
+                            TileActionType.SOUND_EFFECT to R.string.tile_action_sound_effect,
+                            TileActionType.SYSTEM_MACRO to R.string.tile_action_system_macro,
+                            TileActionType.OPEN_APP to R.string.tile_action_open_app
+                        )
+                        actionChoices.forEach { (type, labelRes) ->
+                            FilterChip(
+                                selected = actionType == type,
+                                onClick = { actionType = type },
+                                label = { Text(stringResource(labelRes)) }
+                            )
                         }
                     }
                 }
 
-                // Sequential "Story / Joke / Counting" lines editor (F31)
-                if (launchPkg.isNullOrBlank()) {
-                    val parsedCount = SequenceTileState.parseMultilineInput(sequenceLinesText).size
-                    OutlinedTextField(
-                        value = sequenceLinesText,
-                        onValueChange = { sequenceLinesText = it },
-                        label = {
-                            val title = stringResource(R.string.tile_edit_sequence_lines_label)
-                            Text(if (parsedCount > 0) "$title ($parsedCount)" else title)
-                        },
-                        supportingText = { Text(stringResource(R.string.tile_edit_sequence_lines_hint)) },
-                        minLines = 2,
-                        maxLines = 5,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                when (actionType) {
+                    TileActionType.SPEAK_TEXT -> {
+                        OutlinedTextField(
+                            value = spokenText,
+                            onValueChange = { spokenText = it },
+                            label = { Text(stringResource(R.string.tile_edit_spoken_text)) },
+                            supportingText = { Text(stringResource(R.string.tile_edit_spoken_text_hint)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        val parsedCount = SequenceTileState.parseMultilineInput(sequenceLinesText).size
+                        OutlinedTextField(
+                            value = sequenceLinesText,
+                            onValueChange = { sequenceLinesText = it },
+                            label = {
+                                val title = stringResource(R.string.tile_edit_sequence_lines_label)
+                                Text(if (parsedCount > 0) "$title ($parsedCount)" else title)
+                            },
+                            supportingText = { Text(stringResource(R.string.tile_edit_sequence_lines_hint)) },
+                            minLines = 2,
+                            maxLines = 5,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    TileActionType.SOUND_EFFECT -> {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val effectChoices = listOf(
+                                ExpressiveSoundEffect.LAUGH to R.string.sfx_laugh,
+                                ExpressiveSoundEffect.CHEER to R.string.sfx_cheer,
+                                ExpressiveSoundEffect.SIGH_OOPS to R.string.sfx_sigh_oops,
+                                ExpressiveSoundEffect.DRUMROLL to R.string.sfx_drumroll,
+                                ExpressiveSoundEffect.ATTENTION_CHIME to R.string.sfx_attention_chime
+                            )
+                            effectChoices.forEach { (effect, labelRes) ->
+                                FilterChip(
+                                    selected = selectedSoundEffect == effect,
+                                    onClick = { selectedSoundEffect = effect },
+                                    label = { Text(stringResource(labelRes)) }
+                                )
+                            }
+                        }
+                        FilledTonalButton(
+                            onClick = { onPreviewSoundEffect(selectedSoundEffect) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.tile_action_preview))
+                        }
+                    }
+
+                    TileActionType.SYSTEM_MACRO -> {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            FilterChip(
+                                selected = selectedSystemMacro == SystemMacroType.BATTERY_LEVEL,
+                                onClick = { selectedSystemMacro = SystemMacroType.BATTERY_LEVEL },
+                                label = { Text(stringResource(R.string.macro_battery_level)) }
+                            )
+                            FilterChip(
+                                selected = selectedSystemMacro == SystemMacroType.CURRENT_TIME,
+                                onClick = { selectedSystemMacro = SystemMacroType.CURRENT_TIME },
+                                label = { Text(stringResource(R.string.macro_current_time)) }
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = { onPreviewSystemMacro(selectedSystemMacro) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.tile_action_preview))
+                        }
+                    }
+
+                    TileActionType.OPEN_APP -> {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            FilledTonalButton(
+                                onClick = { showAppPicker = true },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                val appBtnText = launchAppLabel?.let { stringResource(R.string.add_tile_selected_app, it) }
+                                    ?: stringResource(R.string.add_tile_choose_app)
+                                Text(appBtnText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            if (!launchPkg.isNullOrBlank()) {
+                                IconButton(
+                                    onClick = {
+                                        launchPkg = null
+                                        launchAppLabel = null
+                                    }
+                                ) {
+                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_clear))
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -316,12 +429,30 @@ fun TileEditSheet(
                 onClick = {
                     val activeCustom = if (selectedStyleId == FitzgeraldPresets.STYLE_CUSTOM) customColorHex else null
                     val stayOverride = if (!target.isFolder && target.isInsideFolder) stayInFolder else null
-                    val parsedSeq = if (!target.isFolder && launchPkg.isNullOrBlank()) {
+                    val resolvedType = if (target.isFolder) TileActionType.SPEAK_TEXT else actionType
+                    val resolvedPkg = if (resolvedType == TileActionType.OPEN_APP) launchPkg else null
+                    val resolvedPayload = when (resolvedType) {
+                        TileActionType.SOUND_EFFECT -> selectedSoundEffect.payloadId
+                        TileActionType.SYSTEM_MACRO -> selectedSystemMacro.payloadId
+                        TileActionType.OPEN_APP -> resolvedPkg
+                        TileActionType.SPEAK_TEXT -> null
+                    }
+                    val parsedSeq = if (!target.isFolder && resolvedType == TileActionType.SPEAK_TEXT) {
                         SequenceTileState.parseMultilineInput(sequenceLinesText)
                     } else {
                         emptyList()
                     }
-                    onSaveDetails(displayLabel, spokenText, selectedStyleId, launchPkg, activeCustom, stayOverride, parsedSeq)
+                    onSaveDetails(
+                        displayLabel,
+                        spokenText,
+                        selectedStyleId,
+                        resolvedPkg,
+                        activeCustom,
+                        stayOverride,
+                        parsedSeq,
+                        resolvedType,
+                        resolvedPayload
+                    )
                 },
                 enabled = displayLabel.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
@@ -331,7 +462,7 @@ fun TileEditSheet(
                 Text(stringResource(R.string.action_save))
             }
 
-            if (!target.isFolder) {
+            if (!target.isFolder && actionType == TileActionType.SPEAK_TEXT) {
                 TileVoiceRecorderCard(
                     hasRecording = !target.soundPath.isNullOrBlank(),
                     isRecording = isRecordingAudio,

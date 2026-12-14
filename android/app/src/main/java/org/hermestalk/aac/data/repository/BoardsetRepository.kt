@@ -6,6 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import org.hermestalk.aac.BuildConfig
+import org.hermestalk.aac.board.RoutineSwitcherPolicy
+import org.hermestalk.aac.board.SavedRoutineSnapshot
 import org.hermestalk.aac.board.starters.GreekStarterCatalog
 import org.hermestalk.aac.data.model.BoardManifest
 import org.hermestalk.aac.data.model.ObfBoard
@@ -40,6 +42,7 @@ class BoardsetRepository internal constructor(
     val importedImagesDir: File,
     val backupsDir: File,
     val tileAudioDir: File = File(importedImagesDir.parentFile ?: workspaceRoot, ObzSoundAssetHelper.TILE_AUDIO_SUBDIR),
+    val routinesDir: File = File(importedImagesDir.parentFile ?: workspaceRoot, RoutineSwitcherPolicy.ROUTINES_DIR_NAME),
     private val historyCipher: SecureStorageCipher? = null
 ) {
     constructor(context: Context) : this(
@@ -47,8 +50,17 @@ class BoardsetRepository internal constructor(
         importedImagesDir = File(context.filesDir, ObzArchiveManager.IMPORTED_IMAGES_SUBDIR),
         backupsDir = File(context.filesDir, BACKUPS_DIR),
         tileAudioDir = File(context.filesDir, ObzSoundAssetHelper.TILE_AUDIO_SUBDIR),
+        routinesDir = File(context.filesDir, RoutineSwitcherPolicy.ROUTINES_DIR_NAME),
         historyCipher = SecureStorageCipher.forAndroidKeyStore()
     )
+
+    private val routineSnapshotStore: RoutineSnapshotStore
+        get() = RoutineSnapshotStore(
+            routinesDir = routinesDir,
+            backupsDir = backupsDir,
+            importedImagesDir = importedImagesDir,
+            tileAudioDir = tileAudioDir
+        )
 
     private val devBoardsetDir: File
         get() = File(workspaceRoot, "boardsets/$DEV_BOARDSET_ID")
@@ -215,6 +227,52 @@ class BoardsetRepository internal constructor(
             loadPackBlob = loadPackBlob
         )
         replaceWithStarter(starterId = starterId, baseProfile = currentBoardset.profile)
+    }
+
+    suspend fun listSavedRoutines(): List<SavedRoutineSnapshot> =
+        withContext(Dispatchers.IO) { routineSnapshotStore.listSavedRoutines() }
+
+    suspend fun saveCurrentBoardAsRoutine(
+        name: String,
+        boardset: LoadedBoardset,
+        customizations: TileCustomizations,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): SavedRoutineSnapshot = withContext(Dispatchers.IO) {
+        routineSnapshotStore.saveCurrentBoardAsRoutine(name, boardset, customizations, loadPackBlob)
+    }
+
+    suspend fun deleteSavedRoutine(routineId: String): List<SavedRoutineSnapshot> =
+        withContext(Dispatchers.IO) { routineSnapshotStore.deleteSavedRoutine(routineId) }
+
+    suspend fun switchToBuiltInRoutine(
+        starterId: String,
+        currentBoardset: LoadedBoardset,
+        currentCustomizations: TileCustomizations,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): Pair<LoadedBoardset, TileCustomizations> = withContext(Dispatchers.IO) {
+        routineSnapshotStore.writePreRoutineSwitchBackup(currentBoardset, currentCustomizations, loadPackBlob)
+        replaceWithStarter(starterId = starterId, baseProfile = currentBoardset.profile)
+    }
+
+    suspend fun switchToSavedRoutine(
+        routineId: String,
+        currentBoardset: LoadedBoardset,
+        currentCustomizations: TileCustomizations,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): Pair<LoadedBoardset, TileCustomizations>? = withContext(Dispatchers.IO) {
+        val preview = routineSnapshotStore.inspectSavedRoutine(routineId) ?: return@withContext null
+        routineSnapshotStore.writePreRoutineSwitchBackup(currentBoardset, currentCustomizations, loadPackBlob)
+        val (restoredBoardset, restoredCustomizations) = ObzArchiveManager.materializeImport(
+            preview = preview,
+            boardsetId = DEV_BOARDSET_ID,
+            boardsetDir = devBoardsetDir,
+            importedImagesDir = importedImagesDir,
+            profile = currentBoardset.profile,
+            tileAudioDir = tileAudioDir
+        )
+        writeBoardsetFiles(restoredBoardset)
+        tileOverrideStore.saveCustomizations(restoredCustomizations)
+        restoredBoardset to restoredCustomizations
     }
 
     suspend fun resetToDefaultBoardset(

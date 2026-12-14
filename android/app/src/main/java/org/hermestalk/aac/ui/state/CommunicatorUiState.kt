@@ -10,6 +10,8 @@ import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.audio.VoicePackUiState
 import org.hermestalk.aac.board.GuidedPathwayState
+import org.hermestalk.aac.board.SavedRoutineSnapshot
+import org.hermestalk.aac.board.TileActionType
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.LoadedBoardset
@@ -65,6 +67,8 @@ enum class BackupFeedbackKind {
     IMPORT_SUCCESS,
     RESET_SUCCESS,
     STARTER_SWITCH_SUCCESS,
+    ROUTINE_SWITCH_SUCCESS,
+    ROUTINE_SAVED_SUCCESS,
     ERROR_ZIP_SLIP,
     ERROR_TOO_LARGE,
     ERROR_INVALID_FORMAT,
@@ -120,7 +124,9 @@ data class EditingTileTarget(
     val soundPath: String? = null,
     val stayInFolder: Boolean = false,
     val isInsideFolder: Boolean = false,
-    val sequenceLines: List<String> = emptyList()
+    val sequenceLines: List<String> = emptyList(),
+    val tileActionType: TileActionType = TileActionType.SPEAK_TEXT,
+    val actionPayload: String? = null
 )
 
 data class QuickAddWordState(
@@ -182,7 +188,8 @@ data class CaregiverRuntimeSettings(
     val speechEngineId: String = SpeechEngineId.SYSTEM,
     val neuralSpeakerId: Int = 0,
     val pocketVoiceId: String = PocketVoicePresets.DEFAULT_VOICE_ID,
-    val pocketEnglishVoiceId: String = PocketEnglishVoicePresets.DEFAULT_VOICE_ID
+    val pocketEnglishVoiceId: String = PocketEnglishVoicePresets.DEFAULT_VOICE_ID,
+    val dualChannelAudioPreviewEnabled: Boolean = false
 )
 
 data class CommunicatorUiState(
@@ -205,6 +212,8 @@ data class CommunicatorUiState(
     val isBannerFlipped: Boolean = false,
     val isCaregiverSheetOpen: Boolean = false,
     val isCaregiverSessionUnlocked: Boolean = false,
+    val isRoutineSwitcherOpen: Boolean = false,
+    val savedRoutines: List<SavedRoutineSnapshot> = emptyList(),
     val caregiverSettingsTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARD_DISPLAY,
     val isFindWordOpen: Boolean = false,
     val guidedPathway: GuidedPathwayState? = null,

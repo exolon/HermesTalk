@@ -1,6 +1,7 @@
 package org.hermestalk.aac.audio
 
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import kotlinx.coroutines.CancellationException
@@ -114,7 +115,9 @@ class SherpaNeuralSpeechEngine(
     fun speakWord(
         text: String,
         language: String = SpeechLanguageRouter.LANG_GREEK,
-        overridePackId: String? = null
+        overridePackId: String? = null,
+        preferredDevice: AudioDeviceInfo? = null,
+        audioAttributesOverride: AudioAttributes? = null
     ) {
         val cleaned = text.trim()
         if (cleaned.isEmpty()) {
@@ -125,7 +128,9 @@ class SherpaNeuralSpeechEngine(
             fullText = cleaned,
             wordCount = 0,
             language = SpeechLanguageRouter.normalizeLanguage(language),
-            targetPackId = overridePackId?.takeIf { SpeechEngineId.isNeural(it) } ?: activePackId
+            targetPackId = overridePackId?.takeIf { SpeechEngineId.isNeural(it) } ?: activePackId,
+            preferredDevice = preferredDevice,
+            audioAttributesOverride = audioAttributesOverride
         )
     }
 
@@ -136,7 +141,9 @@ class SherpaNeuralSpeechEngine(
     fun speakSequence(
         words: List<String>,
         language: String = SpeechLanguageRouter.LANG_GREEK,
-        overridePackId: String? = null
+        overridePackId: String? = null,
+        preferredDevice: AudioDeviceInfo? = null,
+        audioAttributesOverride: AudioAttributes? = null
     ) {
         val cleanedWords = words.map { it.trim() }.filter { it.isNotEmpty() }
         if (cleanedWords.isEmpty()) {
@@ -147,7 +154,9 @@ class SherpaNeuralSpeechEngine(
             fullText = cleanedWords.joinToString(" "),
             wordCount = cleanedWords.size,
             language = SpeechLanguageRouter.normalizeLanguage(language),
-            targetPackId = overridePackId?.takeIf { SpeechEngineId.isNeural(it) } ?: activePackId
+            targetPackId = overridePackId?.takeIf { SpeechEngineId.isNeural(it) } ?: activePackId,
+            preferredDevice = preferredDevice,
+            audioAttributesOverride = audioAttributesOverride
         )
     }
 
@@ -199,7 +208,9 @@ class SherpaNeuralSpeechEngine(
         fullText: String,
         wordCount: Int,
         language: String,
-        targetPackId: String
+        targetPackId: String,
+        preferredDevice: AudioDeviceInfo? = null,
+        audioAttributesOverride: AudioAttributes? = null
     ) {
         activeSpeakJob?.cancel()
         pcmPlayer.stop()
@@ -257,7 +268,9 @@ class SherpaNeuralSpeechEngine(
                     wordCount = wordCount,
                     onWordProgress = { idx ->
                         _state.update { it.copy(isSpeaking = true, activeWordIndex = idx) }
-                    }
+                    },
+                    preferredDevice = preferredDevice,
+                    audioAttributesOverride = audioAttributesOverride
                 )
             } catch (_: CancellationException) {
                 pcmPlayer.stop()
@@ -300,7 +313,9 @@ class SherpaNeuralSpeechEngine(
         audio: CachedPcmAudio,
         wordCount: Int,
         appendBreathPause: Boolean,
-        onWordProgress: (Int) -> Unit
+        onWordProgress: (Int) -> Unit,
+        preferredDevice: AudioDeviceInfo? = null,
+        audioAttributesOverride: AudioAttributes? = null
     ) = withContext(Dispatchers.IO) {
         val utteranceId = UUID.randomUUID().toString()
         val pcmToPlay = if (appendBreathPause) {
@@ -318,7 +333,9 @@ class SherpaNeuralSpeechEngine(
                 speed = speechRate,
                 pitch = speechPitch,
                 wordCount = wordCount,
-                onWordProgress = onWordProgress
+                onWordProgress = onWordProgress,
+                preferredDevice = preferredDevice,
+                audioAttributesOverride = audioAttributesOverride
             )
         } catch (_: CancellationException) {
             pcmPlayer.stop()

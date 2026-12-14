@@ -2,6 +2,7 @@ package org.hermestalk.aac.data.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.hermestalk.aac.board.TileActionType
 
 @Serializable
 data class ObfButton(
@@ -27,13 +28,31 @@ data class ObfButton(
     @SerialName("ext_hermestalk_icon_key") val extHermestalkIconKey: String? = null,
     @SerialName("ext_hermestalk_launch_package") val extHermestalkLaunchPackage: String? = null,
     @SerialName("ext_hermestalk_stay_in_folder") val extHermestalkStayInFolder: Boolean = false,
-    @SerialName("ext_hermes_sequence_lines") val extHermesSequenceLines: List<String> = emptyList()
+    @SerialName("ext_hermes_sequence_lines") val extHermesSequenceLines: List<String> = emptyList(),
+    @SerialName("ext_hermes_tile_action") val extHermesTileAction: String? = null,
+    @SerialName("ext_hermes_action_payload") val extHermesActionPayload: String? = null
 ) {
     val spokenText: String
         get() = vocalization?.takeIf { it.isNotBlank() } ?: label
 
     val stayInFolder: Boolean
         get() = extHermestalkStayInFolder
+
+    val resolvedTileActionType: TileActionType
+        get() {
+            val explicit = TileActionType.fromPersisted(extHermesTileAction)
+            if (explicit != null) return explicit
+            if (!extHermestalkLaunchPackage.isNullOrBlank() || extHermesBehavior?.kind == BehaviorKind.LAUNCH_APP) {
+                return TileActionType.OPEN_APP
+            }
+            return TileActionType.SPEAK_TEXT
+        }
+
+    val isSoundEffectTile: Boolean
+        get() = !isFolder && resolvedTileActionType == TileActionType.SOUND_EFFECT
+
+    val isSystemMacroTile: Boolean
+        get() = !isFolder && resolvedTileActionType == TileActionType.SYSTEM_MACRO
 
     val effectiveSequenceLines: List<String>
         get() {
@@ -43,14 +62,17 @@ data class ObfButton(
         }
 
     val isSequenceTile: Boolean
-        get() = !isFolder && !isLaunchApp && effectiveSequenceLines.isNotEmpty()
+        get() = !isFolder && resolvedTileActionType == TileActionType.SPEAK_TEXT && effectiveSequenceLines.isNotEmpty()
 
     val isFolder: Boolean
         get() = loadBoard != null || extHermesBehavior?.kind == BehaviorKind.FOLDER
 
     val isLaunchApp: Boolean
-        get() = !extHermestalkLaunchPackage.isNullOrBlank() ||
-            extHermesBehavior?.kind == BehaviorKind.LAUNCH_APP
+        get() = !isFolder && (
+            resolvedTileActionType == TileActionType.OPEN_APP ||
+                !extHermestalkLaunchPackage.isNullOrBlank() ||
+                extHermesBehavior?.kind == BehaviorKind.LAUNCH_APP
+            )
 
     val isHiddenSlot: Boolean
         get() = extHermesVisibility == Visibility.HIDDEN_SLOT || extHermestalkHidden == true

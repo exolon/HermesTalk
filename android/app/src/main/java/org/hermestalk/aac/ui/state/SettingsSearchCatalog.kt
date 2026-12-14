@@ -7,6 +7,7 @@ import org.hermestalk.aac.symbols.GreekQueryNormalizer
  */
 object SettingCardId {
     // Board & Display
+    const val ROUTINE_SWITCHER = "routine_switcher"
     const val EDIT_MODE = "edit_mode"
     const val EXPLORE_MODE = "explore_mode"
     const val FIND_WORD = "find_word"
@@ -40,6 +41,7 @@ object SettingCardId {
 
     // Voices & Speech
     const val SPEECH_ENGINE = "speech_engine"
+    const val DUAL_CHANNEL_AUDIO_PREVIEW = "dual_channel_audio_preview"
     const val SPEECH_RATE_PITCH = "speech_rate_pitch"
     const val FOLDER_NAV_SOUND = "folder_nav_sound"
     const val AUDIO_CACHE = "audio_cache"
@@ -82,6 +84,15 @@ data class SettingsSearchEntry(
 object SettingsSearchCatalog {
 
     val entries: List<SettingsSearchEntry> = listOf(
+        SettingsSearchEntry(
+            id = SettingCardId.ROUTINE_SWITCHER,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Switch Routine / Context",
+            titleEl = "Εναλλαγή Ρουτίνας / Πλαισίου",
+            descEn = "Quickly switch between Home, Car / Travel, English, or saved custom routine board snapshots.",
+            descEl = "Γρήγορη εναλλαγή μεταξύ Αρχικής, Αυτοκινήτου, Αγγλικών ή αποθηκευμένων ρουτινών πίνακα.",
+            keywords = listOf("routine", "context", "switch", "morning", "afternoon", "evening", "travel", "snapshot", "ρουτινα", "εναλλαγη", "πλαισιο", "ταξιδι", "πρωι", "απογευμα")
+        ),
         SettingsSearchEntry(
             id = SettingCardId.FIND_WORD,
             tab = CaregiverSettingsTab.BOARD_DISPLAY,
@@ -360,6 +371,15 @@ object SettingsSearchCatalog {
             descEn = "Select Android System TTS, Supertonic 3, Pocket TTS Greek, or Pocket TTS English with automatic bilingual routing.",
             descEl = "Επιλέξτε Φωνή Συστήματος, Supertonic 3, Pocket TTS Ελληνικά ή Pocket TTS Αγγλικά με αυτόματη δίγλωσση εκφώνηση.",
             keywords = listOf("voice", "tts", "speech", "supertonic", "pocket", "athina", "kostas", "alba", "kyutai", "english", "bilingual", "φωνη", "ομιλια", "αθηνα", "κωστας", "αγγλικη", "αγγλικα", "διγλωσση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.DUAL_CHANNEL_AUDIO_PREVIEW,
+            tab = CaregiverSettingsTab.VOICES_SPEECH,
+            titleEn = "Dual-Channel Audio Preview",
+            titleEl = "Διπλό Κανάλι Ήχου (Προεπισκόπηση σε Ακουστικά)",
+            descEn = "Play private tile-tap cues to a connected headset while routing Message Strip Speak to the main speaker.",
+            descEl = "Αναπαραγωγή ιδιωτικής προεπισκόπησης πλακιδίων στα ακουστικά και εκφώνηση της φράσης από το κύριο ηχείο.",
+            keywords = listOf("dual channel", "dual", "headphone", "headset", "earpiece", "preview", "auditory", "speaker", "ακουστικα", "προεπισκοπηση", "διπλο καναλι", "ηχειο")
         ),
         SettingsSearchEntry(
             id = SettingCardId.SPEECH_RATE_PITCH,

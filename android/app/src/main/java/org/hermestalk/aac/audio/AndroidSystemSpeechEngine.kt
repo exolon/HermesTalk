@@ -131,20 +131,29 @@ class AndroidSystemSpeechEngine(
         speakWord(text = text, language = SpeechLanguageRouter.LANG_GREEK)
     }
 
-    fun speakWord(text: String, language: String) {
+    fun speakWord(text: String, language: String, audioAttributesOverride: AudioAttributes? = null) {
         val cleaned = text.trim()
         if (!isInitialized || cleaned.isEmpty()) {
             onSpeechFinished()
             return
         }
-        speakInternal(fullText = cleaned, spans = emptyList(), language = language)
+        speakInternal(
+            fullText = cleaned,
+            spans = emptyList(),
+            language = language,
+            audioAttributesOverride = audioAttributesOverride
+        )
     }
 
     override fun speakSequence(words: List<String>) {
         speakSequence(words = words, language = SpeechLanguageRouter.LANG_GREEK)
     }
 
-    fun speakSequence(words: List<String>, language: String) {
+    fun speakSequence(
+        words: List<String>,
+        language: String,
+        audioAttributesOverride: AudioAttributes? = null
+    ) {
         if (!isInitialized) {
             onSpeechFinished()
             return
@@ -170,7 +179,12 @@ class AndroidSystemSpeechEngine(
             onSpeechFinished()
             return
         }
-        speakInternal(fullText = builder.toString(), spans = spans, language = language)
+        speakInternal(
+            fullText = builder.toString(),
+            spans = spans,
+            language = language,
+            audioAttributesOverride = audioAttributesOverride
+        )
     }
 
     override fun stop() {
@@ -308,10 +322,16 @@ class AndroidSystemSpeechEngine(
         }
     }
 
-    private fun speakInternal(fullText: String, spans: List<WordSpan>, language: String) {
+    private fun speakInternal(
+        fullText: String,
+        spans: List<WordSpan>,
+        language: String,
+        audioAttributesOverride: AudioAttributes? = null
+    ) {
         val utteranceId = UUID.randomUUID().toString()
         focusLifecycle.onSpeechStarting(utteranceId)
         currentWordSpans = spans
+        tts.setAudioAttributes(audioAttributesOverride ?: speechAudioAttributes)
         applyVoiceForLanguage(language)
         tts.setSpeechRate(speechRate)
         tts.setPitch(speechPitch)

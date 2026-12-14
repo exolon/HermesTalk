@@ -1,6 +1,7 @@
 package org.hermestalk.aac.audio
 
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.media.PlaybackParams
@@ -23,7 +24,9 @@ class AudioTrackPcmPlayer(
         speed: Float,
         pitch: Float,
         wordCount: Int,
-        onWordProgress: (Int) -> Unit
+        onWordProgress: (Int) -> Unit,
+        preferredDevice: AudioDeviceInfo? = null,
+        audioAttributesOverride: AudioAttributes? = null
     ) {
         if (pcm16.isEmpty() || sampleRate <= 0) return
         cancelled.set(false)
@@ -42,12 +45,15 @@ class AudioTrackPcmPlayer(
             .build()
 
         val track = AudioTrack.Builder()
-            .setAudioAttributes(audioAttributes)
+            .setAudioAttributes(audioAttributesOverride ?: audioAttributes)
             .setAudioFormat(format)
             .setTransferMode(AudioTrack.MODE_STREAM)
             .setBufferSizeInBytes(bufferBytes)
             .build()
 
+        if (preferredDevice != null) {
+            runCatching { track.preferredDevice = preferredDevice }
+        }
         activeTrackRef.set(track)
         try {
             val safeSpeed = speed.coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE)
