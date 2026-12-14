@@ -7,19 +7,25 @@ object SpeechEngineId {
     const val SYSTEM = "system"
     const val SUPERTONIC = "supertonic-3-int8"
     const val POCKET_GREEK = "pocket-greek-mixed"
+    const val POCKET_ENGLISH = "pocket-en-int8"
 
     fun isNeural(engineId: String): Boolean =
-        engineId == SUPERTONIC || engineId == POCKET_GREEK
+        engineId == SUPERTONIC || engineId == POCKET_GREEK || engineId == POCKET_ENGLISH
+
+    fun isPocket(engineId: String): Boolean =
+        engineId == POCKET_GREEK || engineId == POCKET_ENGLISH
 
     fun resolveEffectiveEngineId(
         requestedEngineId: String,
         isSupertonicInstalled: Boolean,
         isPocketInstalled: Boolean = false,
-        isPocketRamEligible: Boolean = true
+        isPocketRamEligible: Boolean = true,
+        isPocketEnglishInstalled: Boolean = false
     ): String {
         return when (requestedEngineId) {
             SUPERTONIC -> if (isSupertonicInstalled) SUPERTONIC else SYSTEM
             POCKET_GREEK -> if (isPocketInstalled && isPocketRamEligible) POCKET_GREEK else SYSTEM
+            POCKET_ENGLISH -> if (isPocketEnglishInstalled && isPocketRamEligible) POCKET_ENGLISH else SYSTEM
             else -> SYSTEM
         }
     }
@@ -116,6 +122,34 @@ object PocketVoicePresets {
     fun labelFor(voiceId: String): String {
         val safe = sanitizeVoiceId(voiceId)
         return presets.firstOrNull { it.voiceId == safe }?.label ?: "Athina"
+    }
+}
+
+object PocketEnglishVoicePresets {
+    const val DEFAULT_VOICE_ID = "alba"
+
+    // Kyutai's 8 official Pocket TTS English voices (F53b)
+    val presets: List<PocketVoicePreset> = listOf(
+        PocketVoicePreset("alba", "Alba", "Female · Casual & Clear", "female"),
+        PocketVoicePreset("marius", "Marius", "Male · Warm & Natural", "male"),
+        PocketVoicePreset("javert", "Javert", "Male · Deep & Crisp", "male"),
+        PocketVoicePreset("jean", "Jean", "Male · Conversational", "male"),
+        PocketVoicePreset("fantine", "Fantine", "Female · Gentle", "female"),
+        PocketVoicePreset("cosette", "Cosette", "Female · Expressive", "female"),
+        PocketVoicePreset("eponine", "Eponine", "Female · Bright", "female"),
+        PocketVoicePreset("azelma", "Azelma", "Female · Calm", "female")
+    )
+
+    private val allowedIds: Set<String> = presets.map { it.voiceId }.toSet()
+
+    fun sanitizeVoiceId(voiceId: String?): String {
+        val normalized = voiceId?.trim()?.lowercase()
+        return if (normalized != null && normalized in allowedIds) normalized else DEFAULT_VOICE_ID
+    }
+
+    fun labelFor(voiceId: String): String {
+        val safe = sanitizeVoiceId(voiceId)
+        return presets.firstOrNull { it.voiceId == safe }?.label ?: "Alba"
     }
 }
 

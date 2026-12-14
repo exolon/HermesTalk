@@ -123,41 +123,61 @@ object SpeechLanguageRouter {
 
     /**
      * Resolves the deterministic target engine and language for a given active engine and utterance language.
-     * Ensures Greek-only [SpeechEngineId.POCKET_GREEK] is never fed English text.
+     * - Greek-only [SpeechEngineId.POCKET_GREEK] is never fed English text.
+     * - English-only [SpeechEngineId.POCKET_ENGLISH] is never fed Greek text.
+     * - For `"en"` when Pocket TTS (Greek or English) is selected, routes to
+     *   Pocket TTS English -> Supertonic 3 `"en"` -> Android System English.
+     * - For `"el"` when Pocket TTS English is selected, routes to
+     *   Pocket TTS Greek -> Supertonic 3 `"el"` -> Android System Greek.
      */
     fun resolveRoute(
         requestedEngineId: String,
         language: String,
         isSupertonicInstalled: Boolean,
         isPocketInstalled: Boolean,
-        isPocketRamEligible: Boolean = true
+        isPocketRamEligible: Boolean = true,
+        isPocketEnglishInstalled: Boolean = false
     ): SpeechRoute {
         val lang = normalizeLanguage(language)
         val effectiveActive = SpeechEngineId.resolveEffectiveEngineId(
             requestedEngineId = requestedEngineId,
             isSupertonicInstalled = isSupertonicInstalled,
             isPocketInstalled = isPocketInstalled,
-            isPocketRamEligible = isPocketRamEligible
+            isPocketRamEligible = isPocketRamEligible,
+            isPocketEnglishInstalled = isPocketEnglishInstalled
         )
+        val pocketElReady = isPocketInstalled && isPocketRamEligible
+        val pocketEnReady = isPocketEnglishInstalled && isPocketRamEligible
 
         if (lang == LANG_GREEK) {
-            return SpeechRoute(engineId = effectiveActive, language = LANG_GREEK)
+            val greekEngine = when (effectiveActive) {
+                SpeechEngineId.POCKET_ENGLISH -> when {
+                    pocketElReady -> SpeechEngineId.POCKET_GREEK
+                    isSupertonicInstalled -> SpeechEngineId.SUPERTONIC
+                    else -> SpeechEngineId.SYSTEM
+                }
+                else -> effectiveActive
+            }
+            return SpeechRoute(engineId = greekEngine, language = LANG_GREEK)
         }
 
         val englishEngine = when (effectiveActive) {
-            SpeechEngineId.SUPERTONIC -> SpeechEngineId.SUPERTONIC
-            SpeechEngineId.POCKET_GREEK -> {
-                if (isSupertonicInstalled) SpeechEngineId.SUPERTONIC else SpeechEngineId.SYSTEM
+            SpeechEngineId.POCKET_ENGLISH -> SpeechEngineId.POCKET_ENGLISH
+            SpeechEngineId.POCKET_GREEK -> when {
+                pocketEnReady -> SpeechEngineId.POCKET_ENGLISH
+                isSupertonicInstalled -> SpeechEngineId.SUPERTONIC
+                else -> SpeechEngineId.SYSTEM
             }
+            SpeechEngineId.SUPERTONIC -> SpeechEngineId.SUPERTONIC
             else -> SpeechEngineId.SYSTEM
         }
         return SpeechRoute(engineId = englishEngine, language = LANG_ENGLISH)
     }
 
     /**
-     * Resolves language-tagged neural [PrewarmItem] entries for visible Home/Core tiles (F53a).
-     * Tiles that route to Android System TTS are skipped cleanly so Greek-only Pocket TTS
-     * never pre-warms English utterances.
+     * Resolves language-tagged neural [PrewarmItem] entries for visible Home/Core tiles (F53a / F53b).
+     * Tiles that route to Android System TTS are skipped cleanly so single-language Pocket packs
+     * never pre-warm utterances in the wrong language.
      */
     fun planPrewarmItems(
         utterances: List<String>,
@@ -167,7 +187,9 @@ object SpeechLanguageRouter {
         pocketVoiceId: String,
         isSupertonicInstalled: Boolean,
         isPocketInstalled: Boolean,
-        isPocketRamEligible: Boolean = true
+        isPocketRamEligible: Boolean = true,
+        pocketEnglishVoiceId: String = PocketEnglishVoicePresets.DEFAULT_VOICE_ID,
+        isPocketEnglishInstalled: Boolean = false
     ): List<PrewarmItem> = utterances.mapNotNull { text ->
         val lang = detectLanguage(text, boardLocale)
         val route = resolveRoute(
@@ -175,11 +197,13 @@ object SpeechLanguageRouter {
             language = lang,
             isSupertonicInstalled = isSupertonicInstalled,
             isPocketInstalled = isPocketInstalled,
-            isPocketRamEligible = isPocketRamEligible
+            isPocketRamEligible = isPocketRamEligible,
+            isPocketEnglishInstalled = isPocketEnglishInstalled
         )
         if (!SpeechEngineId.isNeural(route.engineId)) return@mapNotNull null
         val voiceKey = when (route.engineId) {
             SpeechEngineId.POCKET_GREEK -> pocketVoiceId
+            SpeechEngineId.POCKET_ENGLISH -> pocketEnglishVoiceId
             else -> supertonicSpeakerId.toString()
         }
         PrewarmItem(engineId = route.engineId, voiceKey = voiceKey, text = text, language = route.language)

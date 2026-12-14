@@ -10,7 +10,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -47,6 +46,7 @@ class SpeechCoordinator(
     private val _requestedEngineId = MutableStateFlow(SpeechEngineId.SYSTEM)
     private val _neuralSpeakerId = MutableStateFlow(0)
     private val _pocketVoiceId = MutableStateFlow(PocketVoicePresets.DEFAULT_VOICE_ID)
+    private val _pocketEnglishVoiceId = MutableStateFlow(PocketEnglishVoicePresets.DEFAULT_VOICE_ID)
     private val _cacheSizeBytes = MutableStateFlow(audioCache.currentSizeBytes())
     private val _mixedPlaybackActive = MutableStateFlow(false)
     private val _mixedActiveWordIndex = MutableStateFlow<Int?>(null)
@@ -104,69 +104,24 @@ class SpeechCoordinator(
 
     private fun observeCombinedState() {
         coordinatorScope.launch {
-            val packAndEngineFlow = combine(
-                systemEngine.state,
-                neuralEngine.state,
-                voicePackManager.supertonicState,
-                voicePackManager.pocketState
-            ) { sys, neural, supertonicPack, pocketPack ->
-                EngineAndPackBundle(sys, neural, supertonicPack, pocketPack)
-            }
-
-            val metaFlow = combine(
-                _requestedEngineId,
-                _neuralSpeakerId,
-                _pocketVoiceId,
-                prewarmWorker.progress,
-                _cacheSizeBytes
-            ) { req, sid, pocketVoice, prewarm, cacheBytes ->
-                CoordinatorMeta(req, sid, pocketVoice, prewarm, cacheBytes)
-            }
-
-            val audioClipFlow = combine(
-                tileAudioPlayer.isPlaying,
-                _mixedPlaybackActive,
-                _mixedActiveWordIndex
-            ) { clipPlaying, mixedActive, mixedIdx ->
-                Triple(clipPlaying, mixedActive, mixedIdx)
-            }
-
-            combine(packAndEngineFlow, metaFlow, audioClipFlow) { bundle, meta, (clipPlaying, mixedActive, mixedIdx) ->
-                val effectiveEngine = SpeechEngineId.resolveEffectiveEngineId(
-                    requestedEngineId = meta.requestedEngineId,
-                    isSupertonicInstalled = bundle.supertonicPack.isInstalled,
-                    isPocketInstalled = bundle.pocketPack.isInstalled,
-                    isPocketRamEligible = isPocketRamEligible
-                )
-                val usingNeural = SpeechEngineId.isNeural(effectiveEngine)
-                if (usingNeural) {
-                    neuralEngine.setActivePack(effectiveEngine)
-                }
-                val engineSpeaking = bundle.neural.isSpeaking || bundle.sys.isSpeaking
-                val engineWordIdx = when {
-                    bundle.neural.isSpeaking -> bundle.neural.activeWordIndex
-                    bundle.sys.isSpeaking -> bundle.sys.activeWordIndex
-                    else -> null
-                }
-                SpeechState(
-                    isSpeaking = mixedActive || clipPlaying || engineSpeaking,
-                    activeWordIndex = if (mixedActive) mixedIdx else engineWordIdx,
-                    voiceStatus = bundle.sys.voiceStatus,
-                    availableVoices = bundle.sys.availableVoices,
-                    selectedVoiceName = bundle.sys.selectedVoiceName,
-                    availableEnglishVoices = bundle.sys.availableEnglishVoices,
-                    selectedEnglishVoiceName = bundle.sys.selectedEnglishVoiceName,
-                    activeEngineId = effectiveEngine,
-                    neuralSpeakerId = meta.neuralSpeakerId,
-                    pocketVoiceId = meta.pocketVoiceId,
-                    lastLatency = if (usingNeural) bundle.neural.lastLatency else null,
-                    supertonicPackState = bundle.supertonicPack,
-                    pocketPackState = bundle.pocketPack,
-                    isPocketRamEligible = isPocketRamEligible,
-                    prewarmProgress = meta.prewarm,
-                    cacheSizeBytes = meta.cacheSizeBytes
-                )
-            }.collect { combined ->
+            SpeechStateMerger.combineState(
+                systemState = systemEngine.state,
+                neuralState = neuralEngine.state,
+                supertonicPackState = voicePackManager.supertonicState,
+                pocketPackState = voicePackManager.pocketState,
+                pocketEnglishPackState = voicePackManager.pocketEnglishState,
+                requestedEngineId = _requestedEngineId,
+                neuralSpeakerId = _neuralSpeakerId,
+                pocketVoiceId = _pocketVoiceId,
+                pocketEnglishVoiceId = _pocketEnglishVoiceId,
+                prewarmProgress = prewarmWorker.progress,
+                cacheSizeBytes = _cacheSizeBytes,
+                clipPlaying = tileAudioPlayer.isPlaying,
+                mixedPlaybackActive = _mixedPlaybackActive,
+                mixedActiveWordIndex = _mixedActiveWordIndex,
+                isPocketRamEligible = isPocketRamEligible,
+                onEffectiveNeuralEngine = { neuralEngine.setActivePack(it) }
+            ).collect { combined ->
                 _speechState.value = combined
             }
         }
@@ -194,15 +149,13 @@ class SpeechCoordinator(
             dispatchSequenceByRoute(run.words, resolveRouteForLanguage(run.language))
             return
         }
-        // Mixed-script phrase (e.g. "Θέλω YouTube"): speak each language run sequentially with word highlighting
+        // Mixed-script phrase (e.g. "Θέλω YouTube"): resolve routes upfront & overlap synthesis with playback (T92)
         systemEngine.stop()
         neuralEngine.stop()
         _mixedPlaybackActive.value = true
         mixedPlaybackJob = coordinatorScope.launch {
             try {
-                for (run in runs) {
-                    playLanguageRunAndAwait(run.words, run.startWordIndex, run.language)
-                }
+                playLanguageRunsWithLookahead(runs)
             } finally {
                 _mixedPlaybackActive.value = false
                 _mixedActiveWordIndex.value = null
@@ -285,42 +238,56 @@ class SpeechCoordinator(
 
     private suspend fun playTtsSegmentAndAwait(words: List<String>, startWordIndex: Int) {
         val runs = SpeechLanguageRouter.splitByLanguage(words, activeBoardLocale, startWordIndex)
-        for (run in runs) {
-            playLanguageRunAndAwait(run.words, run.startWordIndex, run.language)
-        }
+        playLanguageRunsWithLookahead(runs)
     }
 
-    private suspend fun playLanguageRunAndAwait(words: List<String>, startWordIndex: Int, language: String) {
-        if (words.isEmpty()) return
-        val route = resolveRouteForLanguage(language)
-        val usingNeural = SpeechEngineId.isNeural(route.engineId)
-        _mixedActiveWordIndex.value = startWordIndex
-        dispatchSequenceByRoute(words, route)
+    private suspend fun playLanguageRunsWithLookahead(runs: List<LanguageTokenRun>) {
+        if (runs.isEmpty()) return
+        val planned = runs.map { run ->
+            PlannedLanguageRun(
+                words = run.words,
+                startWordIndex = run.startWordIndex,
+                route = resolveRouteForLanguage(run.language)
+            )
+        }
+        LookaheadSpeechRunner.playRunsWithLookahead(
+            runs = planned,
+            prepareNeuralAudio = { route, text ->
+                neuralEngine.prepareAudioForRun(route.engineId, route.language, text)
+            },
+            playNeuralAudio = { audio, wordCount, startWordIndex, appendPause ->
+                systemEngine.stop()
+                _mixedActiveWordIndex.value = startWordIndex
+                neuralEngine.playPreparedAndAwait(
+                    audio = audio,
+                    wordCount = wordCount,
+                    appendBreathPause = appendPause,
+                    onWordProgress = { relIdx ->
+                        _mixedActiveWordIndex.value = startWordIndex + relIdx
+                    }
+                )
+            },
+            playSystemRun = { words, startWordIndex, language ->
+                playSystemRunAndAwait(words, startWordIndex, language)
+            }
+        )
+    }
 
+    private suspend fun playSystemRunAndAwait(words: List<String>, startWordIndex: Int, language: String) {
+        if (words.isEmpty()) return
+        neuralEngine.stop()
+        _mixedActiveWordIndex.value = startWordIndex
+        systemEngine.speakSequence(words = words, language = language)
         val observerJob = coordinatorScope.launch {
-            if (usingNeural) {
-                neuralEngine.state.collect { snap ->
-                    if (snap.isSpeaking) {
-                        _mixedActiveWordIndex.value = startWordIndex + (snap.activeWordIndex ?: 0)
-                    }
-                }
-            } else {
-                systemEngine.state.collect { snap ->
-                    if (snap.isSpeaking) {
-                        _mixedActiveWordIndex.value = startWordIndex + (snap.activeWordIndex ?: 0)
-                    }
+            systemEngine.state.collect { snap ->
+                if (snap.isSpeaking) {
+                    _mixedActiveWordIndex.value = startWordIndex + (snap.activeWordIndex ?: 0)
                 }
             }
         }
         try {
-            withTimeoutOrNull(1_500L) {
-                if (usingNeural) neuralEngine.state.first { it.isSpeaking }
-                else systemEngine.state.first { it.isSpeaking }
-            }
-            withTimeoutOrNull(25_000L) {
-                if (usingNeural) neuralEngine.state.first { !it.isSpeaking }
-                else systemEngine.state.first { !it.isSpeaking }
-            }
+            withTimeoutOrNull(1_500L) { systemEngine.state.first { it.isSpeaking } }
+            withTimeoutOrNull(25_000L) { systemEngine.state.first { !it.isSpeaking } }
         } finally {
             observerJob.cancel()
         }
@@ -368,6 +335,13 @@ class SpeechCoordinator(
         triggerHomePrewarmIfApplicable()
     }
 
+    override fun setPocketEnglishVoice(voiceId: String) {
+        val safeVoice = PocketEnglishVoicePresets.sanitizeVoiceId(voiceId)
+        _pocketEnglishVoiceId.value = safeVoice
+        neuralEngine.setPocketEnglishVoiceId(safeVoice)
+        triggerHomePrewarmIfApplicable()
+    }
+
     override fun updatePrewarmBoards(coreBoard: ObfBoard?, homeBoard: ObfBoard?) {
         prewarmCoreBoard = coreBoard
         prewarmHomeBoard = homeBoard
@@ -376,12 +350,17 @@ class SpeechCoordinator(
     }
 
     override fun startVoicePackDownload(packId: String) {
-        if (packId == SpeechEngineId.POCKET_GREEK && !isPocketRamEligible) return
+        if (SpeechEngineId.isPocket(packId) && !isPocketRamEligible) return
         voicePackManager.startDownload(
             packId = packId,
             onInstalled = {
-                _requestedEngineId.value = packId
-                neuralEngine.setActivePack(packId)
+                // Installing Pocket English while Pocket Greek is active keeps Greek active & enables instant English routing
+                val keepCurrent = packId == SpeechEngineId.POCKET_ENGLISH &&
+                    _requestedEngineId.value == SpeechEngineId.POCKET_GREEK
+                if (!keepCurrent) {
+                    _requestedEngineId.value = packId
+                    neuralEngine.setActivePack(packId)
+                }
                 triggerHomePrewarmIfApplicable()
             }
         )
@@ -436,7 +415,8 @@ class SpeechCoordinator(
             requestedEngineId = requested,
             isSupertonicInstalled = voicePackManager.isPackInstalled(SpeechEngineId.SUPERTONIC),
             isPocketInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_GREEK),
-            isPocketRamEligible = isPocketRamEligible
+            isPocketRamEligible = isPocketRamEligible,
+            isPocketEnglishInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_ENGLISH)
         )
 
     private fun resolveRouteForLanguage(language: String): SpeechRoute =
@@ -445,7 +425,8 @@ class SpeechCoordinator(
             language = language,
             isSupertonicInstalled = voicePackManager.isPackInstalled(SpeechEngineId.SUPERTONIC),
             isPocketInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_GREEK),
-            isPocketRamEligible = isPocketRamEligible
+            isPocketRamEligible = isPocketRamEligible,
+            isPocketEnglishInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_ENGLISH)
         )
 
     private fun dispatchWordByRoute(text: String, route: SpeechRoute) {
@@ -478,23 +459,10 @@ class SpeechCoordinator(
             pocketVoiceId = _pocketVoiceId.value,
             isSupertonicInstalled = voicePackManager.isPackInstalled(SpeechEngineId.SUPERTONIC),
             isPocketInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_GREEK),
-            isPocketRamEligible = isPocketRamEligible
+            isPocketRamEligible = isPocketRamEligible,
+            pocketEnglishVoiceId = _pocketEnglishVoiceId.value,
+            isPocketEnglishInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_ENGLISH)
         )
         if (items.isNotEmpty()) prewarmWorker.startItems(items) else prewarmWorker.cancel()
     }
-
-    private data class EngineAndPackBundle(
-        val sys: SystemTtsSnapshot,
-        val neural: NeuralPlaybackSnapshot,
-        val supertonicPack: VoicePackUiState,
-        val pocketPack: VoicePackUiState
-    )
-
-    private data class CoordinatorMeta(
-        val requestedEngineId: String,
-        val neuralSpeakerId: Int,
-        val pocketVoiceId: String,
-        val prewarm: PrewarmProgress,
-        val cacheSizeBytes: Long
-    )
 }

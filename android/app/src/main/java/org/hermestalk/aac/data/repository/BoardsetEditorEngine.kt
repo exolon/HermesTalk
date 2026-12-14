@@ -34,13 +34,15 @@ object BoardsetEditorEngine {
         styleId: String?,
         launchPackageName: String? = null,
         customColorHex: String? = null,
-        stayInFolder: Boolean? = null
+        stayInFolder: Boolean? = null,
+        sequenceLines: List<String>? = null
     ): LoadedBoardset {
         val board = boardset.boardsById[boardId] ?: return boardset
         val cleanLabel = displayLabel.trim()
         if (cleanLabel.isEmpty()) return boardset
         val cleanVocalization = spokenTextOverride?.trim()?.takeIf { it.isNotEmpty() }
         val cleanPkg = launchPackageName?.trim()?.takeIf { it.isNotEmpty() }
+        val cleanSeq = sequenceLines?.map { it.trim() }?.filter { it.isNotEmpty() }
         val (bgColor, borderColor) = FitzgeraldPresets.obfColorsFor(styleId, customColorHex)
 
         var linkedChildBoardId: String? = null
@@ -50,6 +52,11 @@ object BoardsetEditorEngine {
             } else {
                 linkedChildBoardId = btn.loadBoard?.id
                 val isAppTile = !btn.isFolder && cleanPkg != null
+                val resolvedSeq = if (btn.isFolder || isAppTile) {
+                    emptyList()
+                } else {
+                    cleanSeq ?: btn.extHermesSequenceLines
+                }
                 btn.copy(
                     label = cleanLabel,
                     vocalization = if (btn.isFolder) null else cleanVocalization,
@@ -60,10 +67,15 @@ object BoardsetEditorEngine {
                     extHermesBehavior = when {
                         btn.isFolder -> btn.extHermesBehavior
                         isAppTile -> HermesBehavior(kind = ObfButton.BehaviorKind.LAUNCH_APP, speakOnTap = true)
+                        resolvedSeq.isNotEmpty() -> HermesBehavior(
+                            kind = ObfButton.BehaviorKind.SEQUENCE_LIST,
+                            speakOnTap = true
+                        )
                         else -> HermesBehavior(kind = ObfButton.BehaviorKind.WORD, speakOnTap = true)
                     },
                     extHermestalkLaunchPackage = if (btn.isFolder) null else cleanPkg,
-                    extHermestalkStayInFolder = if (btn.isFolder) false else (stayInFolder ?: btn.extHermestalkStayInFolder)
+                    extHermestalkStayInFolder = if (btn.isFolder) false else (stayInFolder ?: btn.extHermestalkStayInFolder),
+                    extHermesSequenceLines = resolvedSeq
                 )
             }
         }

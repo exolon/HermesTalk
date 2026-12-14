@@ -56,9 +56,11 @@ data class SpeechState(
     val activeEngineId: String = SpeechEngineId.SYSTEM,
     val neuralSpeakerId: Int = 0,
     val pocketVoiceId: String = PocketVoicePresets.DEFAULT_VOICE_ID,
+    val pocketEnglishVoiceId: String = PocketEnglishVoicePresets.DEFAULT_VOICE_ID,
     val lastLatency: SynthesisLatencyInfo? = null,
     val supertonicPackState: VoicePackUiState = VoicePackUiState(),
     val pocketPackState: VoicePackUiState = VoicePackUiState(),
+    val pocketEnglishPackState: VoicePackUiState = VoicePackUiState(),
     val isPocketRamEligible: Boolean = true,
     val prewarmProgress: PrewarmProgress = PrewarmProgress(),
     val cacheSizeBytes: Long = 0L
@@ -94,6 +96,8 @@ interface TtsSpeaker {
     fun setNeuralSpeaker(sid: Int)
 
     fun setPocketVoice(voiceId: String)
+
+    fun setPocketEnglishVoice(voiceId: String) {}
 
     fun updatePrewarmBoards(coreBoard: ObfBoard?, homeBoard: ObfBoard?)
 

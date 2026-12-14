@@ -63,6 +63,7 @@ internal fun SettingsSearchResultsList(
     lastAppliedSymbolPackId: String?,
     supertonicPackState: VoicePackUiState,
     pocketPackState: VoicePackUiState,
+    pocketEnglishPackState: VoicePackUiState = VoicePackUiState(),
     isPocketRamEligible: Boolean,
     cacheSizeBytes: Long,
     symbolPacks: SymbolPacksSnapshot,
@@ -109,6 +110,7 @@ internal fun SettingsSearchResultsList(
     onKeyboardSpeakOnSpaceChange: (Boolean) -> Unit,
     onKeyboardUppercaseKeycapsChange: (Boolean) -> Unit,
     onRequireCaregiverLockChange: (Boolean) -> Unit = {},
+    onCaregiverAutoRelockMinutesChange: (Int) -> Unit = {},
     onRunSetupWizard: () -> Unit,
     onFolderNavSoundChange: (Boolean) -> Unit,
     onSelectSpeechEngine: (String) -> Unit,
@@ -332,6 +334,12 @@ internal fun SettingsSearchResultsList(
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
+                SettingCardId.CAREGIVER_AUTO_RELOCK -> CaregiverAutoRelockSettingsCard(
+                    autoRelockMinutes = settings.caregiverAutoRelockMinutes,
+                    onAutoRelockMinutesChange = onCaregiverAutoRelockMinutesChange,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
                 SettingCardId.SCREEN_PINNING -> ScreenPinningSettingsCard(
                     status = lockdownStatus,
                     onToggleScreenPinning = onToggleScreenPinning,
@@ -371,6 +379,7 @@ internal fun SettingsSearchResultsList(
                     visibleEngineId = visibleEngineId,
                     supertonicInstalled = supertonicPackState.isInstalled,
                     pocketInstalled = pocketPackState.isInstalled,
+                    pocketEnglishInstalled = pocketEnglishPackState.isInstalled,
                     isPocketRamEligible = isPocketRamEligible,
                     onViewEngine = {
                         viewedEngineId = it

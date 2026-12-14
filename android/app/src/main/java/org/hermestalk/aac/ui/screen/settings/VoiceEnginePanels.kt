@@ -358,7 +358,8 @@ internal fun NeuralEnginePanel(
     onStartDownload: () -> Unit,
     onCancelDownload: () -> Unit,
     onDeletePack: () -> Unit,
-    onTestVoice: () -> Unit
+    onTestVoice: () -> Unit,
+    testButtonLabel: String? = null
 ) {
     SettingsCard {
         Column(
@@ -561,7 +562,7 @@ internal fun NeuralEnginePanel(
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.action_test_voice))
+                            Text(testButtonLabel ?: stringResource(R.string.action_test_voice))
                         }
                         if (lastLatency != null) {
                             Surface(

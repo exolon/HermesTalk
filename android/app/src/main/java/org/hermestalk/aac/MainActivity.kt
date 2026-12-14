@@ -238,6 +238,7 @@ class MainActivity : AppCompatActivity() {
                         },
                         onRelockCaregiverSession = viewModel::relockCaregiverSession,
                         onRequireCaregiverLockChange = viewModel::setRequireCaregiverLock,
+                        onCaregiverAutoRelockMinutesChange = viewModel::setCaregiverAutoRelockMinutes,
                         onSelectCaregiverTab = viewModel::selectCaregiverTab,
                         onCloseCaregiverSheet = viewModel::closeCaregiverSheet,
                         onEnterEditMode = viewModel::enterEditMode,
@@ -252,9 +253,9 @@ class MainActivity : AppCompatActivity() {
                             cancelActiveVoiceRecording()
                             viewModel.openFolderFromEditSheet()
                         },
-                        onSaveEditingTileDetails = { label, spoken, styleId, launchPkg, customHex, stayInFolder ->
+                        onSaveEditingTileDetails = { label, spoken, styleId, launchPkg, customHex, stayInFolder, seqLines ->
                             cancelActiveVoiceRecording()
-                            viewModel.saveEditingTileDetails(label, spoken, styleId, launchPkg, customHex, stayInFolder)
+                            viewModel.saveEditingTileDetails(label, spoken, styleId, launchPkg, customHex, stayInFolder, seqLines)
                         },
                         isRecordingTileAudio = isRecordingTileAudioState.value,
                         micPermissionDenied = micPermissionDeniedState.value,
@@ -343,6 +344,7 @@ class MainActivity : AppCompatActivity() {
                         onReplayLearningLetter = viewModel::replayLearningLetter,
                         onToggleKeyboardLayout = viewModel::toggleKeyboardLayout,
                         onToggleKeyboardMode = viewModel::toggleKeyboardMode,
+                        onToggleKeyboardLanguage = viewModel::toggleKeyboardLanguage,
                         onAssignSharedPhotoToExistingTile = viewModel::assignSharedPhotoToExistingTile,
                         onCreateTileFromSharedPhoto = viewModel::createTileFromSharedPhoto,
                         onDismissSharedPhotoDialog = viewModel::dismissSharedPhotoDialog,
@@ -357,6 +359,7 @@ class MainActivity : AppCompatActivity() {
                         onSelectSpeechEngine = viewModel::selectSpeechEngine,
                         onSelectNeuralSpeaker = viewModel::selectNeuralSpeaker,
                         onSelectPocketVoice = viewModel::selectPocketVoice,
+                        onSelectPocketEnglishVoice = viewModel::selectPocketEnglishVoice,
                         onStartVoicePackDownload = viewModel::startVoicePackDownload,
                         onCancelVoicePackDownload = viewModel::cancelVoicePackDownload,
                         onDeleteVoicePack = viewModel::deleteVoicePack,

@@ -120,6 +120,7 @@ fun BoardDisplayTab(
     onKeyboardSpeakOnSpaceChange: (Boolean) -> Unit,
     onKeyboardUppercaseKeycapsChange: (Boolean) -> Unit,
     onRequireCaregiverLockChange: (Boolean) -> Unit = {},
+    onCaregiverAutoRelockMinutesChange: (Int) -> Unit = {},
     onOpenChangelogTab: () -> Unit
 ) {
     Column(
@@ -344,32 +345,41 @@ fun BoardDisplayTab(
         )
 
         // 7. Safety & Lockdown
-        SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_group_safety_lockdown),
-            items = listOf(
-                {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.lock_require_title),
-                        subtitle = stringResource(R.string.lock_require_desc),
-                        checked = settings.requireCaregiverLock,
-                        onCheckedChange = onRequireCaregiverLockChange
-                    )
-                },
-                {
-                    ScreenPinningSettingsCard(
-                        status = lockdownStatus,
-                        onToggleScreenPinning = onToggleScreenPinning
-                    )
-                },
-                {
-                    DedicatedHomeSettingsCard(
-                        status = lockdownStatus,
-                        onEnableDedicatedHome = onEnableDedicatedHome,
-                        onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
-                        onDisableHomeMode = onDisableHomeMode
+        val safetyItems = buildList<@Composable () -> Unit> {
+            add {
+                SwitchSettingsCard(
+                    title = stringResource(R.string.lock_require_title),
+                    subtitle = stringResource(R.string.lock_require_desc),
+                    checked = settings.requireCaregiverLock,
+                    onCheckedChange = onRequireCaregiverLockChange
+                )
+            }
+            if (settings.requireCaregiverLock) {
+                add {
+                    CaregiverAutoRelockSettingsCard(
+                        autoRelockMinutes = settings.caregiverAutoRelockMinutes,
+                        onAutoRelockMinutesChange = onCaregiverAutoRelockMinutesChange
                     )
                 }
-            )
+            }
+            add {
+                ScreenPinningSettingsCard(
+                    status = lockdownStatus,
+                    onToggleScreenPinning = onToggleScreenPinning
+                )
+            }
+            add {
+                DedicatedHomeSettingsCard(
+                    status = lockdownStatus,
+                    onEnableDedicatedHome = onEnableDedicatedHome,
+                    onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
+                    onDisableHomeMode = onDisableHomeMode
+                )
+            }
+        }
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_group_safety_lockdown),
+            items = safetyItems
         )
 
         // 8. Backup & Print
@@ -521,6 +531,51 @@ internal fun CaregiverLanguageSettingsCard(
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         softWrap = true,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CaregiverAutoRelockSettingsCard(
+    autoRelockMinutes: Int,
+    onAutoRelockMinutesChange: (Int) -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Text(
+            text = stringResource(R.string.lock_auto_relock_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(R.string.lock_auto_relock_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            val options = listOf(
+                0 to R.string.lock_auto_relock_off,
+                2 to R.string.lock_auto_relock_2m,
+                5 to R.string.lock_auto_relock_5m,
+                10 to R.string.lock_auto_relock_10m
+            )
+            options.forEachIndexed { idx, (minutes, labelRes) ->
+                SegmentedButton(
+                    selected = autoRelockMinutes == minutes,
+                    onClick = { onAutoRelockMinutesChange(minutes) },
+                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size)
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

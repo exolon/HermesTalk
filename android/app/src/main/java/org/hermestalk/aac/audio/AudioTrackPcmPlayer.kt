@@ -93,7 +93,7 @@ class AudioTrackPcmPlayer(
                             onWordProgress(wordIdx)
                         }
                     }
-                    runCatching { Thread.sleep(20L) }
+                    runCatching { Thread.sleep(10L) }
                 }
             }
         } finally {

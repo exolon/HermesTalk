@@ -64,4 +64,29 @@ object CaregiverLockPolicy {
             requireCaregiverLock = requireLock,
             isSessionUnlocked = if (requireLock) true else false
         )
+
+    val AUTO_RELOCK_OPTIONS_MINUTES: List<Int> = listOf(0, 2, 5, 10)
+
+    fun sanitizeAutoRelockMinutes(raw: Int): Int =
+        if (raw in AUTO_RELOCK_OPTIONS_MINUTES) raw else 0
+
+    /**
+     * Pure JVM inactivity auto-relock policy (Q30 follow-up):
+     * Triggers ONLY when Caregiver Lock is required, session is currently unlocked,
+     * a non-zero timeout is configured, neither Caregiver Settings nor Edit Mode is open,
+     * and the board has been idle for at least `autoRelockMinutes * 60_000` ms.
+     */
+    fun shouldAutoRelock(
+        lockState: CaregiverLockState,
+        autoRelockMinutes: Int,
+        isSettingsOpen: Boolean,
+        isEditMode: Boolean,
+        elapsedIdleMs: Long
+    ): Boolean {
+        val safeMinutes = sanitizeAutoRelockMinutes(autoRelockMinutes)
+        if (safeMinutes <= 0) return false
+        if (!lockState.requireCaregiverLock || !lockState.isSessionUnlocked) return false
+        if (isSettingsOpen || isEditMode) return false
+        return elapsedIdleMs >= safeMinutes * 60_000L
+    }
 }

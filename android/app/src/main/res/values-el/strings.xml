@@ -60,9 +60,10 @@
 
     <!-- Voices & Speech Tab -->
     <string name="voices_intro">Η φωνή συστήματος Android λειτουργεί εκτός σύνδεσης αμέσως για Ελληνικά και Αγγλικά. Προαιρετικά μπορείτε να κατεβάσετε επιπλέον πακέτα φωνής εκτός σύνδεσης παρακάτω.</string>
-    <string name="voice_engine_system">Σύστημα Android</string>
+    <string name="voice_engine_system">Σύστημα</string>
     <string name="voice_engine_supertonic">Supertonic 3</string>
-    <string name="voice_engine_pocket">Pocket TTS Ελληνικά</string>
+    <string name="voice_engine_pocket">Pocket EL</string>
+    <string name="voice_engine_pocket_en">Pocket EN</string>
     <string name="voice_system_label">Ελληνική φωνή εκτός σύνδεσης</string>
     <string name="voice_system_fallback">Ελληνικά (εκτός σύνδεσης)</string>
     <string name="voice_system_install">Εγκατάσταση ελληνικής φωνής</string>
@@ -240,7 +241,7 @@
     <string name="help_card6_body">Αποθηκεύστε πλήρες αντίγραφο των πινάκων, φακέλων, χρωμάτων και εικόνων στη συσκευή ή στο Google Drive με ένα πάτημα και επαναφέρετέ το σε άλλο tablet. Το HermesTalk δεν ζητά λογαριασμό, δεν έχει διαφημίσεις και δεν στέλνει ποτέ δεδομένα επικοινωνίας.</string>
 
     <!-- Greek Starter Boardsets (Q13) -->
-    <string name="starter_section_title">Ελληνικοί πίνακες εκκίνησης</string>
+    <string name="starter_section_title">Πίνακες εκκίνησης (Ελληνικά &amp; Αγγλικά)</string>
     <string name="starter_section_desc">Επιλέξτε επίπεδο λεξιλογίου με σταθερές θέσεις βασικών λέξεων. Πριν την αλλαγή αποθηκεύεται αυτόματα αντίγραφο ασφαλείας του τρέχοντος πίνακα.</string>
     <string name="starter_l1_title">Επίπεδο 1 — Πρώτα Βήματα</string>
     <string name="starter_l1_desc">Μεγάλα πλακίδια 3×3 με 6 σταθερές βασικές λέξεις και 4 καθημερινούς φακέλους (Φαγητό, Παιχνίδι, Άνθρωποι, Συναισθήματα). Ιδανικό για αρχάριους χρήστες.</string>
@@ -373,6 +374,7 @@
 
     <!-- Plain-Language Changelog (F42) -->
     <string name="changelog_subtitle">Τι νέο υπάρχει στο HermesTalk</string>
+    <string name="changelog_v130">Εξαλείφθηκαν οι παύσεις ανάμεσα στις λέξεις σε μεικτές ελληνικές και αγγλικές φράσεις με προ-σύνθεση ομιλίας και αποκοπή κενών, προστέθηκε προαιρετικό πακέτο αγγλικών φωνών Pocket TTS Αγγλικά (8 φωνές Kyutai για tablet με 6 GB+ μνήμη) με αυτόματη δίγλωσση δρομολόγηση, προστέθηκε διακόπτης ΕΛ / EN στο ενσωματωμένο πληκτρολόγιο (Πληκτρολόγηση και Εκμάθηση), προστέθηκε έτοιμος αγγλικός πίνακας Core + Fringe (4×5), προστέθηκε προαιρετικό χρονόμετρο αυτόματου επανακλειδώματος φροντιστή (Ανενεργό / 2λ / 5λ / 10λ), και προστέθηκαν διαδοχικά πλακίδια Ιστορίας / Αστείου / Μέτρησης με ένδειξη βήματος.</string>
     <string name="changelog_v121">Διορθώθηκαν οι λήψεις του πακέτου φωνών Supertonic 3 μέσω των περιφερειακών ανακατευθύνσεων CDN του Hugging Face με διατήρηση της αυστηρής επαλήθευσης HTTPS και SHA-256, διορθώθηκε η αποκοπή και κύλιση στο κάτω μέρος των Ρυθμίσεων Φροντιστή → Σύμβολα σε κατακόρυφα κινητά, και ενημερώθηκαν οι ετικέτες στις Φωνές &amp; Ομιλία ώστε να αντικατοπτρίζουν τη δίγλωσση υποστήριξη Ελληνικών και Αγγλικών.</string>
     <string name="changelog_v120">Προστέθηκε αυτόματη δίγλωσση εκφώνηση Ελληνικών και Αγγλικών: οι αγγλικοί πίνακες, τα αγγλικά πλακίδια και οι μεικτές φράσεις (π.χ. «Θέλω YouTube») εκφωνούνται πλέον φυσικά στα Αγγλικά με το Supertonic 3 ή την επιλεγμένη φωνή Αγγλικών του Android, με ασφαλή αυτόματη μετάβαση όταν είναι ενεργό το ελληνικό Pocket TTS, ξεχωριστή μνήμη cache ανά γλώσσα και νέο επιλογέα αγγλικής φωνής στις Ρυθμίσεις Φροντιστή → Φωνές &amp; Ομιλία.</string>
     <string name="changelog_v110">Ανασχεδιάστηκαν οι Ρυθμίσεις Φροντιστή σε Material 3 Expressive με προσαρμοστική διάταξη δύο στηλών σε tablet, πλοήγηση κατηγοριών σε κινητά, ομαδοποιημένες κάρτες και βελτιστοποιημένη αντίθεση σε Απόλυτο Μαύρο (OLED). Προστέθηκε παρατεταμένο πάτημα στο πλήκτρο Διαγραφής για καθαρισμό όλης της φράσης (με Αναίρεση), προαιρετική κοινοποίηση φράσεων ως κείμενο ή κάρτα εικόνων, ειδοποιήσεις στην επάνω μπάρα όταν ο ήχος είναι στη σίγαση ή η μπαταρία είναι χαμηλή (έως 15%), Ιδιωτική Λειτουργία συνεδρίας για παύση καταγραφής ιστορικού, Σταθερή Γεωμετρία για προστατευτικά πλέγματα keyguard, και νέος πίνακας 3×3 «Αυτοκίνητο / Διαδρομή».</string>
@@ -415,8 +417,8 @@
     <string name="credits_enrichment_body">Οι ελληνικές λέξεις-κλειδιά αναζήτησης αξιοποιούν το Open Multilingual WordNet (omw-el:1.4 &amp; omw-en:1.4) και το Helsinki-NLP/opus-mt-en-grk, αμφότερα με άδεια Apache 2.0.</string>
     <string name="credits_supertonic_title">Φωνές εκτός σύνδεσης Supertonic 3 (OpenRAIL-M)</string>
     <string name="credits_supertonic_body">Τα μοντέλα φωνής Supertonic 3 διανέμονται υπό την άδεια BigScience OpenRAIL-M. Η ομιλία που παράγεται είναι συνθετική και εκτελείται τοπικά στη συσκευή.</string>
-    <string name="credits_pocket_title">Ελληνικές φωνές Pocket TTS (CC BY 4.0)</string>
-    <string name="credits_pocket_body">Ελληνική προσαρμογή και επιλεγμένες φωνές από το myned-ai/pocket-tts-greek (CC BY 4.0), βασισμένο στο Kyutai Pocket TTS.</string>
+    <string name="credits_pocket_title">Φωνές Pocket TTS Ελληνικά &amp; Αγγλικά (CC BY 4.0)</string>
+    <string name="credits_pocket_body">Ελληνική προσαρμογή από το myned-ai/pocket-tts-greek (CC BY 4.0) και επίσημο αγγλικό μοντέλο με 8 επιλεγμένες φωνές από το Kyutai Pocket TTS (CC BY 4.0).</string>
     <string name="credits_oss_title">Βιβλιοθήκες ανοικτού κώδικα (Apache 2.0)</string>
     <string name="credits_oss_body">Βασίζεται στα sherpa-onnx, AndroidSVG, Jetpack Compose, AndroidX και Kotlin — με άδεια Apache 2.0.</string>
 
@@ -561,5 +563,22 @@
     <string name="voice_system_english_missing">Δεν βρέθηκε ξεχωριστή αγγλική φωνή εκτός σύνδεσης· το Android θα χρησιμοποιήσει την προεπιλεγμένη αγγλική φωνή για αγγλικές λέξεις.</string>
     <string name="action_test_english_voice">Δοκιμή αγγλικής φωνής</string>
     <string name="voice_pack_supertonic_bilingual_note">Τα αγγλικά πλακίδια και οι αγγλικοί πίνακες εκφωνούνται αυτόματα στα Αγγλικά με την ενσωματωμένη φωνή του Supertonic.</string>
-    <string name="voice_pack_pocket_bilingual_note">Το Pocket TTS είναι μόνο για Ελληνικά: τα αγγλικά πλακίδια και οι αγγλικοί πίνακες μεταβαίνουν αυτόματα σε Supertonic Αγγλικά (αν είναι εγκατεστημένο) ή στη φωνή Αγγλικών του Android.</string>
+    <string name="voice_pack_pocket_bilingual_note">Το Pocket TTS Ελληνικά είναι μόνο για Ελληνικά: τα αγγλικά πλακίδια και οι αγγλικοί πίνακες χρησιμοποιούν αυτόματα το Pocket TTS Αγγλικά (αν έχει ληφθεί), το Supertonic Αγγλικά ή τη φωνή Αγγλικών του Android.</string>
+
+    <!-- Build 27: Pocket TTS English, English Starter, Auto-Relock & Sequence Tiles (F53b / Q30 / F31) -->
+    <string name="voice_pack_pocket_en_title">Pocket TTS Αγγλικά (8 φωνές Kyutai)</string>
+    <string name="voice_pack_pocket_en_notice">Άδεια CC BY 4.0: Χρησιμοποιεί το Kyutai Pocket TTS και 8 επιλεγμένες αγγλικές φωνές αναφοράς (CC BY 4.0). Παράγει συνθετική αγγλική ομιλία τοπικά στη συσκευή.</string>
+    <string name="voice_pack_pocket_en_bilingual_note">Το Pocket TTS Αγγλικά εκφωνεί αυτόματα αγγλικούς πίνακες και λέξεις. Τα ελληνικά παραμένουν στο Pocket TTS Ελληνικά (αν έχει ληφθεί), στο Supertonic 3 ή στη φωνή Ελληνικών του Android.</string>
+    <string name="voice_pack_pocket_en_download">Λήψη Pocket Αγγλικά (~194 MB)</string>
+    <string name="voice_pack_pocket_en_picker_label">Αγγλική φωνή Pocket (8 επιλογές)</string>
+    <string name="starter_en_l2_title">Αγγλικά — Core + Fringe (4×5)</string>
+    <string name="starter_en_l2_desc">Πλήρης αγγλικός πίνακας 4×5 με 6 σταθερές βασικές λέξεις (I want, no, yes, more, stop, help), βασικά ρήματα, περιγραφές και 7 καθημερινούς φακέλους με ενσωματωμένα εικονίδια.</string>
+    <string name="lock_auto_relock_title">Αυτόματο επανακλείδωμα μετά από αδράνεια</string>
+    <string name="lock_auto_relock_desc">Επανακλειδώνει αυτόματα μια ξεκλείδωτη συνεδρία φροντιστή μετά από αδράνεια στον πίνακα. Κάνει παύση όσο οι Ρυθμίσεις ή η Επεξεργασία είναι ανοιχτές.</string>
+    <string name="lock_auto_relock_off">Ανενεργό</string>
+    <string name="lock_auto_relock_2m">2λ</string>
+    <string name="lock_auto_relock_5m">5λ</string>
+    <string name="lock_auto_relock_10m">10λ</string>
+    <string name="tile_edit_sequence_lines_label">Διαδοχικές γραμμές (Ιστορία / Αστείο / Μέτρηση)</string>
+    <string name="tile_edit_sequence_lines_hint">Προαιρετικό: γράψτε μία φράση ανά γραμμή. Κάθε πάτημα εκφωνεί την επόμενη γραμμή και επιστρέφει στην 1η.</string>
 </resources>

@@ -6,7 +6,8 @@ data class VoicePackFileSpec(
     val remoteFileName: String,
     val localRelativePath: String,
     val expectedBytes: Long,
-    val expectedSha256: String
+    val expectedSha256: String,
+    val overrideBaseUrl: String? = null
 )
 
 data class VoicePackDefinition(
@@ -33,6 +34,14 @@ object VoicePackCatalog {
 
     const val POCKET_GREEK_BASE_URL =
         "https://github.com/exolon/hermestalk-assets/releases/download/voice-pack-pocket-greek-v1"
+
+    const val POCKET_ENGLISH_COMMIT_SHA = "4145e1e8ec6c81dc73a28641c6ab031ab57ea5b3"
+    const val POCKET_ENGLISH_BASE_URL =
+        "https://huggingface.co/csukuangfj2/sherpa-onnx-pocket-tts-int8-2026-01-26/resolve/$POCKET_ENGLISH_COMMIT_SHA"
+
+    const val POCKET_ENGLISH_VOICES_COMMIT_SHA = "323332d33f997de8394f24a193e1a76df720e01a"
+    const val POCKET_ENGLISH_VOICES_BASE_URL =
+        "https://huggingface.co/kyutai/tts-voices/resolve/$POCKET_ENGLISH_VOICES_COMMIT_SHA"
 
     val SUPERTONIC_PACK = VoicePackDefinition(
         packId = SpeechEngineId.SUPERTONIC,
@@ -189,9 +198,117 @@ object VoicePackCatalog {
         )
     )
 
+    // Exact 15 verified assets for Pocket TTS English INT8 (7 sherpa-onnx ONNX/tokenizer files + 8 Kyutai voices)
+    val POCKET_ENGLISH_PACK = VoicePackDefinition(
+        packId = SpeechEngineId.POCKET_ENGLISH,
+        displayName = "Pocket TTS English (INT8)",
+        baseDownloadUrl = POCKET_ENGLISH_BASE_URL,
+        files = listOf(
+            VoicePackFileSpec(
+                "lm_main.int8.onnx",
+                "lm_main.int8.onnx",
+                76_341_079L,
+                "bfc0c7e7e3d72864fa3bb2ee499f62f21ddc1474b885f5f3ca570f8be73e787e"
+            ),
+            VoicePackFileSpec(
+                "encoder.onnx",
+                "encoder.onnx",
+                72_713_165L,
+                "e8f2f6d301ffb96e398b138a7dc6d3038622d236044636b73d920bab85890260"
+            ),
+            VoicePackFileSpec(
+                "decoder.int8.onnx",
+                "decoder.int8.onnx",
+                22_693_618L,
+                "12b0857402d31aead94df19d6783b4350d1f740e811f3a3202c70ad89ae11eea"
+            ),
+            VoicePackFileSpec(
+                "text_conditioner.onnx",
+                "text_conditioner.onnx",
+                16_388_343L,
+                "0b84e837d7bfaf2c896627b03e3f080320309f37f4fc7df7698c644f7ba5e6b1"
+            ),
+            VoicePackFileSpec(
+                "lm_flow.int8.onnx",
+                "lm_flow.int8.onnx",
+                9_962_530L,
+                "8d627d235c44a597da908e1085ebe241cbbe358964c502c5a5063d18851a5529"
+            ),
+            VoicePackFileSpec(
+                "token_scores.json",
+                "token_scores.json",
+                123_616L,
+                "5be2f278caf9b9800741f0fd82bff677f4943ec764c356f907213434b622d958"
+            ),
+            VoicePackFileSpec(
+                "vocab.json",
+                "vocab.json",
+                69_478L,
+                "6fb646346cf931016f70c4921aab0900ce7a304b893cb02135c74e294abfea01"
+            ),
+            VoicePackFileSpec(
+                "alba-mackenna/casual.wav",
+                "voices/alba.wav",
+                958_542L,
+                "46264e83cb99115c3d210260e029117566d9c64f20266d10daa78107759ede3e",
+                overrideBaseUrl = POCKET_ENGLISH_VOICES_BASE_URL
+            ),
+            VoicePackFileSpec(
+                "voice-donations/Selfie.wav",
+                "voices/marius.wav",
+                480_044L,
+                "076968c3122520f3412eb7090e8c1c3f75fe57be1e24a2f96465583d84c71e16",
+                overrideBaseUrl = POCKET_ENGLISH_VOICES_BASE_URL
+            ),
+            VoicePackFileSpec(
+                "voice-donations/Butter.wav",
+                "voices/javert.wav",
+                480_044L,
+                "b889e080eec3efa824bddaf875b4f531d75464f88128d08941ae648d9d3ade70",
+                overrideBaseUrl = POCKET_ENGLISH_VOICES_BASE_URL
+            ),
+            VoicePackFileSpec(
+                "ears/p010/freeform_speech_01_enhanced.wav",
+                "voices/jean.wav",
+                640_044L,
+                "a5a00cb7dd838006bb43f6a9d0c505e79be7ddca9ef1e472d80191d22cb8a784",
+                overrideBaseUrl = POCKET_ENGLISH_VOICES_BASE_URL
+            ),
+            VoicePackFileSpec(
+                "vctk/p244_023_enhanced.wav",
+                "voices/fantine.wav",
+                674_852L,
+                "5f07d4e2a3f20a15572aae885156b43ef3fc12ef3812996fd135680d9956448b",
+                overrideBaseUrl = POCKET_ENGLISH_VOICES_BASE_URL
+            ),
+            VoicePackFileSpec(
+                "expresso/ex04-ex02_confused_001_channel1_499s.wav",
+                "voices/cosette.wav",
+                960_044L,
+                "7f8a92c1b60040f93d82093099a456f0fa997c715065078800a8e95db60bea77",
+                overrideBaseUrl = POCKET_ENGLISH_VOICES_BASE_URL
+            ),
+            VoicePackFileSpec(
+                "vctk/p262_023_enhanced.wav",
+                "voices/eponine.wav",
+                716_330L,
+                "a13c27fb47627b05223691a0ef2974358a18c886e6c2f9d2762ff1d02c20926b",
+                overrideBaseUrl = POCKET_ENGLISH_VOICES_BASE_URL
+            ),
+            VoicePackFileSpec(
+                "vctk/p303_023_enhanced.wav",
+                "voices/azelma.wav",
+                823_852L,
+                "60e3d26cdf2efdec5df712152c839928f4d5522821e6554ae11fd96c57ab1026",
+                overrideBaseUrl = POCKET_ENGLISH_VOICES_BASE_URL
+            )
+        )
+    )
+
     fun definitionFor(packId: String): VoicePackDefinition = when (packId) {
         SpeechEngineId.SUPERTONIC -> SUPERTONIC_PACK
         SpeechEngineId.POCKET_GREEK -> POCKET_GREEK_PACK
+        SpeechEngineId.POCKET_ENGLISH -> POCKET_ENGLISH_PACK
         else -> throw IllegalArgumentException("Unknown neural voice pack: $packId")
     }
 

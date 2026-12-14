@@ -2,6 +2,7 @@ package org.hermestalk.aac.ui.state
 
 import org.hermestalk.aac.audio.GreekVoiceInfo
 import org.hermestalk.aac.audio.GreekVoiceStatus
+import org.hermestalk.aac.audio.PocketEnglishVoicePresets
 import org.hermestalk.aac.audio.PocketVoicePresets
 import org.hermestalk.aac.audio.PrewarmProgress
 import org.hermestalk.aac.audio.SpeechEngineId
@@ -17,6 +18,7 @@ import org.hermestalk.aac.data.repository.SentenceHistoryData
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.keyboard.KeyboardDraftState
+import org.hermestalk.aac.keyboard.KeyboardLanguage
 import org.hermestalk.aac.symbols.BatchApplyProgress
 import org.hermestalk.aac.symbols.BatchApplySummary
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
@@ -76,7 +78,8 @@ object VoiceEngineTabPolicy {
     val supportedEngines: List<String> = listOf(
         SpeechEngineId.SYSTEM,
         SpeechEngineId.SUPERTONIC,
-        SpeechEngineId.POCKET_GREEK
+        SpeechEngineId.POCKET_GREEK,
+        SpeechEngineId.POCKET_ENGLISH
     )
 
     fun resolveVisiblePanel(selectedTabEngineId: String?, activeEngineId: String): String {
@@ -90,11 +93,13 @@ object VoiceEngineTabPolicy {
         engineId: String,
         isSupertonicInstalled: Boolean,
         isPocketInstalled: Boolean,
-        isPocketRamEligible: Boolean
+        isPocketRamEligible: Boolean,
+        isPocketEnglishInstalled: Boolean = false
     ): Boolean = when (engineId) {
         SpeechEngineId.SYSTEM -> true
         SpeechEngineId.SUPERTONIC -> isSupertonicInstalled
         SpeechEngineId.POCKET_GREEK -> isPocketInstalled && isPocketRamEligible
+        SpeechEngineId.POCKET_ENGLISH -> isPocketEnglishInstalled && isPocketRamEligible
         else -> false
     }
 }
@@ -114,7 +119,8 @@ data class EditingTileTarget(
     val tileImagePath: String? = null,
     val soundPath: String? = null,
     val stayInFolder: Boolean = false,
-    val isInsideFolder: Boolean = false
+    val isInsideFolder: Boolean = false,
+    val sequenceLines: List<String> = emptyList()
 )
 
 data class QuickAddWordState(
@@ -167,6 +173,7 @@ data class CaregiverRuntimeSettings(
     val touchActivationMode: TouchActivationMode = TouchActivationMode.ON_TAP,
     val touchHoldDurationMs: Int = TouchActivationMode.DEFAULT_HOLD_DURATION_MS,
     val requireCaregiverLock: Boolean = true,
+    val caregiverAutoRelockMinutes: Int = 0,
     val showStripShareButton: Boolean = false,
     val deviceAlertsEnabled: Boolean = true,
     val keyguardFixedGeometry: Boolean = false,
@@ -174,7 +181,8 @@ data class CaregiverRuntimeSettings(
     val speechPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH,
     val speechEngineId: String = SpeechEngineId.SYSTEM,
     val neuralSpeakerId: Int = 0,
-    val pocketVoiceId: String = PocketVoicePresets.DEFAULT_VOICE_ID
+    val pocketVoiceId: String = PocketVoicePresets.DEFAULT_VOICE_ID,
+    val pocketEnglishVoiceId: String = PocketEnglishVoicePresets.DEFAULT_VOICE_ID
 )
 
 data class CommunicatorUiState(
@@ -203,10 +211,12 @@ data class CommunicatorUiState(
     val pathwayScrollRequest: PageScrollRequest? = null,
     val quickAddWord: QuickAddWordState = QuickAddWordState(),
     val isKeyboardOpen: Boolean = false,
+    val keyboardLanguage: KeyboardLanguage = KeyboardLanguage.GREEK,
     val keyboardDraft: KeyboardDraftState = KeyboardDraftState(),
     val keyboardSuggestions: List<String> = emptyList(),
     val lastLearningLetter: Char? = null,
     val learningSpotlightPulseNonce: Long = 0L,
+    val sequenceStepByTileKey: Map<String, Int> = emptyMap(),
     val isOnboardingOpen: Boolean = false,
     val pendingPhotoCrop: PendingPhotoCropTarget? = null,
     val pendingCroppedSharedPhotoPath: String? = null,
@@ -231,6 +241,7 @@ data class CommunicatorUiState(
     val selectedEnglishVoiceName: String? = null,
     val supertonicPackState: VoicePackUiState = VoicePackUiState(),
     val pocketPackState: VoicePackUiState = VoicePackUiState(),
+    val pocketEnglishPackState: VoicePackUiState = VoicePackUiState(),
     val isPocketRamEligible: Boolean = true,
     val prewarmProgress: PrewarmProgress = PrewarmProgress(),
     val cacheSizeBytes: Long = 0L,

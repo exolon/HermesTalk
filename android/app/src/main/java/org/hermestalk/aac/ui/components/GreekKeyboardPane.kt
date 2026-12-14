@@ -48,6 +48,7 @@ import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.keyboard.KeyboardDraftState
 import org.hermestalk.aac.keyboard.KeyboardKey
+import org.hermestalk.aac.keyboard.KeyboardLanguage
 import org.hermestalk.aac.keyboard.KeyboardLayoutMetrics
 
 /**
@@ -65,6 +66,7 @@ fun GreekKeyboardPane(
     mode: GreekKeyboardMode,
     uppercaseKeycaps: Boolean,
     isPortrait: Boolean,
+    keyboardLanguage: KeyboardLanguage = KeyboardLanguage.GREEK,
     isReducedMotion: Boolean = false,
     onKeyPressed: (KeyboardKey) -> Unit,
     onSpacePressed: () -> Unit,
@@ -74,9 +76,17 @@ fun GreekKeyboardPane(
     onReplayLearningLetter: () -> Unit,
     onToggleLayout: () -> Unit,
     onToggleMode: () -> Unit,
+    onToggleLanguage: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val rows = remember(layout) { GreekKeyboardEngine.rowsFor(layout) }
+    val rows = remember(layout, keyboardLanguage) {
+        GreekKeyboardEngine.rowsFor(layout, keyboardLanguage)
+    }
+    val quickPhrases = if (keyboardLanguage == KeyboardLanguage.ENGLISH) {
+        GreekKeyboardEngine.ENGLISH_QUICK_PHRASES
+    } else {
+        GreekAutocompleteEngine.EMERGENCY_QUICK_PHRASES
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isTablet = maxWidth >= 600.dp || maxHeight >= 800.dp
@@ -101,6 +111,7 @@ fun GreekKeyboardPane(
                         pulseNonce = learningSpotlightPulseNonce,
                         draftWord = "",
                         isTablet = isTablet,
+                        keyboardLanguage = keyboardLanguage,
                         isReducedMotion = isReducedMotion,
                         onReplayLetter = onReplayLearningLetter,
                         modifier = Modifier
@@ -111,6 +122,7 @@ fun GreekKeyboardPane(
                     PortraitTypingUpperCard(
                         draftWord = draftState.draftWord,
                         suggestions = suggestions,
+                        quickPhrases = quickPhrases,
                         isTablet = isTablet,
                         onSuggestionTapped = onSuggestionTapped,
                         onQuickPhraseTapped = onQuickPhraseTapped,
@@ -131,6 +143,8 @@ fun GreekKeyboardPane(
                         draftWord = null,
                         layout = layout,
                         mode = mode,
+                        keyboardLanguage = keyboardLanguage,
+                        onToggleLanguage = onToggleLanguage,
                         onToggleLayout = onToggleLayout,
                         onToggleMode = onToggleMode,
                         barHeight = metrics.headerHeightDp.dp
@@ -162,6 +176,7 @@ fun GreekKeyboardPane(
                         pulseNonce = learningSpotlightPulseNonce,
                         draftWord = "",
                         isTablet = isTablet,
+                        keyboardLanguage = keyboardLanguage,
                         isReducedMotion = isReducedMotion,
                         onReplayLetter = onReplayLearningLetter,
                         modifier = Modifier
@@ -178,6 +193,8 @@ fun GreekKeyboardPane(
                             draftWord = null,
                             layout = layout,
                             mode = mode,
+                            keyboardLanguage = keyboardLanguage,
+                            onToggleLanguage = onToggleLanguage,
                             onToggleLayout = onToggleLayout,
                             onToggleMode = onToggleMode,
                             barHeight = 40.dp
@@ -208,6 +225,8 @@ fun GreekKeyboardPane(
                         draftWord = draftState.draftWord,
                         layout = layout,
                         mode = mode,
+                        keyboardLanguage = keyboardLanguage,
+                        onToggleLanguage = onToggleLanguage,
                         onToggleLayout = onToggleLayout,
                         onToggleMode = onToggleMode,
                         barHeight = 42.dp
@@ -215,6 +234,7 @@ fun GreekKeyboardPane(
                     LandscapeSuggestionsOrQuickPhrasesStrip(
                         draftWord = draftState.draftWord,
                         suggestions = suggestions,
+                        quickPhrases = quickPhrases,
                         onSuggestionTapped = onSuggestionTapped,
                         onQuickPhraseTapped = onQuickPhraseTapped
                     )
@@ -243,6 +263,7 @@ fun GreekKeyboardPane(
 private fun PortraitTypingUpperCard(
     draftWord: String,
     suggestions: List<String>,
+    quickPhrases: List<String>,
     isTablet: Boolean,
     onSuggestionTapped: (String) -> Unit,
     onQuickPhraseTapped: (String) -> Unit,
@@ -327,7 +348,7 @@ private fun PortraitTypingUpperCard(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    GreekAutocompleteEngine.EMERGENCY_QUICK_PHRASES.forEach { phrase ->
+                    quickPhrases.forEach { phrase ->
                         SuggestionPill(
                             label = phrase,
                             isPrimary = false,
@@ -344,6 +365,7 @@ private fun PortraitTypingUpperCard(
 private fun LandscapeSuggestionsOrQuickPhrasesStrip(
     draftWord: String,
     suggestions: List<String>,
+    quickPhrases: List<String>,
     onSuggestionTapped: (String) -> Unit,
     onQuickPhraseTapped: (String) -> Unit
 ) {
@@ -356,7 +378,7 @@ private fun LandscapeSuggestionsOrQuickPhrasesStrip(
             .horizontalScroll(rememberScrollState())
     ) {
         if (draftWord.isEmpty()) {
-            GreekAutocompleteEngine.EMERGENCY_QUICK_PHRASES.forEach { phrase ->
+            quickPhrases.forEach { phrase ->
                 SuggestionPill(
                     label = phrase,
                     isPrimary = false,
@@ -428,6 +450,8 @@ private fun KeyboardCompactControlsBar(
     draftWord: String?,
     layout: GreekKeyboardLayout,
     mode: GreekKeyboardMode,
+    keyboardLanguage: KeyboardLanguage,
+    onToggleLanguage: () -> Unit,
     onToggleLayout: () -> Unit,
     onToggleMode: () -> Unit,
     barHeight: Dp
@@ -479,16 +503,31 @@ private fun KeyboardCompactControlsBar(
         }
 
         FilledTonalButton(
-            onClick = onToggleLayout,
+            onClick = onToggleLanguage,
             shape = RoundedCornerShape(999.dp),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
             modifier = Modifier.fillMaxHeight()
         ) {
             Text(
-                text = if (layout == GreekKeyboardLayout.QWERTY) "QWERTY" else "ΑΒΓ",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                text = if (keyboardLanguage == KeyboardLanguage.GREEK) "ΕΛ / EN" else "EN / ΕΛ",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                 maxLines = 1
             )
+        }
+
+        if (keyboardLanguage == KeyboardLanguage.GREEK) {
+            FilledTonalButton(
+                onClick = onToggleLayout,
+                shape = RoundedCornerShape(999.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                modifier = Modifier.fillMaxHeight()
+            ) {
+                Text(
+                    text = if (layout == GreekKeyboardLayout.QWERTY) "QWERTY" else "ΑΒΓ",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1
+                )
+            }
         }
 
         FilledTonalButton(

@@ -44,7 +44,8 @@ class VoicePackManager(
 ) {
     private val packStates: Map<String, MutableStateFlow<VoicePackUiState>> = mapOf(
         SpeechEngineId.SUPERTONIC to MutableStateFlow(buildInitialState(VoicePackCatalog.SUPERTONIC_PACK)),
-        SpeechEngineId.POCKET_GREEK to MutableStateFlow(buildInitialState(VoicePackCatalog.POCKET_GREEK_PACK))
+        SpeechEngineId.POCKET_GREEK to MutableStateFlow(buildInitialState(VoicePackCatalog.POCKET_GREEK_PACK)),
+        SpeechEngineId.POCKET_ENGLISH to MutableStateFlow(buildInitialState(VoicePackCatalog.POCKET_ENGLISH_PACK))
     )
 
     val supertonicState: StateFlow<VoicePackUiState> =
@@ -52,6 +53,9 @@ class VoicePackManager(
 
     val pocketState: StateFlow<VoicePackUiState> =
         packStates.getValue(SpeechEngineId.POCKET_GREEK).asStateFlow()
+
+    val pocketEnglishState: StateFlow<VoicePackUiState> =
+        packStates.getValue(SpeechEngineId.POCKET_ENGLISH).asStateFlow()
 
     private val downloadJobs: MutableMap<String, Job> = mutableMapOf()
 
@@ -65,6 +69,7 @@ class VoicePackManager(
     fun refreshStates() {
         refreshPackState(VoicePackCatalog.SUPERTONIC_PACK)
         refreshPackState(VoicePackCatalog.POCKET_GREEK_PACK)
+        refreshPackState(VoicePackCatalog.POCKET_ENGLISH_PACK)
     }
 
     fun startDownload(packId: String, onInstalled: () -> Unit = {}) {
@@ -205,7 +210,8 @@ class VoicePackManager(
     ) {
         target.parentFile?.mkdirs()
         val partFile = File(target.parentFile, "${target.name}.part")
-        val url = "$baseDownloadUrl/${spec.remoteFileName}"
+        val resolvedBase = spec.overrideBaseUrl ?: baseDownloadUrl
+        val url = "$resolvedBase/${spec.remoteFileName}"
         val connection = SafeDownloadPolicy.openValidatedHttpsConnection(
             startUrl = url,
             userAgent = "HermesTalk-Android/${BuildConfig.VERSION_NAME}"

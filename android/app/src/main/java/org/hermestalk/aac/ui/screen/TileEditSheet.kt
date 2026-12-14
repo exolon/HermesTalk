@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
+import org.hermestalk.aac.board.SequenceTileState
 import org.hermestalk.aac.data.DeviceAppCatalog
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.ui.components.AppPickerDialog
@@ -88,7 +89,7 @@ fun TileEditSheet(
     onPlayVoicePreview: () -> Unit = {},
     onDeleteVoiceRecording: () -> Unit = {},
     onOpenFolder: () -> Unit,
-    onSaveDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?, stayInFolder: Boolean?) -> Unit,
+    onSaveDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?, stayInFolder: Boolean?, sequenceLines: List<String>?) -> Unit,
     onChangePicture: () -> Unit,
     onTakePhoto: () -> Unit,
     onPickGalleryPhoto: () -> Unit,
@@ -110,6 +111,9 @@ fun TileEditSheet(
     }
     var launchPkg by remember(target.boardId, target.buttonId) { mutableStateOf(target.launchPackageName) }
     var stayInFolder by remember(target.boardId, target.buttonId) { mutableStateOf(target.stayInFolder) }
+    var sequenceLinesText by remember(target.boardId, target.buttonId) {
+        mutableStateOf(target.sequenceLines.joinToString("\n"))
+    }
     var launchAppLabel by remember(target.boardId, target.buttonId, launchPkg) {
         mutableStateOf(launchPkg?.let { DeviceAppCatalog.resolveAppLabel(context, it) })
     }
@@ -244,6 +248,23 @@ fun TileEditSheet(
                         }
                     }
                 }
+
+                // Sequential "Story / Joke / Counting" lines editor (F31)
+                if (launchPkg.isNullOrBlank()) {
+                    val parsedCount = SequenceTileState.parseMultilineInput(sequenceLinesText).size
+                    OutlinedTextField(
+                        value = sequenceLinesText,
+                        onValueChange = { sequenceLinesText = it },
+                        label = {
+                            val title = stringResource(R.string.tile_edit_sequence_lines_label)
+                            Text(if (parsedCount > 0) "$title ($parsedCount)" else title)
+                        },
+                        supportingText = { Text(stringResource(R.string.tile_edit_sequence_lines_hint)) },
+                        minLines = 2,
+                        maxLines = 5,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
             FitzgeraldColorSwatchRow(
@@ -295,7 +316,12 @@ fun TileEditSheet(
                 onClick = {
                     val activeCustom = if (selectedStyleId == FitzgeraldPresets.STYLE_CUSTOM) customColorHex else null
                     val stayOverride = if (!target.isFolder && target.isInsideFolder) stayInFolder else null
-                    onSaveDetails(displayLabel, spokenText, selectedStyleId, launchPkg, activeCustom, stayOverride)
+                    val parsedSeq = if (!target.isFolder && launchPkg.isNullOrBlank()) {
+                        SequenceTileState.parseMultilineInput(sequenceLinesText)
+                    } else {
+                        emptyList()
+                    }
+                    onSaveDetails(displayLabel, spokenText, selectedStyleId, launchPkg, activeCustom, stayOverride, parsedSeq)
                 },
                 enabled = displayLabel.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
