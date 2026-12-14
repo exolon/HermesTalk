@@ -26,13 +26,24 @@ data class ObfButton(
     @SerialName("ext_hermestalk_symbol_id") val extHermestalkSymbolId: String? = null,
     @SerialName("ext_hermestalk_icon_key") val extHermestalkIconKey: String? = null,
     @SerialName("ext_hermestalk_launch_package") val extHermestalkLaunchPackage: String? = null,
-    @SerialName("ext_hermestalk_stay_in_folder") val extHermestalkStayInFolder: Boolean = false
+    @SerialName("ext_hermestalk_stay_in_folder") val extHermestalkStayInFolder: Boolean = false,
+    @SerialName("ext_hermes_sequence_lines") val extHermesSequenceLines: List<String> = emptyList()
 ) {
     val spokenText: String
         get() = vocalization?.takeIf { it.isNotBlank() } ?: label
 
     val stayInFolder: Boolean
         get() = extHermestalkStayInFolder
+
+    val effectiveSequenceLines: List<String>
+        get() {
+            val primary = extHermesSequenceLines.map { it.trim() }.filter { it.isNotEmpty() }
+            if (primary.isNotEmpty()) return primary
+            return extHermesBehavior?.sequenceItems?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+        }
+
+    val isSequenceTile: Boolean
+        get() = !isFolder && !isLaunchApp && effectiveSequenceLines.isNotEmpty()
 
     val isFolder: Boolean
         get() = loadBoard != null || extHermesBehavior?.kind == BehaviorKind.FOLDER

@@ -31,6 +31,7 @@ object SettingCardId {
     const val KEYBOARD_SPEAK_SPACE = "keyboard_speak_space"
     const val KEYBOARD_UPPERCASE = "keyboard_uppercase"
     const val REQUIRE_CAREGIVER_LOCK = "require_caregiver_lock"
+    const val CAREGIVER_AUTO_RELOCK = "caregiver_auto_relock"
     const val SCREEN_PINNING = "screen_pinning"
     const val DEDICATED_HOME = "dedicated_home"
     const val BACKUP_EXPORT_IMPORT = "backup_export_import"
@@ -129,11 +130,11 @@ object SettingsSearchCatalog {
         SettingsSearchEntry(
             id = SettingCardId.STARTER_BOARDSET,
             tab = CaregiverSettingsTab.BOARD_DISPLAY,
-            titleEn = "Greek Starter Boardsets",
-            titleEl = "Ελληνικοί Πίνακες Εκκίνησης",
-            descEn = "Switch between Level 1 (3x3), Level 2 (4x5), Level 3 (5x6), and Car / Travel (3x3) boards.",
-            descEl = "Εναλλαγή μεταξύ Επίπεδο 1 (3x3), Επίπεδο 2 (4x5), Επίπεδο 3 (5x6) και Αυτοκίνητο / Διαδρομή.",
-            keywords = listOf("starter", "level", "grid", "size", "3x3", "4x5", "5x6", "boardset", "car", "travel", "επιπεδο", "πινακας", "εκκινηση", "πλεγμα", "αυτοκινητο", "διαδρομη")
+            titleEn = "Starter Boardsets (Greek & English)",
+            titleEl = "Πίνακες Εκκίνησης (Ελληνικά & Αγγλικά)",
+            descEn = "Switch between Greek Levels 1–3, Car / Travel, and English Core + Fringe (4x5).",
+            descEl = "Εναλλαγή μεταξύ Ελληνικών Επιπέδων 1–3, Αυτοκίνητο / Διαδρομή και Αγγλικού Core + Fringe (4x5).",
+            keywords = listOf("starter", "level", "grid", "size", "3x3", "4x5", "5x6", "boardset", "car", "travel", "english", "επιπεδο", "πινακας", "εκκινηση", "πλεγμα", "αυτοκινητο", "διαδρομη", "αγγλικος", "αγγλικα")
         ),
         SettingsSearchEntry(
             id = SettingCardId.CAREGIVER_LANGUAGE,
@@ -298,6 +299,15 @@ object SettingsSearchCatalog {
             keywords = listOf("lock", "adult", "unlock", "parent", "child", "caregiver", "κλειδωμα", "ενηλικ", "ενηλικες", "ξεκλειδωμα", "φροντιστης")
         ),
         SettingsSearchEntry(
+            id = SettingCardId.CAREGIVER_AUTO_RELOCK,
+            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            titleEn = "Auto-Relock After Inactivity",
+            titleEl = "Αυτόματο Επανακλείδωμα μετά από Αδράνεια",
+            descEn = "Automatically re-lock an unlocked caregiver session after 2, 5, or 10 minutes of board inactivity.",
+            descEl = "Επανακλειδώνει αυτόματα τη συνεδρία φροντιστή μετά από 2, 5 ή 10 λεπτά αδράνειας.",
+            keywords = listOf("auto-relock", "relock", "timeout", "inactivity", "timer", "lock", "αυτοματο", "κλειδωμα", "επανακλειδωμα", "αδρανεια", "χρονομετρο")
+        ),
+        SettingsSearchEntry(
             id = SettingCardId.SCREEN_PINNING,
             tab = CaregiverSettingsTab.BOARD_DISPLAY,
             titleEn = "Screen Pinning (Single-App Lock)",
@@ -347,9 +357,9 @@ object SettingsSearchCatalog {
             tab = CaregiverSettingsTab.VOICES_SPEECH,
             titleEn = "Greek & English Voice Engine",
             titleEl = "Μηχανή Ελληνικής & Αγγλικής Φωνής",
-            descEn = "Select Android System TTS (Greek & English), Supertonic 3, or Pocket TTS Greek with automatic bilingual routing.",
-            descEl = "Επιλέξτε Φωνή Συστήματος (Ελληνικά & Αγγλικά), Supertonic 3 ή Pocket TTS Ελληνικά με αυτόματη δίγλωσση εκφώνηση.",
-            keywords = listOf("voice", "tts", "speech", "supertonic", "pocket", "athina", "kostas", "english", "bilingual", "φωνη", "ομιλια", "αθηνα", "κωστας", "αγγλικη", "αγγλικα", "διγλωσση")
+            descEn = "Select Android System TTS, Supertonic 3, Pocket TTS Greek, or Pocket TTS English with automatic bilingual routing.",
+            descEl = "Επιλέξτε Φωνή Συστήματος, Supertonic 3, Pocket TTS Ελληνικά ή Pocket TTS Αγγλικά με αυτόματη δίγλωσση εκφώνηση.",
+            keywords = listOf("voice", "tts", "speech", "supertonic", "pocket", "athina", "kostas", "alba", "kyutai", "english", "bilingual", "φωνη", "ομιλια", "αθηνα", "κωστας", "αγγλικη", "αγγλικα", "διγλωσση")
         ),
         SettingsSearchEntry(
             id = SettingCardId.SPEECH_RATE_PITCH,

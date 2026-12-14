@@ -27,6 +27,7 @@ object GreekStarterCatalog {
     const val LEVEL_2_ID = "starter_el_l2_4x5"
     const val LEVEL_3_ID = "starter_el_l3_5x6"
     const val CAR_TRAVEL_ID = "car-travel-el-v1"
+    const val ENGLISH_L2_ID = "starter_en_l2_4x5"
 
     const val DEFAULT_STARTER_ID = LEVEL_2_ID
 
@@ -64,18 +65,28 @@ object GreekStarterCatalog {
     val ALL: List<StarterBoardsetSpec> by lazy {
         val dummyDir = File(".")
         val dummyProfile = UserProfile(id = "catalog-probe")
-        PROGRESSION_LEVELS + createSpec(
-            id = CAR_TRAVEL_ID,
-            titleRes = R.string.starter_car_travel_title,
-            descriptionRes = R.string.starter_car_travel_desc,
-            gridRows = 3,
-            gridColumns = 3,
-            boardset = StarterCarTravel.build(CAR_TRAVEL_ID, dummyDir, dummyProfile)
+        PROGRESSION_LEVELS + listOf(
+            createSpec(
+                id = CAR_TRAVEL_ID,
+                titleRes = R.string.starter_car_travel_title,
+                descriptionRes = R.string.starter_car_travel_desc,
+                gridRows = 3,
+                gridColumns = 3,
+                boardset = StarterCarTravel.build(CAR_TRAVEL_ID, dummyDir, dummyProfile)
+            ),
+            createSpec(
+                id = ENGLISH_L2_ID,
+                titleRes = R.string.starter_en_l2_title,
+                descriptionRes = R.string.starter_en_l2_desc,
+                gridRows = 4,
+                gridColumns = 5,
+                boardset = StarterEnglishCoreFringe.build(ENGLISH_L2_ID, dummyDir, dummyProfile)
+            )
         )
     }
 
     fun normalizeId(starterId: String?): String = when (starterId) {
-        LEVEL_1_ID, LEVEL_2_ID, LEVEL_3_ID, CAR_TRAVEL_ID -> starterId
+        LEVEL_1_ID, LEVEL_2_ID, LEVEL_3_ID, CAR_TRAVEL_ID, ENGLISH_L2_ID -> starterId
         else -> DEFAULT_STARTER_ID
     }
 
@@ -91,6 +102,7 @@ object GreekStarterCatalog {
             LEVEL_1_ID -> StarterLevel1Early.build(boardsetId, boardsetDir, updatedProfile)
             LEVEL_3_ID -> StarterLevel3Expanding.build(boardsetId, boardsetDir, updatedProfile)
             CAR_TRAVEL_ID -> StarterCarTravel.build(boardsetId, boardsetDir, updatedProfile)
+            ENGLISH_L2_ID -> StarterEnglishCoreFringe.build(boardsetId, boardsetDir, updatedProfile)
             else -> StarterLevel2CoreFringe.build(boardsetId, boardsetDir, updatedProfile)
         }
     }

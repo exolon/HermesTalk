@@ -165,6 +165,7 @@ internal object GreekStarterBuilderDsl {
         pinnedCoreBoardId: String? = CORE_BOARD_ID,
         autoReturn: String = "always",
         contextTags: List<String> = emptyList(),
+        locale: String = "el",
         cells: List<List<StarterTileSpec?>>
     ): ObfBoard {
         val buttons = mutableListOf<ObfButton>()
@@ -221,7 +222,7 @@ internal object GreekStarterBuilderDsl {
 
         return ObfBoard(
             id = id,
-            locale = "el",
+            locale = locale,
             name = name,
             buttons = buttons,
             grid = ObfGrid(
@@ -246,7 +247,8 @@ internal object GreekStarterBuilderDsl {
         rootBoardFile: String,
         rootBoardId: String,
         boardsWithPaths: List<Pair<String, ObfBoard>>,
-        profile: UserProfile
+        profile: UserProfile,
+        defaultLocale: String = "el"
     ): LoadedBoardset {
         val boardPaths = linkedMapOf<String, String>()
         val boardsById = linkedMapOf<String, ObfBoard>()
@@ -260,7 +262,7 @@ internal object GreekStarterBuilderDsl {
             extHermesBoardset = HermesBoardsetMeta(
                 schemaVersion = "0.1",
                 revision = 1,
-                defaultLocale = "el"
+                defaultLocale = defaultLocale
             )
         )
         return LoadedBoardset(

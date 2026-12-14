@@ -73,9 +73,9 @@ class Build26FixesTest {
 
     @Test
     fun build26ChangelogAndBilingualVoicesCopyAreSynchronized() {
-        val top = AppChangelog.entries.first()
-        assertEquals("1.2.1", top.version)
-        assertEquals(26, top.buildNumber)
+        val build26 = AppChangelog.entries.first { it.buildNumber == 26 }
+        assertEquals("1.2.1", build26.version)
+        assertEquals(26, build26.buildNumber)
 
         val resDir = listOf(
             File("src/main/res"),

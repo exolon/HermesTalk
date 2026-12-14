@@ -11,6 +11,7 @@ import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.keyboard.KeyAudioProvider
 import org.hermestalk.aac.keyboard.KeyboardDraftState
 import org.hermestalk.aac.keyboard.KeyboardKey
+import org.hermestalk.aac.keyboard.KeyboardLanguage
 
 /**
  * Handles in-app Greek keyboard typing, Learning Mode spotlight, offline autocomplete,
@@ -61,6 +62,27 @@ internal class KeyboardSessionHandler(
         )
     }
 
+    fun toggleKeyboardLanguage() = uiState.update { state ->
+        val nextLang = state.keyboardLanguage.toggled()
+        val nextSuggestions = computeSuggestions(state.keyboardDraft.draftWord, state.settings.keyboardMode, nextLang)
+        state.copy(
+            keyboardLanguage = nextLang,
+            keyboardDraft = state.keyboardDraft.copy(isTonosArmed = false),
+            keyboardSuggestions = nextSuggestions,
+            lastLearningLetter = null
+        )
+    }
+
+    fun setKeyboardLanguage(language: KeyboardLanguage) = uiState.update { state ->
+        if (state.keyboardLanguage == language) state
+        else state.copy(
+            keyboardLanguage = language,
+            keyboardDraft = state.keyboardDraft.copy(isTonosArmed = false),
+            keyboardSuggestions = computeSuggestions(state.keyboardDraft.draftWord, state.settings.keyboardMode, language),
+            lastLearningLetter = null
+        )
+    }
+
     fun onKeyboardKeyPressed(key: KeyboardKey) {
         val state = uiState.value
         val mode = state.settings.keyboardMode
@@ -106,7 +128,7 @@ internal class KeyboardSessionHandler(
             mode = mode,
             audioProvider = keyAudioProvider
         )
-        val nextSuggestions = computeSuggestions(outcome.nextState.draftWord, mode)
+        val nextSuggestions = computeSuggestions(outcome.nextState.draftWord, mode, state.keyboardLanguage)
         uiState.update {
             it.copy(
                 keyboardDraft = outcome.nextState,
@@ -142,7 +164,11 @@ internal class KeyboardSessionHandler(
             return
         }
 
-        val finalWord = autocompleteEngine.autoRestoreTonosOnSpace(rawDraft, snapshotPersonalFreqs())
+        val finalWord = if (state.keyboardLanguage == KeyboardLanguage.GREEK) {
+            autocompleteEngine.autoRestoreTonosOnSpace(rawDraft, snapshotPersonalFreqs())
+        } else {
+            rawDraft
+        }
         val shouldSpeak = state.settings.keyboardSpeakWordOnSpace
         uiState.update { current ->
             current.copy(
@@ -195,25 +221,30 @@ internal class KeyboardSessionHandler(
     }
 
     fun replayLearningLetter() {
-        val letter = uiState.value.lastLearningLetter ?: 'α'
+        val defaultChar = if (uiState.value.keyboardLanguage == KeyboardLanguage.ENGLISH) 'a' else 'α'
+        val letter = uiState.value.lastLearningLetter ?: defaultChar
         uiState.update { it.copy(learningSpotlightPulseNonce = it.learningSpotlightPulseNonce + 1L) }
         keyAudioProvider.letterSpeechText(letter)?.let { ttsSpeaker.speakWord(it) }
     }
 
     fun onKeyboardModeChanged(mode: GreekKeyboardMode) {
-        val draft = uiState.value.keyboardDraft.draftWord
-        uiState.update { it.copy(keyboardSuggestions = computeSuggestions(draft, mode)) }
+        val state = uiState.value
+        uiState.update {
+            it.copy(keyboardSuggestions = computeSuggestions(state.keyboardDraft.draftWord, mode, state.keyboardLanguage))
+        }
     }
 
     /**
-     * Commits any pending keyboard draft word (applying safe tonos auto-restore in Typing Mode)
+     * Commits any pending keyboard draft word (applying safe tonos auto-restore in Greek Typing Mode)
      * right before speaking the full Message Strip sentence.
      */
     fun commitPendingDraftBeforeSpeak() {
         val state = uiState.value
         val pendingDraft = state.keyboardDraft.draftWord.trim()
         if (pendingDraft.isEmpty()) return
-        val finalWord = if (state.settings.keyboardMode == GreekKeyboardMode.TYPING) {
+        val finalWord = if (state.settings.keyboardMode == GreekKeyboardMode.TYPING &&
+            state.keyboardLanguage == KeyboardLanguage.GREEK
+        ) {
             autocompleteEngine.autoRestoreTonosOnSpace(pendingDraft, snapshotPersonalFreqs())
         } else {
             pendingDraft
@@ -232,12 +263,20 @@ internal class KeyboardSessionHandler(
 
     fun refreshSuggestionsForCurrentDraft() {
         val state = uiState.value
-        val suggestions = computeSuggestions(state.keyboardDraft.draftWord, state.settings.keyboardMode)
+        val suggestions = computeSuggestions(
+            state.keyboardDraft.draftWord,
+            state.settings.keyboardMode,
+            state.keyboardLanguage
+        )
         uiState.update { it.copy(keyboardSuggestions = suggestions) }
     }
 
-    private fun computeSuggestions(draftWord: String, mode: GreekKeyboardMode): List<String> {
-        if (mode == GreekKeyboardMode.LEARNING) return emptyList()
+    private fun computeSuggestions(
+        draftWord: String,
+        mode: GreekKeyboardMode,
+        language: KeyboardLanguage
+    ): List<String> {
+        if (mode == GreekKeyboardMode.LEARNING || language != KeyboardLanguage.GREEK) return emptyList()
         if (draftWord.isBlank()) return emptyList()
         return autocompleteEngine.suggest(
             rawDraft = draftWord,

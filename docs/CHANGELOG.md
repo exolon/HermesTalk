@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-14 (Build 27)
+
+### Fixed
+- **Mixed Greek/English Message Strip Playback Cadence (`T92`, `LookaheadSpeechRunner`, `PcmSilenceTrimmer`, `SpeechCoordinator`):** Eliminated the ~0.7–1.2 s inter-word gap on mixed-language sentences (e.g. `"Θέλω YouTube"`) by resolving per-language routes upfront, overlapping async synthesis/cache-fetch of run `i + 1` while run `i` plays, trimming conservative leading/trailing neural silence (`-43 dBFS` floor with `15 ms` / `20 ms` guard bands), inserting a natural ~45 ms inter-run breath pause, and keeping `F22` word highlighting and `F25` instant Stop tightly synced.
+
+### Added
+- **Optional Offline Pocket TTS English Pack (`F53b`, `VoicePackCatalog`, `SherpaModelConfigFactory`, `SpeechLanguageRouter`, `VoicesSpeechTab`):** Added downloadable **Pocket TTS English** (`pocket-en-int8`, ~194 MB across 15 SHA-256-verified files from pinned Hugging Face commits — 7 `sherpa-onnx` INT8 model/tokenizer files + 8 Kyutai CC BY 4.0 English voices: Alba, Marius, Javert, Jean, Fantine, Cosette, Eponine, Azelma) reusing the existing `sherpa-onnx 2.0.3` runtime (`0` new `.so` libraries), gated to `>= 6 GB` RAM tablets, with automatic English routing (`Pocket EN -> Supertonic EN -> System EN`) while never routing Greek text to Pocket EN.
+- **In-App Keyboard `ΕΛ / EN` Latin QWERTY Toggle (`F53b`, `GreekKeyboardEngine`, `KeyboardSessionHandler`, `GreekKeyboardPane`, `LearningSpotlightCard`):** Added a 1-tap `ΕΛ / EN` language toggle switching between Greek (QWERTY/ABC) and 26-letter Latin QWERTY, auto-defaulting from the active board's `locale`, supporting both Typing Mode (with English quick phrases and clean Greek tonos/autocomplete bypass) and Learning Mode (`"A a"` giant letter spotlight + spoken English letter names).
+- **Built-In English Core + Fringe Starter Boardset (`F53b`, `StarterEnglishCoreFringe`, `GreekStarterCatalog`):** Added `starter_en_l2_4x5` (`4×5` grid + `2×3` Pinned Core + 7 child-friendly folders using bundled offline `sym_*` drawables) selectable in **Caregiver Settings → Board & Display → Starter Boardsets** with automatic pre-switch backup, while keeping First-Run Onboarding focused on Greek Levels 1–3 (`Q13`).
+- **Caregiver Inactivity Auto-Relock Timer (`Q30`, `CaregiverLockPolicy`, `BoardDisplayTab`, `CommunicatorScreen`):** Added persisted `caregiverAutoRelockMinutes` (`Off` [default], `2m`, `5m`, `10m`) that automatically re-locks an unlocked Caregiver session after `N` minutes of board inactivity (resetting on any touch and pausing while Caregiver Settings or Edit Mode is open), indexed in bilingual Settings Search.
+- **Sequential "Story / Joke / Counting" Tiles (`F31`, `ObfButton`, `SequenceTileState`, `TileEditSheet`, `AacTile`):** Added `@SerialName("ext_hermes_sequence_lines")` on `ObfButton` (preserved across `.obf`/`.obz` backup/restore), a multiline sequence-line editor in `TileEditSheet`, sequential tap-to-speak cycling with wrap-around back to line `1`, and a subtle `1/N` step badge on `AacTile`.
+
 ## [1.2.1] - 2026-12-13 (Build 26)
 
 ### Fixed

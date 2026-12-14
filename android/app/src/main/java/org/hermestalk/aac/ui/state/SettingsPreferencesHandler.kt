@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.hermestalk.aac.audio.PocketEnglishVoicePresets
 import org.hermestalk.aac.audio.PocketVoicePresets
 import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SupertonicSpeakerPresets
@@ -132,6 +133,14 @@ internal class SettingsPreferencesHandler(
         )
     }
 
+    fun setCaregiverAutoRelockMinutes(minutes: Int) {
+        val safeMinutes = CaregiverLockPolicy.sanitizeAutoRelockMinutes(minutes)
+        persistProfileUpdate(
+            transformProfile = { it.copy(caregiverAutoRelockMinutes = safeMinutes) },
+            transformState = { it.copy(settings = it.settings.copy(caregiverAutoRelockMinutes = safeMinutes)) }
+        )
+    }
+
     fun markOnboardingCompleted() = persistProfileUpdate(
         transformProfile = { it.copy(onboardingCompleted = true) },
         transformState = { it.copy(isOnboardingOpen = false) }
@@ -197,6 +206,15 @@ internal class SettingsPreferencesHandler(
         persistProfileUpdate(
             transformProfile = { it.copy(pocketVoiceId = safeVoice) },
             transformState = { it.copy(settings = it.settings.copy(pocketVoiceId = safeVoice)) }
+        )
+    }
+
+    fun selectPocketEnglishVoice(voiceId: String) {
+        val safeVoice = PocketEnglishVoicePresets.sanitizeVoiceId(voiceId)
+        ttsSpeaker.setPocketEnglishVoice(safeVoice)
+        persistProfileUpdate(
+            transformProfile = { it.copy(selectedPocketEnglishVoice = safeVoice) },
+            transformState = { it.copy(settings = it.settings.copy(pocketEnglishVoiceId = safeVoice)) }
         )
     }
 

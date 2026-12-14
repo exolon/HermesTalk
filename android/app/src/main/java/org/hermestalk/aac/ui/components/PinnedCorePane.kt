@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.hermestalk.aac.board.SequenceTileState
 import org.hermestalk.aac.data.model.BoardManifest
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
@@ -48,6 +49,7 @@ fun PinnedCorePane(
     touchConfig: TouchActivationConfig = TouchActivationConfig(),
     fixedCellGapDp: Int? = null,
     fixedPanePaddingDp: Int? = null,
+    sequenceStepByTileKey: Map<String, Int> = emptyMap(),
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)? = null
 ) {
     val buttonMap = remember(coreBoard) { coreBoard.buttonMap() }
@@ -111,6 +113,13 @@ fun PinnedCorePane(
                             val isHidden = button?.let {
                                 TileSymbolOverrideStore.isTileHidden(it, coreBoard.id, tileVisibilityOverrides)
                             } ?: false
+                            val seqBadge = button?.takeIf { it.isSequenceTile }?.let {
+                                SequenceTileState.badgeText(
+                                    steps = sequenceStepByTileKey,
+                                    tileKey = SequenceTileState.tileKey(coreBoard.id, it.id),
+                                    lineCount = it.effectiveSequenceLines.size
+                                )
+                            }
                             AacTile(
                                 button = button,
                                 imagePath = imagePath,
@@ -128,6 +137,7 @@ fun PinnedCorePane(
                                 isReducedMotion = isReducedMotion,
                                 touchConfig = touchConfig,
                                 tileKey = "${coreBoard.id}:${button?.id ?: "e_$flatIndex"}",
+                                sequenceBadgeText = seqBadge,
                                 onEmptySlotTap = if (flatIndex < orderedIds.size && onEmptySlotTapped != null) {
                                     { onEmptySlotTapped(origRow, origCol) }
                                 } else {
@@ -178,6 +188,13 @@ fun PinnedCorePane(
                     val isHidden = button?.let {
                         TileSymbolOverrideStore.isTileHidden(it, coreBoard.id, tileVisibilityOverrides)
                     } ?: false
+                    val seqBadge = button?.takeIf { it.isSequenceTile }?.let {
+                        SequenceTileState.badgeText(
+                            steps = sequenceStepByTileKey,
+                            tileKey = SequenceTileState.tileKey(coreBoard.id, it.id),
+                            lineCount = it.effectiveSequenceLines.size
+                        )
+                    }
                     AacTile(
                         button = button,
                         imagePath = imagePath,
@@ -195,6 +212,7 @@ fun PinnedCorePane(
                         isReducedMotion = isReducedMotion,
                         touchConfig = touchConfig,
                         tileKey = "${coreBoard.id}:${button?.id ?: "e_${rowIndex}_$colIndex"}",
+                        sequenceBadgeText = seqBadge,
                         onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(rowIndex, colIndex) } },
                         modifier = Modifier
                             .weight(1f)

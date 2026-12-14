@@ -99,7 +99,8 @@ internal class TileEditorHandler(
                     tileImagePath = imagePath,
                     soundPath = soundPath,
                     stayInFolder = button.stayInFolder,
-                    isInsideFolder = isInsideFolder
+                    isInsideFolder = isInsideFolder,
+                    sequenceLines = button.effectiveSequenceLines
                 )
             )
         }
@@ -119,7 +120,8 @@ internal class TileEditorHandler(
         styleId: String?,
         launchPackageName: String? = null,
         customColorHex: String? = null,
-        stayInFolder: Boolean? = null
+        stayInFolder: Boolean? = null,
+        sequenceLines: List<String>? = null
     ) {
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
@@ -133,7 +135,8 @@ internal class TileEditorHandler(
             styleId = styleId,
             launchPackageName = launchPackageName,
             customColorHex = customColorHex,
-            stayInFolder = stayInFolder
+            stayInFolder = stayInFolder,
+            sequenceLines = sequenceLines
         )
         uiState.update { it.copy(boardset = updated, tileEditSheetTarget = null) }
         onPersistBoardset(updated)
@@ -265,7 +268,8 @@ internal class TileEditorHandler(
                     tileImagePath = relativePhotoPath,
                     soundPath = TileAudioBoardBinder.resolveSoundPath(board, updatedBoardset.manifest, button),
                     stayInFolder = button.stayInFolder,
-                    isInsideFolder = boardId != updatedBoardset.rootBoardId && boardId != coreBoardId
+                    isInsideFolder = boardId != updatedBoardset.rootBoardId && boardId != coreBoardId,
+                    sequenceLines = button.effectiveSequenceLines
                 )
             } else {
                 state.tileEditSheetTarget?.copy(hasCustomSymbol = false, tileImagePath = relativePhotoPath)

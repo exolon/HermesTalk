@@ -95,6 +95,7 @@ fun AacTile(
     isReducedMotion: Boolean = false,
     touchConfig: TouchActivationConfig = TouchActivationConfig(),
     tileKey: String = button?.id.orEmpty(),
+    sequenceBadgeText: String? = null,
     onEmptySlotTap: (() -> Unit)? = null
 ) {
     val tileShape = RoundedCornerShape(14.dp)
@@ -402,6 +403,24 @@ fun AacTile(
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(18.dp)
+                    )
+                }
+            } else if (!sequenceBadgeText.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 8.dp, end = 8.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .padding(horizontal = 7.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = sequenceBadgeText,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        maxLines = 1
                     )
                 }
             }

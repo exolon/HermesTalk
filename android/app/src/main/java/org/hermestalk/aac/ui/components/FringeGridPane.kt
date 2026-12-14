@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
+import org.hermestalk.aac.board.SequenceTileState
 import org.hermestalk.aac.data.model.BoardManifest
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
@@ -120,6 +121,7 @@ fun FringeGridPane(
     scrollToPageRequest: PageScrollRequest? = null,
     showQuickAddInFolderHeader: Boolean = false,
     fixedCellGapDp: Int? = null,
+    sequenceStepByTileKey: Map<String, Int> = emptyMap(),
     onQuickAddInFolder: ((boardId: String) -> Unit)? = null
 ) {
     val targetFrame = FringeBoardFrame(
@@ -185,6 +187,7 @@ fun FringeGridPane(
             scrollToPageRequest = scrollToPageRequest,
             showQuickAddInFolderHeader = showQuickAddInFolderHeader,
             fixedCellGapDp = fixedCellGapDp,
+            sequenceStepByTileKey = sequenceStepByTileKey,
             onQuickAddInFolder = onQuickAddInFolder
         )
     }
@@ -220,6 +223,7 @@ private fun FringeBoardBody(
     scrollToPageRequest: PageScrollRequest?,
     showQuickAddInFolderHeader: Boolean,
     fixedCellGapDp: Int?,
+    sequenceStepByTileKey: Map<String, Int>,
     onQuickAddInFolder: ((boardId: String) -> Unit)?
 ) {
     val buttonMap = remember(board) { board.buttonMap() }
@@ -304,6 +308,7 @@ private fun FringeBoardBody(
                             touchConfig = touchConfig,
                             isReducedMotion = isReducedMotion,
                             scrollToPageRequest = scrollToPageRequest,
+                            sequenceStepByTileKey = sequenceStepByTileKey,
                             onTileTapped = onTileTapped,
                             onEmptySlotTapped = onEmptySlotTapped,
                             onPageChanged = onPageChanged
@@ -366,6 +371,13 @@ private fun FringeBoardBody(
                             val isHidden = button?.let {
                                 TileSymbolOverrideStore.isTileHidden(it, board.id, tileVisibilityOverrides)
                             } ?: false
+                            val seqBadge = button?.takeIf { it.isSequenceTile }?.let {
+                                SequenceTileState.badgeText(
+                                    steps = sequenceStepByTileKey,
+                                    tileKey = SequenceTileState.tileKey(board.id, it.id),
+                                    lineCount = it.effectiveSequenceLines.size
+                                )
+                            }
                             AacTile(
                                 button = button,
                                 imagePath = imagePath,
@@ -384,6 +396,7 @@ private fun FringeBoardBody(
                                 isReducedMotion = isReducedMotion,
                                 touchConfig = touchConfig,
                                 tileKey = "${board.id}:${button?.id ?: "e_$index"}",
+                                sequenceBadgeText = seqBadge,
                                 onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(rowIdx, colIdx) } },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -504,6 +517,7 @@ private fun VerticalSnapBoardContent(
     touchConfig: TouchActivationConfig,
     isReducedMotion: Boolean,
     scrollToPageRequest: PageScrollRequest?,
+    sequenceStepByTileKey: Map<String, Int>,
     onTileTapped: (ObfButton) -> Unit,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)?,
     onPageChanged: (Int) -> Unit
@@ -566,6 +580,13 @@ private fun VerticalSnapBoardContent(
                             val isHidden = button?.let {
                                 TileSymbolOverrideStore.isTileHidden(it, boardId, tileVisibilityOverrides)
                             } ?: false
+                            val seqBadge = button?.takeIf { it.isSequenceTile }?.let {
+                                SequenceTileState.badgeText(
+                                    steps = sequenceStepByTileKey,
+                                    tileKey = SequenceTileState.tileKey(boardId, it.id),
+                                    lineCount = it.effectiveSequenceLines.size
+                                )
+                            }
                             AacTile(
                                 button = button,
                                 imagePath = imagePath,
@@ -584,6 +605,7 @@ private fun VerticalSnapBoardContent(
                                 isReducedMotion = isReducedMotion,
                                 touchConfig = touchConfig,
                                 tileKey = "${boardId}:${button?.id ?: "e_${globalRowIdx}_$colIdx"}",
+                                sequenceBadgeText = seqBadge,
                                 onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(globalRowIdx, colIdx) } },
                                 modifier = Modifier
                                     .weight(1f)

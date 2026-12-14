@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.hermestalk.aac.R
 import org.hermestalk.aac.keyboard.GreekKeyboardEngine
+import org.hermestalk.aac.keyboard.KeyboardLanguage
 import org.hermestalk.aac.keyboard.TtsGreekLetterAudioProvider
 
 /**
@@ -60,12 +61,13 @@ fun LearningSpotlightCard(
     pulseNonce: Long,
     draftWord: String,
     isTablet: Boolean,
+    keyboardLanguage: KeyboardLanguage = KeyboardLanguage.GREEK,
     isReducedMotion: Boolean = false,
     onReplayLetter: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val hasTappedLetter = lastLetter != null
-    val displayLetter = lastLetter ?: 'α'
+    val displayLetter = lastLetter ?: if (keyboardLanguage == KeyboardLanguage.ENGLISH) 'a' else 'α'
     val pairText = GreekKeyboardEngine.learningSpotlightPair(displayLetter)
     val letterName = TtsGreekLetterAudioProvider.letterSpeechText(displayLetter).orEmpty()
 

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
 import org.hermestalk.aac.audio.GreekVoiceInfo
 import org.hermestalk.aac.audio.GreekVoiceStatus
+import org.hermestalk.aac.audio.PocketEnglishVoicePresets
 import org.hermestalk.aac.audio.PocketVoicePresets
 import org.hermestalk.aac.audio.PrewarmProgress
 import org.hermestalk.aac.audio.SpeechEngineId
@@ -58,6 +59,7 @@ fun VoicesSpeechTab(
     activeEngineId: String,
     neuralSpeakerId: Int,
     pocketVoiceId: String,
+    pocketEnglishVoiceId: String = PocketEnglishVoicePresets.DEFAULT_VOICE_ID,
     voiceStatus: GreekVoiceStatus,
     availableVoices: List<GreekVoiceInfo>,
     selectedVoiceName: String?,
@@ -65,6 +67,7 @@ fun VoicesSpeechTab(
     selectedEnglishVoiceName: String? = null,
     supertonicPackState: VoicePackUiState,
     pocketPackState: VoicePackUiState,
+    pocketEnglishPackState: VoicePackUiState = VoicePackUiState(),
     isPocketRamEligible: Boolean,
     prewarmProgress: PrewarmProgress,
     cacheSizeBytes: Long,
@@ -76,6 +79,7 @@ fun VoicesSpeechTab(
     onSelectSpeechEngine: (String) -> Unit,
     onSelectNeuralSpeaker: (Int) -> Unit,
     onSelectPocketVoice: (String) -> Unit,
+    onSelectPocketEnglishVoice: (String) -> Unit = {},
     onStartVoicePackDownload: (String) -> Unit,
     onCancelVoicePackDownload: (String) -> Unit,
     onDeleteVoicePack: (String) -> Unit,
@@ -110,6 +114,7 @@ fun VoicesSpeechTab(
                         visibleEngineId = visibleEngineId,
                         supertonicInstalled = supertonicPackState.isInstalled,
                         pocketInstalled = pocketPackState.isInstalled,
+                        pocketEnglishInstalled = pocketEnglishPackState.isInstalled,
                         isPocketRamEligible = isPocketRamEligible,
                         onViewEngine = { viewedEngineId = it },
                         onSelectSpeechEngine = onSelectSpeechEngine
@@ -194,6 +199,35 @@ fun VoicesSpeechTab(
                                 onTestGreekVoice()
                             }
                         )
+
+                        SpeechEngineId.POCKET_ENGLISH -> NeuralEnginePanel(
+                            title = stringResource(R.string.voice_pack_pocket_en_title),
+                            licenseNotice = stringResource(R.string.voice_pack_pocket_en_notice),
+                            bilingualRoutingNote = stringResource(R.string.voice_pack_pocket_en_bilingual_note),
+                            downloadButtonLabel = stringResource(R.string.voice_pack_pocket_en_download),
+                            approxSizeLabel = "~194 MB",
+                            packState = pocketEnglishPackState,
+                            isRamEligible = isPocketRamEligible,
+                            ramGateReason = if (isPocketRamEligible) null else stringResource(R.string.voice_pack_ram_gate),
+                            isActiveEngine = activeEngineId == SpeechEngineId.POCKET_ENGLISH ||
+                                (activeEngineId == SpeechEngineId.POCKET_GREEK && pocketEnglishPackState.isInstalled),
+                            selectedVoiceLabel = PocketEnglishVoicePresets.labelFor(pocketEnglishVoiceId),
+                            pickerLabel = stringResource(R.string.voice_pack_pocket_en_picker_label),
+                            voiceOptions = PocketEnglishVoicePresets.presets.map { it.voiceId to it.label },
+                            lastLatency = lastLatency?.takeIf { it.engineId == SpeechEngineId.POCKET_ENGLISH },
+                            prewarmProgress = prewarmProgress.takeIf { activeEngineId == SpeechEngineId.POCKET_ENGLISH },
+                            onSelectVoiceKey = onSelectPocketEnglishVoice,
+                            onStartDownload = { onStartVoicePackDownload(SpeechEngineId.POCKET_ENGLISH) },
+                            onCancelDownload = { onCancelVoicePackDownload(SpeechEngineId.POCKET_ENGLISH) },
+                            onDeletePack = { onDeleteVoicePack(SpeechEngineId.POCKET_ENGLISH) },
+                            onTestVoice = {
+                                if (!SpeechEngineId.isPocket(activeEngineId)) {
+                                    onSelectSpeechEngine(SpeechEngineId.POCKET_ENGLISH)
+                                }
+                                onTestEnglishVoice()
+                            },
+                            testButtonLabel = stringResource(R.string.action_test_english_voice)
+                        )
                     }
                 }
             )
@@ -210,7 +244,7 @@ fun VoicesSpeechTab(
                     onResetSpeechTuning = onResetSpeechTuning
                 )
             }
-            if (supertonicPackState.isInstalled || pocketPackState.isInstalled || cacheSizeBytes > 0L) {
+            if (supertonicPackState.isInstalled || pocketPackState.isInstalled || pocketEnglishPackState.isInstalled || cacheSizeBytes > 0L) {
                 add {
                     AudioCacheSettingsCard(
                         cacheSizeBytes = cacheSizeBytes,
@@ -233,6 +267,7 @@ internal fun SpeechEngineSelectorCard(
     visibleEngineId: String,
     supertonicInstalled: Boolean,
     pocketInstalled: Boolean,
+    pocketEnglishInstalled: Boolean = false,
     isPocketRamEligible: Boolean,
     onViewEngine: (String) -> Unit,
     onSelectSpeechEngine: (String) -> Unit,
@@ -244,7 +279,8 @@ internal fun SpeechEngineSelectorCard(
             val engineTabs = listOf(
                 SpeechEngineId.SYSTEM to R.string.voice_engine_system,
                 SpeechEngineId.SUPERTONIC to R.string.voice_engine_supertonic,
-                SpeechEngineId.POCKET_GREEK to R.string.voice_engine_pocket
+                SpeechEngineId.POCKET_GREEK to R.string.voice_engine_pocket,
+                SpeechEngineId.POCKET_ENGLISH to R.string.voice_engine_pocket_en
             )
             engineTabs.forEachIndexed { idx, (engineId, labelRes) ->
                 SegmentedButton(
@@ -255,7 +291,8 @@ internal fun SpeechEngineSelectorCard(
                                 engineId = engineId,
                                 isSupertonicInstalled = supertonicInstalled,
                                 isPocketInstalled = pocketInstalled,
-                                isPocketRamEligible = isPocketRamEligible
+                                isPocketRamEligible = isPocketRamEligible,
+                                isPocketEnglishInstalled = pocketEnglishInstalled
                             )
                         ) {
                             onSelectSpeechEngine(engineId)
@@ -265,7 +302,7 @@ internal fun SpeechEngineSelectorCard(
                 ) {
                     Text(
                         text = stringResource(labelRes),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         softWrap = true,

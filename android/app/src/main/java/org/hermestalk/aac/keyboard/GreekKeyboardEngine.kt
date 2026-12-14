@@ -15,6 +15,24 @@ enum class GreekKeyboardLayout(val persistedValue: String) {
     }
 }
 
+enum class KeyboardLanguage(val code: String) {
+    GREEK("el"),
+    ENGLISH("en");
+
+    fun toggled(): KeyboardLanguage = if (this == GREEK) ENGLISH else GREEK
+
+    companion object {
+        fun fromLocale(locale: String?): KeyboardLanguage {
+            val norm = locale?.trim()?.lowercase().orEmpty()
+            return if (norm == "en" || norm.startsWith("en-") || norm.startsWith("en_")) {
+                ENGLISH
+            } else {
+                GREEK
+            }
+        }
+    }
+}
+
 enum class GreekKeyboardMode(val persistedValue: String) {
     TYPING("typing"),
     LEARNING("learning");
@@ -72,8 +90,12 @@ object TtsGreekLetterAudioProvider : KeyAudioProvider {
         'ώ' to "ωμέγα"
     )
 
-    override fun letterSpeechText(letter: Char): String? =
-        LETTER_NAMES_EL[letter.lowercaseChar()]
+    override fun letterSpeechText(letter: Char): String? {
+        val lower = letter.lowercaseChar()
+        LETTER_NAMES_EL[lower]?.let { return it }
+        if (lower in 'a'..'z') return lower.uppercaseChar().toString()
+        return null
+    }
 }
 
 sealed interface KeyboardKey {
@@ -146,9 +168,39 @@ object GreekKeyboardEngine {
         )
     )
 
-    fun rowsFor(layout: GreekKeyboardLayout): List<List<KeyboardKey>> = when (layout) {
-        GreekKeyboardLayout.QWERTY -> QWERTY_ROWS
-        GreekKeyboardLayout.ABC -> ABC_ROWS
+    val LATIN_QWERTY_ROWS: List<List<KeyboardKey>> = listOf(
+        listOf('q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p').map { KeyboardKey.Letter(it) },
+        listOf('a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l').map { KeyboardKey.Letter(it) },
+        listOf(
+            KeyboardKey.Letter('z'),
+            KeyboardKey.Letter('x'),
+            KeyboardKey.Letter('c'),
+            KeyboardKey.Letter('v'),
+            KeyboardKey.Letter('b'),
+            KeyboardKey.Letter('n'),
+            KeyboardKey.Letter('m'),
+            KeyboardKey.Backspace
+        )
+    )
+
+    val ENGLISH_QUICK_PHRASES: List<String> = listOf(
+        "Wait a second",
+        "Yes",
+        "No",
+        "Help me",
+        "Thank you",
+        "I want"
+    )
+
+    fun rowsFor(
+        layout: GreekKeyboardLayout,
+        language: KeyboardLanguage = KeyboardLanguage.GREEK
+    ): List<List<KeyboardKey>> = when (language) {
+        KeyboardLanguage.ENGLISH -> LATIN_QWERTY_ROWS
+        KeyboardLanguage.GREEK -> when (layout) {
+            GreekKeyboardLayout.QWERTY -> QWERTY_ROWS
+            GreekKeyboardLayout.ABC -> ABC_ROWS
+        }
     }
 
     /**

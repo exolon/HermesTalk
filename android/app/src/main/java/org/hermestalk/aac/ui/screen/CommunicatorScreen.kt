@@ -50,6 +50,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -61,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -100,6 +102,7 @@ import org.hermestalk.aac.ui.components.TouchActivationConfig
 import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.components.rememberDeviceAlertStatus
 import org.hermestalk.aac.ui.screen.settings.CaregiverSettingsScreen
+import org.hermestalk.aac.ui.state.CaregiverLockPolicy
 import org.hermestalk.aac.ui.state.CaregiverLockState
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
 import org.hermestalk.aac.ui.state.CommunicatorUiState
@@ -141,6 +144,7 @@ fun CommunicatorScreen(
     onUnlockCaregiverAndOpenSettings: () -> Unit = onOpenCaregiverSheet,
     onRelockCaregiverSession: () -> Unit = {},
     onRequireCaregiverLockChange: (Boolean) -> Unit = {},
+    onCaregiverAutoRelockMinutesChange: (Int) -> Unit = {},
     onSelectCaregiverTab: (CaregiverSettingsTab) -> Unit,
     onCloseCaregiverSheet: () -> Unit,
     onEnterEditMode: () -> Unit,
@@ -149,7 +153,7 @@ fun CommunicatorScreen(
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
     onEmptySlotTapped: (boardId: String, row: Int, col: Int) -> Unit,
     onOpenFolderFromEditSheet: () -> Unit,
-    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?, stayInFolder: Boolean?) -> Unit,
+    onSaveEditingTileDetails: (displayLabel: String, spokenTextOverride: String?, styleId: String?, launchPackageName: String?, customColorHex: String?, stayInFolder: Boolean?, sequenceLines: List<String>?) -> Unit,
     isRecordingTileAudio: Boolean,
     micPermissionDenied: Boolean,
     onStartTileVoiceRecording: () -> Unit,
@@ -212,6 +216,7 @@ fun CommunicatorScreen(
     onReplayLearningLetter: () -> Unit,
     onToggleKeyboardLayout: () -> Unit,
     onToggleKeyboardMode: () -> Unit,
+    onToggleKeyboardLanguage: () -> Unit = {},
     onAssignSharedPhotoToExistingTile: (boardId: String, buttonId: String, relativePhotoPath: String) -> Unit,
     onCreateTileFromSharedPhoto: (boardId: String, displayLabel: String, styleId: String?, relativePhotoPath: String) -> Unit,
     onDismissSharedPhotoDialog: () -> Unit,
@@ -226,6 +231,7 @@ fun CommunicatorScreen(
     onSelectSpeechEngine: (String) -> Unit,
     onSelectNeuralSpeaker: (Int) -> Unit,
     onSelectPocketVoice: (String) -> Unit,
+    onSelectPocketEnglishVoice: (String) -> Unit = {},
     onStartVoicePackDownload: (String) -> Unit,
     onCancelVoicePackDownload: (String) -> Unit,
     onDeleteVoicePack: (String) -> Unit,
@@ -278,7 +284,30 @@ fun CommunicatorScreen(
     var scrollToPageRequest by remember { mutableStateOf<PageScrollRequest?>(null) }
     var scrollRequestNonce by remember { mutableLongStateOf(0L) }
     var speakAlertRefreshNonce by remember { mutableLongStateOf(0L) }
+    var lastBoardInteractionNonce by remember { mutableLongStateOf(0L) }
     var showShareMessageSheet by remember { mutableStateOf(false) }
+
+    // Q30 follow-up: Optional Caregiver Inactivity Auto-Relock Timer.
+    // Resets on any board touch and pauses while Caregiver Settings or Edit Mode is open.
+    LaunchedEffect(
+        uiState.isCaregiverSessionUnlocked,
+        uiState.settings.requireCaregiverLock,
+        uiState.settings.caregiverAutoRelockMinutes,
+        uiState.isCaregiverSheetOpen,
+        uiState.isEditMode,
+        lastBoardInteractionNonce
+    ) {
+        val autoRelockMinutes = CaregiverLockPolicy.sanitizeAutoRelockMinutes(uiState.settings.caregiverAutoRelockMinutes)
+        if (autoRelockMinutes > 0 &&
+            uiState.settings.requireCaregiverLock &&
+            uiState.isCaregiverSessionUnlocked &&
+            !uiState.isCaregiverSheetOpen &&
+            !uiState.isEditMode
+        ) {
+            delay(autoRelockMinutes * 60_000L)
+            onRelockCaregiverSession()
+        }
+    }
     val (deviceAlertStatus, onUnmuteMediaTapped) = rememberDeviceAlertStatus(
         enabled = uiState.settings.deviceAlertsEnabled,
         refreshNonce = speakAlertRefreshNonce
@@ -308,6 +337,14 @@ fun CommunicatorScreen(
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
             .systemGestureExclusion()
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                        lastBoardInteractionNonce += 1L
+                    }
+                }
+            }
     ) {
         when {
             uiState.isLoading -> {
@@ -577,6 +614,7 @@ fun CommunicatorScreen(
                                 mode = uiState.settings.keyboardMode,
                                 uppercaseKeycaps = uiState.settings.keyboardUppercaseKeycaps,
                                 isPortrait = isPortrait,
+                                keyboardLanguage = uiState.keyboardLanguage,
                                 isReducedMotion = isReducedMotion,
                                 onKeyPressed = onKeyboardKeyPressed,
                                 onSpacePressed = onKeyboardSpacePressed,
@@ -586,6 +624,7 @@ fun CommunicatorScreen(
                                 onReplayLearningLetter = onReplayLearningLetter,
                                 onToggleLayout = onToggleKeyboardLayout,
                                 onToggleMode = onToggleKeyboardMode,
+                                onToggleLanguage = onToggleKeyboardLanguage,
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else if (isPortrait) {
@@ -611,6 +650,7 @@ fun CommunicatorScreen(
                                         touchConfig = activeTouchConfig,
                                         fixedCellGapDp = resolvedGeometry.cellGapDp,
                                         fixedPanePaddingDp = resolvedGeometry.corePanePaddingDp,
+                                        sequenceStepByTileKey = uiState.sequenceStepByTileKey,
                                         onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
                                         modifier = Modifier.fillMaxWidth()
                                     )
@@ -649,6 +689,7 @@ fun CommunicatorScreen(
                                     isReducedMotion = isReducedMotion,
                                     scrollToPageRequest = effectiveScrollRequest,
                                     fixedCellGapDp = resolvedGeometry.cellGapDp,
+                                    sequenceStepByTileKey = uiState.sequenceStepByTileKey,
                                     onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
                                     modifier = Modifier
                                         .weight(1f)
@@ -678,6 +719,7 @@ fun CommunicatorScreen(
                                         touchConfig = activeTouchConfig,
                                         fixedCellGapDp = resolvedGeometry.cellGapDp,
                                         fixedPanePaddingDp = resolvedGeometry.corePanePaddingDp,
+                                        sequenceStepByTileKey = uiState.sequenceStepByTileKey,
                                         onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
                                         modifier = Modifier
                                             .weight(0.32f)
@@ -718,6 +760,7 @@ fun CommunicatorScreen(
                                     isReducedMotion = isReducedMotion,
                                     scrollToPageRequest = effectiveScrollRequest,
                                     fixedCellGapDp = resolvedGeometry.cellGapDp,
+                                    sequenceStepByTileKey = uiState.sequenceStepByTileKey,
                                     onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
                                     modifier = Modifier
                                         .weight(if (pinnedCore != null) 0.68f else 1f)
@@ -755,6 +798,7 @@ fun CommunicatorScreen(
                 selectedEnglishVoiceName = uiState.selectedEnglishVoiceName,
                 supertonicPackState = uiState.supertonicPackState,
                 pocketPackState = uiState.pocketPackState,
+                pocketEnglishPackState = uiState.pocketEnglishPackState,
                 isPocketRamEligible = uiState.isPocketRamEligible,
                 symbolPacks = uiState.symbolPacks,
                 batchApplyProgress = uiState.batchApplyProgress,
@@ -777,6 +821,7 @@ fun CommunicatorScreen(
                 onTouchActivationModeChange = onTouchActivationModeChange,
                 onTouchHoldDurationChange = onTouchHoldDurationChange,
                 onRequireCaregiverLockChange = onRequireCaregiverLockChange,
+                onCaregiverAutoRelockMinutesChange = onCaregiverAutoRelockMinutesChange,
                 onToggleScreenPinning = onToggleScreenPinning,
                 onEnableDedicatedHome = onEnableDedicatedHome,
                 onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
@@ -817,6 +862,7 @@ fun CommunicatorScreen(
                 onSelectSpeechEngine = onSelectSpeechEngine,
                 onSelectNeuralSpeaker = onSelectNeuralSpeaker,
                 onSelectPocketVoice = onSelectPocketVoice,
+                onSelectPocketEnglishVoice = onSelectPocketEnglishVoice,
                 onStartVoicePackDownload = onStartVoicePackDownload,
                 onCancelVoicePackDownload = onCancelVoicePackDownload,
                 onDeleteVoicePack = onDeleteVoicePack,

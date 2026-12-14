@@ -12,6 +12,7 @@ data class UserProfile(
     @SerialName("speech_engine_id") val speechEngineId: String = "system",
     @SerialName("neural_speaker_id") val neuralSpeakerId: Int = 0,
     @SerialName("pocket_voice_id") val pocketVoiceId: String = "athina",
+    @SerialName("pocket_english_voice_id") val selectedPocketEnglishVoice: String = "alba",
     @SerialName("tts_voice_name") val ttsVoiceName: String? = null,
     @SerialName("tts_english_voice_name") val ttsEnglishVoiceName: String? = null,
     @SerialName("active_starter_id") val activeStarterId: String = "starter_el_l2_4x5",
@@ -29,6 +30,7 @@ data class UserProfile(
     @SerialName("show_strip_share_button") val showStripShareButton: Boolean = false,
     @SerialName("device_alerts_enabled") val deviceAlertsEnabled: Boolean = true,
     @SerialName("keyguard_fixed_geometry") val keyguardFixedGeometry: Boolean = false,
+    @SerialName("caregiver_auto_relock_minutes") val caregiverAutoRelockMinutes: Int = 0,
     // Defaults true so legacy Builds 1-13 upgrades never interrupt existing users; fresh installs set false explicitly.
     @SerialName("onboarding_completed") val onboardingCompleted: Boolean = true,
     // Defaults 0 so existing upgrades trigger the offline "What's New" card once; fresh installs seed BuildConfig.VERSION_CODE.

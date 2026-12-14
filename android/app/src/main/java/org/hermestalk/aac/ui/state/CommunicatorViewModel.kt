@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.audio.FolderNavigationSoundPlayer
 import org.hermestalk.aac.audio.NoOpFolderNavigationSoundPlayer
+import org.hermestalk.aac.audio.PocketEnglishVoicePresets
 import org.hermestalk.aac.audio.PocketVoicePresets
 import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SupertonicSpeakerPresets
@@ -38,6 +39,7 @@ import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.keyboard.KeyAudioProvider
 import org.hermestalk.aac.keyboard.KeyboardKey
+import org.hermestalk.aac.keyboard.KeyboardLanguage
 import org.hermestalk.aac.keyboard.TtsGreekLetterAudioProvider
 import org.hermestalk.aac.symbols.BatchApplyOptions
 import org.hermestalk.aac.symbols.SymbolBitmapLoader
@@ -47,6 +49,7 @@ import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.board.BoardWordFinder
+import org.hermestalk.aac.board.SequenceTileState
 import org.hermestalk.aac.board.WordSearchResult
 import org.hermestalk.aac.ui.components.PageScrollRequest
 import org.hermestalk.aac.ui.components.TouchActivationMode
@@ -185,6 +188,7 @@ class CommunicatorViewModel(
                         selectedEnglishVoiceName = speech.selectedEnglishVoiceName ?: state.selectedEnglishVoiceName,
                         supertonicPackState = speech.supertonicPackState,
                         pocketPackState = speech.pocketPackState,
+                        pocketEnglishPackState = speech.pocketEnglishPackState,
                         isPocketRamEligible = speech.isPocketRamEligible,
                         prewarmProgress = speech.prewarmProgress,
                         cacheSizeBytes = speech.cacheSizeBytes,
@@ -192,7 +196,8 @@ class CommunicatorViewModel(
                         settings = state.settings.copy(
                             speechEngineId = speech.activeEngineId,
                             neuralSpeakerId = speech.neuralSpeakerId,
-                            pocketVoiceId = speech.pocketVoiceId
+                            pocketVoiceId = speech.pocketVoiceId,
+                            pocketEnglishVoiceId = speech.pocketEnglishVoiceId
                         )
                     )
                 }
@@ -230,7 +235,9 @@ class CommunicatorViewModel(
     ) {
         val rootBoard = loaded.boardsById[loaded.rootBoardId]
         val coreBoard = rootBoard?.extHermesPinnedCoreBoardId?.let { loaded.boardsById[it] }
-        ttsSpeaker.setBoardLocale(rootBoard?.locale ?: loaded.manifest.extHermesBoardset?.defaultLocale)
+        val resolvedLocale = rootBoard?.locale ?: loaded.manifest.extHermesBoardset?.defaultLocale
+        val defaultKeyboardLang = KeyboardLanguage.fromLocale(resolvedLocale)
+        ttsSpeaker.setBoardLocale(resolvedLocale)
         ttsSpeaker.updatePrewarmBoards(coreBoard = coreBoard, homeBoard = rootBoard)
 
         if (initializeSpeechFromProfile) {
@@ -241,11 +248,14 @@ class CommunicatorViewModel(
             val pitch = loaded.profile.tts.pitch.coerceIn(TtsSpeaker.MIN_SPEECH_PITCH, TtsSpeaker.MAX_SPEECH_PITCH)
             val sid = SupertonicSpeakerPresets.clampSpeakerId(loaded.profile.neuralSpeakerId, SupertonicSpeakerPresets.presets.size)
             val pocketVoice = PocketVoicePresets.sanitizeVoiceId(loaded.profile.pocketVoiceId)
+            val pocketEnglishVoice = PocketEnglishVoicePresets.sanitizeVoiceId(loaded.profile.selectedPocketEnglishVoice)
+            val autoRelockMins = CaregiverLockPolicy.sanitizeAutoRelockMinutes(loaded.profile.caregiverAutoRelockMinutes)
             ttsSpeaker.setSpeechTuning(rate = rate, pitch = pitch)
             ttsSpeaker.setPreferredVoice(loaded.profile.ttsVoiceName)
             ttsSpeaker.setPreferredEnglishVoice(loaded.profile.ttsEnglishVoiceName)
             ttsSpeaker.setNeuralSpeaker(sid)
             ttsSpeaker.setPocketVoice(pocketVoice)
+            ttsSpeaker.setPocketEnglishVoice(pocketEnglishVoice)
             ttsSpeaker.setSpeechEngine(loaded.profile.speechEngineId)
             val themeMode = ThemeMode.fromPersisted(
                 themeMode = loaded.profile.themeMode,
@@ -275,6 +285,7 @@ class CommunicatorViewModel(
                     folderTransitionDirection = FolderTransitionDirection.NONE,
                     autoReturnHighlightedTileId = null,
                     pageIndexByBoardId = emptyMap(),
+                    keyboardLanguage = defaultKeyboardLang,
                     isOnboardingOpen = showWizard,
                     showWhatsNewBanner = showWhatsNew,
                     isCaregiverSessionUnlocked = initialLockState.isSessionUnlocked,
@@ -299,6 +310,7 @@ class CommunicatorViewModel(
                         touchActivationMode = touchMode,
                         touchHoldDurationMs = touchHoldMs,
                         requireCaregiverLock = initialLockState.requireCaregiverLock,
+                        caregiverAutoRelockMinutes = autoRelockMins,
                         showStripShareButton = loaded.profile.showStripShareButton,
                         deviceAlertsEnabled = loaded.profile.deviceAlertsEnabled,
                         keyguardFixedGeometry = loaded.profile.keyguardFixedGeometry,
@@ -306,7 +318,8 @@ class CommunicatorViewModel(
                         speechPitch = pitch,
                         speechEngineId = ttsSpeaker.speechState.value.activeEngineId,
                         neuralSpeakerId = sid,
-                        pocketVoiceId = pocketVoice
+                        pocketVoiceId = pocketVoice,
+                        pocketEnglishVoiceId = pocketEnglishVoice
                     )
                 )
                 photoHandler.applyRestoredState(loaded, customizations, base)
@@ -322,6 +335,8 @@ class CommunicatorViewModel(
                     folderTransitionDirection = FolderTransitionDirection.NONE,
                     autoReturnHighlightedTileId = null,
                     pageIndexByBoardId = emptyMap(),
+                    keyboardLanguage = defaultKeyboardLang,
+                    sequenceStepByTileKey = emptyMap(),
                     stripState = MessageStripState(),
                     tileSymbolOverrides = customizations.symbolOverrides,
                     tileVisibilityOverrides = customizations.visibilityOverrides
@@ -376,12 +391,28 @@ class CommunicatorViewModel(
         val imagePath = button.imageId?.let { id ->
             sourceBoard.images.firstOrNull { it.id == id }?.path ?: boardset.manifest.paths.images[id]
         }
-        val soundPath = TileAudioBoardBinder.resolveSoundPath(sourceBoard, boardset.manifest, button)
         val tileOverride = state.tileSymbolOverrides[TileSymbolOverrideStore.keyFor(sourceBoard.id, button.id)]
+
+        // Sequential "Story / Joke / Counting" tile (F31): speak current line & advance step index
+        val seqLines = button.effectiveSequenceLines
+        val seqKey = SequenceTileState.tileKey(sourceBoard.id, button.id)
+        val seqOutcome = if (button.isSequenceTile) {
+            SequenceTileState.advance(state.sequenceStepByTileKey, seqKey, seqLines)
+        } else {
+            null
+        }
+        val soundPath = if (seqOutcome != null) {
+            null
+        } else {
+            TileAudioBoardBinder.resolveSoundPath(sourceBoard, boardset.manifest, button)
+        }
+        val effectiveSpoken = seqOutcome?.spokenLine ?: button.spokenText
+        val effectiveLabel = seqOutcome?.spokenLine ?: button.label
+
         val item = StripItem(
             buttonId = button.id,
-            label = button.label,
-            vocalization = button.spokenText,
+            label = effectiveLabel,
+            vocalization = effectiveSpoken,
             imageId = button.imageId,
             imagePath = imagePath,
             symbolOverride = tileOverride,
@@ -402,19 +433,23 @@ class CommunicatorViewModel(
             _uiState.update { current ->
                 current.copy(
                     stripState = current.stripState.append(item),
-                    autoReturnHighlightedTileId = button.id
+                    autoReturnHighlightedTileId = button.id,
+                    sequenceStepByTileKey = seqOutcome?.updatedSteps ?: current.sequenceStepByTileKey
                 )
             }
             if (shouldSpeakOnTap) {
-                playTileVoiceOrTts(soundPath, button.spokenText)
+                playTileVoiceOrTts(soundPath, effectiveSpoken)
             }
             scheduleAutoReturnDwell()
         } else {
             _uiState.update { current ->
-                current.copy(stripState = current.stripState.append(item))
+                current.copy(
+                    stripState = current.stripState.append(item),
+                    sequenceStepByTileKey = seqOutcome?.updatedSteps ?: current.sequenceStepByTileKey
+                )
             }
             if (shouldSpeakOnTap) {
-                playTileVoiceOrTts(soundPath, button.spokenText)
+                playTileVoiceOrTts(soundPath, effectiveSpoken)
             }
         }
     }
@@ -459,7 +494,8 @@ class CommunicatorViewModel(
         styleId: String?,
         launchPackageName: String? = null,
         customColorHex: String? = null,
-        stayInFolder: Boolean? = null
+        stayInFolder: Boolean? = null,
+        sequenceLines: List<String>? = null
     ) {
         photoHandler.syncDismissEditingTile()
         editorHandler.saveEditingTileDetails(
@@ -468,7 +504,8 @@ class CommunicatorViewModel(
             styleId = styleId,
             launchPackageName = launchPackageName,
             customColorHex = customColorHex,
-            stayInFolder = stayInFolder
+            stayInFolder = stayInFolder,
+            sequenceLines = sequenceLines
         )
     }
 
@@ -605,6 +642,7 @@ class CommunicatorViewModel(
     // --- In-App Greek Keyboard, Autocomplete & Learning Mode (F54) ---
     fun toggleKeyboard() = keyboardHandler.toggleKeyboard()
     fun closeKeyboard() = keyboardHandler.closeKeyboard()
+    fun toggleKeyboardLanguage() = keyboardHandler.toggleKeyboardLanguage()
     fun onKeyboardKeyPressed(key: KeyboardKey) = keyboardHandler.onKeyboardKeyPressed(key)
     fun onKeyboardSpacePressed() = keyboardHandler.onKeyboardSpacePressed()
     fun onAutocompleteSuggestionTapped(word: String) = keyboardHandler.onAutocompleteSuggestionTapped(word)
@@ -888,6 +926,7 @@ class CommunicatorViewModel(
     fun setTouchActivationMode(mode: TouchActivationMode) = settingsHandler.setTouchActivationMode(mode)
     fun setTouchHoldDurationMs(durationMs: Int) = settingsHandler.setTouchHoldDurationMs(durationMs)
     fun setRequireCaregiverLock(required: Boolean) = settingsHandler.setRequireCaregiverLock(required)
+    fun setCaregiverAutoRelockMinutes(minutes: Int) = settingsHandler.setCaregiverAutoRelockMinutes(minutes)
     fun setSpeechRate(rate: Float) = settingsHandler.setSpeechRate(rate)
     fun setSpeechPitch(pitch: Float) = settingsHandler.setSpeechPitch(pitch)
     fun resetSpeechTuning() = settingsHandler.resetSpeechTuning()
@@ -896,6 +935,7 @@ class CommunicatorViewModel(
     fun selectSpeechEngine(engineId: String) = settingsHandler.selectSpeechEngine(engineId)
     fun selectNeuralSpeaker(sid: Int) = settingsHandler.selectNeuralSpeaker(sid)
     fun selectPocketVoice(voiceId: String) = settingsHandler.selectPocketVoice(voiceId)
+    fun selectPocketEnglishVoice(voiceId: String) = settingsHandler.selectPocketEnglishVoice(voiceId)
     fun startVoicePackDownload(packId: String) = ttsSpeaker.startVoicePackDownload(packId)
     fun cancelVoicePackDownload(packId: String) = ttsSpeaker.cancelVoicePackDownload(packId)
     fun deleteVoicePack(packId: String) = settingsHandler.deleteVoicePack(packId)
