@@ -783,4 +783,66 @@
     <string name="empty_board_state_message">This board has no tiles yet. Open Edit Mode to add your first symbol.</string>
     <string name="empty_board_open_edit_mode">Open Edit Mode</string>
     <string name="empty_board_hold_to_unlock_edit">Hold 2s to Unlock &amp; Edit</string>
+
+    <!-- Build 33 (v1.6.3): Settings UX Redesign, 6 Categories, Quick Actions & Lock Clarity -->
+    <string name="changelog_v163">• Top-Level Caregiver Quick Actions: 1-tap Edit Board, Switch Board, Quick Add, Find Word, and Explore Mode right at the top of Caregiver Settings.\n• Cleaner 6-Section Settings &amp; Symbol Libraries Page: Grouped bordered cards with live category subtitles, a dedicated Symbol Libraries sub-page, and collapsible Advanced / Clinical accordions controlled by Caregiver Preset Tier.\n• Finger-Safe 2-Second Caregiver Lock: Visible offset hold-progress pill, 2.5-second short-tap hint, haptic feedback, and a first-run pointer bubble pointing at the padlock.</string>
+
+    <string name="lock_hold_progress_label">Hold to unlock…</string>
+    <string name="lock_short_tap_hint">Hold 2 seconds for Settings</string>
+    <string name="lock_first_run_pointer">Hold 2s to edit boards &amp; settings</string>
+
+    <string name="settings_advanced_clinical_subtitle">Advanced / Clinical</string>
+    <string name="quick_action_edit_board">Edit Board</string>
+    <string name="quick_action_quick_add">Quick Add</string>
+    <string name="quick_action_explore_mode">Explore Mode</string>
+    <string name="quick_action_explore_mode_sub">Temporarily show hidden tiles so caregivers can model words without changing layout.</string>
+
+    <string name="settings_cat_boards_display">Boards &amp; Display</string>
+    <string name="settings_cat_voice_audio">Voice &amp; Audio</string>
+    <string name="settings_cat_touch_access">Touch &amp; Access</string>
+    <string name="settings_cat_lock_kiosk">Lock &amp; Kiosk</string>
+    <string name="settings_cat_backup_print">Backup &amp; Print</string>
+    <string name="settings_cat_app_guide">App &amp; Guide</string>
+
+    <string name="settings_sub_boards_display">%1$s · %2$d packs</string>
+    <string name="settings_sub_touch_on">%1$s · Speak on Tap ON</string>
+    <string name="settings_sub_touch_off">%1$s · Speak on Tap OFF</string>
+    <string name="settings_sub_lock_on_normal">2s Lock ON · Normal Mode</string>
+    <string name="settings_sub_lock_off_normal">Lock OFF · Normal Mode</string>
+    <string name="settings_sub_lock_pinned">2s Lock ON · Screen Pinned</string>
+    <string name="settings_sub_lock_kiosk">2s Lock ON · Dedicated Home</string>
+    <string name="settings_sub_backup_print">Export .obz, PDF &amp; Reset</string>
+    <string name="settings_sub_app_guide">%1$s · v%2$s</string>
+
+    <string name="settings_card_boards_symbols">Boards &amp; Symbols</string>
+    <string name="settings_card_layout_theme">Layout &amp; Theme</string>
+    <string name="settings_card_voice_engine">Voice Engine &amp; Packs</string>
+    <string name="settings_card_speech_tuning">Speech Tuning</string>
+    <string name="settings_card_sounds_alerts">Sounds &amp; Alerts</string>
+    <string name="settings_card_touch_tap">Touch &amp; Tap</string>
+    <string name="settings_card_caregiver_lock">Caregiver Lock</string>
+    <string name="settings_card_kiosk_focus">Kiosk &amp; Display Focus</string>
+    <string name="settings_card_backup_restore">Backup &amp; Restore</string>
+    <string name="settings_card_sharing">Sharing</string>
+    <string name="settings_card_reset">Reset</string>
+    <string name="settings_card_lang_experience">Language &amp; Experience</string>
+    <string name="settings_card_handbook_info">Handbook &amp; Info</string>
+    <string name="settings_adv_keyguard_title">Keyguard &amp; Physical Overlays</string>
+    <string name="settings_adv_audio_title">Dual-Channel Audio &amp; Cache</string>
+    <string name="settings_adv_gaze_title">Eye-Tracker &amp; Head-Mouse Hover</string>
+
+    <string name="symbols_nav_title">Symbol Libraries</string>
+    <string name="symbols_nav_installed_count">%1$d installed</string>
+    <string name="symbols_nav_hint">Download offline picture packs and apply them to your board</string>
+    <string name="symbols_pack_name_arasaac">ARASAAC Greek</string>
+    <string name="symbols_pack_name_mulberry">Mulberry Symbols</string>
+    <string name="symbols_pack_name_picom_realistic">PiCom AI Realistic</string>
+    <string name="symbols_pack_name_picom_cartoon">PiCom AI Cartoon</string>
+    <string name="symbols_pack_name_picom_cute">PiCom AI Cute</string>
+    <string name="symbols_pack_compact_meta">%1$d symbols · %2$s</string>
+    <string name="symbols_action_download">Download</string>
+    <string name="symbols_licenses_footer_link">Full symbol &amp; voice attributions in Credits &amp; Licenses</string>
+    <string name="voice_custom_pronunciation_note">Tip: Tap any tile in Edit Mode to set custom pronunciation or record your own voice.</string>
+    <string name="general_caregiver_preset_advanced_hint">Therapist automatically expands Advanced / Clinical sections; Beginner and Growing keep them tucked away.</string>
+    <string name="private_mode_history_hint">Toggle Private Mode inside the Sentence History sheet on the main board.</string>
 </resources>

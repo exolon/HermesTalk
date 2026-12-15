@@ -263,11 +263,11 @@ class BoardsManagerTest {
             assertNotEquals(emptyRecord.id, deletedResult.activeBoardId)
             assertNotNull("Deleting active board must switch to another remaining board", deletedResult.switchedBoardset)
 
-            // Verify Build 32 changelog entry is at the top
-            val top = AppChangelog.entries.first()
-            assertEquals("1.6.2", top.version)
-            assertEquals(32, top.buildNumber)
-            assertEquals(R.string.changelog_v162, top.summaryRes)
+            // Verify Build 32 changelog entry is present
+            val build32 = AppChangelog.entries.first { it.buildNumber == 32 }
+            assertEquals("1.6.2", build32.version)
+            assertEquals(32, build32.buildNumber)
+            assertEquals(R.string.changelog_v162, build32.summaryRes)
         } finally {
             tempRoot.deleteRecursively()
         }

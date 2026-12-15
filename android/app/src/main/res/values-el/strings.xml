@@ -783,4 +783,66 @@
     <string name="empty_board_state_message">Αυτός ο πίνακας δεν έχει ακόμα πλακίδια. Ανοίξτε τη Λειτουργία Επεξεργασίας για να προσθέσετε το πρώτο σύμβολο.</string>
     <string name="empty_board_open_edit_mode">Άνοιγμα Λειτουργίας Επεξεργασίας</string>
     <string name="empty_board_hold_to_unlock_edit">Κρατήστε 2 δευτ. για Επεξεργασία</string>
+
+    <!-- Build 33 (v1.6.3): Settings UX Redesign, 6 Categories, Quick Actions & Lock Clarity -->
+    <string name="changelog_v163">• Γρήγορες Ενέργειες στην Κορυφή των Ρυθμίσεων: Άμεση Επεξεργασία Πίνακα, Αλλαγή Πίνακα, Γρήγορη Προσθήκη, Εύρεση Λέξης και Λειτουργία Εξερεύνησης με ένα πάτημα.\n• Πιο Καθαρή Δομή 6 Ενοτήτων &amp; Βιβλιοθήκες Συμβόλων: Ομαδοποιημένες κάρτες με ζωντανούς υπότιτλους, ξεχωριστή οθόνη Βιβλιοθηκών Συμβόλων και αναδιπλούμενες επιλογές «Για προχωρημένους / Θεραπευτές» βάσει Προφίλ Φροντιστή.\n• Ευδιάκριτο Κλείδωμα Φροντιστή 2": Εμφανής μπάρα προόδου εκτός του δαχτύλου, υπόδειξη 2,5" σε σύντομο πάτημα, απτική ανάδραση και αρχικό βέλος καθοδήγησης στο λουκέτο.</string>
+
+    <string name="lock_hold_progress_label">Κρατήστε πατημένο…</string>
+    <string name="lock_short_tap_hint">Κρατήστε πατημένο 2" για Ρυθμίσεις</string>
+    <string name="lock_first_run_pointer">Κρατήστε 2" για επεξεργασία &amp; ρυθμίσεις</string>
+
+    <string name="settings_advanced_clinical_subtitle">Για προχωρημένους / Θεραπευτές</string>
+    <string name="quick_action_edit_board">Επεξεργασία Πίνακα</string>
+    <string name="quick_action_quick_add">Γρήγορη Προσθήκη</string>
+    <string name="quick_action_explore_mode">Λειτουργία Εξερεύνησης</string>
+    <string name="quick_action_explore_mode_sub">Εμφανίζει προσωρινά κρυφά πλακίδια για μοντελοποίηση χωρίς να αλλάζει η διάταξη.</string>
+
+    <string name="settings_cat_boards_display">Πίνακες &amp; Εμφάνιση</string>
+    <string name="settings_cat_voice_audio">Φωνή &amp; Ήχος</string>
+    <string name="settings_cat_touch_access">Αφή &amp; Πρόσβαση</string>
+    <string name="settings_cat_lock_kiosk">Κλείδωμα &amp; Kiosk</string>
+    <string name="settings_cat_backup_print">Αντίγραφα &amp; Εκτύπωση</string>
+    <string name="settings_cat_app_guide">Εφαρμογή &amp; Οδηγός</string>
+
+    <string name="settings_sub_boards_display">%1$s · %2$d πακέτα</string>
+    <string name="settings_sub_touch_on">%1$s · Εκφώνηση στο πάτημα ΝΑΙ</string>
+    <string name="settings_sub_touch_off">%1$s · Εκφώνηση στο πάτημα ΟΧΙ</string>
+    <string name="settings_sub_lock_on_normal">Κλείδωμα 2" ΝΑΙ · Κανονική λειτουργία</string>
+    <string name="settings_sub_lock_off_normal">Κλείδωμα ΟΧΙ · Κανονική λειτουργία</string>
+    <string name="settings_sub_lock_pinned">Κλείδωμα 2" ΝΑΙ · Καρφιτσωμένη οθόνη</string>
+    <string name="settings_sub_lock_kiosk">Κλείδωμα 2" ΝΑΙ · Αποκλειστική Αρχική</string>
+    <string name="settings_sub_backup_print">Εξαγωγή .obz, PDF &amp; Επαναφορά</string>
+    <string name="settings_sub_app_guide">%1$s · v%2$s</string>
+
+    <string name="settings_card_boards_symbols">Πίνακες &amp; Σύμβολα</string>
+    <string name="settings_card_layout_theme">Διάταξη &amp; Θέμα</string>
+    <string name="settings_card_voice_engine">Μηχανή Φωνής &amp; Πακέτα</string>
+    <string name="settings_card_speech_tuning">Ρύθμιση Ομιλίας</string>
+    <string name="settings_card_sounds_alerts">Ήχοι &amp; Ειδοποιήσεις</string>
+    <string name="settings_card_touch_tap">Αφή &amp; Πάτημα</string>
+    <string name="settings_card_caregiver_lock">Κλείδωμα Φροντιστή</string>
+    <string name="settings_card_kiosk_focus">Kiosk &amp; Εστίαση Οθόνης</string>
+    <string name="settings_card_backup_restore">Αντίγραφα &amp; Επαναφορά</string>
+    <string name="settings_card_sharing">Κοινοποίηση</string>
+    <string name="settings_card_reset">Επαναφορά</string>
+    <string name="settings_card_lang_experience">Γλώσσα &amp; Εμπειρία</string>
+    <string name="settings_card_handbook_info">Οδηγός &amp; Πληροφορίες</string>
+    <string name="settings_adv_keyguard_title">Πλέγμα Keyguard &amp; Σταθερή Γεωμετρία</string>
+    <string name="settings_adv_audio_title">Διπλό Κανάλι Ήχου &amp; Προσωρινή Μνήμη</string>
+    <string name="settings_adv_gaze_title">Ιχνηλάτηση Βλέμματος &amp; Ποντίκι Κεφαλής</string>
+
+    <string name="symbols_nav_title">Βιβλιοθήκες Συμβόλων</string>
+    <string name="symbols_nav_installed_count">%1$d εγκατεστημένα</string>
+    <string name="symbols_nav_hint">Λήψη βιβλιοθηκών εικόνων εκτός σύνδεσης και εφαρμογή στον πίνακα</string>
+    <string name="symbols_pack_name_arasaac">ARASAAC Ελληνικά</string>
+    <string name="symbols_pack_name_mulberry">Σύμβολα Mulberry</string>
+    <string name="symbols_pack_name_picom_realistic">PiCom AI Ρεαλιστικά</string>
+    <string name="symbols_pack_name_picom_cartoon">PiCom AI Καρτούν</string>
+    <string name="symbols_pack_name_picom_cute">PiCom AI Χαριτωμένα</string>
+    <string name="symbols_pack_compact_meta">%1$d σύμβολα · %2$s</string>
+    <string name="symbols_action_download">Λήψη</string>
+    <string name="symbols_licenses_footer_link">Πλήρεις άδειες συμβόλων &amp; φωνών στις Άδειες &amp; Μνεία</string>
+    <string name="voice_custom_pronunciation_note">Συμβουλή: Πατήστε οποιοδήποτε πλακίδιο στη Λειτουργία Επεξεργασίας για προσαρμοσμένη προφορά ή ηχογράφηση φωνής.</string>
+    <string name="general_caregiver_preset_advanced_hint">Η επιλογή Θεραπευτής ανοίγει αυτόματα τις ενότητες «Για προχωρημένους / Θεραπευτές», ενώ Αρχάριος και Εξελισσόμενος τις κρατούν κλειστές.</string>
+    <string name="private_mode_history_hint">Ενεργοποιήστε την Ιδιωτική Λειτουργία μέσα από το Ιστορικό Φράσεων στην αρχική οθόνη.</string>
 </resources>

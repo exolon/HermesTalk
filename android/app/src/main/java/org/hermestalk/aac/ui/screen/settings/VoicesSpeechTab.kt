@@ -59,12 +59,14 @@ import org.hermestalk.aac.audio.SupertonicSpeakerPresets
 import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.audio.VoicePackUiState
+import org.hermestalk.aac.ui.state.CaregiverLockPolicy
 import org.hermestalk.aac.ui.state.VoiceEngineTabPolicy
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VoicesSpeechTab(
+    caregiverPreset: String = "beginner",
     activeEngineId: String,
     neuralSpeakerId: Int,
     pocketVoiceId: String,
@@ -111,11 +113,9 @@ fun VoicesSpeechTab(
     // T15 Fix: track which engine tab the caregiver is viewing and render ONLY that engine's panel.
     var viewedEngineId by remember { mutableStateOf<String?>(null) }
     val visibleEngineId = VoiceEngineTabPolicy.resolveVisiblePanel(viewedEngineId, activeEngineId)
+    val expandAdvancedByDefault = CaregiverLockPolicy.isAdvancedExpandedByDefault(caregiverPreset)
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         if (pocketFallbackNotice != null) {
             PocketRuntimeFallbackBanner(
                 notice = pocketFallbackNotice,
@@ -123,213 +123,198 @@ fun VoicesSpeechTab(
             )
         }
 
-        // Group 1: Engine Selector + Active Single-Engine Panel (T15 preserved)
-        SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_section_voices_engine_title),
-            subtitle = stringResource(R.string.settings_section_voices_engine_sub),
-            sectionIcon = Icons.AutoMirrored.Rounded.VolumeUp,
-            items = listOf(
-                {
-                    SpeechEngineSelectorCard(
-                        activeEngineId = activeEngineId,
-                        visibleEngineId = visibleEngineId,
-                        supertonicInstalled = supertonicPackState.isInstalled,
-                        pocketInstalled = pocketPackState.isInstalled,
-                        pocketEnglishInstalled = pocketEnglishPackState.isInstalled,
-                        isPocketRamEligible = isPocketRamEligible,
-                        pocketRuntimeFallbackActive = pocketFallbackNotice != null,
-                        onViewEngine = { viewedEngineId = it },
-                        onSelectSpeechEngine = onSelectSpeechEngine
-                    )
-                },
-                {
-                    // Render ONLY the selected engine's panel (never stack download/test controls from other engines)
-                    when (visibleEngineId) {
-                        SpeechEngineId.SYSTEM -> SystemVoicePanel(
-                            isActiveEngine = activeEngineId == SpeechEngineId.SYSTEM,
-                            voiceStatus = voiceStatus,
-                            availableVoices = availableVoices,
-                            selectedVoiceName = selectedVoiceName,
-                            availableEnglishVoices = availableEnglishVoices,
-                            selectedEnglishVoiceName = selectedEnglishVoiceName,
-                            onSelectVoice = onSelectVoice,
-                            onSelectEnglishVoice = onSelectEnglishVoice,
-                            onTestVoice = {
-                                if (activeEngineId != SpeechEngineId.SYSTEM) {
-                                    onSelectSpeechEngine(SpeechEngineId.SYSTEM)
-                                }
-                                onTestGreekVoice()
-                            },
-                            onTestEnglishVoice = {
-                                if (activeEngineId != SpeechEngineId.SYSTEM) {
-                                    onSelectSpeechEngine(SpeechEngineId.SYSTEM)
-                                }
-                                onTestEnglishVoice()
-                            }
-                        )
-
-                        SpeechEngineId.SUPERTONIC -> NeuralEnginePanel(
-                            title = stringResource(R.string.voice_pack_supertonic_title),
-                            licenseNotice = stringResource(R.string.voice_pack_supertonic_notice),
-                            bilingualRoutingNote = stringResource(R.string.voice_pack_supertonic_bilingual_note),
-                            downloadButtonLabel = stringResource(R.string.voice_pack_supertonic_download),
-                            approxSizeLabel = "~139 MB",
-                            packState = supertonicPackState,
-                            isRamEligible = true,
-                            ramGateReason = null,
-                            isActiveEngine = activeEngineId == SpeechEngineId.SUPERTONIC,
-                            selectedVoiceLabel = SupertonicSpeakerPresets.labelFor(neuralSpeakerId),
-                            pickerLabel = stringResource(R.string.voice_pack_supertonic_picker_label),
-                            voiceOptions = SupertonicSpeakerPresets.presets.map { it.sid.toString() to it.label },
-                            lastLatency = lastLatency?.takeIf { it.engineId == SpeechEngineId.SUPERTONIC },
-                            prewarmProgress = prewarmProgress.takeIf { activeEngineId == SpeechEngineId.SUPERTONIC },
-                            onSelectVoiceKey = { key -> key.toIntOrNull()?.let(onSelectNeuralSpeaker) },
-                            onStartDownload = { onStartVoicePackDownload(SpeechEngineId.SUPERTONIC) },
-                            onCancelDownload = { onCancelVoicePackDownload(SpeechEngineId.SUPERTONIC) },
-                            onDeletePack = { onDeleteVoicePack(SpeechEngineId.SUPERTONIC) },
-                            onTestVoice = {
-                                if (activeEngineId != SpeechEngineId.SUPERTONIC) {
-                                    onSelectSpeechEngine(SpeechEngineId.SUPERTONIC)
-                                }
-                                onTestGreekVoice()
-                            }
-                        )
-
-                        SpeechEngineId.POCKET_GREEK -> NeuralEnginePanel(
-                            title = stringResource(R.string.voice_pack_pocket_title),
-                            licenseNotice = stringResource(R.string.voice_pack_pocket_notice),
-                            bilingualRoutingNote = stringResource(R.string.voice_pack_pocket_bilingual_note),
-                            downloadButtonLabel = stringResource(R.string.voice_pack_pocket_download),
-                            approxSizeLabel = "~207 MB",
-                            packState = pocketPackState,
-                            isRamEligible = isPocketRamEligible,
-                            ramGateReason = if (isPocketRamEligible) null else stringResource(R.string.voice_pack_ram_gate),
-                            isActiveEngine = activeEngineId == SpeechEngineId.POCKET_GREEK,
-                            selectedVoiceLabel = PocketVoicePresets.labelFor(pocketVoiceId),
-                            pickerLabel = stringResource(R.string.voice_pack_pocket_picker_label),
-                            voiceOptions = PocketVoicePresets.presets.map { it.voiceId to it.label },
-                            lastLatency = lastLatency?.takeIf { it.engineId == SpeechEngineId.POCKET_GREEK },
-                            prewarmProgress = prewarmProgress.takeIf { activeEngineId == SpeechEngineId.POCKET_GREEK },
-                            onSelectVoiceKey = onSelectPocketVoice,
-                            onStartDownload = { onStartVoicePackDownload(SpeechEngineId.POCKET_GREEK) },
-                            onCancelDownload = { onCancelVoicePackDownload(SpeechEngineId.POCKET_GREEK) },
-                            onDeletePack = { onDeleteVoicePack(SpeechEngineId.POCKET_GREEK) },
-                            onTestVoice = {
-                                if (activeEngineId != SpeechEngineId.POCKET_GREEK) {
-                                    onSelectSpeechEngine(SpeechEngineId.POCKET_GREEK)
-                                }
-                                onTestGreekVoice()
-                            }
-                        )
-
-                        SpeechEngineId.POCKET_ENGLISH -> NeuralEnginePanel(
-                            title = stringResource(R.string.voice_pack_pocket_en_title),
-                            licenseNotice = stringResource(R.string.voice_pack_pocket_en_notice),
-                            bilingualRoutingNote = stringResource(R.string.voice_pack_pocket_en_bilingual_note),
-                            downloadButtonLabel = stringResource(R.string.voice_pack_pocket_en_download),
-                            approxSizeLabel = "~194 MB",
-                            packState = pocketEnglishPackState,
-                            isRamEligible = isPocketRamEligible,
-                            ramGateReason = if (isPocketRamEligible) null else stringResource(R.string.voice_pack_ram_gate),
-                            isActiveEngine = activeEngineId == SpeechEngineId.POCKET_ENGLISH ||
-                                (activeEngineId == SpeechEngineId.POCKET_GREEK && pocketEnglishPackState.isInstalled),
-                            selectedVoiceLabel = PocketEnglishVoicePresets.labelFor(pocketEnglishVoiceId),
-                            pickerLabel = stringResource(R.string.voice_pack_pocket_en_picker_label),
-                            voiceOptions = PocketEnglishVoicePresets.presets.map { it.voiceId to it.label },
-                            lastLatency = lastLatency?.takeIf { it.engineId == SpeechEngineId.POCKET_ENGLISH },
-                            prewarmProgress = prewarmProgress.takeIf { activeEngineId == SpeechEngineId.POCKET_ENGLISH },
-                            onSelectVoiceKey = onSelectPocketEnglishVoice,
-                            onStartDownload = { onStartVoicePackDownload(SpeechEngineId.POCKET_ENGLISH) },
-                            onCancelDownload = { onCancelVoicePackDownload(SpeechEngineId.POCKET_ENGLISH) },
-                            onDeletePack = { onDeleteVoicePack(SpeechEngineId.POCKET_ENGLISH) },
-                            onTestVoice = {
-                                if (!SpeechEngineId.isPocket(activeEngineId)) {
-                                    onSelectSpeechEngine(SpeechEngineId.POCKET_ENGLISH)
-                                }
-                                onTestEnglishVoice()
-                            },
-                            testButtonLabel = stringResource(R.string.action_test_english_voice)
-                        )
-                    }
-                }
+        // 1. Voice Engine & Packs Card (T15 single-engine panel preserved)
+        SettingsSectionCard(
+            title = stringResource(R.string.settings_card_voice_engine),
+            isFirstSection = true
+        ) {
+            SpeechEngineSelectorCard(
+                activeEngineId = activeEngineId,
+                visibleEngineId = visibleEngineId,
+                supertonicInstalled = supertonicPackState.isInstalled,
+                pocketInstalled = pocketPackState.isInstalled,
+                pocketEnglishInstalled = pocketEnglishPackState.isInstalled,
+                isPocketRamEligible = isPocketRamEligible,
+                pocketRuntimeFallbackActive = pocketFallbackNotice != null,
+                onViewEngine = { viewedEngineId = it },
+                onSelectSpeechEngine = onSelectSpeechEngine
             )
-        )
+            SettingsRowDivider()
+            when (visibleEngineId) {
+                SpeechEngineId.SYSTEM -> SystemVoicePanel(
+                    isActiveEngine = activeEngineId == SpeechEngineId.SYSTEM,
+                    voiceStatus = voiceStatus,
+                    availableVoices = availableVoices,
+                    selectedVoiceName = selectedVoiceName,
+                    availableEnglishVoices = availableEnglishVoices,
+                    selectedEnglishVoiceName = selectedEnglishVoiceName,
+                    onSelectVoice = onSelectVoice,
+                    onSelectEnglishVoice = onSelectEnglishVoice,
+                    onTestVoice = {
+                        if (activeEngineId != SpeechEngineId.SYSTEM) {
+                            onSelectSpeechEngine(SpeechEngineId.SYSTEM)
+                        }
+                        onTestGreekVoice()
+                    },
+                    onTestEnglishVoice = {
+                        if (activeEngineId != SpeechEngineId.SYSTEM) {
+                            onSelectSpeechEngine(SpeechEngineId.SYSTEM)
+                        }
+                        onTestEnglishVoice()
+                    }
+                )
 
-        // Group 2: Speech Tuning, Dual-Channel Preview & Audio Cache
+                SpeechEngineId.SUPERTONIC -> NeuralEnginePanel(
+                    title = stringResource(R.string.voice_pack_supertonic_title),
+                    licenseNotice = stringResource(R.string.voice_pack_supertonic_notice),
+                    bilingualRoutingNote = stringResource(R.string.voice_pack_supertonic_bilingual_note),
+                    downloadButtonLabel = stringResource(R.string.voice_pack_supertonic_download),
+                    approxSizeLabel = "~139 MB",
+                    packState = supertonicPackState,
+                    isRamEligible = true,
+                    ramGateReason = null,
+                    isActiveEngine = activeEngineId == SpeechEngineId.SUPERTONIC,
+                    selectedVoiceLabel = SupertonicSpeakerPresets.labelFor(neuralSpeakerId),
+                    pickerLabel = stringResource(R.string.voice_pack_supertonic_picker_label),
+                    voiceOptions = SupertonicSpeakerPresets.presets.map { it.sid.toString() to it.label },
+                    lastLatency = lastLatency?.takeIf { it.engineId == SpeechEngineId.SUPERTONIC },
+                    prewarmProgress = prewarmProgress.takeIf { activeEngineId == SpeechEngineId.SUPERTONIC },
+                    onSelectVoiceKey = { key -> key.toIntOrNull()?.let(onSelectNeuralSpeaker) },
+                    onStartDownload = { onStartVoicePackDownload(SpeechEngineId.SUPERTONIC) },
+                    onCancelDownload = { onCancelVoicePackDownload(SpeechEngineId.SUPERTONIC) },
+                    onDeletePack = { onDeleteVoicePack(SpeechEngineId.SUPERTONIC) },
+                    onTestVoice = {
+                        if (activeEngineId != SpeechEngineId.SUPERTONIC) {
+                            onSelectSpeechEngine(SpeechEngineId.SUPERTONIC)
+                        }
+                        onTestGreekVoice()
+                    }
+                )
+
+                SpeechEngineId.POCKET_GREEK -> NeuralEnginePanel(
+                    title = stringResource(R.string.voice_pack_pocket_title),
+                    licenseNotice = stringResource(R.string.voice_pack_pocket_notice),
+                    bilingualRoutingNote = stringResource(R.string.voice_pack_pocket_bilingual_note),
+                    downloadButtonLabel = stringResource(R.string.voice_pack_pocket_download),
+                    approxSizeLabel = "~207 MB",
+                    packState = pocketPackState,
+                    isRamEligible = isPocketRamEligible,
+                    ramGateReason = if (isPocketRamEligible) null else stringResource(R.string.voice_pack_ram_gate),
+                    isActiveEngine = activeEngineId == SpeechEngineId.POCKET_GREEK,
+                    selectedVoiceLabel = PocketVoicePresets.labelFor(pocketVoiceId),
+                    pickerLabel = stringResource(R.string.voice_pack_pocket_picker_label),
+                    voiceOptions = PocketVoicePresets.presets.map { it.voiceId to it.label },
+                    lastLatency = lastLatency?.takeIf { it.engineId == SpeechEngineId.POCKET_GREEK },
+                    prewarmProgress = prewarmProgress.takeIf { activeEngineId == SpeechEngineId.POCKET_GREEK },
+                    onSelectVoiceKey = onSelectPocketVoice,
+                    onStartDownload = { onStartVoicePackDownload(SpeechEngineId.POCKET_GREEK) },
+                    onCancelDownload = { onCancelVoicePackDownload(SpeechEngineId.POCKET_GREEK) },
+                    onDeletePack = { onDeleteVoicePack(SpeechEngineId.POCKET_GREEK) },
+                    onTestVoice = {
+                        if (activeEngineId != SpeechEngineId.POCKET_GREEK) {
+                            onSelectSpeechEngine(SpeechEngineId.POCKET_GREEK)
+                        }
+                        onTestGreekVoice()
+                    }
+                )
+
+                SpeechEngineId.POCKET_ENGLISH -> NeuralEnginePanel(
+                    title = stringResource(R.string.voice_pack_pocket_en_title),
+                    licenseNotice = stringResource(R.string.voice_pack_pocket_en_notice),
+                    bilingualRoutingNote = stringResource(R.string.voice_pack_pocket_en_bilingual_note),
+                    downloadButtonLabel = stringResource(R.string.voice_pack_pocket_en_download),
+                    approxSizeLabel = "~194 MB",
+                    packState = pocketEnglishPackState,
+                    isRamEligible = isPocketRamEligible,
+                    ramGateReason = if (isPocketRamEligible) null else stringResource(R.string.voice_pack_ram_gate),
+                    isActiveEngine = activeEngineId == SpeechEngineId.POCKET_ENGLISH ||
+                        (activeEngineId == SpeechEngineId.POCKET_GREEK && pocketEnglishPackState.isInstalled),
+                    selectedVoiceLabel = PocketEnglishVoicePresets.labelFor(pocketEnglishVoiceId),
+                    pickerLabel = stringResource(R.string.voice_pack_pocket_en_picker_label),
+                    voiceOptions = PocketEnglishVoicePresets.presets.map { it.voiceId to it.label },
+                    lastLatency = lastLatency?.takeIf { it.engineId == SpeechEngineId.POCKET_ENGLISH },
+                    prewarmProgress = prewarmProgress.takeIf { activeEngineId == SpeechEngineId.POCKET_ENGLISH },
+                    onSelectVoiceKey = onSelectPocketEnglishVoice,
+                    onStartDownload = { onStartVoicePackDownload(SpeechEngineId.POCKET_ENGLISH) },
+                    onCancelDownload = { onCancelVoicePackDownload(SpeechEngineId.POCKET_ENGLISH) },
+                    onDeletePack = { onDeleteVoicePack(SpeechEngineId.POCKET_ENGLISH) },
+                    onTestVoice = {
+                        if (!SpeechEngineId.isPocket(activeEngineId)) {
+                            onSelectSpeechEngine(SpeechEngineId.POCKET_ENGLISH)
+                        }
+                        onTestEnglishVoice()
+                    },
+                    testButtonLabel = stringResource(R.string.action_test_english_voice)
+                )
+            }
+        }
+
+        // 2. Speech Tuning Card
+        SettingsSectionCard(
+            title = stringResource(R.string.settings_card_speech_tuning)
+        ) {
+            SpeechRatePitchSettingsCard(
+                speechRate = speechRate,
+                speechPitch = speechPitch,
+                onSpeechRateChange = onSpeechRateChange,
+                onSpeechPitchChange = onSpeechPitchChange,
+                onResetSpeechTuning = onResetSpeechTuning
+            )
+        }
+
+        // 3. Sounds & Alerts Card (duplicate Enter Edit Mode button replaced by concise helper note)
+        SettingsSectionCard(
+            title = stringResource(R.string.settings_card_sounds_alerts)
+        ) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.voice_folder_nav_sound_title),
+                subtitle = stringResource(R.string.voice_folder_nav_sound_desc),
+                checked = folderNavSoundEnabled,
+                onCheckedChange = onFolderNavSoundChange
+            )
+            SettingsRowDivider()
+            SettingsSwitchRow(
+                title = stringResource(R.string.board_device_alerts_title),
+                subtitle = stringResource(R.string.board_device_alerts_desc),
+                checked = deviceAlertsEnabled,
+                onCheckedChange = onDeviceAlertsEnabledChange
+            )
+            SettingsRowDivider()
+            SettingsHelperNoteRow(
+                text = stringResource(R.string.voice_custom_pronunciation_note)
+            )
+        }
+
+        // 4. Advanced / Clinical Accordion: Dual-Channel Audio Preview & Audio Cache
         val context = LocalContext.current
         val headsetConnected = remember(dualChannelAudioPreviewEnabled) {
             DualChannelAudioRouter.hasConnectedHeadset(DualChannelAudioRouter.queryOutputDevices(context))
         }
-        val tuningItems = buildList<@Composable () -> Unit> {
-            add {
-                SwitchSettingsCard(
-                    title = stringResource(R.string.voice_dual_channel_title),
-                    subtitle = if (dualChannelAudioPreviewEnabled) {
-                        val statusRes = if (headsetConnected) {
-                            R.string.voice_dual_channel_status_connected
-                        } else {
-                            R.string.voice_dual_channel_status_no_headset
-                        }
-                        "${stringResource(R.string.voice_dual_channel_desc)} ${stringResource(statusRes)}"
+        AdvancedSectionAccordion(
+            title = stringResource(R.string.settings_adv_audio_title),
+            initiallyExpanded = expandAdvancedByDefault
+        ) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.voice_dual_channel_title),
+                subtitle = if (dualChannelAudioPreviewEnabled) {
+                    val statusRes = if (headsetConnected) {
+                        R.string.voice_dual_channel_status_connected
                     } else {
-                        stringResource(R.string.voice_dual_channel_desc)
-                    },
-                    checked = dualChannelAudioPreviewEnabled,
-                    onCheckedChange = onDualChannelAudioPreviewChange
-                )
-            }
-            add {
-                SpeechRatePitchSettingsCard(
-                    speechRate = speechRate,
-                    speechPitch = speechPitch,
-                    onSpeechRateChange = onSpeechRateChange,
-                    onSpeechPitchChange = onSpeechPitchChange,
-                    onResetSpeechTuning = onResetSpeechTuning
-                )
-            }
-            if (supertonicPackState.isInstalled || pocketPackState.isInstalled || pocketEnglishPackState.isInstalled || cacheSizeBytes > 0L) {
-                add {
-                    AudioCacheSettingsCard(
-                        cacheSizeBytes = cacheSizeBytes,
-                        onClearAudioCache = onClearAudioCache
-                    )
-                }
-            }
-        }
-        SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_section_voices_tuning_title),
-            subtitle = stringResource(R.string.settings_section_voices_tuning_sub),
-            sectionIcon = Icons.Rounded.GraphicEq,
-            items = tuningItems
-        )
-
-        // Group 3: Custom Pronunciation, Folder Sound & Device Alerts (F02 / F34 / F84)
-        SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_section_voices_extras_title),
-            subtitle = stringResource(R.string.settings_section_voices_extras_sub),
-            sectionIcon = Icons.Rounded.RecordVoiceOver,
-            items = listOf(
-                {
-                    PronunciationCustomSpeechCard(onEnterEditMode = onEnterEditMode)
+                        R.string.voice_dual_channel_status_no_headset
+                    }
+                    "${stringResource(R.string.voice_dual_channel_desc)} ${stringResource(statusRes)}"
+                } else {
+                    stringResource(R.string.voice_dual_channel_desc)
                 },
-                {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.voice_folder_nav_sound_title),
-                        subtitle = stringResource(R.string.voice_folder_nav_sound_desc),
-                        checked = folderNavSoundEnabled,
-                        onCheckedChange = onFolderNavSoundChange
-                    )
-                },
-                {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.board_device_alerts_title),
-                        subtitle = stringResource(R.string.board_device_alerts_desc),
-                        checked = deviceAlertsEnabled,
-                        onCheckedChange = onDeviceAlertsEnabledChange
-                    )
-                }
+                checked = dualChannelAudioPreviewEnabled,
+                onCheckedChange = onDualChannelAudioPreviewChange
             )
-        )
+            SettingsRowDivider()
+            AudioCacheSettingsCard(
+                cacheSizeBytes = cacheSizeBytes,
+                onClearAudioCache = onClearAudioCache
+            )
+        }
     }
 }
 

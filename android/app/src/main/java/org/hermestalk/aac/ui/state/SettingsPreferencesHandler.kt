@@ -60,6 +60,14 @@ internal class SettingsPreferencesHandler(
         )
     }
 
+    fun markSettingsUnlockedOnce() {
+        if (uiState.value.settings.hasUnlockedSettingsOnce) return
+        persistProfileUpdate(
+            transformProfile = { it.copy(hasUnlockedSettingsOnce = true) },
+            transformState = { it.copy(settings = it.settings.copy(hasUnlockedSettingsOnce = true)) }
+        )
+    }
+
     fun setFullScreenHideStatusBar(enabled: Boolean) = persistProfileUpdate(
         transformProfile = { it.copy(fullScreenHideStatusBar = enabled) },
         transformState = { it.copy(settings = it.settings.copy(fullScreenHideStatusBar = enabled)) }

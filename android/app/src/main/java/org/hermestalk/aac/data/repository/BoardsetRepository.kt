@@ -432,6 +432,7 @@ class BoardsetRepository internal constructor(
             id = DEFAULT_PROFILE_ID,
             activeStarterId = GreekStarterCatalog.DEFAULT_STARTER_ID,
             onboardingCompleted = hasExistingLegacyBoard,
+            hasUnlockedSettingsOnce = hasExistingLegacyBoard,
             lastSeenVersionCode = if (!hasExistingLegacyBoard) BuildConfig.VERSION_CODE else 0
         ).also { freshProfile ->
             atomicWriteText(defaultProfileFile, ObfJson.codec.encodeToString(freshProfile))

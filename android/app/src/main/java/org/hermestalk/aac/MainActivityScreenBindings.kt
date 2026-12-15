@@ -187,6 +187,9 @@ internal class MainActivityScreenBindings(
     val onOpenBoardsManagerFromSwitcher: () -> Unit = viewModel::openBoardsManagerFromSwitcher
     val onOpenBoardsManagerInSettings: () -> Unit = viewModel::openBoardsManagerInSettings
     val onCloseBoardsManagerInSettings: () -> Unit = viewModel::closeBoardsManagerInSettings
+    val onOpenSymbolLibrariesInSettings: () -> Unit = viewModel::openSymbolLibrariesInSettings
+    val onCloseSymbolLibrariesInSettings: () -> Unit = viewModel::closeSymbolLibrariesInSettings
+    val onDismissFirstRunLockTip: () -> Unit = viewModel::dismissFirstRunLockTip
     val onActivateUserBoard: (String) -> Unit = viewModel::activateUserBoard
     val onAddBoardFromTemplate: (String, String) -> Unit = viewModel::addBoardFromBuiltInTemplate
     val onCreateEmptyBoard: (String, Int, Int, String) -> Unit = viewModel::createEmptyUserBoard
@@ -380,6 +383,9 @@ internal fun MainActivityCommunicatorHost(
         onOpenBoardsManagerFromSwitcher = bindings.onOpenBoardsManagerFromSwitcher,
         onOpenBoardsManagerInSettings = bindings.onOpenBoardsManagerInSettings,
         onCloseBoardsManagerInSettings = bindings.onCloseBoardsManagerInSettings,
+        onOpenSymbolLibrariesInSettings = bindings.onOpenSymbolLibrariesInSettings,
+        onCloseSymbolLibrariesInSettings = bindings.onCloseSymbolLibrariesInSettings,
+        onDismissFirstRunLockTip = bindings.onDismissFirstRunLockTip,
         onActivateUserBoard = bindings.onActivateUserBoard,
         onAddBoardFromTemplate = bindings.onAddBoardFromTemplate,
         onCreateEmptyBoard = bindings.onCreateEmptyBoard,

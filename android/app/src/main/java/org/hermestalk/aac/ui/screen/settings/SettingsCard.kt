@@ -59,6 +59,13 @@ enum class SegmentedCardPosition {
 
 val LocalSegmentedCardPosition = compositionLocalOf { SegmentedCardPosition.SINGLE }
 
+/**
+ * When true (provided by [SettingsSectionCard] and [AdvancedSectionAccordion]), nested
+ * [SettingsCard] items render as flat borderless rows separated by [SettingsRowDivider],
+ * eliminating nested double-borders while keeping search-result cards self-contained.
+ */
+val LocalInsideSectionCard = compositionLocalOf { false }
+
 fun segmentedCardShape(position: SegmentedCardPosition): RoundedCornerShape = when (position) {
     SegmentedCardPosition.SINGLE -> RoundedCornerShape(20.dp)
     SegmentedCardPosition.TOP -> RoundedCornerShape(
@@ -88,8 +95,7 @@ internal fun settingsCardBorderColor(highlighted: Boolean = false): Color = when
 }
 
 /**
- * Distinct tinted section header with icon badge, bold title, and 1-line helper subtitle (F84).
- * Calibrated for Light, Dark, and OLED True Black surfaces.
+ * Clean plain-text accented section header matching [SettingsSectionCard].
  */
 @Composable
 fun SettingsSectionHeader(
@@ -98,75 +104,31 @@ fun SettingsSectionHeader(
     icon: ImageVector? = null,
     modifier: Modifier = Modifier
 ) {
-    val isOled = LocalOledTrueBlack.current
-    val containerColor = if (isOled) {
-        SettingsOledPalette.SelectedPill
-    } else {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.36f)
-    }
-    val borderColor = if (isOled) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
-    } else {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-    }
-
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
+    Column(
+        verticalArrangement = Arrangement.spacedBy(2.dp),
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 4.dp)
+            .padding(start = 6.dp, top = 16.dp, bottom = 6.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 9.dp)
-        ) {
-            if (icon != null) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                    modifier = Modifier.size(30.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(17.dp)
-                        )
-                    }
-                }
-            }
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
-                )
-                if (!subtitle.isNullOrBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        softWrap = true
-                    )
-                }
-            }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.primary
+        )
+        if (!subtitle.isNullOrBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                softWrap = true
+            )
         }
     }
 }
 
 /**
- * Material 3 Expressive segmented container grouping related settings rows with
- * `20.dp` outer corners, `4.dp` inner corners, `2.dp` sibling separation (F77),
- * and an optional tinted section header with 1-line helper subtitle (F84).
+ * Grouped settings container sharing the [SettingsSectionCard] 16dp bordered card style and
+ * thin [SettingsRowDivider] separation between sibling rows.
  */
 @Composable
 fun SettingsSegmentedGroup(
@@ -177,27 +139,13 @@ fun SettingsSegmentedGroup(
     modifier: Modifier = Modifier
 ) {
     if (items.isEmpty()) return
-    Column(
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = modifier.fillMaxWidth()
+    SettingsSectionCard(
+        title = title.orEmpty(),
+        modifier = modifier
     ) {
-        if (!title.isNullOrBlank()) {
-            SettingsSectionHeader(
-                title = title,
-                subtitle = subtitle,
-                icon = sectionIcon
-            )
-        }
         items.forEachIndexed { index, itemContent ->
-            val position = when {
-                items.size == 1 -> SegmentedCardPosition.SINGLE
-                index == 0 -> SegmentedCardPosition.TOP
-                index == items.lastIndex -> SegmentedCardPosition.BOTTOM
-                else -> SegmentedCardPosition.MIDDLE
-            }
-            CompositionLocalProvider(LocalSegmentedCardPosition provides position) {
-                itemContent()
-            }
+            if (index > 0) SettingsRowDivider()
+            itemContent()
         }
     }
 }
@@ -216,10 +164,22 @@ fun SettingsCard(
     position: SegmentedCardPosition = LocalSegmentedCardPosition.current,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val insideSection = LocalInsideSectionCard.current && tabBadgeRes == null
+    if (insideSection) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            content = content
+        )
+        return
+    }
+
     val borderColor = settingsCardBorderColor(highlighted = highlightedBorder)
     Surface(
-        shape = segmentedCardShape(position),
-        color = settingsCardContainerColor(),
+        shape = RoundedCornerShape(16.dp),
+        color = settingsGroupedCardSurfaceColor(),
         border = BorderStroke(if (highlightedBorder) 1.25.dp else 1.dp, borderColor),
         modifier = modifier.fillMaxWidth()
     ) {

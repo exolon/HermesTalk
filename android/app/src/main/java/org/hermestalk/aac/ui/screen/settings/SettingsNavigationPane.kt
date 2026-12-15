@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
@@ -59,19 +58,31 @@ internal data class SettingsNavItem(
     val badgeIconDark: Color
 )
 
+/**
+ * Live current-value subtitles rendered under each of the 6 Caregiver Settings category rows.
+ */
+internal data class SettingsCategorySubtitles(
+    val boardsDisplay: String,
+    val voiceAudio: String,
+    val touchAccess: String,
+    val lockKiosk: String,
+    val backupPrint: String,
+    val appGuide: String
+) {
+    fun subtitleFor(tab: CaregiverSettingsTab): String = when (tab) {
+        CaregiverSettingsTab.BOARDS_DISPLAY -> boardsDisplay
+        CaregiverSettingsTab.VOICE_AUDIO -> voiceAudio
+        CaregiverSettingsTab.TOUCH_ACCESS -> touchAccess
+        CaregiverSettingsTab.LOCK_KIOSK -> lockKiosk
+        CaregiverSettingsTab.BACKUP_PRINT -> backupPrint
+        CaregiverSettingsTab.APP_GUIDE -> appGuide
+    }
+}
+
 internal val SETTINGS_NAV_ITEMS: List<SettingsNavItem> = listOf(
     SettingsNavItem(
-        tab = CaregiverSettingsTab.GENERAL,
-        labelRes = R.string.settings_tab_general,
-        icon = Icons.Rounded.Tune,
-        badgeBgLight = Color(0xFFDDEBF9),
-        badgeIconLight = Color(0xFF154E8A),
-        badgeBgDark = Color(0xFF1F3349),
-        badgeIconDark = Color(0xFF9AC9F7)
-    ),
-    SettingsNavItem(
-        tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
-        labelRes = R.string.settings_tab_boards_vocabulary,
+        tab = CaregiverSettingsTab.BOARDS_DISPLAY,
+        labelRes = R.string.settings_cat_boards_display,
         icon = Icons.Rounded.GridView,
         badgeBgLight = Color(0xFFFBE9D4),
         badgeIconLight = Color(0xFF7D4508),
@@ -79,8 +90,8 @@ internal val SETTINGS_NAV_ITEMS: List<SettingsNavItem> = listOf(
         badgeIconDark = Color(0xFFF4C58D)
     ),
     SettingsNavItem(
-        tab = CaregiverSettingsTab.VOICES_SPEECH,
-        labelRes = R.string.settings_tab_voices,
+        tab = CaregiverSettingsTab.VOICE_AUDIO,
+        labelRes = R.string.settings_cat_voice_audio,
         icon = Icons.AutoMirrored.Rounded.VolumeUp,
         badgeBgLight = Color(0xFFD8F1EC),
         badgeIconLight = Color(0xFF135C52),
@@ -89,7 +100,7 @@ internal val SETTINGS_NAV_ITEMS: List<SettingsNavItem> = listOf(
     ),
     SettingsNavItem(
         tab = CaregiverSettingsTab.TOUCH_ACCESS,
-        labelRes = R.string.settings_tab_touch_access,
+        labelRes = R.string.settings_cat_touch_access,
         icon = Icons.Rounded.TouchApp,
         badgeBgLight = Color(0xFFE7E2FB),
         badgeIconLight = Color(0xFF42318C),
@@ -97,8 +108,8 @@ internal val SETTINGS_NAV_ITEMS: List<SettingsNavItem> = listOf(
         badgeIconDark = Color(0xFFC5B8FA)
     ),
     SettingsNavItem(
-        tab = CaregiverSettingsTab.LOCK_SECURITY,
-        labelRes = R.string.settings_tab_lock_security,
+        tab = CaregiverSettingsTab.LOCK_KIOSK,
+        labelRes = R.string.settings_cat_lock_kiosk,
         icon = Icons.Rounded.Lock,
         badgeBgLight = Color(0xFFFCE4E2),
         badgeIconLight = Color(0xFF8C2520),
@@ -106,8 +117,8 @@ internal val SETTINGS_NAV_ITEMS: List<SettingsNavItem> = listOf(
         badgeIconDark = Color(0xFFF6ABA5)
     ),
     SettingsNavItem(
-        tab = CaregiverSettingsTab.BACKUPS_EXPORT,
-        labelRes = R.string.settings_tab_backups_export,
+        tab = CaregiverSettingsTab.BACKUP_PRINT,
+        labelRes = R.string.settings_cat_backup_print,
         icon = Icons.Rounded.Backup,
         badgeBgLight = Color(0xFFDDF1DF),
         badgeIconLight = Color(0xFF1E5D28),
@@ -115,30 +126,28 @@ internal val SETTINGS_NAV_ITEMS: List<SettingsNavItem> = listOf(
         badgeIconDark = Color(0xFF9DE0A8)
     ),
     SettingsNavItem(
-        tab = CaregiverSettingsTab.CREDITS_LICENSES,
-        labelRes = R.string.settings_tab_credits,
-        icon = Icons.Rounded.Gavel,
-        badgeBgLight = Color(0xFFF9DFEA),
-        badgeIconLight = Color(0xFF83234E),
-        badgeBgDark = Color(0xFF412230),
-        badgeIconDark = Color(0xFFF5ADC9)
+        tab = CaregiverSettingsTab.APP_GUIDE,
+        labelRes = R.string.settings_cat_app_guide,
+        icon = Icons.Rounded.Tune,
+        badgeBgLight = Color(0xFFDDEBF9),
+        badgeIconLight = Color(0xFF154E8A),
+        badgeBgDark = Color(0xFF1F3349),
+        badgeIconDark = Color(0xFF9AC9F7)
     )
 )
 
 @StringRes
 internal fun settingsTabLabelRes(tab: CaregiverSettingsTab): Int = when (tab) {
-    CaregiverSettingsTab.GENERAL -> R.string.settings_tab_general
-    CaregiverSettingsTab.BOARDS_VOCABULARY -> R.string.settings_tab_boards_vocabulary
-    CaregiverSettingsTab.VOICES_SPEECH -> R.string.settings_tab_voices
-    CaregiverSettingsTab.TOUCH_ACCESS -> R.string.settings_tab_touch_access
-    CaregiverSettingsTab.LOCK_SECURITY -> R.string.settings_tab_lock_security
-    CaregiverSettingsTab.BACKUPS_EXPORT -> R.string.settings_tab_backups_export
-    CaregiverSettingsTab.CREDITS_LICENSES -> R.string.settings_tab_credits
+    CaregiverSettingsTab.BOARDS_DISPLAY -> R.string.settings_cat_boards_display
+    CaregiverSettingsTab.VOICE_AUDIO -> R.string.settings_cat_voice_audio
+    CaregiverSettingsTab.TOUCH_ACCESS -> R.string.settings_cat_touch_access
+    CaregiverSettingsTab.LOCK_KIOSK -> R.string.settings_cat_lock_kiosk
+    CaregiverSettingsTab.BACKUP_PRINT -> R.string.settings_cat_backup_print
+    CaregiverSettingsTab.APP_GUIDE -> R.string.settings_cat_app_guide
 }
 
 /**
  * Rounded pill Search bar for cross-tab bilingual Caregiver Settings search (F68 / F77).
- * Uses calibrated `#1C1C1F` fill in OLED True Black mode for clear contrast on `#000000` / `#121214`.
  */
 @Composable
 internal fun SettingsPillSearchBar(
@@ -149,14 +158,10 @@ internal fun SettingsPillSearchBar(
     val isOled = LocalOledTrueBlack.current
     val containerColor = when {
         isOled -> SettingsOledPalette.SelectedPill
-        LocalIsDarkTheme.current -> MaterialTheme.colorScheme.surfaceVariant
-        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f)
+        LocalIsDarkTheme.current -> MaterialTheme.colorScheme.surfaceContainerLow
+        else -> Color(0xFFFFFFFF)
     }
-    val unfocusedBorder = if (isOled) {
-        SettingsOledPalette.Border
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-    }
+    val unfocusedBorder = settingsGroupedCardBorderColor()
 
     OutlinedTextField(
         value = query,
@@ -199,14 +204,14 @@ internal fun SettingsPillSearchBar(
 }
 
 /**
- * Selectable category list for the tablet two-pane left navigation pane (F77).
- * Circular pastel icon badges render ONLY when [showIconBadges] is true (`leftPaneWidthDp >= 260dp`).
+ * Selectable 6-category list for the tablet two-pane left navigation pane with live subtitles.
  */
 @Composable
 internal fun TwoPaneCategoryList(
     selectedTab: CaregiverSettingsTab,
     isSearchActive: Boolean,
     showIconBadges: Boolean,
+    subtitles: SettingsCategorySubtitles,
     onSelectTab: (CaregiverSettingsTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -220,6 +225,7 @@ internal fun TwoPaneCategoryList(
         SETTINGS_NAV_ITEMS.forEach { item ->
             val isSelected = !isSearchActive && selectedTab == item.tab
             val label = stringResource(item.labelRes)
+            val liveSub = subtitles.subtitleFor(item.tab)
             val rowContainerColor = when {
                 isSelected && isOled -> SettingsOledPalette.SelectedPill
                 isSelected -> MaterialTheme.colorScheme.secondaryContainer
@@ -237,7 +243,7 @@ internal fun TwoPaneCategoryList(
             }
 
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = rowContainerColor,
                 border = rowBorder,
                 modifier = Modifier
@@ -252,22 +258,37 @@ internal fun TwoPaneCategoryList(
                         .fillMaxWidth()
                         .padding(
                             horizontal = if (showIconBadges) 12.dp else 14.dp,
-                            vertical = 11.dp
+                            vertical = 10.dp
                         )
                 ) {
                     if (showIconBadges) {
                         CategoryPastelIconBadge(item = item, isDark = isDark)
                     }
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
-                        ),
-                        color = textColor,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(1.dp),
                         modifier = Modifier.weight(1f)
-                    )
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                            ),
+                            color = textColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = liveSub,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isSelected && !isOled) {
+                                MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
@@ -275,58 +296,58 @@ internal fun TwoPaneCategoryList(
 }
 
 /**
- * Material 3 Expressive segmented category list for phone single-pane drill-down root (F77).
+ * Clean grouped 6-category drill-down card for phone / compact (< 600dp) root Caregiver Settings.
  */
 @Composable
 internal fun CompactCategoryDrillDownList(
     showIconBadges: Boolean,
+    subtitles: SettingsCategorySubtitles,
     onSelectTab: (CaregiverSettingsTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
-    val isOled = LocalOledTrueBlack.current
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = settingsGroupedCardSurfaceColor(),
+        border = BorderStroke(1.dp, settingsGroupedCardBorderColor()),
         modifier = modifier.fillMaxWidth()
     ) {
-        SETTINGS_NAV_ITEMS.forEachIndexed { index, item ->
-            val position = when {
-                SETTINGS_NAV_ITEMS.size == 1 -> SegmentedCardPosition.SINGLE
-                index == 0 -> SegmentedCardPosition.TOP
-                index == SETTINGS_NAV_ITEMS.lastIndex -> SegmentedCardPosition.BOTTOM
-                else -> SegmentedCardPosition.MIDDLE
-            }
-            val label = stringResource(item.labelRes)
-            Surface(
-                shape = segmentedCardShape(position),
-                color = settingsCardContainerColor(),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (isOled) SettingsOledPalette.Border else MaterialTheme.colorScheme.outline.copy(alpha = 0.48f)
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button, onClick = { onSelectTab(item.tab) })
-            ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SETTINGS_NAV_ITEMS.forEachIndexed { index, item ->
+                if (index > 0) SettingsRowDivider()
+                val label = stringResource(item.labelRes)
+                val liveSub = subtitles.subtitleFor(item.tab)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 13.dp)
+                        .clickable(role = Role.Button, onClick = { onSelectTab(item.tab) })
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     if (showIconBadges) {
                         CategoryPastelIconBadge(item = item, isDark = isDark)
                     }
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                         modifier = Modifier.weight(1f)
-                    )
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = liveSub,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,

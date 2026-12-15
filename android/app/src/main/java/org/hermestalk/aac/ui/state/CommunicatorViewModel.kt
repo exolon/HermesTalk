@@ -331,6 +331,7 @@ class CommunicatorViewModel(
                         themeMode = themeMode,
                         oledTrueBlack = loaded.profile.oledTrueBlack,
                         caregiverPreset = loaded.profile.caregiverPreset,
+                        hasUnlockedSettingsOnce = loaded.profile.hasUnlockedSettingsOnce,
                         fullScreenHideStatusBar = loaded.profile.fullScreenHideStatusBar,
                         folderNavSoundEnabled = loaded.profile.folderNavSoundEnabled,
                         keyboardLayout = kbLayout,
@@ -793,7 +794,8 @@ class CommunicatorViewModel(
     fun closeSymbolPicker() = editorHandler.closeSymbolPicker()
     fun jumpToSymbolPacksFromPicker() {
         editorHandler.closeSymbolPicker()
-        openCaregiverSheet(CaregiverSettingsTab.BOARDS_VOCABULARY)
+        openCaregiverSheet(CaregiverSettingsTab.BOARDS_DISPLAY)
+        _uiState.update { it.copy(isBoardsManagerOpen = false, isSymbolLibrariesOpen = true) }
     }
     fun updateSymbolSearchQuery(query: String) = editorHandler.updateSymbolSearchQuery(query)
     fun updateSymbolPackFilter(packFilter: String?) = editorHandler.updateSymbolPackFilter(packFilter)
@@ -898,8 +900,9 @@ class CommunicatorViewModel(
             it.copy(
                 isRoutineSwitcherOpen = false,
                 isCaregiverSheetOpen = true,
-                caregiverSettingsTab = CaregiverSettingsTab.BOARDS_VOCABULARY,
-                isBoardsManagerOpen = true
+                caregiverSettingsTab = CaregiverSettingsTab.BOARDS_DISPLAY,
+                isBoardsManagerOpen = true,
+                isSymbolLibrariesOpen = false
             )
         }
     }
@@ -907,12 +910,24 @@ class CommunicatorViewModel(
         boardsManagerHandler.refreshMyBoards()
         _uiState.update {
             it.copy(
-                caregiverSettingsTab = CaregiverSettingsTab.BOARDS_VOCABULARY,
-                isBoardsManagerOpen = true
+                caregiverSettingsTab = CaregiverSettingsTab.BOARDS_DISPLAY,
+                isBoardsManagerOpen = true,
+                isSymbolLibrariesOpen = false
             )
         }
     }
     fun closeBoardsManagerInSettings() = _uiState.update { it.copy(isBoardsManagerOpen = false) }
+    fun openSymbolLibrariesInSettings() {
+        symbolLibrary?.refreshPacks()
+        _uiState.update {
+            it.copy(
+                caregiverSettingsTab = CaregiverSettingsTab.BOARDS_DISPLAY,
+                isBoardsManagerOpen = false,
+                isSymbolLibrariesOpen = true
+            )
+        }
+    }
+    fun closeSymbolLibrariesInSettings() = _uiState.update { it.copy(isSymbolLibrariesOpen = false) }
     fun activateUserBoard(boardId: String) = boardsManagerHandler.activateBoard(boardId)
     fun addBoardFromBuiltInTemplate(templateId: String, localizedTitle: String?) =
         boardsManagerHandler.addBoardFromTemplate(templateId, localizedTitle)
@@ -926,9 +941,11 @@ class CommunicatorViewModel(
     fun consumeBoardsManagerNotice() = boardsManagerHandler.consumeNotice()
     fun unlockCaregiverAndEnterEditMode() {
         val nextLock = CaregiverLockPolicy.onHoldUnlockCompleted(_uiState.value.caregiverLockState)
+        settingsHandler.markSettingsUnlockedOnce()
         _uiState.update { it.copy(isCaregiverSessionUnlocked = nextLock.isSessionUnlocked) }
         enterEditMode()
     }
+    fun dismissFirstRunLockTip() = settingsHandler.markSettingsUnlockedOnce()
     fun saveCurrentBoardAsRoutine(name: String) = backupHandler.saveCurrentBoardAsRoutine(name)
     fun switchToBuiltInRoutine(starterId: String) = backupHandler.switchToBuiltInRoutine(starterId)
     fun switchToSavedRoutine(routineId: String) = backupHandler.switchToSavedRoutine(routineId)
@@ -1100,8 +1117,9 @@ class CommunicatorViewModel(
         if (shouldOpen) speakStrip()
     }
     fun dismissFlipBanner() = _uiState.update { it.copy(isBannerFlipped = false) }
-    fun unlockCaregiverAndOpenSettings(initialTab: CaregiverSettingsTab = CaregiverSettingsTab.GENERAL) {
+    fun unlockCaregiverAndOpenSettings(initialTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARDS_DISPLAY) {
         val nextLock = CaregiverLockPolicy.onHoldUnlockCompleted(_uiState.value.caregiverLockState)
+        settingsHandler.markSettingsUnlockedOnce()
         _uiState.update { it.copy(isCaregiverSessionUnlocked = nextLock.isSessionUnlocked) }
         openCaregiverSheet(initialTab)
     }
@@ -1116,6 +1134,7 @@ class CommunicatorViewModel(
                 isCaregiverSessionUnlocked = nextLock.isSessionUnlocked,
                 isCaregiverSheetOpen = false,
                 isBoardsManagerOpen = false,
+                isSymbolLibrariesOpen = false,
                 isRoutineSwitcherOpen = false,
                 isFindWordOpen = false,
                 isExploreMode = false,
@@ -1125,7 +1144,7 @@ class CommunicatorViewModel(
         }
     }
 
-    fun openCaregiverSheet(initialTab: CaregiverSettingsTab = CaregiverSettingsTab.GENERAL) {
+    fun openCaregiverSheet(initialTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARDS_DISPLAY) {
         ttsSpeaker.refreshVoiceStatus()
         symbolLibrary?.refreshPacks()
         appUpdateChecker.checkForUpdates(manual = false)
@@ -1133,6 +1152,8 @@ class CommunicatorViewModel(
             it.copy(
                 isCaregiverSheetOpen = true,
                 caregiverSettingsTab = initialTab,
+                isBoardsManagerOpen = false,
+                isSymbolLibrariesOpen = false,
                 stripState = it.stripState.clearSelection()
             )
         }
@@ -1140,13 +1161,15 @@ class CommunicatorViewModel(
     fun selectCaregiverTab(tab: CaregiverSettingsTab) = _uiState.update {
         it.copy(
             caregiverSettingsTab = tab,
-            isBoardsManagerOpen = if (tab != CaregiverSettingsTab.BOARDS_VOCABULARY) false else it.isBoardsManagerOpen
+            isBoardsManagerOpen = if (tab != CaregiverSettingsTab.BOARDS_DISPLAY) false else it.isBoardsManagerOpen,
+            isSymbolLibrariesOpen = if (tab != CaregiverSettingsTab.BOARDS_DISPLAY) false else it.isSymbolLibrariesOpen
         )
     }
     fun closeCaregiverSheet() = _uiState.update {
         it.copy(
             isCaregiverSheetOpen = false,
             isBoardsManagerOpen = false,
+            isSymbolLibrariesOpen = false,
             backupFeedback = null
         )
     }

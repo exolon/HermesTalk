@@ -53,13 +53,12 @@ enum class FolderTransitionDirection {
 }
 
 enum class CaregiverSettingsTab {
-    GENERAL,
-    BOARDS_VOCABULARY,
-    VOICES_SPEECH,
+    BOARDS_DISPLAY,
+    VOICE_AUDIO,
     TOUCH_ACCESS,
-    LOCK_SECURITY,
-    BACKUPS_EXPORT,
-    CREDITS_LICENSES
+    LOCK_KIOSK,
+    BACKUP_PRINT,
+    APP_GUIDE
 }
 
 enum class SymbolPickerPurpose {
@@ -178,6 +177,7 @@ data class CaregiverRuntimeSettings(
     val themeMode: ThemeMode = ThemeMode.AUTO,
     val oledTrueBlack: Boolean = false,
     val caregiverPreset: String = "beginner",
+    val hasUnlockedSettingsOnce: Boolean = true,
     val fullScreenHideStatusBar: Boolean = true,
     val folderNavSoundEnabled: Boolean = true,
     val keyboardLayout: GreekKeyboardLayout = GreekKeyboardLayout.QWERTY,
@@ -227,11 +227,12 @@ data class CommunicatorUiState(
     val isCaregiverSessionUnlocked: Boolean = false,
     val isRoutineSwitcherOpen: Boolean = false,
     val isBoardsManagerOpen: Boolean = false,
+    val isSymbolLibrariesOpen: Boolean = false,
     val savedRoutines: List<SavedRoutineSnapshot> = emptyList(),
     val myBoards: List<UserBoardRecord> = emptyList(),
     val activeUserBoardId: String = "",
     val boardsManagerNotice: BoardsManagerNotice? = null,
-    val caregiverSettingsTab: CaregiverSettingsTab = CaregiverSettingsTab.GENERAL,
+    val caregiverSettingsTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARDS_DISPLAY,
     val isFindWordOpen: Boolean = false,
     val guidedPathway: GuidedPathwayState? = null,
     val pathwayScrollRequest: PageScrollRequest? = null,
@@ -303,6 +304,13 @@ data class CommunicatorUiState(
         get() = CaregiverLockState(
             requireCaregiverLock = settings.requireCaregiverLock,
             isSessionUnlocked = isCaregiverSessionUnlocked
+        )
+
+    val shouldShowFirstRunLockPointer: Boolean
+        get() = CaregiverLockPolicy.shouldShowFirstRunLockPointer(
+            isOnboardingOpen = isOnboardingOpen,
+            hasUnlockedSettingsOnce = settings.hasUnlockedSettingsOnce,
+            lockState = caregiverLockState
         )
 
     /**

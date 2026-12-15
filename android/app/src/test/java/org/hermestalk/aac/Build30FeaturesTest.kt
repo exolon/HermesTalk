@@ -122,57 +122,57 @@ class Build30FeaturesTest {
     }
 
     @Test
-    fun f84SevenTabSettingsIaAndCrossTabBilingualSearchAreComplete() {
-        assertEquals(7, CaregiverSettingsTab.entries.size)
+    fun f84SettingsIaAndCrossTabBilingualSearchAreComplete() {
+        assertEquals(6, CaregiverSettingsTab.entries.size)
         assertEquals(
             listOf(
-                CaregiverSettingsTab.GENERAL,
-                CaregiverSettingsTab.BOARDS_VOCABULARY,
-                CaregiverSettingsTab.VOICES_SPEECH,
+                CaregiverSettingsTab.BOARDS_DISPLAY,
+                CaregiverSettingsTab.VOICE_AUDIO,
                 CaregiverSettingsTab.TOUCH_ACCESS,
-                CaregiverSettingsTab.LOCK_SECURITY,
-                CaregiverSettingsTab.BACKUPS_EXPORT,
-                CaregiverSettingsTab.CREDITS_LICENSES
+                CaregiverSettingsTab.LOCK_KIOSK,
+                CaregiverSettingsTab.BACKUP_PRINT,
+                CaregiverSettingsTab.APP_GUIDE
             ),
             CaregiverSettingsTab.entries
         )
 
         val byId = SettingsSearchCatalog.entries.associateBy { it.id }
 
-        // Verify relocated settings map to their exact new F84 tabs
-        assertEquals(CaregiverSettingsTab.GENERAL, byId[SettingCardId.CAREGIVER_LANGUAGE]?.tab)
-        assertEquals(CaregiverSettingsTab.GENERAL, byId[SettingCardId.APPEARANCE_THEME]?.tab)
-        assertEquals(CaregiverSettingsTab.GENERAL, byId[SettingCardId.CAREGIVER_PRESET]?.tab)
-        assertEquals(CaregiverSettingsTab.GENERAL, byId[SettingCardId.HANDBOOK_GUIDE]?.tab)
-        assertEquals(CaregiverSettingsTab.GENERAL, byId[SettingCardId.VERSION_CHANGELOG]?.tab)
+        // Verify settings map cleanly to the streamlined 6-category structure
+        assertEquals(CaregiverSettingsTab.APP_GUIDE, byId[SettingCardId.CAREGIVER_LANGUAGE]?.tab)
+        assertEquals(CaregiverSettingsTab.BOARDS_DISPLAY, byId[SettingCardId.APPEARANCE_THEME]?.tab)
+        assertEquals(CaregiverSettingsTab.APP_GUIDE, byId[SettingCardId.CAREGIVER_PRESET]?.tab)
+        assertEquals(CaregiverSettingsTab.APP_GUIDE, byId[SettingCardId.HANDBOOK_GUIDE]?.tab)
+        assertEquals(CaregiverSettingsTab.APP_GUIDE, byId[SettingCardId.VERSION_CHANGELOG]?.tab)
 
-        assertEquals(CaregiverSettingsTab.BOARDS_VOCABULARY, byId[SettingCardId.STARTER_BOARDSET]?.tab)
-        assertEquals(CaregiverSettingsTab.BOARDS_VOCABULARY, byId[SettingCardId.SYMBOL_PACK_ARASAAC]?.tab)
-        assertEquals(CaregiverSettingsTab.BOARDS_VOCABULARY, byId[SettingCardId.KEYGUARD_FIXED_GEOMETRY]?.tab)
-        assertEquals(CaregiverSettingsTab.BOARDS_VOCABULARY, byId[SettingCardId.KEYBOARD_LAYOUT]?.tab)
+        assertEquals(CaregiverSettingsTab.BOARDS_DISPLAY, byId[SettingCardId.STARTER_BOARDSET]?.tab)
+        assertEquals(CaregiverSettingsTab.BOARDS_DISPLAY, byId[SettingCardId.SYMBOL_LIBRARIES]?.tab)
+        assertEquals(CaregiverSettingsTab.BOARDS_DISPLAY, byId[SettingCardId.SYMBOL_PACK_ARASAAC]?.tab)
+        assertEquals(CaregiverSettingsTab.BOARDS_DISPLAY, byId[SettingCardId.KEYGUARD_FIXED_GEOMETRY]?.tab)
+        assertEquals(CaregiverSettingsTab.BOARDS_DISPLAY, byId[SettingCardId.KEYBOARD_LAYOUT]?.tab)
 
-        assertEquals(CaregiverSettingsTab.VOICES_SPEECH, byId[SettingCardId.SPEECH_ENGINE]?.tab)
-        assertEquals(CaregiverSettingsTab.VOICES_SPEECH, byId[SettingCardId.PRONUNCIATION_CUSTOM_SPEECH]?.tab)
-        assertEquals(CaregiverSettingsTab.VOICES_SPEECH, byId[SettingCardId.DEVICE_ALERTS]?.tab)
-        assertEquals(CaregiverSettingsTab.VOICES_SPEECH, byId[SettingCardId.FOLDER_NAV_SOUND]?.tab)
+        assertEquals(CaregiverSettingsTab.VOICE_AUDIO, byId[SettingCardId.SPEECH_ENGINE]?.tab)
+        assertEquals(CaregiverSettingsTab.VOICE_AUDIO, byId[SettingCardId.PRONUNCIATION_CUSTOM_SPEECH]?.tab)
+        assertEquals(CaregiverSettingsTab.VOICE_AUDIO, byId[SettingCardId.DEVICE_ALERTS]?.tab)
+        assertEquals(CaregiverSettingsTab.VOICE_AUDIO, byId[SettingCardId.FOLDER_NAV_SOUND]?.tab)
 
         assertEquals(CaregiverSettingsTab.TOUCH_ACCESS, byId[SettingCardId.TOUCH_ACTIVATION]?.tab)
         assertEquals(CaregiverSettingsTab.TOUCH_ACCESS, byId[SettingCardId.HOVER_GAZE_POINTER]?.tab)
         assertEquals(CaregiverSettingsTab.TOUCH_ACCESS, byId[SettingCardId.SPEAK_ON_TAP]?.tab)
-        assertEquals(CaregiverSettingsTab.TOUCH_ACCESS, byId[SettingCardId.FULLSCREEN_STATUS_BAR]?.tab)
 
-        assertEquals(CaregiverSettingsTab.LOCK_SECURITY, byId[SettingCardId.REQUIRE_CAREGIVER_LOCK]?.tab)
-        assertEquals(CaregiverSettingsTab.LOCK_SECURITY, byId[SettingCardId.CAREGIVER_AUTO_RELOCK]?.tab)
-        assertEquals(CaregiverSettingsTab.LOCK_SECURITY, byId[SettingCardId.SCREEN_PINNING]?.tab)
-        assertEquals(CaregiverSettingsTab.LOCK_SECURITY, byId[SettingCardId.DEDICATED_HOME]?.tab)
+        assertEquals(CaregiverSettingsTab.LOCK_KIOSK, byId[SettingCardId.FULLSCREEN_STATUS_BAR]?.tab)
+        assertEquals(CaregiverSettingsTab.LOCK_KIOSK, byId[SettingCardId.REQUIRE_CAREGIVER_LOCK]?.tab)
+        assertEquals(CaregiverSettingsTab.LOCK_KIOSK, byId[SettingCardId.CAREGIVER_AUTO_RELOCK]?.tab)
+        assertEquals(CaregiverSettingsTab.LOCK_KIOSK, byId[SettingCardId.SCREEN_PINNING]?.tab)
+        assertEquals(CaregiverSettingsTab.LOCK_KIOSK, byId[SettingCardId.DEDICATED_HOME]?.tab)
 
-        assertEquals(CaregiverSettingsTab.BACKUPS_EXPORT, byId[SettingCardId.BACKUP_EXPORT_IMPORT]?.tab)
-        assertEquals(CaregiverSettingsTab.BACKUPS_EXPORT, byId[SettingCardId.PRINTABLE_PDF]?.tab)
-        assertEquals(CaregiverSettingsTab.BACKUPS_EXPORT, byId[SettingCardId.SHOW_STRIP_SHARE]?.tab)
-        assertEquals(CaregiverSettingsTab.BACKUPS_EXPORT, byId[SettingCardId.PRIVATE_MODE]?.tab)
+        assertEquals(CaregiverSettingsTab.BACKUP_PRINT, byId[SettingCardId.BACKUP_EXPORT_IMPORT]?.tab)
+        assertEquals(CaregiverSettingsTab.BACKUP_PRINT, byId[SettingCardId.PRINTABLE_PDF]?.tab)
+        assertEquals(CaregiverSettingsTab.BACKUP_PRINT, byId[SettingCardId.SHOW_STRIP_SHARE]?.tab)
+        assertEquals(CaregiverSettingsTab.BACKUP_PRINT, byId[SettingCardId.PRIVATE_MODE]?.tab)
 
-        assertEquals(CaregiverSettingsTab.CREDITS_LICENSES, byId[SettingCardId.CONTRIBUTORS_TEAM]?.tab)
-        assertEquals(CaregiverSettingsTab.CREDITS_LICENSES, byId[SettingCardId.QUOKKA_AUDIT]?.tab)
+        assertEquals(CaregiverSettingsTab.APP_GUIDE, byId[SettingCardId.CONTRIBUTORS_TEAM]?.tab)
+        assertEquals(CaregiverSettingsTab.APP_GUIDE, byId[SettingCardId.QUOKKA_AUDIT]?.tab)
 
         // Verify accent-insensitive Greek & English searches find relocated items
         assertTrue(SettingCardId.SCREEN_PINNING in SettingsSearchCatalog.search("καρφιτσωμα").map { it.id })

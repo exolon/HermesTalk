@@ -38,6 +38,8 @@ data class UserProfile(
     @SerialName("hover_saccade_grace_ms") val hoverSaccadeGraceMs: Int = 120,
     // Defaults true so legacy Builds 1-13 upgrades never interrupt existing users; fresh installs set false explicitly.
     @SerialName("onboarding_completed") val onboardingCompleted: Boolean = true,
+    // Defaults true so upgrades never nag veteran caregivers; fresh installs set false until first lock unlock or dismiss.
+    @SerialName("has_unlocked_settings_once") val hasUnlockedSettingsOnce: Boolean = true,
     // Defaults 0 so existing upgrades trigger the offline "What's New" card once; fresh installs seed BuildConfig.VERSION_CODE.
     @SerialName("last_seen_version_code") val lastSeenVersionCode: Int = 0,
     val lock: CaregiverLockConfig = CaregiverLockConfig(),

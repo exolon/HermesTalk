@@ -17,13 +17,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ViewQuilt
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Collections
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
@@ -63,211 +61,174 @@ import org.hermestalk.aac.R
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
-import org.hermestalk.aac.symbols.BatchApplyOptions
-import org.hermestalk.aac.symbols.BatchApplyProgress
-import org.hermestalk.aac.symbols.BatchApplySummary
+import org.hermestalk.aac.symbols.SymbolPackCatalog
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
-import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
 import org.hermestalk.aac.ui.state.CaregiverLanguage
 import org.hermestalk.aac.ui.state.CaregiverLocaleHelper
+import org.hermestalk.aac.ui.state.CaregiverLockPolicy
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
 import org.hermestalk.aac.ui.state.LabelPosition
-import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 
 /**
- * Boards & Vocabulary category organized into Material 3 Expressive segmented groups with
- * tinted section headers (F84): Starter Boards & Authoring, Offline Symbol Libraries,
- * Grid Layout & Motor Planning, and On-Screen Keyboard.
+ * Boards & Display Caregiver Settings screen:
+ * - Boards & Symbols Card: Boards drill-down + Symbol Libraries drill-down.
+ * - Layout & Theme Card: Label Position, Grid Navigation, Auto-Return, Modeling Halo,
+ *   Appearance (+ OLED True Black), and On-Screen Keyboard.
+ * - Advanced / Clinical Accordion: Keyguard-Ready Fixed Geometry.
  */
 @Composable
 fun BoardsVocabularyTab(
     settings: CaregiverRuntimeSettings,
-    isExploreMode: Boolean,
     activeBoardName: String,
     symbolPacks: SymbolPacksSnapshot,
-    batchApplyProgress: BatchApplyProgress,
-    batchApplySummary: BatchApplySummary?,
-    onOpenFindWord: () -> Unit,
-    onOpenQuickAddWord: () -> Unit,
     onOpenBoardsManager: () -> Unit,
-    onEnterEditMode: () -> Unit,
-    onExploreModeChange: (Boolean) -> Unit,
-    onBrowseSymbols: () -> Unit,
-    onStartSymbolPackDownload: (String) -> Unit,
-    onCancelSymbolPackDownload: (String) -> Unit,
-    onDeleteSymbolPack: (String) -> Unit,
-    onApplySymbolPackToBoard: (BatchApplyOptions) -> Unit,
-    onUndoBatchSymbolApply: () -> Unit,
-    onDismissBatchApplySummary: () -> Unit,
+    onOpenSymbolLibraries: () -> Unit,
     onKeyguardFixedGeometryChange: (Boolean) -> Unit,
     onLabelPositionChange: (LabelPosition) -> Unit,
     onPagingModeChange: (PagingMode) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
     onModelingHaloChange: (Boolean) -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onOledTrueBlackChange: (Boolean) -> Unit,
     onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
     onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
     onKeyboardSpeakOnSpaceChange: (Boolean) -> Unit,
     onKeyboardUppercaseKeycapsChange: (Boolean) -> Unit
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        // 1. Boards & Quick Authoring
-        SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_section_boards_authoring_title),
-            subtitle = stringResource(R.string.settings_section_boards_authoring_sub),
-            sectionIcon = Icons.Rounded.GridView,
-            items = listOf(
-                {
-                    BoardsManagerNavigationCard(
-                        activeBoardName = activeBoardName,
-                        onOpenBoardsManager = onOpenBoardsManager
-                    )
-                },
-                { EditModeSettingsCard(onEnterEditMode = onEnterEditMode) },
-                {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.board_explore_mode_title),
-                        subtitle = stringResource(R.string.board_explore_mode_desc),
-                        checked = isExploreMode,
-                        onCheckedChange = onExploreModeChange
-                    )
-                },
-                { QuickAddWordSettingsCard(onOpenQuickAddWord = onOpenQuickAddWord) },
-                { FindWordSettingsCard(onOpenFindWord = onOpenFindWord) }
+    val installedPackCount = remember(symbolPacks) {
+        SymbolPackCatalog.ALL_PACKS.count { symbolPacks.isInstalled(it.packId) }
+    }
+    val expandAdvancedByDefault = CaregiverLockPolicy.isAdvancedExpandedByDefault(settings.caregiverPreset)
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // 1. Boards & Symbols Card
+        SettingsSectionCard(
+            title = stringResource(R.string.settings_card_boards_symbols),
+            isFirstSection = true
+        ) {
+            SettingsNavRow(
+                title = stringResource(R.string.boards_nav_title),
+                valueSubtitle = stringResource(R.string.boards_nav_active, activeBoardName),
+                hintSubtitle = stringResource(R.string.boards_nav_hint),
+                icon = Icons.Rounded.Dashboard,
+                onClick = onOpenBoardsManager
             )
-        )
+            SettingsRowDivider()
+            SettingsNavRow(
+                title = stringResource(R.string.symbols_nav_title),
+                valueSubtitle = stringResource(R.string.symbols_nav_installed_count, installedPackCount),
+                hintSubtitle = stringResource(R.string.symbols_nav_hint),
+                icon = Icons.Rounded.Collections,
+                onClick = onOpenSymbolLibraries
+            )
+        }
 
-        // 2. Offline Symbol Libraries (F37 / F49 / F50)
-        SettingsSectionHeader(
-            title = stringResource(R.string.settings_section_boards_symbols_title),
-            subtitle = stringResource(R.string.settings_section_boards_symbols_sub),
-            icon = Icons.Rounded.Collections
-        )
-        SymbolsTab(
-            symbolPacks = symbolPacks,
-            batchApplyProgress = batchApplyProgress,
-            batchApplySummary = batchApplySummary,
-            onBrowseSymbols = onBrowseSymbols,
-            onStartDownload = onStartSymbolPackDownload,
-            onCancelDownload = onCancelSymbolPackDownload,
-            onDeletePack = onDeleteSymbolPack,
-            onApplyPackToBoard = onApplySymbolPackToBoard,
-            onUndoBatchApply = onUndoBatchSymbolApply,
-            onDismissBatchSummary = onDismissBatchApplySummary,
-            embedded = true
-        )
-
-        // 3. Grid Layout & Motor Planning
-        SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_section_boards_layout_title),
-            subtitle = stringResource(R.string.settings_section_boards_layout_sub),
-            sectionIcon = Icons.AutoMirrored.Rounded.ViewQuilt,
-            items = listOf(
-                {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.board_keyguard_fixed_title),
-                        subtitle = stringResource(R.string.board_keyguard_fixed_desc),
-                        checked = settings.keyguardFixedGeometry,
-                        onCheckedChange = onKeyguardFixedGeometryChange
-                    )
-                },
-                {
-                    SegmentedSettingsCard(
-                        title = stringResource(R.string.board_label_position_title),
-                        leftLabel = stringResource(R.string.board_label_below),
-                        rightLabel = stringResource(R.string.board_label_above),
-                        isLeftSelected = settings.labelPosition == LabelPosition.BELOW,
-                        onLeftSelected = { onLabelPositionChange(LabelPosition.BELOW) },
-                        onRightSelected = { onLabelPositionChange(LabelPosition.ABOVE) }
-                    )
-                },
-                {
-                    SegmentedSettingsCard(
-                        title = stringResource(R.string.board_paging_title),
-                        leftLabel = stringResource(R.string.board_paging_snap),
-                        rightLabel = stringResource(R.string.board_paging_scroll),
-                        isLeftSelected = settings.pagingMode == PagingMode.VERTICAL_SNAP,
-                        onLeftSelected = { onPagingModeChange(PagingMode.VERTICAL_SNAP) },
-                        onRightSelected = { onPagingModeChange(PagingMode.VERTICAL_SCROLL) }
-                    )
-                },
-                {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.board_auto_return_title),
-                        subtitle = stringResource(R.string.board_auto_return_desc),
-                        checked = settings.autoReturnEnabled,
-                        onCheckedChange = onAutoReturnChange
-                    )
-                },
-                {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.board_modeling_halo_title),
-                        subtitle = stringResource(R.string.board_modeling_halo_desc),
-                        checked = settings.modelingHaloEnabled,
-                        onCheckedChange = onModelingHaloChange
-                    )
-                },
-                {
-                    SettingsCard {
-                        Text(
-                            text = stringResource(R.string.board_keyguard_tip),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+        // 2. Layout & Theme Card
+        SettingsSectionCard(
+            title = stringResource(R.string.settings_card_layout_theme)
+        ) {
+            SettingsSegmentedRow(
+                title = stringResource(R.string.board_label_position_title),
+                options = listOf(
+                    stringResource(R.string.board_label_below) to (settings.labelPosition == LabelPosition.BELOW),
+                    stringResource(R.string.board_label_above) to (settings.labelPosition == LabelPosition.ABOVE)
+                ),
+                onOptionSelected = { idx ->
+                    onLabelPositionChange(if (idx == 0) LabelPosition.BELOW else LabelPosition.ABOVE)
                 }
             )
-        )
-
-        // 4. On-Screen Keyboard
-        SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_section_boards_keyboard_title),
-            subtitle = stringResource(R.string.settings_section_boards_keyboard_sub),
-            sectionIcon = Icons.Rounded.Keyboard,
-            items = listOf(
-                {
-                    SegmentedSettingsCard(
-                        title = stringResource(R.string.board_keyboard_layout_title),
-                        leftLabel = "QWERTY",
-                        rightLabel = "ΑΒΓ (ABC)",
-                        isLeftSelected = settings.keyboardLayout == GreekKeyboardLayout.QWERTY,
-                        onLeftSelected = { onKeyboardLayoutChange(GreekKeyboardLayout.QWERTY) },
-                        onRightSelected = { onKeyboardLayoutChange(GreekKeyboardLayout.ABC) }
-                    )
-                },
-                {
-                    SegmentedSettingsCard(
-                        title = stringResource(R.string.board_keyboard_mode_title),
-                        leftLabel = stringResource(R.string.keyboard_mode_typing_short),
-                        rightLabel = stringResource(R.string.keyboard_mode_learning_short),
-                        isLeftSelected = settings.keyboardMode == GreekKeyboardMode.TYPING,
-                        onLeftSelected = { onKeyboardModeChange(GreekKeyboardMode.TYPING) },
-                        onRightSelected = { onKeyboardModeChange(GreekKeyboardMode.LEARNING) }
-                    )
-                },
-                {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.board_keyboard_speak_space_title),
-                        subtitle = stringResource(R.string.board_keyboard_speak_space_desc),
-                        checked = settings.keyboardSpeakWordOnSpace,
-                        onCheckedChange = onKeyboardSpeakOnSpaceChange
-                    )
-                },
-                {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.board_keyboard_uppercase_title),
-                        subtitle = stringResource(R.string.board_keyboard_uppercase_desc),
-                        checked = settings.keyboardUppercaseKeycaps,
-                        onCheckedChange = onKeyboardUppercaseKeycapsChange
-                    )
+            SettingsRowDivider()
+            SettingsSegmentedRow(
+                title = stringResource(R.string.board_paging_title),
+                options = listOf(
+                    stringResource(R.string.board_paging_snap) to (settings.pagingMode == PagingMode.VERTICAL_SNAP),
+                    stringResource(R.string.board_paging_scroll) to (settings.pagingMode == PagingMode.VERTICAL_SCROLL)
+                ),
+                onOptionSelected = { idx ->
+                    onPagingModeChange(if (idx == 0) PagingMode.VERTICAL_SNAP else PagingMode.VERTICAL_SCROLL)
                 }
             )
-        )
+            SettingsRowDivider()
+            SettingsSwitchRow(
+                title = stringResource(R.string.board_auto_return_title),
+                subtitle = stringResource(R.string.board_auto_return_desc),
+                checked = settings.autoReturnEnabled,
+                onCheckedChange = onAutoReturnChange
+            )
+            SettingsRowDivider()
+            SettingsSwitchRow(
+                title = stringResource(R.string.board_modeling_halo_title),
+                subtitle = stringResource(R.string.board_modeling_halo_desc),
+                checked = settings.modelingHaloEnabled,
+                onCheckedChange = onModelingHaloChange
+            )
+            SettingsRowDivider()
+            AppearanceThemeSettingsCard(
+                themeMode = settings.themeMode,
+                onThemeModeChange = onThemeModeChange
+            )
+            if (settings.themeMode != ThemeMode.LIGHT) {
+                SettingsRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.board_theme_oled_title),
+                    subtitle = stringResource(R.string.board_theme_oled_desc),
+                    checked = settings.oledTrueBlack,
+                    onCheckedChange = onOledTrueBlackChange
+                )
+            }
+            SettingsRowDivider()
+            SettingsSegmentedRow(
+                title = stringResource(R.string.board_keyboard_layout_title),
+                options = listOf(
+                    "QWERTY" to (settings.keyboardLayout == GreekKeyboardLayout.QWERTY),
+                    "ΑΒΓ (ABC)" to (settings.keyboardLayout == GreekKeyboardLayout.ABC)
+                ),
+                onOptionSelected = { idx ->
+                    onKeyboardLayoutChange(if (idx == 0) GreekKeyboardLayout.QWERTY else GreekKeyboardLayout.ABC)
+                }
+            )
+            SettingsRowDivider()
+            SettingsSegmentedRow(
+                title = stringResource(R.string.board_keyboard_mode_title),
+                options = listOf(
+                    stringResource(R.string.keyboard_mode_typing_short) to (settings.keyboardMode == GreekKeyboardMode.TYPING),
+                    stringResource(R.string.keyboard_mode_learning_short) to (settings.keyboardMode == GreekKeyboardMode.LEARNING)
+                ),
+                onOptionSelected = { idx ->
+                    onKeyboardModeChange(if (idx == 0) GreekKeyboardMode.TYPING else GreekKeyboardMode.LEARNING)
+                }
+            )
+            SettingsRowDivider()
+            SettingsSwitchRow(
+                title = stringResource(R.string.board_keyboard_speak_space_title),
+                subtitle = stringResource(R.string.board_keyboard_speak_space_desc),
+                checked = settings.keyboardSpeakWordOnSpace,
+                onCheckedChange = onKeyboardSpeakOnSpaceChange
+            )
+            SettingsRowDivider()
+            SettingsSwitchRow(
+                title = stringResource(R.string.board_keyboard_uppercase_title),
+                subtitle = stringResource(R.string.board_keyboard_uppercase_desc),
+                checked = settings.keyboardUppercaseKeycaps,
+                onCheckedChange = onKeyboardUppercaseKeycapsChange
+            )
+        }
+
+        // 3. Advanced / Clinical Accordion: Keyguard-Ready Fixed Geometry (duplicate tip removed)
+        AdvancedSectionAccordion(
+            title = stringResource(R.string.settings_adv_keyguard_title),
+            initiallyExpanded = expandAdvancedByDefault
+        ) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.board_keyguard_fixed_title),
+                subtitle = stringResource(R.string.board_keyguard_fixed_desc),
+                checked = settings.keyguardFixedGeometry,
+                onCheckedChange = onKeyguardFixedGeometryChange
+            )
+        }
     }
 }
 
