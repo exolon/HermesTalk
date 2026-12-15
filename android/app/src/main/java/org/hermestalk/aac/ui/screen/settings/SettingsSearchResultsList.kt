@@ -59,6 +59,7 @@ internal fun SettingsSearchResultsList(
     settings: CaregiverRuntimeSettings,
     isExploreMode: Boolean,
     isPrivateMode: Boolean = false,
+    activeBoardName: String = "",
     activeStarterId: String,
     lastAppliedSymbolPackId: String?,
     supertonicPackState: VoicePackUiState,
@@ -77,9 +78,11 @@ internal fun SettingsSearchResultsList(
     onJumpToTab: (CaregiverSettingsTab) -> Unit,
     onOpenHelpGuide: () -> Unit = {},
     onOpenChangelog: () -> Unit = {},
+    onOpenCreditsLicenses: () -> Unit = {},
+    onOpenSymbolLibraries: () -> Unit = {},
     onOpenFindWord: () -> Unit,
     onOpenQuickAddWord: () -> Unit,
-    onOpenRoutineSwitcher: () -> Unit = {},
+    onOpenBoardsManager: () -> Unit = {},
     onEnterEditMode: () -> Unit,
     onExploreModeChange: (Boolean) -> Unit,
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
@@ -171,7 +174,23 @@ internal fun SettingsSearchResultsList(
             val jump: () -> Unit = { onJumpToTab(entry.tab) }
 
             when (entry.id) {
-                SettingCardId.ROUTINE_SWITCHER -> RoutineSwitcherSettingsCard(onOpenRoutineSwitcher, badgeRes, jump)
+                SettingCardId.ROUTINE_SWITCHER,
+                SettingCardId.STARTER_BOARDSET -> BoardsManagerNavigationCard(
+                    activeBoardName = activeBoardName,
+                    onOpenBoardsManager = onOpenBoardsManager,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
+                SettingCardId.SYMBOL_LIBRARIES -> ActionSettingsCard(
+                    title = stringResource(R.string.symbols_nav_title),
+                    subtitle = stringResource(R.string.symbols_nav_hint),
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = onOpenSymbolLibraries
+                ) { buttonModifier ->
+                    FilledTonalButton(onClick = onOpenSymbolLibraries, modifier = buttonModifier) {
+                        Text(stringResource(R.string.settings_search_open_section))
+                    }
+                }
                 SettingCardId.FIND_WORD -> FindWordSettingsCard(onOpenFindWord, badgeRes, jump)
                 SettingCardId.QUICK_ADD_WORD -> QuickAddWordSettingsCard(onOpenQuickAddWord, badgeRes, jump)
                 SettingCardId.EDIT_MODE -> EditModeSettingsCard(onEnterEditMode, badgeRes, jump)
@@ -198,16 +217,6 @@ internal fun SettingsSearchResultsList(
                     onHoverHighlightChange = onPointerHoverHighlightChange,
                     onHoverDwellChange = onHoverDwellActivationChange,
                     onHoverDwellDurationChange = onHoverDwellDurationChange,
-                    tabBadgeRes = badgeRes,
-                    onJumpToTab = jump
-                )
-                SettingCardId.STARTER_BOARDSET -> StarterBoardsetCard(
-                    activeStarterId = activeStarterId,
-                    lastAppliedSymbolPackId = lastAppliedSymbolPackId,
-                    symbolPacks = symbolPacks,
-                    isBusy = isBackupBusy,
-                    showSwitchSuccessBanner = backupFeedback == BackupFeedbackKind.STARTER_SWITCH_SUCCESS,
-                    onSwitchStarterBoardset = onSwitchStarterBoardset,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
@@ -410,7 +419,7 @@ internal fun SettingsSearchResultsList(
                     pocketRuntimeFallbackActive = pocketRuntimeFallbackActive,
                     onViewEngine = {
                         viewedEngineId = it
-                        onJumpToTab(CaregiverSettingsTab.VOICES_SPEECH)
+                        onJumpToTab(CaregiverSettingsTab.VOICE_AUDIO)
                     },
                     onSelectSpeechEngine = onSelectSpeechEngine,
                     tabBadgeRes = badgeRes,
@@ -524,24 +533,24 @@ internal fun SettingsSearchResultsList(
                     onStartUpdateDownload = onStartUpdateDownload,
                     onCompleteAppUpdate = onCompleteAppUpdate,
                     tabBadgeRes = badgeRes,
-                    onJumpToTab = jump
+                    onJumpToTab = onOpenCreditsLicenses
                 )
                 SettingCardId.CONTRIBUTORS_TEAM -> ContributorsCreditCard(
                     tabBadgeRes = badgeRes,
-                    onJumpToTab = jump
+                    onJumpToTab = onOpenCreditsLicenses
                 )
                 SettingCardId.QUOKKA_AUDIT -> QuokkaAuditCreditCard(
                     onOpenExternalUrl = onOpenExternalUrl,
                     tabBadgeRes = badgeRes,
-                    onJumpToTab = jump
+                    onJumpToTab = onOpenCreditsLicenses
                 )
                 SettingCardId.LICENSES_CREDITS -> ActionSettingsCard(
                     title = stringResource(R.string.settings_tab_credits),
                     subtitle = stringResource(R.string.credits_intro),
                     tabBadgeRes = badgeRes,
-                    onJumpToTab = jump
+                    onJumpToTab = onOpenCreditsLicenses
                 ) { buttonModifier ->
-                    FilledTonalButton(onClick = jump, modifier = buttonModifier) {
+                    FilledTonalButton(onClick = onOpenCreditsLicenses, modifier = buttonModifier) {
                         Icon(Icons.Rounded.Gavel, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.settings_search_open_section))

@@ -266,7 +266,7 @@ fun SymbolsTab(
 }
 
 @Composable
-private fun BatchApplyConfirmDialog(
+internal fun BatchApplyConfirmDialog(
     packName: String,
     onConfirm: (keepCustomPhotos: Boolean, includeFallbackMatches: Boolean) -> Unit,
     onDismiss: () -> Unit

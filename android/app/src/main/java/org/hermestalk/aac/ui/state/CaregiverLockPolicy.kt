@@ -89,4 +89,24 @@ object CaregiverLockPolicy {
         if (isSettingsOpen || isEditMode) return false
         return elapsedIdleMs >= safeMinutes * 60_000L
     }
+
+    /**
+     * Pure JVM policy determining whether the first-run anchored callout pointer should be shown
+     * on the Caregiver Lock padlock (only after onboarding completes, before first unlock/dismiss,
+     * and while the 2-second lock is active and locked).
+     */
+    fun shouldShowFirstRunLockPointer(
+        isOnboardingOpen: Boolean,
+        hasUnlockedSettingsOnce: Boolean,
+        lockState: CaregiverLockState
+    ): Boolean = !isOnboardingOpen &&
+        !hasUnlockedSettingsOnce &&
+        lockState.topBarUiState == TopBarLockUiState.HOLD_TO_UNLOCK
+
+    /**
+     * Pure JVM policy mapping Caregiver Preset Tier (`beginner` | `growing` | `therapist`)
+     * to whether Advanced / Clinical accordions start expanded by default.
+     */
+    fun isAdvancedExpandedByDefault(caregiverPreset: String): Boolean =
+        caregiverPreset.trim().equals("therapist", ignoreCase = true)
 }

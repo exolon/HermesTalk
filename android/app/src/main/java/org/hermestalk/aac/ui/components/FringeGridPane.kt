@@ -142,7 +142,11 @@ fun FringeGridPane(
     activeTileCountdowns: Map<String, TileCountdownState> = emptyMap(),
     onResetTileCountdown: ((boardId: String, buttonId: String) -> Unit)? = null,
     onReorderTile: ((boardId: String, region: BoardDragRegion, from: GridCellCoord, to: GridCellCoord) -> Unit)? = null,
-    onQuickAddInFolder: ((boardId: String) -> Unit)? = null
+    onQuickAddInFolder: ((boardId: String) -> Unit)? = null,
+    canEnterEditDirectly: Boolean = false,
+    caregiverHoldDurationMs: Int = 2000,
+    onEnterEditModeDirectly: (() -> Unit)? = null,
+    onHoldUnlockAndEnterEditMode: (() -> Unit)? = null
 ) {
     val targetFrame = FringeBoardFrame(
         board = board,
@@ -211,7 +215,11 @@ fun FringeGridPane(
             activeTileCountdowns = activeTileCountdowns,
             onResetTileCountdown = onResetTileCountdown,
             onReorderTile = onReorderTile,
-            onQuickAddInFolder = onQuickAddInFolder
+            onQuickAddInFolder = onQuickAddInFolder,
+            canEnterEditDirectly = canEnterEditDirectly,
+            caregiverHoldDurationMs = caregiverHoldDurationMs,
+            onEnterEditModeDirectly = onEnterEditModeDirectly,
+            onHoldUnlockAndEnterEditMode = onHoldUnlockAndEnterEditMode
         )
     }
 }
@@ -250,7 +258,11 @@ private fun FringeBoardBody(
     activeTileCountdowns: Map<String, TileCountdownState>,
     onResetTileCountdown: ((boardId: String, buttonId: String) -> Unit)?,
     onReorderTile: ((boardId: String, region: BoardDragRegion, from: GridCellCoord, to: GridCellCoord) -> Unit)?,
-    onQuickAddInFolder: ((boardId: String) -> Unit)?
+    onQuickAddInFolder: ((boardId: String) -> Unit)?,
+    canEnterEditDirectly: Boolean,
+    caregiverHoldDurationMs: Int,
+    onEnterEditModeDirectly: (() -> Unit)?,
+    onHoldUnlockAndEnterEditMode: (() -> Unit)?
 ) {
     val buttonMap = remember(board) { board.buttonMap() }
     val imageMap = remember(board) { board.imageMap() }
@@ -278,6 +290,16 @@ private fun FringeBoardBody(
                 .weight(1f)
                 .fillMaxWidth()
         ) {
+            if (!isEditMode && board.buttons.isEmpty() && onEnterEditModeDirectly != null && onHoldUnlockAndEnterEditMode != null) {
+                EmptyBoardStateOverlay(
+                    canEnterEditDirectly = canEnterEditDirectly,
+                    holdDurationMs = caregiverHoldDurationMs,
+                    onEnterEditModeDirectly = onEnterEditModeDirectly,
+                    onHoldUnlockAndEnterEditMode = onHoldUnlockAndEnterEditMode
+                )
+                return@BoxWithConstraints
+            }
+
             val viewportHeightDp = maxHeight.value
             val viewportWidthDp = maxWidth.value
 

@@ -170,8 +170,13 @@ class MainActivity : AppCompatActivity() {
                 lockdownStatusState.value = DeviceLockdownManager.queryStatus(this)
             },
             onExportBackup = {
+                pendingExportBoardId = null
                 val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
                 exportObzLauncher.launch("hermestalk-boardset-$stamp.obz")
+            },
+            onExportUserBoard = { board ->
+                pendingExportBoardId = board.id
+                exportObzLauncher.launch(org.hermestalk.aac.board.MyBoardsNamingPolicy.buildExportFileName(board.name))
             },
             onImportBackup = {
                 importObzLauncher.launch(arrayOf("*/*"))
@@ -216,13 +221,21 @@ class MainActivity : AppCompatActivity() {
         viewModel.onCameraCaptureResult(success)
     }
 
+    private var pendingExportBoardId: String? = null
+
     // Storage Access Framework launchers for .obz Export and .obz/.obf Import (Q11)
     private val exportObzLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
+        val targetBoardId = pendingExportBoardId
+        pendingExportBoardId = null
         if (uri != null) {
             contentResolver.openOutputStream(uri)?.let { outStream ->
-                viewModel.exportBackupToStream(outStream)
+                if (targetBoardId != null) {
+                    viewModel.exportUserBoardToStream(targetBoardId, outStream)
+                } else {
+                    viewModel.exportBackupToStream(outStream)
+                }
             }
         }
     }
