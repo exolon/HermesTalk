@@ -79,7 +79,7 @@
     <string name="voice_pack_pocket_notice">Άδεια CC BY 4.0: Βασίζεται στο myned-ai/pocket-tts-greek (CC BY 4.0) και το Kyutai Pocket TTS. Παράγει ελληνική ομιλία τοπικά στη συσκευή χωρίς διαδίκτυο.</string>
     <string name="voice_pack_pocket_download">Λήψη επιπλέον πακέτου φωνών (~207 MB)</string>
     <string name="voice_pack_pocket_picker_label">Ελληνική φωνή Pocket (7 επιλογές)</string>
-    <string name="voice_pack_ram_gate">Απαιτεί tablet με μνήμη 6 GB ή περισσότερο</string>
+    <string name="voice_pack_ram_gate">Προτείνεται για tablet με 6 GB+ RAM (~1,1 GB μνήμης). Σε συσκευές με λιγότερη RAM το Supertonic 3 είναι πιο γρήγορο — ή μπορείτε να δοκιμάσετε το Pocket TTS με αυτόματη ασφαλή εναλλαγή.</string>
     <string name="voice_pack_size_line">Μέγεθος πακέτου: %1$s · Ελεύθερος χώρος: %2$s · Συνιστάται Wi-Fi</string>
     <string name="voice_pack_downloading_files">Λήψη αρχείων (%1$d/%2$d)</string>
     <string name="voice_latency_cached">Από μνήμη · %1$d ms</string>
@@ -646,4 +646,79 @@
     <string name="tile_timer_desc">Πατήστε στη Λειτουργία Επικοινωνίας για εκκίνηση ή παύση κυκλικού χρονομέτρου μέσα στο πλακίδιο· κρατήστε πατημένο για επαναφορά.</string>
     <string name="tile_timer_off">Ανενεργό</string>
     <string name="tile_timer_custom_seconds_label">Προσαρμοσμένη διάρκεια (δευτερόλεπτα)</string>
+    <!-- Build 30 (v1.6.0): Pocket Soft RAM Gate (F82), "What is an AAC?" Handbook & Find Word Quick-Add Bridge (F83), 7-Tab Settings IA & Tinted Section Headers (F84) -->
+    <string name="changelog_v160">• Ήπιο Όριο RAM &amp; Αυτόματη Εναλλαγή για Pocket TTS: Το Pocket TTS (Ελληνικά &amp; Αγγλικά) χρησιμοποιεί πλέον όριο 4,8 GB διαθέσιμης μνήμης (κατηγορία 6 GB Android Vitals) με ήπια προειδοποίηση και επιβεβαίωση σε συσκευές χαμηλότερης RAM, καθώς και αυτόματη ασφαλή μετάβαση σε Supertonic 3 ή Φωνή Συστήματος αν εξαντληθεί η μνήμη.\n• Νέος Οδηγός «Τι είναι μια εφαρμογή ΕΕΕ;» &amp; Γρήγορη Προσθήκη από την Εύρεση Λέξης: Ξεκάθαρος εισαγωγικός οδηγός ΕΕΕ στην κορυφή της Βοήθειας και κουμπί «Προσθήκη με Γρήγορη Προσθήκη» μέσα στην Εύρεση Λέξης όταν μια λέξη δεν υπάρχει ακόμα στον πίνακα.\n• Αναδιοργανωμένες Ρυθμίσεις Φροντιστή 7 Καρτελών: Πιο καθαρή καρτέλα Γενικά, ξεχωριστές καρτέλες Αφή &amp; Πρόσβαση, Κλείδωμα &amp; Ασφάλεια και Αντίγραφα &amp; Εξαγωγή, και διακριτές χρωματισμένες επικεφαλίδες ενοτήτων με επεξηγηματικό υπότιτλο σε κάθε καρτέλα.</string>
+
+    <string name="voice_pack_soft_ram_dialog_title">Λήψη του Pocket TTS σε αυτή τη συσκευή;</string>
+    <string name="voice_pack_soft_ram_dialog_body">Το Pocket TTS χρειάζεται περίπου 1,1 GB ενεργής μνήμης και αποδίδει καλύτερα σε tablet με 6 GB+ RAM. Σε αυτή τη συσκευή ίσως είναι πιο αργό ή να μην επαρκεί η μνήμη — σε αυτή την περίπτωση το HermesTalk θα επιστρέψει αυτόματα στο Supertonic 3 ή στη Φωνή Συστήματος ώστε η ομιλία να μη διακοπεί ποτέ.\n\nΘέλετε να κατεβάσετε το %1$s (%2$s) ούτως ή άλλως;</string>
+    <string name="voice_pack_soft_ram_confirm">Λήψη Ούτως ή Άλλως</string>
+    <string name="voice_pack_fallback_notice_title">Αυτόματη εναλλαγή φωνής για ομαλή ομιλία</string>
+    <string name="voice_pack_fallback_notice_body">Το Pocket TTS δεν είχε αρκετή διαθέσιμη μνήμη σε αυτή τη συσκευή, οπότε το HermesTalk άλλαξε αυτόματα σε %1$s για να παραμείνει άμεση η εκφώνηση.</string>
+
+    <string name="find_word_not_found_title">Η λέξη «%1$s» δεν υπάρχει ακόμα στον πίνακα</string>
+    <string name="find_word_not_found_desc">Μπορείτε να την προσθέσετε αμέσως με αυτόματη πρόταση συμβόλου — χωρίς να μπείτε σε Λειτουργία Επεξεργασίας.</string>
+    <string name="find_word_quick_add_cta">Προσθήκη με Γρήγορη Προσθήκη</string>
+
+    <string name="settings_tab_general">Γενικά</string>
+    <string name="settings_tab_boards_vocabulary">Πίνακες &amp; Λεξιλόγιο</string>
+    <string name="settings_tab_touch_access">Αφή &amp; Πρόσβαση</string>
+    <string name="settings_tab_lock_security">Κλείδωμα &amp; Ασφάλεια</string>
+    <string name="settings_tab_backups_export">Αντίγραφα &amp; Εξαγωγή</string>
+
+    <string name="settings_section_general_appearance_title">Γλώσσα &amp; Εμφάνιση</string>
+    <string name="settings_section_general_appearance_sub">Επιλέξτε γλώσσα μενού φροντιστή, Φωτεινό/Σκοτεινό θέμα και Απόλυτο Μαύρο OLED.</string>
+    <string name="settings_section_general_setup_title">Εμπειρία &amp; Οδηγός Ρύθμισης</string>
+    <string name="settings_section_general_setup_sub">Επιλέξτε επίπεδο προφίλ φροντιστή ή ανοίξτε ξανά τον οδηγό αρχικής ρύθμισης 4 βημάτων.</string>
+    <string name="settings_section_general_help_title">Εγχειρίδιο ΕΕΕ &amp; Ιστορικό Εκδόσεων</string>
+    <string name="settings_section_general_help_sub">Διαβάστε «Τι είναι μια εφαρμογή ΕΕΕ;», συμβουλές μοντελοποίησης και τι νέο υπάρχει.</string>
+
+    <string name="general_caregiver_preset_title">Προφίλ Εμπειρίας Φροντιστή</string>
+    <string name="general_caregiver_preset_desc">Αποθηκεύεται στο προφίλ σας για προσαρμοσμένη καθοδήγηση σε οικογένειες και θεραπευτές.</string>
+    <string name="general_preset_beginner">Αρχάριος</string>
+    <string name="general_preset_growing">Εξελισσόμενος</string>
+    <string name="general_preset_therapist">Λογοθεραπευτής</string>
+    <string name="general_setup_wizard_desc">Ανοίξτε ξανά οποιαδήποτε στιγμή τον οδηγό επιλογής επιπέδου, δοκιμής φωνής και πρώτων βημάτων.</string>
+    <string name="general_open_handbook_title">Τι είναι μια εφαρμογή ΕΕΕ; &amp; Οδηγός Φροντιστή</string>
+    <string name="general_open_handbook_desc">Γιατί οι πίνακες ξεκινούν απλά, βασικές και προσωπικές λέξεις, μοντελοποίηση χωρίς εξέταση και επεξεργασία.</string>
+    <string name="general_open_handbook_cta">Άνοιγμα Οδηγού</string>
+    <string name="general_open_changelog_cta">Προβολή Αλλαγών</string>
+
+    <string name="settings_section_boards_authoring_title">Πίνακες, Ρουτίνες &amp; Γρήγορη Σύνταξη</string>
+    <string name="settings_section_boards_authoring_sub">Αλλάξτε επίπεδο ή ρουτίνα, επεξεργαστείτε πλακίδια, εξερευνήστε κρυφές λέξεις ή προσθέστε νέες.</string>
+    <string name="settings_section_boards_symbols_title">Βιβλιοθήκες Συμβόλων Εκτός Σύνδεσης</string>
+    <string name="settings_section_boards_symbols_sub">Περιηγηθείτε, κατεβάστε ή εφαρμόστε στον πίνακα πακέτα ARASAAC, Mulberry και PiCom AI.</string>
+    <string name="settings_section_boards_layout_title">Διάταξη Πλέγματος &amp; Κινητικός Προγραμματισμός</string>
+    <string name="settings_section_boards_layout_sub">Διατηρήστε σταθερές θέσεις με γεωμετρία keyguard, θέση ετικέτας, σελιδοποίηση και αυτόματη επιστροφή.</string>
+    <string name="settings_section_boards_keyboard_title">Πληκτρολόγιο Οθόνης</string>
+    <string name="settings_section_boards_keyboard_sub">Ρυθμίστε διάταξη QWERTY/ΑΒΓ, λειτουργία Εκμάθησης ή Πληκτρολόγησης και εμφάνιση πλήκτρων.</string>
+
+    <string name="settings_section_voices_engine_title">Μηχανή Φωνής &amp; Πακέτα Εκτός Σύνδεσης</string>
+    <string name="settings_section_voices_engine_sub">Επιλέξτε Φωνή Συστήματος, Supertonic 3 ή Pocket TTS με αυτόματη εναλλαγή Ελληνικών &amp; Αγγλικών.</string>
+    <string name="settings_section_voices_tuning_title">Ρύθμιση Ομιλίας &amp; Διπλό Κανάλι Ήχου</string>
+    <string name="settings_section_voices_tuning_sub">Προσαρμόστε ταχύτητα και τόνο, ιδιωτική προεπισκόπηση σε ακουστικά και προσωρινή μνήμη ήχου.</string>
+    <string name="settings_section_voices_extras_title">Προσωπική Ομιλία, Ήχοι &amp; Ειδοποιήσεις Συσκευής</string>
+    <string name="settings_section_voices_extras_sub">Προσαρμόστε προφορά ή ηχογραφήσεις πλακιδίων, ήχους φακέλων και ειδοποιήσεις σίγασης/μπαταρίας.</string>
+    <string name="voice_pronunciation_card_title">Προφορά &amp; Προσωπική Φωνή Πλακιδίου</string>
+    <string name="voice_pronunciation_card_desc">Πατήστε οποιοδήποτε πλακίδιο στη Λειτουργία Επεξεργασίας για να ορίσετε προσαρμοσμένη προφορά ή να ηχογραφήσετε τη φωνή σας.</string>
+
+    <string name="settings_section_touch_activation_title">Ενεργοποίηση Αφής &amp; Πατήματος</string>
+    <string name="settings_section_touch_activation_sub">Ρυθμίστε πάτημα, απελευθέρωση ή χρόνο κρατήματος και άμεση εκφώνηση για κινητική άνεση.</string>
+    <string name="settings_section_touch_gaze_title">Ιχνηλάτηση Βλέμματος &amp; Ποντίκι Κεφαλής</string>
+    <string name="settings_section_touch_gaze_sub">Ενεργοποιήστε δακτύλιο αιώρησης και προαιρετική επιλογή με παραμονή για εξωτερικούς δείκτες USB-C/Bluetooth.</string>
+    <string name="settings_section_touch_focus_title">Εστίαση Οθόνης</string>
+    <string name="settings_section_touch_focus_sub">Περιορίστε τους οπτικούς περισπασμούς στον πίνακα επικοινωνίας διατηρώντας εύκολη την πλοήγηση.</string>
+
+    <string name="settings_section_lock_caregiver_title">Κλείδωμα Φροντιστή &amp; Χρονικό Όριο</string>
+    <string name="settings_section_lock_caregiver_sub">Προστατέψτε τις ρυθμίσεις με κράτημα 2 δευτ. για παιδιά ή απενεργοποιήστε το για ενήλικες χρήστες ΕΕΕ.</string>
+    <string name="settings_section_lock_kiosk_title">Κλείδωμα Εφαρμογής (Kiosk) &amp; Αρχική Οθόνη</string>
+    <string name="settings_section_lock_kiosk_sub">Καρφιτσώστε το HermesTalk στην οθόνη ή ορίστε το ως αποκλειστική αρχική οθόνη tablet ΕΕΕ.</string>
+
+    <string name="settings_section_backups_board_title">Αντίγραφα Πίνακα, Εκτύπωση &amp; Επαναφορά</string>
+    <string name="settings_section_backups_board_sub">Εξαγωγή ή επαναφορά αρχείων .obz, εκτύπωση PDF A4/καρτών εκτός σύνδεσης ή ασφαλής επαναφορά.</string>
+    <string name="settings_section_backups_privacy_title">Κοινοποίηση Φράσεων &amp; Ιδιωτικότητα Συνεδρίας</string>
+    <string name="settings_section_backups_privacy_sub">Διαχειριστείτε την κοινοποίηση από τη Μπάρα Φράσης και την προσωρινή Ιδιωτική Λειτουργία Ιστορικού.</string>
+
+    <string name="settings_section_credits_about_sub">Έκδοση εφαρμογής, δέσμευση ιδιωτικότητας εκτός σύνδεσης και χειροκίνητος έλεγχος ενημερώσεων.</string>
+    <string name="settings_section_credits_team_sub">Κλινική επίβλεψη, συντελεστές ανάπτυξης και ανεξάρτητος έλεγχος ασφάλειας από την Quokka.</string>
+    <string name="settings_section_credits_licenses_sub">Άδειες και αναφορές λογισμικού ανοικτού κώδικα, βιβλιοθηκών συμβόλων και νευρωνικών φωνών.</string>
 </resources>

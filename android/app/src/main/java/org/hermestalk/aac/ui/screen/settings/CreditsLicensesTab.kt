@@ -17,7 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -83,6 +85,8 @@ fun CreditsLicensesTab(
         // Group 1: About HermesTalk & App Updates (F51 / F60)
         SettingsSegmentedGroup(
             title = stringResource(R.string.settings_group_about_updates),
+            subtitle = stringResource(R.string.settings_section_credits_about_sub),
+            sectionIcon = Icons.Rounded.Info,
             items = listOf(
                 {
                     SettingsCard {
@@ -137,6 +141,8 @@ fun CreditsLicensesTab(
         // Group 2: Contributors Roster & Quokka Independent Security Audit (F74 / F61)
         SettingsSegmentedGroup(
             title = stringResource(R.string.settings_group_team_security),
+            subtitle = stringResource(R.string.settings_section_credits_team_sub),
+            sectionIcon = Icons.Rounded.Groups,
             items = listOf(
                 { ContributorsCreditCard() },
                 { QuokkaAuditCreditCard(onOpenExternalUrl = onOpenExternalUrl) }
@@ -146,6 +152,8 @@ fun CreditsLicensesTab(
         // Group 3: Open-Source & Asset Licenses
         SettingsSegmentedGroup(
             title = stringResource(R.string.settings_group_licenses),
+            subtitle = stringResource(R.string.settings_section_credits_licenses_sub),
+            sectionIcon = Icons.Rounded.Gavel,
             items = CREDIT_ITEMS.map { item ->
                 {
                     SettingsCard {

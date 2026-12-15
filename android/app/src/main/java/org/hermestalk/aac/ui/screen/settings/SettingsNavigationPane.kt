@@ -15,15 +15,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,13 +61,22 @@ internal data class SettingsNavItem(
 
 internal val SETTINGS_NAV_ITEMS: List<SettingsNavItem> = listOf(
     SettingsNavItem(
-        tab = CaregiverSettingsTab.BOARD_DISPLAY,
-        labelRes = R.string.settings_tab_board,
-        icon = Icons.Rounded.GridView,
+        tab = CaregiverSettingsTab.GENERAL,
+        labelRes = R.string.settings_tab_general,
+        icon = Icons.Rounded.Tune,
         badgeBgLight = Color(0xFFDDEBF9),
         badgeIconLight = Color(0xFF154E8A),
         badgeBgDark = Color(0xFF1F3349),
         badgeIconDark = Color(0xFF9AC9F7)
+    ),
+    SettingsNavItem(
+        tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
+        labelRes = R.string.settings_tab_boards_vocabulary,
+        icon = Icons.Rounded.GridView,
+        badgeBgLight = Color(0xFFFBE9D4),
+        badgeIconLight = Color(0xFF7D4508),
+        badgeBgDark = Color(0xFF3E2D1A),
+        badgeIconDark = Color(0xFFF4C58D)
     ),
     SettingsNavItem(
         tab = CaregiverSettingsTab.VOICES_SPEECH,
@@ -78,27 +88,27 @@ internal val SETTINGS_NAV_ITEMS: List<SettingsNavItem> = listOf(
         badgeIconDark = Color(0xFF8EE0D1)
     ),
     SettingsNavItem(
-        tab = CaregiverSettingsTab.SYMBOLS,
-        labelRes = R.string.settings_tab_symbols,
-        icon = Icons.Rounded.Collections,
-        badgeBgLight = Color(0xFFFBE9D4),
-        badgeIconLight = Color(0xFF7D4508),
-        badgeBgDark = Color(0xFF3E2D1A),
-        badgeIconDark = Color(0xFFF4C58D)
-    ),
-    SettingsNavItem(
-        tab = CaregiverSettingsTab.HELP_GUIDE,
-        labelRes = R.string.settings_tab_help,
-        icon = Icons.AutoMirrored.Rounded.HelpOutline,
+        tab = CaregiverSettingsTab.TOUCH_ACCESS,
+        labelRes = R.string.settings_tab_touch_access,
+        icon = Icons.Rounded.TouchApp,
         badgeBgLight = Color(0xFFE7E2FB),
         badgeIconLight = Color(0xFF42318C),
         badgeBgDark = Color(0xFF2E2849),
         badgeIconDark = Color(0xFFC5B8FA)
     ),
     SettingsNavItem(
-        tab = CaregiverSettingsTab.CHANGELOG,
-        labelRes = R.string.settings_tab_changelog,
-        icon = Icons.Rounded.History,
+        tab = CaregiverSettingsTab.LOCK_SECURITY,
+        labelRes = R.string.settings_tab_lock_security,
+        icon = Icons.Rounded.Lock,
+        badgeBgLight = Color(0xFFFCE4E2),
+        badgeIconLight = Color(0xFF8C2520),
+        badgeBgDark = Color(0xFF442321),
+        badgeIconDark = Color(0xFFF6ABA5)
+    ),
+    SettingsNavItem(
+        tab = CaregiverSettingsTab.BACKUPS_EXPORT,
+        labelRes = R.string.settings_tab_backups_export,
+        icon = Icons.Rounded.Backup,
         badgeBgLight = Color(0xFFDDF1DF),
         badgeIconLight = Color(0xFF1E5D28),
         badgeBgDark = Color(0xFF1E3923),
@@ -117,11 +127,12 @@ internal val SETTINGS_NAV_ITEMS: List<SettingsNavItem> = listOf(
 
 @StringRes
 internal fun settingsTabLabelRes(tab: CaregiverSettingsTab): Int = when (tab) {
-    CaregiverSettingsTab.BOARD_DISPLAY -> R.string.settings_tab_board
+    CaregiverSettingsTab.GENERAL -> R.string.settings_tab_general
+    CaregiverSettingsTab.BOARDS_VOCABULARY -> R.string.settings_tab_boards_vocabulary
     CaregiverSettingsTab.VOICES_SPEECH -> R.string.settings_tab_voices
-    CaregiverSettingsTab.SYMBOLS -> R.string.settings_tab_symbols
-    CaregiverSettingsTab.HELP_GUIDE -> R.string.settings_tab_help
-    CaregiverSettingsTab.CHANGELOG -> R.string.settings_tab_changelog
+    CaregiverSettingsTab.TOUCH_ACCESS -> R.string.settings_tab_touch_access
+    CaregiverSettingsTab.LOCK_SECURITY -> R.string.settings_tab_lock_security
+    CaregiverSettingsTab.BACKUPS_EXPORT -> R.string.settings_tab_backups_export
     CaregiverSettingsTab.CREDITS_LICENSES -> R.string.settings_tab_credits
 }
 

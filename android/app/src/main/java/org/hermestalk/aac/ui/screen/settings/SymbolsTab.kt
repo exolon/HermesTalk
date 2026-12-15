@@ -129,7 +129,8 @@ fun SymbolsTab(
     onDeletePack: (String) -> Unit,
     onApplyPackToBoard: (BatchApplyOptions) -> Unit,
     onUndoBatchApply: () -> Unit,
-    onDismissBatchSummary: () -> Unit
+    onDismissBatchSummary: () -> Unit,
+    embedded: Boolean = false
 ) {
     var pendingApplySpec by remember { mutableStateOf<LocalizedPackSpec?>(null) }
 
@@ -137,11 +138,13 @@ fun SymbolsTab(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text(
-            text = stringResource(R.string.symbols_intro),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (!embedded) {
+            Text(
+                text = stringResource(R.string.symbols_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
         if (batchApplyProgress.isRunning) {
             Surface(
@@ -189,7 +192,7 @@ fun SymbolsTab(
         }
 
         SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_group_symbol_libraries),
+            title = if (embedded) null else stringResource(R.string.settings_group_symbol_libraries),
             items = LOCALIZED_PACK_SPECS.map { spec ->
                 {
                     val definition = SymbolPackCatalog.definitionFor(spec.packId)

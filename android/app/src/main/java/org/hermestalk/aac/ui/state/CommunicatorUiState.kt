@@ -3,6 +3,7 @@ package org.hermestalk.aac.ui.state
 import org.hermestalk.aac.audio.GreekVoiceInfo
 import org.hermestalk.aac.audio.GreekVoiceStatus
 import org.hermestalk.aac.audio.PocketEnglishVoicePresets
+import org.hermestalk.aac.audio.PocketFallbackNotice
 import org.hermestalk.aac.audio.PocketVoicePresets
 import org.hermestalk.aac.audio.PrewarmProgress
 import org.hermestalk.aac.audio.SpeechEngineId
@@ -51,11 +52,12 @@ enum class FolderTransitionDirection {
 }
 
 enum class CaregiverSettingsTab {
-    BOARD_DISPLAY,
+    GENERAL,
+    BOARDS_VOCABULARY,
     VOICES_SPEECH,
-    SYMBOLS,
-    HELP_GUIDE,
-    CHANGELOG,
+    TOUCH_ACCESS,
+    LOCK_SECURITY,
+    BACKUPS_EXPORT,
     CREDITS_LICENSES
 }
 
@@ -101,12 +103,13 @@ object VoiceEngineTabPolicy {
         isSupertonicInstalled: Boolean,
         isPocketInstalled: Boolean,
         isPocketRamEligible: Boolean,
-        isPocketEnglishInstalled: Boolean = false
+        isPocketEnglishInstalled: Boolean = false,
+        pocketRuntimeFallbackActive: Boolean = false
     ): Boolean = when (engineId) {
         SpeechEngineId.SYSTEM -> true
         SpeechEngineId.SUPERTONIC -> isSupertonicInstalled
-        SpeechEngineId.POCKET_GREEK -> isPocketInstalled && isPocketRamEligible
-        SpeechEngineId.POCKET_ENGLISH -> isPocketEnglishInstalled && isPocketRamEligible
+        SpeechEngineId.POCKET_GREEK -> isPocketInstalled && !pocketRuntimeFallbackActive
+        SpeechEngineId.POCKET_ENGLISH -> isPocketEnglishInstalled && !pocketRuntimeFallbackActive
         else -> false
     }
 }
@@ -173,6 +176,7 @@ data class CaregiverRuntimeSettings(
     val autoReturnEnabled: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.AUTO,
     val oledTrueBlack: Boolean = false,
+    val caregiverPreset: String = "beginner",
     val fullScreenHideStatusBar: Boolean = true,
     val folderNavSoundEnabled: Boolean = true,
     val keyboardLayout: GreekKeyboardLayout = GreekKeyboardLayout.QWERTY,
@@ -222,7 +226,7 @@ data class CommunicatorUiState(
     val isCaregiverSessionUnlocked: Boolean = false,
     val isRoutineSwitcherOpen: Boolean = false,
     val savedRoutines: List<SavedRoutineSnapshot> = emptyList(),
-    val caregiverSettingsTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARD_DISPLAY,
+    val caregiverSettingsTab: CaregiverSettingsTab = CaregiverSettingsTab.GENERAL,
     val isFindWordOpen: Boolean = false,
     val guidedPathway: GuidedPathwayState? = null,
     val pathwayScrollRequest: PageScrollRequest? = null,
@@ -263,6 +267,7 @@ data class CommunicatorUiState(
     val pocketPackState: VoicePackUiState = VoicePackUiState(),
     val pocketEnglishPackState: VoicePackUiState = VoicePackUiState(),
     val isPocketRamEligible: Boolean = true,
+    val pocketFallbackNotice: PocketFallbackNotice? = null,
     val prewarmProgress: PrewarmProgress = PrewarmProgress(),
     val cacheSizeBytes: Long = 0L,
     val lastSynthesisLatency: SynthesisLatencyInfo? = null,

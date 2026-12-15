@@ -198,7 +198,8 @@ class Build7SettingsAndEditModeTest {
                 engineId = SpeechEngineId.POCKET_GREEK,
                 isSupertonicInstalled = true,
                 isPocketInstalled = true,
-                isPocketRamEligible = false
+                isPocketRamEligible = false,
+                pocketRuntimeFallbackActive = true
             )
         )
         assertTrue(

@@ -68,6 +68,7 @@ import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.R
 import org.hermestalk.aac.audio.GreekVoiceInfo
 import org.hermestalk.aac.audio.GreekVoiceStatus
+import org.hermestalk.aac.audio.PocketFallbackNotice
 import org.hermestalk.aac.audio.PrewarmProgress
 import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.VoicePackUiState
@@ -97,6 +98,12 @@ import org.hermestalk.aac.ui.theme.ThemeMode
 import org.hermestalk.aac.update.AppUpdateState
 import org.hermestalk.aac.update.AppUpdateUiStatus
 
+private enum class GeneralSubView {
+    NONE,
+    HELP_GUIDE,
+    CHANGELOG
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CaregiverSettingsScreen(
@@ -115,6 +122,7 @@ fun CaregiverSettingsScreen(
     pocketPackState: VoicePackUiState,
     pocketEnglishPackState: VoicePackUiState = VoicePackUiState(),
     isPocketRamEligible: Boolean,
+    pocketFallbackNotice: PocketFallbackNotice? = null,
     symbolPacks: SymbolPacksSnapshot,
     batchApplyProgress: BatchApplyProgress,
     batchApplySummary: BatchApplySummary?,
@@ -167,6 +175,7 @@ fun CaregiverSettingsScreen(
     onPrivateModeChange: (Boolean) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
+    onCaregiverPresetChange: (String) -> Unit = {},
     onFullScreenChange: (Boolean) -> Unit,
     onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
     onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
@@ -185,6 +194,7 @@ fun CaregiverSettingsScreen(
     onStartVoicePackDownload: (String) -> Unit,
     onCancelVoicePackDownload: (String) -> Unit,
     onDeleteVoicePack: (String) -> Unit,
+    onDismissPocketFallbackNotice: () -> Unit = {},
     onClearAudioCache: () -> Unit,
     onSpeechRateChange: (Float) -> Unit,
     onSpeechPitchChange: (Float) -> Unit,
@@ -203,10 +213,14 @@ fun CaregiverSettingsScreen(
     var pendingExternalUrl by remember { mutableStateOf<String?>(null) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var isCompactDetailOpen by rememberSaveable { mutableStateOf(false) }
+    var generalSubView by rememberSaveable { mutableStateOf(GeneralSubView.NONE) }
     var currentUseTwoPane by remember { mutableStateOf(false) }
 
     val handleBackNavigation: () -> Unit = {
         when {
+            selectedTab == CaregiverSettingsTab.GENERAL && generalSubView != GeneralSubView.NONE -> {
+                generalSubView = GeneralSubView.NONE
+            }
             !currentUseTwoPane && isCompactDetailOpen -> {
                 isCompactDetailOpen = false
             }
@@ -273,17 +287,23 @@ fun CaregiverSettingsScreen(
                     currentUseTwoPane = useTwoPane
                 }
 
-                // Intercept hardware Back inside phone drill-down detail screen before dismissing Settings (F77)
+                // Intercept hardware Back inside phone drill-down or General subview before dismissing Settings (F77 / F84)
+                val inGeneralSubView = selectedTab == CaregiverSettingsTab.GENERAL && generalSubView != GeneralSubView.NONE
                 BackHandler(
-                    enabled = !useTwoPane && (isCompactDetailOpen || isSearchActive),
+                    enabled = inGeneralSubView || (!useTwoPane && (isCompactDetailOpen || isSearchActive)),
                     onBack = handleBackNavigation
                 )
 
-                val showCompactBackArrow = !useTwoPane && isCompactDetailOpen
-                val headerTitle = if (showCompactBackArrow) {
-                    stringResource(settingsTabLabelRes(selectedTab))
-                } else {
-                    stringResource(R.string.settings_title)
+                val showCompactBackArrow = (!useTwoPane && isCompactDetailOpen) || inGeneralSubView
+                val headerTitle = when {
+                    inGeneralSubView && generalSubView == GeneralSubView.HELP_GUIDE ->
+                        stringResource(R.string.settings_tab_help)
+                    inGeneralSubView && generalSubView == GeneralSubView.CHANGELOG ->
+                        stringResource(R.string.settings_tab_changelog)
+                    !useTwoPane && isCompactDetailOpen ->
+                        stringResource(settingsTabLabelRes(selectedTab))
+                    else ->
+                        stringResource(R.string.settings_title)
                 }
 
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -297,7 +317,7 @@ fun CaregiverSettingsScreen(
                                 .padding(horizontal = 12.dp)
                         ) {
                             if (showCompactBackArrow) {
-                                IconButton(onClick = { isCompactDetailOpen = false }) {
+                                IconButton(onClick = handleBackNavigation) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                         contentDescription = stringResource(R.string.action_back)
@@ -340,7 +360,7 @@ fun CaregiverSettingsScreen(
                             ),
                             navigationIcon = {
                                 if (showCompactBackArrow) {
-                                    IconButton(onClick = { isCompactDetailOpen = false }) {
+                                    IconButton(onClick = handleBackNavigation) {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                             contentDescription = stringResource(R.string.action_back)
@@ -403,7 +423,17 @@ fun CaregiverSettingsScreen(
 
                     val onJumpToTabFromSearch: (CaregiverSettingsTab) -> Unit = { tab ->
                         searchQuery = ""
+                        generalSubView = GeneralSubView.NONE
                         onSelectTab(tab)
+                        if (!useTwoPane) {
+                            isCompactDetailOpen = true
+                        }
+                    }
+
+                    val openGeneralSubView: (GeneralSubView) -> Unit = { subView ->
+                        searchQuery = ""
+                        onSelectTab(CaregiverSettingsTab.GENERAL)
+                        generalSubView = subView
                         if (!useTwoPane) {
                             isCompactDetailOpen = true
                         }
@@ -421,6 +451,7 @@ fun CaregiverSettingsScreen(
                             pocketPackState = pocketPackState,
                             pocketEnglishPackState = pocketEnglishPackState,
                             isPocketRamEligible = isPocketRamEligible,
+                            pocketRuntimeFallbackActive = pocketFallbackNotice != null,
                             cacheSizeBytes = cacheSizeBytes,
                             symbolPacks = symbolPacks,
                             batchApplyProgress = batchApplyProgress,
@@ -430,6 +461,8 @@ fun CaregiverSettingsScreen(
                             backupFeedback = backupFeedback,
                             appUpdateState = appUpdateState,
                             onJumpToTab = onJumpToTabFromSearch,
+                            onOpenHelpGuide = { openGeneralSubView(GeneralSubView.HELP_GUIDE) },
+                            onOpenChangelog = { openGeneralSubView(GeneralSubView.CHANGELOG) },
                             onOpenFindWord = onOpenFindWord,
                             onOpenQuickAddWord = onOpenQuickAddWord,
                             onOpenRoutineSwitcher = onOpenRoutineSwitcher,
@@ -464,6 +497,7 @@ fun CaregiverSettingsScreen(
                             onPrivateModeChange = onPrivateModeChange,
                             onThemeModeChange = onThemeModeChange,
                             onOledTrueBlackChange = onOledTrueBlackChange,
+                            onCaregiverPresetChange = onCaregiverPresetChange,
                             onFullScreenChange = onFullScreenChange,
                             onKeyboardLayoutChange = onKeyboardLayoutChange,
                             onKeyboardModeChange = onKeyboardModeChange,
@@ -487,7 +521,7 @@ fun CaregiverSettingsScreen(
                     }
 
                     val categoryDetailPane: @Composable (Modifier, Boolean) -> Unit = { paneModifier, showCategoryHeader ->
-                        if (selectedTab == CaregiverSettingsTab.CHANGELOG) {
+                        if (selectedTab == CaregiverSettingsTab.GENERAL && generalSubView == GeneralSubView.CHANGELOG) {
                             // Dedicated bounded-height Changelog viewport with pinned header,
                             // LazyColumn scroll body, and pinned Close button (T65).
                             ChangelogTab(
@@ -495,22 +529,32 @@ fun CaregiverSettingsScreen(
                                 verticalPadding = verticalContentPad,
                                 headerContent = {
                                     if (showCategoryHeader) {
-                                        Text(
-                                            text = stringResource(settingsTabLabelRes(selectedTab)),
-                                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = MaterialTheme.colorScheme.onBackground
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            TextButton(onClick = { generalSubView = GeneralSubView.NONE }) {
+                                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(stringResource(R.string.settings_tab_general))
+                                            }
+                                            Text(
+                                                text = stringResource(R.string.settings_tab_changelog),
+                                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.onBackground
+                                            )
+                                        }
                                     }
                                     settingsBanners()
                                 },
-                                onClose = onDismiss,
+                                onClose = { generalSubView = GeneralSubView.NONE },
                                 modifier = paneModifier
                             )
                         } else {
                             // Independent scroll state per category + navigationBarsPadding & 32dp bottom clearance
-                            // so the final action button (e.g. Symbols -> Delete Cute Pack) never clips behind gesture nav.
+                            // so the final action button never clips behind gesture nav.
                             val detailBottomPadding = verticalContentPad + 32.dp
-                            key(selectedTab) {
+                            key(selectedTab, generalSubView) {
                                 Column(
                                     verticalArrangement = Arrangement.spacedBy(12.dp),
                                     modifier = paneModifier
@@ -524,24 +568,57 @@ fun CaregiverSettingsScreen(
                                         )
                                 ) {
                                     if (showCategoryHeader) {
-                                        Text(
-                                            text = stringResource(settingsTabLabelRes(selectedTab)),
-                                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = MaterialTheme.colorScheme.onBackground
-                                        )
+                                        if (selectedTab == CaregiverSettingsTab.GENERAL && generalSubView == GeneralSubView.HELP_GUIDE) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                TextButton(onClick = { generalSubView = GeneralSubView.NONE }) {
+                                                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                    Text(stringResource(R.string.settings_tab_general))
+                                                }
+                                                Text(
+                                                    text = stringResource(R.string.settings_tab_help),
+                                                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = MaterialTheme.colorScheme.onBackground
+                                                )
+                                            }
+                                        } else {
+                                            Text(
+                                                text = stringResource(settingsTabLabelRes(selectedTab)),
+                                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.onBackground
+                                            )
+                                        }
                                     }
                                     settingsBanners()
                                     when (selectedTab) {
-                                        CaregiverSettingsTab.BOARD_DISPLAY -> BoardDisplayTab(
+                                        CaregiverSettingsTab.GENERAL -> when (generalSubView) {
+                                            GeneralSubView.HELP_GUIDE -> HelpGuideTab(
+                                                onRunSetupWizard = onRunSetupWizard
+                                            )
+                                            GeneralSubView.CHANGELOG -> Unit
+                                            GeneralSubView.NONE -> GeneralSettingsTab(
+                                                settings = settings,
+                                                onThemeModeChange = onThemeModeChange,
+                                                onOledTrueBlackChange = onOledTrueBlackChange,
+                                                onCaregiverPresetChange = onCaregiverPresetChange,
+                                                onRunSetupWizard = onRunSetupWizard,
+                                                onOpenHelpGuide = { generalSubView = GeneralSubView.HELP_GUIDE },
+                                                onOpenChangelog = { generalSubView = GeneralSubView.CHANGELOG }
+                                            )
+                                        }
+
+                                        CaregiverSettingsTab.BOARDS_VOCABULARY -> BoardsVocabularyTab(
                                             settings = settings,
                                             isExploreMode = isExploreMode,
-                                            isPrivateMode = isPrivateMode,
                                             activeStarterId = activeStarterId,
                                             lastAppliedSymbolPackId = lastAppliedSymbolPackId,
                                             symbolPacks = symbolPacks,
-                                            lockdownStatus = lockdownStatus,
+                                            batchApplyProgress = batchApplyProgress,
+                                            batchApplySummary = batchApplySummary,
                                             isBackupBusy = isBackupBusy,
-                                            isPdfExportBusy = isPdfExportBusy,
                                             backupFeedback = backupFeedback,
                                             onOpenFindWord = onOpenFindWord,
                                             onOpenQuickAddWord = onOpenQuickAddWord,
@@ -549,42 +626,22 @@ fun CaregiverSettingsScreen(
                                             onEnterEditMode = onEnterEditMode,
                                             onExploreModeChange = onExploreModeChange,
                                             onSwitchStarterBoardset = onSwitchStarterBoardset,
-                                            onTouchActivationModeChange = onTouchActivationModeChange,
-                                            onTouchHoldDurationChange = onTouchHoldDurationChange,
-                                            onPointerHoverHighlightChange = onPointerHoverHighlightChange,
-                                            onHoverDwellActivationChange = onHoverDwellActivationChange,
-                                            onHoverDwellDurationChange = onHoverDwellDurationChange,
-                                            onToggleScreenPinning = onToggleScreenPinning,
-                                            onEnableDedicatedHome = onEnableDedicatedHome,
-                                            onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
-                                            onDisableHomeMode = onDisableHomeMode,
-                                            onExportBackup = onExportBackup,
-                                            onImportBackup = onImportBackup,
-                                            onExportPdf = onExportPdf,
-                                            onResetToDefaultBoard = onResetToDefaultBoard,
-                                            onPagingModeChange = onPagingModeChange,
+                                            onBrowseSymbols = onBrowseSymbols,
+                                            onStartSymbolPackDownload = onStartSymbolPackDownload,
+                                            onCancelSymbolPackDownload = onCancelSymbolPackDownload,
+                                            onDeleteSymbolPack = onDeleteSymbolPack,
+                                            onApplySymbolPackToBoard = onApplySymbolPackToBoard,
+                                            onUndoBatchSymbolApply = onUndoBatchSymbolApply,
+                                            onDismissBatchApplySummary = onDismissBatchApplySummary,
+                                            onKeyguardFixedGeometryChange = onKeyguardFixedGeometryChange,
                                             onLabelPositionChange = onLabelPositionChange,
-                                            onSpeakOnTapChange = onSpeakOnTapChange,
+                                            onPagingModeChange = onPagingModeChange,
                                             onAutoReturnChange = onAutoReturnChange,
                                             onModelingHaloChange = onModelingHaloChange,
-                                            onShowStripShareButtonChange = onShowStripShareButtonChange,
-                                            onDeviceAlertsEnabledChange = onDeviceAlertsEnabledChange,
-                                            onFolderNavSoundChange = onFolderNavSoundChange,
-                                            onKeyguardFixedGeometryChange = onKeyguardFixedGeometryChange,
-                                            onPrivateModeChange = onPrivateModeChange,
-                                            onThemeModeChange = onThemeModeChange,
-                                            onOledTrueBlackChange = onOledTrueBlackChange,
-                                            onFullScreenChange = onFullScreenChange,
                                             onKeyboardLayoutChange = onKeyboardLayoutChange,
                                             onKeyboardModeChange = onKeyboardModeChange,
                                             onKeyboardSpeakOnSpaceChange = onKeyboardSpeakOnSpaceChange,
-                                            onKeyboardUppercaseKeycapsChange = onKeyboardUppercaseKeycapsChange,
-                                            onRequireCaregiverLockChange = onRequireCaregiverLockChange,
-                                            onCaregiverAutoRelockMinutesChange = onCaregiverAutoRelockMinutesChange,
-                                            onOpenChangelogTab = {
-                                                onSelectTab(CaregiverSettingsTab.CHANGELOG)
-                                                if (!useTwoPane) isCompactDetailOpen = true
-                                            }
+                                            onKeyboardUppercaseKeycapsChange = onKeyboardUppercaseKeycapsChange
                                         )
 
                                         CaregiverSettingsTab.VOICES_SPEECH -> VoicesSpeechTab(
@@ -601,12 +658,15 @@ fun CaregiverSettingsScreen(
                                             pocketPackState = pocketPackState,
                                             pocketEnglishPackState = pocketEnglishPackState,
                                             isPocketRamEligible = isPocketRamEligible,
+                                            pocketFallbackNotice = pocketFallbackNotice,
                                             prewarmProgress = prewarmProgress,
                                             cacheSizeBytes = cacheSizeBytes,
                                             lastLatency = lastLatency,
                                             speechRate = settings.speechRate,
                                             speechPitch = settings.speechPitch,
                                             dualChannelAudioPreviewEnabled = settings.dualChannelAudioPreviewEnabled,
+                                            folderNavSoundEnabled = settings.folderNavSoundEnabled,
+                                            deviceAlertsEnabled = settings.deviceAlertsEnabled,
                                             onSelectVoice = onSelectVoice,
                                             onSelectEnglishVoice = onSelectEnglishVoice,
                                             onSelectSpeechEngine = onSelectSpeechEngine,
@@ -616,33 +676,54 @@ fun CaregiverSettingsScreen(
                                             onStartVoicePackDownload = onStartVoicePackDownload,
                                             onCancelVoicePackDownload = onCancelVoicePackDownload,
                                             onDeleteVoicePack = onDeleteVoicePack,
+                                            onDismissPocketFallbackNotice = onDismissPocketFallbackNotice,
                                             onClearAudioCache = onClearAudioCache,
                                             onSpeechRateChange = onSpeechRateChange,
                                             onSpeechPitchChange = onSpeechPitchChange,
                                             onResetSpeechTuning = onResetSpeechTuning,
                                             onDualChannelAudioPreviewChange = onDualChannelAudioPreviewChange,
+                                            onFolderNavSoundChange = onFolderNavSoundChange,
+                                            onDeviceAlertsEnabledChange = onDeviceAlertsEnabledChange,
+                                            onEnterEditMode = onEnterEditMode,
                                             onTestGreekVoice = onTestGreekVoice,
                                             onTestEnglishVoice = onTestEnglishVoice
                                         )
 
-                                        CaregiverSettingsTab.SYMBOLS -> SymbolsTab(
-                                            symbolPacks = symbolPacks,
-                                            batchApplyProgress = batchApplyProgress,
-                                            batchApplySummary = batchApplySummary,
-                                            onBrowseSymbols = onBrowseSymbols,
-                                            onStartDownload = onStartSymbolPackDownload,
-                                            onCancelDownload = onCancelSymbolPackDownload,
-                                            onDeletePack = onDeleteSymbolPack,
-                                            onApplyPackToBoard = onApplySymbolPackToBoard,
-                                            onUndoBatchApply = onUndoBatchSymbolApply,
-                                            onDismissBatchSummary = onDismissBatchApplySummary
+                                        CaregiverSettingsTab.TOUCH_ACCESS -> TouchAccessTab(
+                                            settings = settings,
+                                            onTouchActivationModeChange = onTouchActivationModeChange,
+                                            onTouchHoldDurationChange = onTouchHoldDurationChange,
+                                            onSpeakOnTapChange = onSpeakOnTapChange,
+                                            onPointerHoverHighlightChange = onPointerHoverHighlightChange,
+                                            onHoverDwellActivationChange = onHoverDwellActivationChange,
+                                            onHoverDwellDurationChange = onHoverDwellDurationChange,
+                                            onFullScreenChange = onFullScreenChange
                                         )
 
-                                        CaregiverSettingsTab.HELP_GUIDE -> HelpGuideTab(
-                                            onRunSetupWizard = onRunSetupWizard
+                                        CaregiverSettingsTab.LOCK_SECURITY -> LockSecurityTab(
+                                            settings = settings,
+                                            lockdownStatus = lockdownStatus,
+                                            onRequireCaregiverLockChange = onRequireCaregiverLockChange,
+                                            onCaregiverAutoRelockMinutesChange = onCaregiverAutoRelockMinutesChange,
+                                            onToggleScreenPinning = onToggleScreenPinning,
+                                            onEnableDedicatedHome = onEnableDedicatedHome,
+                                            onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
+                                            onDisableHomeMode = onDisableHomeMode
                                         )
 
-                                        CaregiverSettingsTab.CHANGELOG -> Unit
+                                        CaregiverSettingsTab.BACKUPS_EXPORT -> BackupsExportTab(
+                                            settings = settings,
+                                            isPrivateMode = isPrivateMode,
+                                            isBackupBusy = isBackupBusy,
+                                            isPdfExportBusy = isPdfExportBusy,
+                                            backupFeedback = backupFeedback,
+                                            onExportBackup = onExportBackup,
+                                            onImportBackup = onImportBackup,
+                                            onExportPdf = onExportPdf,
+                                            onResetToDefaultBoard = onResetToDefaultBoard,
+                                            onShowStripShareButtonChange = onShowStripShareButtonChange,
+                                            onPrivateModeChange = onPrivateModeChange
+                                        )
 
                                         CaregiverSettingsTab.CREDITS_LICENSES -> CreditsLicensesTab(
                                             appUpdateState = appUpdateState,
@@ -693,6 +774,7 @@ fun CaregiverSettingsScreen(
                                         showIconBadges = showCategoryIconBadges,
                                         onSelectTab = { tab ->
                                             searchQuery = ""
+                                            generalSubView = GeneralSubView.NONE
                                             onSelectTab(tab)
                                         }
                                     )
@@ -763,6 +845,7 @@ fun CaregiverSettingsScreen(
                                     CompactCategoryDrillDownList(
                                         showIconBadges = showCategoryIconBadges,
                                         onSelectTab = { tab ->
+                                            generalSubView = GeneralSubView.NONE
                                             onSelectTab(tab)
                                             isCompactDetailOpen = true
                                         }

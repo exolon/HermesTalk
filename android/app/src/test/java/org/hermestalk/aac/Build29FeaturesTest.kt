@@ -318,9 +318,9 @@ class Build29FeaturesTest {
 
     @Test
     fun build29ChangelogProfileDefaultsAndBilingualHoverSearchAreValid() {
-        val top = AppChangelog.entries.first()
-        assertEquals("1.5.0", top.version)
-        assertEquals(29, top.buildNumber)
+        val build29 = AppChangelog.entries.first { it.buildNumber == 29 }
+        assertEquals("1.5.0", build29.version)
+        assertEquals(29, build29.buildNumber)
 
         // UserProfile safe F79 defaults: hover highlight ON, dwell OFF (no double-fire with native drivers)
         val legacy = ObfJson.codec.decodeFromString(UserProfile.serializer(), """{"id":"legacy"}""")

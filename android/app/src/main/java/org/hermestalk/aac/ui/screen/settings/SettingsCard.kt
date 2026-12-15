@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -28,6 +29,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -86,12 +88,91 @@ internal fun settingsCardBorderColor(highlighted: Boolean = false): Color = when
 }
 
 /**
+ * Distinct tinted section header with icon badge, bold title, and 1-line helper subtitle (F84).
+ * Calibrated for Light, Dark, and OLED True Black surfaces.
+ */
+@Composable
+fun SettingsSectionHeader(
+    title: String,
+    subtitle: String? = null,
+    icon: ImageVector? = null,
+    modifier: Modifier = Modifier
+) {
+    val isOled = LocalOledTrueBlack.current
+    val containerColor = if (isOled) {
+        SettingsOledPalette.SelectedPill
+    } else {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.36f)
+    }
+    val borderColor = if (isOled) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
+    } else {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 4.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 9.dp)
+        ) {
+            if (icon != null) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    modifier = Modifier.size(30.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                }
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        softWrap = true
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
  * Material 3 Expressive segmented container grouping related settings rows with
- * `20.dp` outer corners, `4.dp` inner corners, and `2.dp` sibling separation (F77).
+ * `20.dp` outer corners, `4.dp` inner corners, `2.dp` sibling separation (F77),
+ * and an optional tinted section header with 1-line helper subtitle (F84).
  */
 @Composable
 fun SettingsSegmentedGroup(
     title: String? = null,
+    subtitle: String? = null,
+    sectionIcon: ImageVector? = null,
     items: List<@Composable () -> Unit>,
     modifier: Modifier = Modifier
 ) {
@@ -101,11 +182,10 @@ fun SettingsSegmentedGroup(
         modifier = modifier.fillMaxWidth()
     ) {
         if (!title.isNullOrBlank()) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 8.dp, top = 2.dp, bottom = 4.dp)
+            SettingsSectionHeader(
+                title = title,
+                subtitle = subtitle,
+                icon = sectionIcon
             )
         }
         items.forEachIndexed { index, itemContent ->

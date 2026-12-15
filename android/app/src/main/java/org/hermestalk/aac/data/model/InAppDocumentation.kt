@@ -24,6 +24,39 @@ object InAppDocumentation {
 
     val sections: List<DocSection> = listOf(
         DocSection(
+            id = "what_is_aac",
+            titleEn = "What is an AAC?",
+            titleEl = "Τι είναι μια εφαρμογή ΕΕΕ;",
+            chipEn = "What is AAC?",
+            chipEl = "Τι είναι ΕΕΕ;",
+            topics = listOf(
+                DocTopic(
+                    headingEn = "Why Starter Boards Start Small",
+                    headingEl = "Γιατί οι πίνακες εκκίνησης ξεκινούν μικροί",
+                    bodyEn = "Starter boards (3×3, 4×5, 5×6) begin with 9 to 30 high-frequency words like θέλω, όχι, ναι, κι άλλο, and βοήθεια so children can build automatic muscle memory without visual overload—not because HermesTalk has a small fixed dictionary.",
+                    bodyEl = "Οι πίνακες εκκίνησης (3×3, 4×5, 5×6) ξεκινούν με 9 έως 30 πολύ συχνές λέξεις (θέλω, όχι, ναι, κι άλλο, βοήθεια) ώστε το παιδί να χτίσει φυσικά κινητική μνήμη χωρίς οπτική υπερφόρτωση — όχι επειδή η εφαρμογή έχει περιορισμένο λεξιλόγιο."
+                ),
+                DocTopic(
+                    headingEn = "Core Words vs. Personal (Fringe) Words",
+                    headingEl = "Βασικές Λέξεις έναντι Προσωπικού Λεξιλογίου",
+                    bodyEn = "Core words stay anchored in the exact same spots across every screen because we use them in almost every sentence. Personal words—names of family members, places like «σχολείο» (school), favorite foods, toys, and hobbies—live inside topic folders or are added by caregivers as life grows.",
+                    bodyEl = "Οι βασικές λέξεις μένουν σταθερά στις ίδιες θέσεις σε κάθε οθόνη γιατί τις χρησιμοποιούμε σχεδόν σε κάθε πρόταση. Οι προσωπικές λέξεις — ονόματα δικών σας ανθρώπων, μέρη όπως «σχολείο», αγαπημένα φαγητά, παιχνίδια και δραστηριότητες — μπαίνουν στους θεματικούς φακέλους ή προστίθενται από εσάς."
+                ),
+                DocTopic(
+                    headingEn = "Two Ways to Add Your Own Words",
+                    headingEl = "Δύο τρόποι να προσθέσετε δικές σας λέξεις",
+                    bodyEn = "Use Quick Add to add a new word with an offline symbol or camera photo in seconds without shifting any existing tile. Use Edit Mode when you want to rearrange tiles (Swap or Shift), record a parent’s voice clip, hide/reveal slots, or change colors and folders.",
+                    bodyEl = "Χρησιμοποιήστε τη Γρήγορη Προσθήκη για να βάλετε μια νέα λέξη με σύμβολο ή φωτογραφία μέσα σε λίγα δευτερόλεπτα, χωρίς να μετακινηθεί κανένα υπάρχον πλακίδιο. Μπείτε στη Λειτουργία Επεξεργασίας όταν θέλετε να αλλάξετε θέσεις πλακιδίων, να ηχογραφήσετε τη φωνή σας, να κρύψετε θέσεις ή να αλλάξετε χρώματα και φακέλους."
+                ),
+                DocTopic(
+                    headingEn = "Modeling Without Quizzing (Aided Language Stimulation)",
+                    headingEl = "Μοντελοποίηση χωρίς εξέταση (Υποβοηθούμενη Γλωσσική Διέγερση)",
+                    bodyEn = "1. Speak naturally during everyday routines (meals, play, car rides) and tap 1–2 matching words on the tablet as you talk.\n2. Pause and wait calmly—never test the child (“Show me apple!”) or grab their hand to press a tile.\n3. Respond to every tap as meaningful communication so the tablet feels like a welcoming voice, never a quiz.",
+                    bodyEl = "1. Μιλήστε φυσικά στις καθημερινές στιγμές (φαγητό, παιχνίδι, βόλτα) και πατήστε 1–2 αντίστοιχες λέξεις στο tablet καθώς μιλάτε.\n2. Κάντε μια ήρεμη παύση και περιμένετε — μην εξετάζετε το παιδί («Δείξε μου το μήλο!») και μην πιάνετε το χέρι του για να πατήσει πλακίδιο.\n3. Ανταποκριθείτε σε κάθε πάτημα σαν πραγματική επικοινωνία, ώστε το tablet να γίνει η δική του φιλόξενη φωνή και όχι άσκηση."
+                )
+            )
+        ),
+        DocSection(
             id = "getting_started",
             titleEn = "Getting Started & 3 Starter Levels",
             titleEl = "Πρώτα Βήματα & 3 Επίπεδα Εκκίνησης",

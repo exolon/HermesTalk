@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-15 (Build 30)
+
+### Changed
+- **Pocket TTS Soft RAM Gate & Automatic Runtime Fallback (`F82`, `DeviceRamGate`, `SpeechEngine`, `SpeechLanguageRouter`, `SherpaNeuralSpeechEngine`, `SpeechCoordinator`, `VoiceEnginePanels`, `VoicesSpeechTab`):** Lowered the recommended Pocket TTS memory tier from `5.5 GB` to `4,800 MiB` (`4,800 MB`, matching Android Vitals' 6 GB usable-RAM tier after kernel/GPU/modem carve-outs), replaced the hard download lockout on lower-RAM devices with a soft warning banner + 1-tap confirmation dialog, and added automatic runtime recovery that catches `OutOfMemoryError` or native init/synthesis failures, switches safely to Supertonic 3 (if installed) or Android System TTS, speaks the utterance immediately, and surfaces a dismissible caregiver notice inside **Caregiver Settings → Voices & Speech**.
+- **Caregiver Settings 7-Tab Information Architecture & Tinted Section Headers (`F84`, `CaregiverSettingsTab`, `SettingsNavigationPane`, `SettingsCard`, `CaregiverSettingsScreen`, `GeneralSettingsTab`, `BoardsVocabularyTab`, `VoicesSpeechTab`, `TouchAccessTab`, `LockSecurityTab`, `BackupsExportTab`, `CreditsLicensesTab`, `SettingsSearchCatalog`):** Reorganized Caregiver Settings into 7 balanced categories (**General**, **Boards & Vocabulary**, **Voices & Speech**, **Touch & Access**, **Lock & Kiosk Security**, **Backups, Export & Sharing**, **Credits & Licenses**) across both `>=600dp` tablet two-pane and `<600dp` phone drill-down layouts, added distinct tinted section headers with icons and 1-line helper subtitles inside every tab, exposed the persisted Caregiver Preset tier (`Beginner` / `Growing` / `Therapist`), and updated cross-tab bilingual Settings Search to index every relocated setting.
+
+### Added
+- **"What is an AAC?" Handbook Chapter & Find Word Zero-Result Quick-Add Bridge (`F83`, `InAppDocumentation`, `FindWordDialog`, `QuickAddHandler`, `CommunicatorViewModel`):** Prepended a prominent beginner-friendly **"What is an AAC? / Τι είναι μια εφαρμογή ΕΕΕ;"** chapter at the top of Help & Guide with 4 scannable Greek & English cards (Why Starter Boards Start Small, Core Words vs. Personal/Fringe Words, Two Ways to Add Your Own Words, Modeling Without Quizzing), and added a zero-result empty-state card inside **Find Word (`F64`)** with a 1-tap **"Add with Quick Add"** CTA that opens `QuickAddWordSheet` (`F66`) pre-populated with the searched word and live auto-matched symbol suggestions.
+
 ## [1.5.0] - 2026-12-14 (Build 29)
 
 ### Added

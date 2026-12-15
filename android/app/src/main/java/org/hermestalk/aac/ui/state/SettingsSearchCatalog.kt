@@ -6,61 +6,65 @@ import org.hermestalk.aac.symbols.GreekQueryNormalizer
  * Stable identifiers for every individual Caregiver Settings card across all tabs (F68).
  */
 object SettingCardId {
-    // Board & Display
+    // General
+    const val CAREGIVER_LANGUAGE = "caregiver_language"
+    const val APPEARANCE_THEME = "appearance_theme"
+    const val OLED_TRUE_BLACK = "oled_true_black"
+    const val CAREGIVER_PRESET = "caregiver_preset"
+    const val SETUP_WIZARD = "setup_wizard"
+    const val HANDBOOK_GUIDE = "handbook_guide"
+    const val VERSION_CHANGELOG = "version_changelog"
+
+    // Boards & Vocabulary
     const val ROUTINE_SWITCHER = "routine_switcher"
     const val EDIT_MODE = "edit_mode"
     const val EXPLORE_MODE = "explore_mode"
     const val FIND_WORD = "find_word"
     const val QUICK_ADD_WORD = "quick_add_word"
     const val STARTER_BOARDSET = "starter_boardset"
-    const val TOUCH_ACTIVATION = "touch_activation"
-    const val HOVER_GAZE_POINTER = "hover_gaze_pointer"
-    const val CAREGIVER_LANGUAGE = "caregiver_language"
-    const val APPEARANCE_THEME = "appearance_theme"
-    const val OLED_TRUE_BLACK = "oled_true_black"
-    const val FULLSCREEN_STATUS_BAR = "fullscreen_status_bar"
-    const val LABEL_POSITION = "label_position"
-    const val GRID_NAVIGATION = "grid_navigation"
-    const val SPEAK_ON_TAP = "speak_on_tap"
-    const val AUTO_RETURN = "auto_return"
-    const val MODELING_HALO = "modeling_halo"
-    const val SHOW_STRIP_SHARE = "show_strip_share"
-    const val DEVICE_ALERTS = "device_alerts"
-    const val PRIVATE_MODE = "private_mode"
-    const val KEYGUARD_FIXED_GEOMETRY = "keyguard_fixed_geometry"
-    const val KEYBOARD_LAYOUT = "keyboard_layout"
-    const val KEYBOARD_MODE = "keyboard_mode"
-    const val KEYBOARD_SPEAK_SPACE = "keyboard_speak_space"
-    const val KEYBOARD_UPPERCASE = "keyboard_uppercase"
-    const val REQUIRE_CAREGIVER_LOCK = "require_caregiver_lock"
-    const val CAREGIVER_AUTO_RELOCK = "caregiver_auto_relock"
-    const val SCREEN_PINNING = "screen_pinning"
-    const val DEDICATED_HOME = "dedicated_home"
-    const val BACKUP_EXPORT_IMPORT = "backup_export_import"
-    const val PRINTABLE_PDF = "printable_pdf"
-    const val RESET_BOARD = "reset_board"
-
-    // Voices & Speech
-    const val SPEECH_ENGINE = "speech_engine"
-    const val DUAL_CHANNEL_AUDIO_PREVIEW = "dual_channel_audio_preview"
-    const val SPEECH_RATE_PITCH = "speech_rate_pitch"
-    const val FOLDER_NAV_SOUND = "folder_nav_sound"
-    const val AUDIO_CACHE = "audio_cache"
-
-    // Symbols
     const val BROWSE_SYMBOLS = "browse_symbols"
     const val SYMBOL_PACK_ARASAAC = "symbol_pack_arasaac"
     const val SYMBOL_PACK_MULBERRY = "symbol_pack_mulberry"
     const val SYMBOL_PACK_PICOM_REALISTIC = "symbol_pack_picom_realistic"
     const val SYMBOL_PACK_PICOM_CARTOON = "symbol_pack_picom_cartoon"
     const val SYMBOL_PACK_PICOM_CUTE = "symbol_pack_picom_cute"
+    const val KEYGUARD_FIXED_GEOMETRY = "keyguard_fixed_geometry"
+    const val LABEL_POSITION = "label_position"
+    const val GRID_NAVIGATION = "grid_navigation"
+    const val AUTO_RETURN = "auto_return"
+    const val MODELING_HALO = "modeling_halo"
+    const val KEYBOARD_LAYOUT = "keyboard_layout"
+    const val KEYBOARD_MODE = "keyboard_mode"
+    const val KEYBOARD_SPEAK_SPACE = "keyboard_speak_space"
+    const val KEYBOARD_UPPERCASE = "keyboard_uppercase"
 
-    // Help & Guide
-    const val SETUP_WIZARD = "setup_wizard"
-    const val HANDBOOK_GUIDE = "handbook_guide"
+    // Voices & Speech
+    const val SPEECH_ENGINE = "speech_engine"
+    const val DUAL_CHANNEL_AUDIO_PREVIEW = "dual_channel_audio_preview"
+    const val SPEECH_RATE_PITCH = "speech_rate_pitch"
+    const val AUDIO_CACHE = "audio_cache"
+    const val PRONUNCIATION_CUSTOM_SPEECH = "pronunciation_custom_speech"
+    const val FOLDER_NAV_SOUND = "folder_nav_sound"
+    const val DEVICE_ALERTS = "device_alerts"
 
-    // Changelog
-    const val VERSION_CHANGELOG = "version_changelog"
+    // Touch & Access
+    const val TOUCH_ACTIVATION = "touch_activation"
+    const val SPEAK_ON_TAP = "speak_on_tap"
+    const val HOVER_GAZE_POINTER = "hover_gaze_pointer"
+    const val FULLSCREEN_STATUS_BAR = "fullscreen_status_bar"
+
+    // Lock & Kiosk Security
+    const val REQUIRE_CAREGIVER_LOCK = "require_caregiver_lock"
+    const val CAREGIVER_AUTO_RELOCK = "caregiver_auto_relock"
+    const val SCREEN_PINNING = "screen_pinning"
+    const val DEDICATED_HOME = "dedicated_home"
+
+    // Backups, Export & Sharing
+    const val BACKUP_EXPORT_IMPORT = "backup_export_import"
+    const val PRINTABLE_PDF = "printable_pdf"
+    const val RESET_BOARD = "reset_board"
+    const val SHOW_STRIP_SHARE = "show_strip_share"
+    const val PRIVATE_MODE = "private_mode"
 
     // Credits & Licenses
     const val APP_UPDATES = "app_updates"
@@ -87,7 +91,7 @@ object SettingsSearchCatalog {
     val entries: List<SettingsSearchEntry> = listOf(
         SettingsSearchEntry(
             id = SettingCardId.ROUTINE_SWITCHER,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Switch Routine / Context",
             titleEl = "Εναλλαγή Ρουτίνας / Πλαισίου",
             descEn = "Quickly switch between Home, Car / Travel, English, or saved custom routine board snapshots.",
@@ -96,7 +100,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.FIND_WORD,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Find Word",
             titleEl = "Εύρεση Λέξης",
             descEn = "Locate any word across folders with a guided visual pathway spotlight.",
@@ -105,7 +109,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.QUICK_ADD_WORD,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Quick Add Word",
             titleEl = "Γρήγορη Προσθήκη Λέξης",
             descEn = "Add a word and auto-matched symbol to any folder without entering Edit Mode.",
@@ -114,7 +118,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.EDIT_MODE,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Board & Tile Editor",
             titleEl = "Επεξεργασία Πίνακα & Πλακιδίων",
             descEn = "Edit labels, custom voices, photos, folders, colors, hide or delete tiles.",
@@ -123,7 +127,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.EXPLORE_MODE,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Caregiver Explore Mode",
             titleEl = "Λειτουργία Εξερεύνησης Φροντιστή",
             descEn = "Temporarily reveal and speak hidden tiles for aided language modeling.",
@@ -132,7 +136,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.TOUCH_ACTIVATION,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.TOUCH_ACCESS,
             titleEn = "Touch Activation Mode",
             titleEl = "Τρόπος Ενεργοποίησης Αφής",
             descEn = "Choose On Tap, On Release, First Item Touched, or Touch & Hold dwell timing.",
@@ -141,7 +145,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.HOVER_GAZE_POINTER,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.TOUCH_ACCESS,
             titleEn = "Eye-Tracker & Head-Mouse Hover / Dwell",
             titleEl = "Ιχνηλάτηση Βλέμματος & Δείκτης Κεφαλής (Αιώρηση)",
             descEn = "Show high-contrast hover focus rings for USB-C IR eye-trackers or head-mice and opt-in radial dwell activation.",
@@ -150,7 +154,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.STARTER_BOARDSET,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Starter Boardsets (Greek & English)",
             titleEl = "Πίνακες Εκκίνησης (Ελληνικά & Αγγλικά)",
             descEn = "Switch between Greek Levels 1–3, Car / Travel, and English Core + Fringe (4x5).",
@@ -159,7 +163,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.CAREGIVER_LANGUAGE,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.GENERAL,
             titleEn = "Caregiver Settings Language",
             titleEl = "Γλώσσα Ρυθμίσεων Φροντιστή",
             descEn = "Switch caregiver menus between System Default, Greek, and English.",
@@ -168,7 +172,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.APPEARANCE_THEME,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.GENERAL,
             titleEn = "Appearance Theme",
             titleEl = "Θέμα Εμφάνισης",
             descEn = "Select Auto (System), Light, or Dark appearance.",
@@ -177,7 +181,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.OLED_TRUE_BLACK,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.GENERAL,
             titleEn = "True Black (OLED)",
             titleEl = "Απόλυτο Μαύρο (OLED)",
             descEn = "Use pure #000000 black background in Dark theme for high contrast.",
@@ -185,8 +189,17 @@ object SettingsSearchCatalog {
             keywords = listOf("oled", "black", "true black", "dark", "contrast", "cvi", "μαυρο", "αντιθεση")
         ),
         SettingsSearchEntry(
+            id = SettingCardId.CAREGIVER_PRESET,
+            tab = CaregiverSettingsTab.GENERAL,
+            titleEn = "Caregiver Experience Preset",
+            titleEl = "Προφίλ Εμπειρίας Φροντιστή",
+            descEn = "Choose Beginner, Growing, or Therapist guidance profile.",
+            descEl = "Επιλέξτε Αρχάριος, Εξελισσόμενος ή Λογοθεραπευτής.",
+            keywords = listOf("preset", "beginner", "growing", "therapist", "slp", "profile", "προφιλ", "αρχαριος", "θεραπευτης", "λογοθεραπευτης")
+        ),
+        SettingsSearchEntry(
             id = SettingCardId.FULLSCREEN_STATUS_BAR,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.TOUCH_ACCESS,
             titleEn = "Full Screen (Hide Status Bar)",
             titleEl = "Πλήρης Οθόνη (Απόκρυψη Γραμμής Κατάστασης)",
             descEn = "Hide the top status bar on the board while keeping navigation visible.",
@@ -195,7 +208,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.LABEL_POSITION,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Tile Label Position",
             titleEl = "Θέση Ετικέτας Πλακιδίου",
             descEn = "Show word labels below or above each symbol picture.",
@@ -204,7 +217,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.GRID_NAVIGATION,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Grid Page Navigation",
             titleEl = "Πλοήγηση Σελίδων Πλέγματος",
             descEn = "Choose discrete Snap Pages or Continuous Vertical Scroll.",
@@ -213,7 +226,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.SPEAK_ON_TAP,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.TOUCH_ACCESS,
             titleEn = "Speak Word on Tap",
             titleEl = "Εκφώνηση Λέξης στο Πάτημα",
             descEn = "Speak each tile immediately when tapped in addition to building the strip.",
@@ -222,7 +235,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.AUTO_RETURN,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Auto-Return to Home",
             titleEl = "Αυτόματη Επιστροφή στην Αρχική",
             descEn = "Return to the Home board automatically after choosing a word inside a folder.",
@@ -231,7 +244,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.MODELING_HALO,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Modeling Halo Highlight",
             titleEl = "Φωτοστέφανο Μοντελοποίησης",
             descEn = "Show a gentle high-contrast pulse ring around tapped tiles during coaching.",
@@ -240,7 +253,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.SHOW_STRIP_SHARE,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BACKUPS_EXPORT,
             titleEn = "Share Button on Message Strip",
             titleEl = "Κουμπί Κοινοποίησης στη Μπάρα Φράσης",
             descEn = "Allow sharing composed messages as plain text or a symbol picture card (PNG).",
@@ -249,7 +262,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.DEVICE_ALERTS,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.VOICES_SPEECH,
             titleEn = "Muted Volume & Low Battery Alerts",
             titleEl = "Ειδοποιήσεις Σίγασης & Χαμηλής Μπαταρίας",
             descEn = "Show top-bar warning pills when media volume is muted or battery drops to 15% or lower.",
@@ -258,7 +271,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.PRIVATE_MODE,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BACKUPS_EXPORT,
             titleEn = "Private Mode (Pause History)",
             titleEl = "Ιδιωτική Λειτουργία (Παύση Ιστορικού)",
             descEn = "Temporarily pause automatic saving of spoken phrases to Sentence History for this session.",
@@ -267,7 +280,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.KEYGUARD_FIXED_GEOMETRY,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Keyguard-Ready Fixed Geometry",
             titleEl = "Σταθερή Γεωμετρία για Πλέγμα (Keyguard)",
             descEn = "Pin fixed cell spacing and outer padding across boards for physical acrylic or 3D-printed keyguards.",
@@ -276,7 +289,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.KEYBOARD_LAYOUT,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Greek Keyboard Layout",
             titleEl = "Διάταξη Ελληνικού Πληκτρολογίου",
             descEn = "Choose Greek QWERTY or alphabetical ABC (ΑΒΓ) layout.",
@@ -285,7 +298,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.KEYBOARD_MODE,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Keyboard Mode (Typing / Learning)",
             titleEl = "Λειτουργία Πληκτρολογίου (Πληκτρολόγηση / Εκμάθηση)",
             descEn = "Switch between Stage 1 Learning Spotlight and Stage 2 Typing composition.",
@@ -294,7 +307,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.KEYBOARD_SPEAK_SPACE,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Speak Typed Word on Space",
             titleEl = "Εκφώνηση Λέξης στο Διάστημα",
             descEn = "Read each completed typed word aloud when pressing Space.",
@@ -303,7 +316,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.KEYBOARD_UPPERCASE,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Uppercase Keycaps",
             titleEl = "Κεφαλαία Πλήκτρα",
             descEn = "Display large uppercase Greek letters on keyboard keys.",
@@ -312,7 +325,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.REQUIRE_CAREGIVER_LOCK,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.LOCK_SECURITY,
             titleEn = "Require 2-second Caregiver Lock",
             titleEl = "Απαίτηση κλειδώματος φροντιστή (2 δευτ.)",
             descEn = "Keep ON for children to guard settings behind a 2-second hold. Turn OFF for independent adult users.",
@@ -321,7 +334,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.CAREGIVER_AUTO_RELOCK,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.LOCK_SECURITY,
             titleEn = "Auto-Relock After Inactivity",
             titleEl = "Αυτόματο Επανακλείδωμα μετά από Αδράνεια",
             descEn = "Automatically re-lock an unlocked caregiver session after 2, 5, or 10 minutes of board inactivity.",
@@ -330,7 +343,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.SCREEN_PINNING,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.LOCK_SECURITY,
             titleEn = "Screen Pinning (Single-App Lock)",
             titleEl = "Καρφίτσωμα Οθόνης (Κλείδωμα Εφαρμογής)",
             descEn = "Pin HermesTalk on screen to prevent accidental exits.",
@@ -339,7 +352,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.DEDICATED_HOME,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.LOCK_SECURITY,
             titleEn = "Dedicated AAC Home Mode",
             titleEl = "Αποκλειστική Αρχική Οθόνη AAC",
             descEn = "Use HermesTalk as the tablet's default Home launcher with safe exit controls.",
@@ -348,7 +361,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.BACKUP_EXPORT_IMPORT,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BACKUPS_EXPORT,
             titleEn = "Backup & Restore (.obz)",
             titleEl = "Αντίγραφο Ασφαλείας & Επαναφορά (.obz)",
             descEn = "Export or import your full boardset, custom photos, and voice recordings.",
@@ -357,7 +370,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.PRINTABLE_PDF,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BACKUPS_EXPORT,
             titleEn = "Printable PDF Export",
             titleEl = "Εκτύπωση / Εξαγωγή PDF",
             descEn = "Generate offline A4 full-board sheets or 24-card cut-out pages.",
@@ -366,7 +379,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.RESET_BOARD,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.BACKUPS_EXPORT,
             titleEn = "Reset Board to Default",
             titleEl = "Επαναφορά Πίνακα στις Προεπιλογές",
             descEn = "Restore the starter vocabulary while saving an automatic safety backup first.",
@@ -401,8 +414,17 @@ object SettingsSearchCatalog {
             keywords = listOf("rate", "speed", "pitch", "tone", "voice", "ταχυτητα", "τονος", "φωνη", "ομιλια")
         ),
         SettingsSearchEntry(
+            id = SettingCardId.PRONUNCIATION_CUSTOM_SPEECH,
+            tab = CaregiverSettingsTab.VOICES_SPEECH,
+            titleEn = "Custom Pronunciation & Recorded Voice",
+            titleEl = "Προσαρμοσμένη Προφορά & Ηχογράφηση Φωνής",
+            descEn = "Customize how any tile is spoken or record your own voice inside Edit Mode.",
+            descEl = "Προσαρμόστε την προφορά ή ηχογραφήστε τη δική σας φωνή για κάθε πλακίδιο από τη Λειτουργία Επεξεργασίας.",
+            keywords = listOf("pronunciation", "spoken", "record", "recording", "microphone", "custom voice", "προφορα", "ηχογραφηση", "μικροφωνο", "προσωπικη φωνη")
+        ),
+        SettingsSearchEntry(
             id = SettingCardId.FOLDER_NAV_SOUND,
-            tab = CaregiverSettingsTab.BOARD_DISPLAY,
+            tab = CaregiverSettingsTab.VOICES_SPEECH,
             titleEn = "Folder Navigation Sound",
             titleEl = "Ήχος Πλοήγησης Φακέλων",
             descEn = "Play a soft acoustic wood-pop cue when opening or leaving folders.",
@@ -420,7 +442,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.BROWSE_SYMBOLS,
-            tab = CaregiverSettingsTab.SYMBOLS,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Browse & Search Symbols",
             titleEl = "Περιήγηση & Αναζήτηση Συμβόλων",
             descEn = "Preview and search downloaded offline Greek & English symbol libraries.",
@@ -429,7 +451,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.SYMBOL_PACK_ARASAAC,
-            tab = CaregiverSettingsTab.SYMBOLS,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "ARASAAC Greek Symbol Pack",
             titleEl = "Πακέτο Συμβόλων ARASAAC Ελληνικά",
             descEn = "Download, apply to board, or remove the offline ARASAAC pictogram library.",
@@ -438,7 +460,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.SYMBOL_PACK_MULBERRY,
-            tab = CaregiverSettingsTab.SYMBOLS,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "Mulberry Symbol Pack",
             titleEl = "Πακέτο Συμβόλων Mulberry",
             descEn = "Download, apply to board, or remove the compact Mulberry SVG library.",
@@ -447,7 +469,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.SYMBOL_PACK_PICOM_REALISTIC,
-            tab = CaregiverSettingsTab.SYMBOLS,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "PiCom AI Realistic Symbols",
             titleEl = "Σύμβολα PiCom AI Ρεαλιστικά",
             descEn = "Download, apply to board, or remove the realistic PiCom AI picture pack.",
@@ -456,7 +478,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.SYMBOL_PACK_PICOM_CARTOON,
-            tab = CaregiverSettingsTab.SYMBOLS,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "PiCom AI Cartoon Symbols",
             titleEl = "Σύμβολα PiCom AI Καρτούν",
             descEn = "Download, apply to board, or remove the cartoon PiCom AI picture pack.",
@@ -465,7 +487,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.SYMBOL_PACK_PICOM_CUTE,
-            tab = CaregiverSettingsTab.SYMBOLS,
+            tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
             titleEn = "PiCom AI Cute Symbols",
             titleEl = "Σύμβολα PiCom AI Χαριτωμένα",
             descEn = "Download, apply to board, or remove the cute PiCom AI picture pack.",
@@ -474,7 +496,7 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.SETUP_WIZARD,
-            tab = CaregiverSettingsTab.HELP_GUIDE,
+            tab = CaregiverSettingsTab.GENERAL,
             titleEn = "Run Setup Wizard",
             titleEl = "Οδηγός Αρχικής Ρύθμισης",
             descEn = "Re-open the 4-step guided onboarding walkthrough anytime.",
@@ -483,16 +505,16 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.HANDBOOK_GUIDE,
-            tab = CaregiverSettingsTab.HELP_GUIDE,
-            titleEn = "Caregiver Handbook & Partner Coaching",
-            titleEl = "Εγχειρίδιο Φροντιστή & Καθοδήγηση Συνομιλητή",
-            descEn = "Browse AAC modeling tips, editing instructions, and privacy guidance.",
-            descEl = "Δείτε συμβουλές μοντελοποίησης, οδηγίες επεξεργασίας και ιδιωτικότητας.",
-            keywords = listOf("help", "guide", "handbook", "coaching", "partner", "tips", "βοηθεια", "οδηγος", "συμβουλες", "καθοδηγηση")
+            tab = CaregiverSettingsTab.GENERAL,
+            titleEn = "What is an AAC? & Caregiver Handbook",
+            titleEl = "Τι είναι μια εφαρμογή ΕΕΕ; & Εγχειρίδιο Φροντιστή",
+            descEn = "Learn how AAC works, core vs. fringe words, modeling without quizzing, and editing tips.",
+            descEl = "Μάθετε πώς λειτουργεί η ΕΕΕ, βασικές και προσωπικές λέξεις, μοντελοποίηση και συμβουλές.",
+            keywords = listOf("aac", "eee", "help", "guide", "handbook", "coaching", "partner", "tips", "what is", "εεε", "βοηθεια", "οδηγος", "συμβουλες", "καθοδηγηση")
         ),
         SettingsSearchEntry(
             id = SettingCardId.VERSION_CHANGELOG,
-            tab = CaregiverSettingsTab.CHANGELOG,
+            tab = CaregiverSettingsTab.GENERAL,
             titleEn = "Version History & Changelog",
             titleEl = "Ιστορικό Εκδόσεων & Αλλαγές",
             descEn = "See what is new in each HermesTalk release.",
