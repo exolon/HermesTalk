@@ -1282,8 +1282,49 @@ summary:focus-visible {
 .beta-card-links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem 1rem;
   margin-top: 0.55rem;
   font-size: 0.88rem;
   font-weight: 600;
 }
+
+.email-badge,
+.footer-contact {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.email-badge .email-text,
+.footer-contact .email-text {
+  color: var(--primary);
+}
+
+.email-callout {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1rem;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.email-callout .email-text {
+  color: var(--primary);
+}
+
+/* START email_guard_css */
+.eg {
+  display: none;
+}
+
+.email-text {
+  user-select: all;
+  -webkit-user-select: all;
+  font-weight: 600;
+}
+/* END email_guard_css */

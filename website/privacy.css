@@ -210,3 +210,15 @@ footer {
   font-size: 0.88rem;
   text-align: center;
 }
+
+/* START email_guard_css */
+.eg {
+  display: none;
+}
+
+.email-text {
+  user-select: all;
+  -webkit-user-select: all;
+  font-weight: 600;
+}
+/* END email_guard_css */
