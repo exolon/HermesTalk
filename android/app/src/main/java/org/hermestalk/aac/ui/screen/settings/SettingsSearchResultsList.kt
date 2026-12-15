@@ -65,6 +65,7 @@ internal fun SettingsSearchResultsList(
     pocketPackState: VoicePackUiState,
     pocketEnglishPackState: VoicePackUiState = VoicePackUiState(),
     isPocketRamEligible: Boolean,
+    pocketRuntimeFallbackActive: Boolean = false,
     cacheSizeBytes: Long,
     symbolPacks: SymbolPacksSnapshot,
     batchApplyProgress: BatchApplyProgress,
@@ -74,6 +75,8 @@ internal fun SettingsSearchResultsList(
     backupFeedback: BackupFeedbackKind?,
     appUpdateState: AppUpdateState,
     onJumpToTab: (CaregiverSettingsTab) -> Unit,
+    onOpenHelpGuide: () -> Unit = {},
+    onOpenChangelog: () -> Unit = {},
     onOpenFindWord: () -> Unit,
     onOpenQuickAddWord: () -> Unit,
     onOpenRoutineSwitcher: () -> Unit = {},
@@ -108,6 +111,7 @@ internal fun SettingsSearchResultsList(
     onPrivateModeChange: (Boolean) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
+    onCaregiverPresetChange: (String) -> Unit = {},
     onFullScreenChange: (Boolean) -> Unit,
     onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
     onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
@@ -219,6 +223,12 @@ internal fun SettingsSearchResultsList(
                     subtitle = stringResource(R.string.board_theme_oled_desc),
                     checked = settings.oledTrueBlack,
                     onCheckedChange = onOledTrueBlackChange,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
+                SettingCardId.CAREGIVER_PRESET -> CaregiverPresetSettingsCard(
+                    selectedPreset = settings.caregiverPreset,
+                    onSelectPreset = onCaregiverPresetChange,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
@@ -397,11 +407,17 @@ internal fun SettingsSearchResultsList(
                     pocketInstalled = pocketPackState.isInstalled,
                     pocketEnglishInstalled = pocketEnglishPackState.isInstalled,
                     isPocketRamEligible = isPocketRamEligible,
+                    pocketRuntimeFallbackActive = pocketRuntimeFallbackActive,
                     onViewEngine = {
                         viewedEngineId = it
                         onJumpToTab(CaregiverSettingsTab.VOICES_SPEECH)
                     },
                     onSelectSpeechEngine = onSelectSpeechEngine,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
+                SettingCardId.PRONUNCIATION_CUSTOM_SPEECH -> PronunciationCustomSpeechCard(
+                    onEnterEditMode = onEnterEditMode,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
@@ -481,12 +497,12 @@ internal fun SettingsSearchResultsList(
                     }
                 }
                 SettingCardId.HANDBOOK_GUIDE -> ActionSettingsCard(
-                    title = stringResource(R.string.settings_tab_help),
-                    subtitle = stringResource(R.string.help_intro),
+                    title = stringResource(R.string.general_open_handbook_title),
+                    subtitle = stringResource(R.string.general_open_handbook_desc),
                     tabBadgeRes = badgeRes,
-                    onJumpToTab = jump
+                    onJumpToTab = onOpenHelpGuide
                 ) { buttonModifier ->
-                    FilledTonalButton(onClick = jump, modifier = buttonModifier) {
+                    FilledTonalButton(onClick = onOpenHelpGuide, modifier = buttonModifier) {
                         Text(stringResource(R.string.settings_search_open_section))
                     }
                 }
@@ -494,9 +510,9 @@ internal fun SettingsSearchResultsList(
                     title = stringResource(R.string.settings_tab_changelog),
                     subtitle = stringResource(R.string.changelog_subtitle),
                     tabBadgeRes = badgeRes,
-                    onJumpToTab = jump
+                    onJumpToTab = onOpenChangelog
                 ) { buttonModifier ->
-                    FilledTonalButton(onClick = jump, modifier = buttonModifier) {
+                    FilledTonalButton(onClick = onOpenChangelog, modifier = buttonModifier) {
                         Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.settings_search_open_section))
@@ -537,11 +553,4 @@ internal fun SettingsSearchResultsList(
 }
 
 @StringRes
-private fun tabLabelResFor(tab: CaregiverSettingsTab): Int = when (tab) {
-    CaregiverSettingsTab.BOARD_DISPLAY -> R.string.settings_tab_board
-    CaregiverSettingsTab.VOICES_SPEECH -> R.string.settings_tab_voices
-    CaregiverSettingsTab.SYMBOLS -> R.string.settings_tab_symbols
-    CaregiverSettingsTab.HELP_GUIDE -> R.string.settings_tab_help
-    CaregiverSettingsTab.CHANGELOG -> R.string.settings_tab_changelog
-    CaregiverSettingsTab.CREDITS_LICENSES -> R.string.settings_tab_credits
-}
+private fun tabLabelResFor(tab: CaregiverSettingsTab): Int = settingsTabLabelRes(tab)

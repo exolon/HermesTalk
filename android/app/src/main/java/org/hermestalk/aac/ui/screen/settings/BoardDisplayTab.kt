@@ -17,9 +17,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ViewQuilt
 import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
@@ -59,6 +63,9 @@ import org.hermestalk.aac.R
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
+import org.hermestalk.aac.symbols.BatchApplyOptions
+import org.hermestalk.aac.symbols.BatchApplyProgress
+import org.hermestalk.aac.symbols.BatchApplySummary
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
@@ -71,89 +78,53 @@ import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 
 /**
- * Board & Display category organized into Material 3 Expressive segmented groups (F68 / F77),
- * keeping `2.dp` separation inside groups and `12.dp` spacing between distinct groups while
- * preserving standalone card reusability for cross-tab Settings Search.
+ * Boards & Vocabulary category organized into Material 3 Expressive segmented groups with
+ * tinted section headers (F84): Starter Boards & Authoring, Offline Symbol Libraries,
+ * Grid Layout & Motor Planning, and On-Screen Keyboard.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun BoardDisplayTab(
+fun BoardsVocabularyTab(
     settings: CaregiverRuntimeSettings,
     isExploreMode: Boolean,
-    isPrivateMode: Boolean = false,
     activeStarterId: String,
     lastAppliedSymbolPackId: String?,
     symbolPacks: SymbolPacksSnapshot,
-    lockdownStatus: LockdownStatus,
+    batchApplyProgress: BatchApplyProgress,
+    batchApplySummary: BatchApplySummary?,
     isBackupBusy: Boolean,
-    isPdfExportBusy: Boolean,
     backupFeedback: BackupFeedbackKind?,
     onOpenFindWord: () -> Unit,
     onOpenQuickAddWord: () -> Unit,
-    onOpenRoutineSwitcher: () -> Unit = {},
+    onOpenRoutineSwitcher: () -> Unit,
     onEnterEditMode: () -> Unit,
     onExploreModeChange: (Boolean) -> Unit,
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
-    onTouchActivationModeChange: (TouchActivationMode) -> Unit,
-    onTouchHoldDurationChange: (Int) -> Unit,
-    onPointerHoverHighlightChange: (Boolean) -> Unit = {},
-    onHoverDwellActivationChange: (Boolean) -> Unit = {},
-    onHoverDwellDurationChange: (Int) -> Unit = {},
-    onToggleScreenPinning: () -> Unit,
-    onEnableDedicatedHome: () -> Unit,
-    onSwitchDefaultHomeApp: () -> Unit,
-    onDisableHomeMode: () -> Unit,
-    onExportBackup: () -> Unit,
-    onImportBackup: () -> Unit,
-    onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
-    onResetToDefaultBoard: () -> Unit,
-    onPagingModeChange: (PagingMode) -> Unit,
+    onBrowseSymbols: () -> Unit,
+    onStartSymbolPackDownload: (String) -> Unit,
+    onCancelSymbolPackDownload: (String) -> Unit,
+    onDeleteSymbolPack: (String) -> Unit,
+    onApplySymbolPackToBoard: (BatchApplyOptions) -> Unit,
+    onUndoBatchSymbolApply: () -> Unit,
+    onDismissBatchApplySummary: () -> Unit,
+    onKeyguardFixedGeometryChange: (Boolean) -> Unit,
     onLabelPositionChange: (LabelPosition) -> Unit,
-    onSpeakOnTapChange: (Boolean) -> Unit,
+    onPagingModeChange: (PagingMode) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
     onModelingHaloChange: (Boolean) -> Unit,
-    onShowStripShareButtonChange: (Boolean) -> Unit = {},
-    onDeviceAlertsEnabledChange: (Boolean) -> Unit = {},
-    onFolderNavSoundChange: (Boolean) -> Unit = {},
-    onKeyguardFixedGeometryChange: (Boolean) -> Unit = {},
-    onPrivateModeChange: (Boolean) -> Unit = {},
-    onThemeModeChange: (ThemeMode) -> Unit,
-    onOledTrueBlackChange: (Boolean) -> Unit,
-    onFullScreenChange: (Boolean) -> Unit,
     onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
     onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
     onKeyboardSpeakOnSpaceChange: (Boolean) -> Unit,
-    onKeyboardUppercaseKeycapsChange: (Boolean) -> Unit,
-    onRequireCaregiverLockChange: (Boolean) -> Unit = {},
-    onCaregiverAutoRelockMinutesChange: (Int) -> Unit = {},
-    onOpenChangelogTab: () -> Unit
+    onKeyboardUppercaseKeycapsChange: (Boolean) -> Unit
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        // 1. Quick Actions
+        // 1. Boards, Daily Routines & Quick Authoring
         SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_group_quick_actions),
-            items = listOf(
-                { RoutineSwitcherSettingsCard(onOpenRoutineSwitcher = onOpenRoutineSwitcher) },
-                { FindWordSettingsCard(onOpenFindWord = onOpenFindWord) },
-                { QuickAddWordSettingsCard(onOpenQuickAddWord = onOpenQuickAddWord) },
-                { EditModeSettingsCard(onEnterEditMode = onEnterEditMode) },
-                {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.board_explore_mode_title),
-                        subtitle = stringResource(R.string.board_explore_mode_desc),
-                        checked = isExploreMode,
-                        onCheckedChange = onExploreModeChange
-                    )
-                }
-            )
-        )
-
-        // 2. Boards & Keyguard
-        SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_group_boards_keyguard),
+            title = stringResource(R.string.settings_section_boards_authoring_title),
+            subtitle = stringResource(R.string.settings_section_boards_authoring_sub),
+            sectionIcon = Icons.Rounded.GridView,
             items = listOf(
                 {
                     StarterBoardsetCard(
@@ -165,6 +136,47 @@ fun BoardDisplayTab(
                         onSwitchStarterBoardset = onSwitchStarterBoardset
                     )
                 },
+                { RoutineSwitcherSettingsCard(onOpenRoutineSwitcher = onOpenRoutineSwitcher) },
+                { EditModeSettingsCard(onEnterEditMode = onEnterEditMode) },
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.board_explore_mode_title),
+                        subtitle = stringResource(R.string.board_explore_mode_desc),
+                        checked = isExploreMode,
+                        onCheckedChange = onExploreModeChange
+                    )
+                },
+                { QuickAddWordSettingsCard(onOpenQuickAddWord = onOpenQuickAddWord) },
+                { FindWordSettingsCard(onOpenFindWord = onOpenFindWord) }
+            )
+        )
+
+        // 2. Offline Symbol Libraries (F37 / F49 / F50)
+        SettingsSectionHeader(
+            title = stringResource(R.string.settings_section_boards_symbols_title),
+            subtitle = stringResource(R.string.settings_section_boards_symbols_sub),
+            icon = Icons.Rounded.Collections
+        )
+        SymbolsTab(
+            symbolPacks = symbolPacks,
+            batchApplyProgress = batchApplyProgress,
+            batchApplySummary = batchApplySummary,
+            onBrowseSymbols = onBrowseSymbols,
+            onStartDownload = onStartSymbolPackDownload,
+            onCancelDownload = onCancelSymbolPackDownload,
+            onDeletePack = onDeleteSymbolPack,
+            onApplyPackToBoard = onApplySymbolPackToBoard,
+            onUndoBatchApply = onUndoBatchSymbolApply,
+            onDismissBatchSummary = onDismissBatchApplySummary,
+            embedded = true
+        )
+
+        // 3. Grid Layout & Motor Planning
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_section_boards_layout_title),
+            subtitle = stringResource(R.string.settings_section_boards_layout_sub),
+            sectionIcon = Icons.AutoMirrored.Rounded.ViewQuilt,
+            items = listOf(
                 {
                     SwitchSettingsCard(
                         title = stringResource(R.string.board_keyguard_fixed_title),
@@ -194,55 +206,6 @@ fun BoardDisplayTab(
                     )
                 },
                 {
-                    TouchActivationSettingsCard(
-                        mode = settings.touchActivationMode,
-                        holdDurationMs = settings.touchHoldDurationMs,
-                        onModeChange = onTouchActivationModeChange,
-                        onHoldDurationChange = onTouchHoldDurationChange
-                    )
-                },
-                {
-                    HoverGazeSettingsCard(
-                        hoverHighlightEnabled = settings.pointerHoverHighlightEnabled,
-                        hoverDwellEnabled = settings.hoverDwellActivationEnabled,
-                        hoverDwellDurationMs = settings.hoverDwellDurationMs,
-                        onHoverHighlightChange = onPointerHoverHighlightChange,
-                        onHoverDwellChange = onHoverDwellActivationChange,
-                        onHoverDwellDurationChange = onHoverDwellDurationChange
-                    )
-                }
-            )
-        )
-
-        // 3. Message Strip & Privacy
-        SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_group_strip_privacy),
-            items = listOf(
-                {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.board_strip_share_title),
-                        subtitle = stringResource(R.string.board_strip_share_desc),
-                        checked = settings.showStripShareButton,
-                        onCheckedChange = onShowStripShareButtonChange
-                    )
-                },
-                {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.private_mode_title),
-                        subtitle = stringResource(R.string.private_mode_settings_desc),
-                        checked = isPrivateMode,
-                        onCheckedChange = onPrivateModeChange
-                    )
-                },
-                {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.board_speak_on_tap_title),
-                        subtitle = stringResource(R.string.board_speak_on_tap_desc),
-                        checked = settings.speakOnTap,
-                        onCheckedChange = onSpeakOnTapChange
-                    )
-                },
-                {
                     SwitchSettingsCard(
                         title = stringResource(R.string.board_auto_return_title),
                         subtitle = stringResource(R.string.board_auto_return_desc),
@@ -257,69 +220,24 @@ fun BoardDisplayTab(
                         checked = settings.modelingHaloEnabled,
                         onCheckedChange = onModelingHaloChange
                     )
-                }
-            )
-        )
-
-        // 4. Device Alerts & Audio
-        SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_group_alerts_audio),
-            items = listOf(
-                {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.board_device_alerts_title),
-                        subtitle = stringResource(R.string.board_device_alerts_desc),
-                        checked = settings.deviceAlertsEnabled,
-                        onCheckedChange = onDeviceAlertsEnabledChange
-                    )
                 },
                 {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.voice_folder_nav_sound_title),
-                        subtitle = stringResource(R.string.voice_folder_nav_sound_desc),
-                        checked = settings.folderNavSoundEnabled,
-                        onCheckedChange = onFolderNavSoundChange
-                    )
+                    SettingsCard {
+                        Text(
+                            text = stringResource(R.string.board_keyguard_tip),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             )
         )
 
-        // 5. Display & Language
-        val displayLanguageItems = buildList<@Composable () -> Unit> {
-            add { CaregiverLanguageSettingsCard() }
-            add {
-                AppearanceThemeSettingsCard(
-                    themeMode = settings.themeMode,
-                    onThemeModeChange = onThemeModeChange
-                )
-            }
-            if (settings.themeMode != ThemeMode.LIGHT) {
-                add {
-                    SwitchSettingsCard(
-                        title = stringResource(R.string.board_theme_oled_title),
-                        subtitle = stringResource(R.string.board_theme_oled_desc),
-                        checked = settings.oledTrueBlack,
-                        onCheckedChange = onOledTrueBlackChange
-                    )
-                }
-            }
-            add {
-                SwitchSettingsCard(
-                    title = stringResource(R.string.board_fullscreen_title),
-                    subtitle = stringResource(R.string.board_fullscreen_desc),
-                    checked = settings.fullScreenHideStatusBar,
-                    onCheckedChange = onFullScreenChange
-                )
-            }
-        }
+        // 4. On-Screen Keyboard
         SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_group_display_language),
-            items = displayLanguageItems
-        )
-
-        // 6. Greek Keyboard
-        SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_group_greek_keyboard),
+            title = stringResource(R.string.settings_section_boards_keyboard_title),
+            subtitle = stringResource(R.string.settings_section_boards_keyboard_sub),
+            sectionIcon = Icons.Rounded.Keyboard,
             items = listOf(
                 {
                     SegmentedSettingsCard(
@@ -359,92 +277,6 @@ fun BoardDisplayTab(
                 }
             )
         )
-
-        // 7. Safety & Lockdown
-        val safetyItems = buildList<@Composable () -> Unit> {
-            add {
-                SwitchSettingsCard(
-                    title = stringResource(R.string.lock_require_title),
-                    subtitle = stringResource(R.string.lock_require_desc),
-                    checked = settings.requireCaregiverLock,
-                    onCheckedChange = onRequireCaregiverLockChange
-                )
-            }
-            if (settings.requireCaregiverLock) {
-                add {
-                    CaregiverAutoRelockSettingsCard(
-                        autoRelockMinutes = settings.caregiverAutoRelockMinutes,
-                        onAutoRelockMinutesChange = onCaregiverAutoRelockMinutesChange
-                    )
-                }
-            }
-            add {
-                ScreenPinningSettingsCard(
-                    status = lockdownStatus,
-                    onToggleScreenPinning = onToggleScreenPinning
-                )
-            }
-            add {
-                DedicatedHomeSettingsCard(
-                    status = lockdownStatus,
-                    onEnableDedicatedHome = onEnableDedicatedHome,
-                    onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
-                    onDisableHomeMode = onDisableHomeMode
-                )
-            }
-        }
-        SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_group_safety_lockdown),
-            items = safetyItems
-        )
-
-        // 8. Backup & Print
-        SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_group_backup_print),
-            items = listOf(
-                {
-                    BackupExportImportSettingsCard(
-                        isBusy = isBackupBusy || isPdfExportBusy,
-                        backupFeedback = backupFeedback,
-                        onExportBackup = onExportBackup,
-                        onImportBackup = onImportBackup
-                    )
-                },
-                {
-                    PrintablePdfSettingsCard(
-                        isBusy = isBackupBusy || isPdfExportBusy,
-                        onExportPdf = onExportPdf
-                    )
-                },
-                {
-                    ResetBoardSettingsCard(
-                        isBusy = isBackupBusy,
-                        onResetToDefaultBoard = onResetToDefaultBoard
-                    )
-                }
-            )
-        )
-
-        SettingsCard {
-            Text(
-                text = stringResource(R.string.board_keyguard_tip),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        val buildTag = if (BuildConfig.DEBUG) " [debug]" else ""
-        val versionStamp = "HermesTalk v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE} · ${BuildConfig.GIT_SHA})$buildTag"
-        Text(
-            text = versionStamp,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onOpenChangelogTab)
-                .padding(vertical = 8.dp)
-        )
-        Spacer(modifier = Modifier.height(6.dp))
     }
 }
 

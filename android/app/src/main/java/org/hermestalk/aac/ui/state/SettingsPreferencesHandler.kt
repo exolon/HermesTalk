@@ -48,6 +48,18 @@ internal class SettingsPreferencesHandler(
         transformState = { it.copy(settings = it.settings.copy(oledTrueBlack = enabled)) }
     )
 
+    fun setCaregiverPreset(preset: String) {
+        val safePreset = when (preset.lowercase()) {
+            "growing" -> "growing"
+            "therapist" -> "therapist"
+            else -> "beginner"
+        }
+        persistProfileUpdate(
+            transformProfile = { it.copy(caregiverPreset = safePreset) },
+            transformState = { it.copy(settings = it.settings.copy(caregiverPreset = safePreset)) }
+        )
+    }
+
     fun setFullScreenHideStatusBar(enabled: Boolean) = persistProfileUpdate(
         transformProfile = { it.copy(fullScreenHideStatusBar = enabled) },
         transformState = { it.copy(settings = it.settings.copy(fullScreenHideStatusBar = enabled)) }

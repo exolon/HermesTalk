@@ -134,6 +134,7 @@ internal class MainActivityScreenBindings(
     val onModelingHaloChange: (Boolean) -> Unit = viewModel::setModelingHaloEnabled
     val onThemeModeChange: (ThemeMode) -> Unit = viewModel::setThemeMode
     val onOledTrueBlackChange: (Boolean) -> Unit = viewModel::setOledTrueBlack
+    val onCaregiverPresetChange: (String) -> Unit = viewModel::setCaregiverPreset
     val onFullScreenChange: (Boolean) -> Unit = viewModel::setFullScreenHideStatusBar
     val onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit = viewModel::setKeyboardLayout
     val onKeyboardModeChange: (GreekKeyboardMode) -> Unit = viewModel::setKeyboardMode
@@ -166,6 +167,7 @@ internal class MainActivityScreenBindings(
     val onStartVoicePackDownload: (String) -> Unit = viewModel::startVoicePackDownload
     val onCancelVoicePackDownload: (String) -> Unit = viewModel::cancelVoicePackDownload
     val onDeleteVoicePack: (String) -> Unit = viewModel::deleteVoicePack
+    val onDismissPocketFallbackNotice: () -> Unit = viewModel::dismissPocketFallbackNotice
     val onClearAudioCache: () -> Unit = viewModel::clearAudioCache
     val onSpeechRateChange: (Float) -> Unit = viewModel::setSpeechRate
     val onSpeechPitchChange: (Float) -> Unit = viewModel::setSpeechPitch
@@ -186,7 +188,8 @@ internal class MainActivityScreenBindings(
     val onDeleteSavedRoutine: (String) -> Unit = viewModel::deleteSavedRoutine
     val onStartGuidedPathway: (WordSearchResult) -> Unit = viewModel::startGuidedPathway
     val onDismissGuidedPathway: () -> Unit = viewModel::dismissGuidedPathway
-    val onOpenQuickAddWord: (String?) -> Unit = viewModel::openQuickAddWord
+    val onOpenQuickAddWord: (String?) -> Unit = { folderId -> viewModel.openQuickAddWord(folderId) }
+    val onQuickAddMissingWord: (String) -> Unit = viewModel::openQuickAddFromFindWord
     val onDismissQuickAddWord: () -> Unit = viewModel::dismissQuickAddWord
     val onQuickAddWordTextChange: (String) -> Unit = viewModel::updateQuickAddWordText
     val onQuickAddSelectFolder: (String, String?) -> Unit = viewModel::selectQuickAddFolder
@@ -311,6 +314,7 @@ internal fun MainActivityCommunicatorHost(
         onModelingHaloChange = bindings.onModelingHaloChange,
         onThemeModeChange = bindings.onThemeModeChange,
         onOledTrueBlackChange = bindings.onOledTrueBlackChange,
+        onCaregiverPresetChange = bindings.onCaregiverPresetChange,
         onFullScreenChange = bindings.onFullScreenChange,
         onKeyboardLayoutChange = bindings.onKeyboardLayoutChange,
         onKeyboardModeChange = bindings.onKeyboardModeChange,
@@ -343,6 +347,7 @@ internal fun MainActivityCommunicatorHost(
         onStartVoicePackDownload = bindings.onStartVoicePackDownload,
         onCancelVoicePackDownload = bindings.onCancelVoicePackDownload,
         onDeleteVoicePack = bindings.onDeleteVoicePack,
+        onDismissPocketFallbackNotice = bindings.onDismissPocketFallbackNotice,
         onClearAudioCache = bindings.onClearAudioCache,
         onSpeechRateChange = bindings.onSpeechRateChange,
         onSpeechPitchChange = bindings.onSpeechPitchChange,
@@ -366,6 +371,7 @@ internal fun MainActivityCommunicatorHost(
         onStartGuidedPathway = bindings.onStartGuidedPathway,
         onDismissGuidedPathway = bindings.onDismissGuidedPathway,
         onOpenQuickAddWord = bindings.onOpenQuickAddWord,
+        onQuickAddMissingWord = bindings.onQuickAddMissingWord,
         onDismissQuickAddWord = bindings.onDismissQuickAddWord,
         onQuickAddWordTextChange = bindings.onQuickAddWordTextChange,
         onQuickAddSelectFolder = bindings.onQuickAddSelectFolder,

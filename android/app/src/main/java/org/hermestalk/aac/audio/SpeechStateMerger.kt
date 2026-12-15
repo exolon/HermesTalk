@@ -25,6 +25,7 @@ internal object SpeechStateMerger {
         clipPlaying: StateFlow<Boolean>,
         mixedPlaybackActive: StateFlow<Boolean>,
         mixedActiveWordIndex: StateFlow<Int?>,
+        pocketFallbackNotice: StateFlow<PocketFallbackNotice?>,
         isPocketRamEligible: Boolean,
         onEffectiveNeuralEngine: (String) -> Unit
     ): Flow<SpeechState> {
@@ -51,17 +52,23 @@ internal object SpeechStateMerger {
             CoordinatorMeta(req, sid, pocketVoice, pocketEnVoice, prewarm, cacheBytes)
         }
 
-        val audioClipFlow = combine(clipPlaying, mixedPlaybackActive, mixedActiveWordIndex) { clip, mixed, idx ->
-            Triple(clip, mixed, idx)
+        val audioClipFlow = combine(
+            clipPlaying,
+            mixedPlaybackActive,
+            mixedActiveWordIndex,
+            pocketFallbackNotice
+        ) { clip, mixed, idx, fallbackNotice ->
+            AudioClipBundle(clip, mixed, idx, fallbackNotice)
         }
 
-        return combine(packAndEngineFlow, metaFlow, audioClipFlow) { bundle, meta, (clip, mixedActive, mixedIdx) ->
+        return combine(packAndEngineFlow, metaFlow, audioClipFlow) { bundle, meta, clipBundle ->
             val effectiveEngine = SpeechEngineId.resolveEffectiveEngineId(
                 requestedEngineId = meta.requestedEngineId,
                 isSupertonicInstalled = bundle.supertonicPack.isInstalled,
                 isPocketInstalled = bundle.pocketPack.isInstalled,
                 isPocketRamEligible = isPocketRamEligible,
-                isPocketEnglishInstalled = bundle.pocketEnglishPack.isInstalled
+                isPocketEnglishInstalled = bundle.pocketEnglishPack.isInstalled,
+                pocketRuntimeFallbackActive = clipBundle.fallbackNotice != null
             )
             val usingNeural = SpeechEngineId.isNeural(effectiveEngine)
             if (usingNeural) {
@@ -74,8 +81,8 @@ internal object SpeechStateMerger {
                 else -> null
             }
             SpeechState(
-                isSpeaking = mixedActive || clip || engineSpeaking,
-                activeWordIndex = if (mixedActive) mixedIdx else engineWordIdx,
+                isSpeaking = clipBundle.mixedActive || clipBundle.clip || engineSpeaking,
+                activeWordIndex = if (clipBundle.mixedActive) clipBundle.mixedIdx else engineWordIdx,
                 voiceStatus = bundle.sys.voiceStatus,
                 availableVoices = bundle.sys.availableVoices,
                 selectedVoiceName = bundle.sys.selectedVoiceName,
@@ -90,11 +97,19 @@ internal object SpeechStateMerger {
                 pocketPackState = bundle.pocketPack,
                 pocketEnglishPackState = bundle.pocketEnglishPack,
                 isPocketRamEligible = isPocketRamEligible,
+                pocketFallbackNotice = clipBundle.fallbackNotice,
                 prewarmProgress = meta.prewarm,
                 cacheSizeBytes = meta.cacheSizeBytes
             )
         }
     }
+
+    private data class AudioClipBundle(
+        val clip: Boolean,
+        val mixedActive: Boolean,
+        val mixedIdx: Int?,
+        val fallbackNotice: PocketFallbackNotice?
+    )
 
     private data class EngineAndPackBundle(
         val sys: SystemTtsSnapshot,

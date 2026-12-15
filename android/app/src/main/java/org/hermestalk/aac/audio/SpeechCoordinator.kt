@@ -55,6 +55,7 @@ class SpeechCoordinator(
     private val _cacheSizeBytes = MutableStateFlow(audioCache.currentSizeBytes())
     private val _mixedPlaybackActive = MutableStateFlow(false)
     private val _mixedActiveWordIndex = MutableStateFlow<Int?>(null)
+    private val _pocketFallbackNotice = MutableStateFlow<PocketFallbackNotice?>(null)
     private var mixedPlaybackJob: Job? = null
     private val _speechState = MutableStateFlow(
         SpeechState(
@@ -92,7 +93,8 @@ class SpeechCoordinator(
         focusLifecycle = focusLifecycle,
         scope = coordinatorScope,
         onCacheMutated = { _cacheSizeBytes.value = audioCache.currentSizeBytes() },
-        onSpeechFinished = { prewarmWorker.onForegroundSpeechEnded() }
+        onSpeechFinished = { prewarmWorker.onForegroundSpeechEnded() },
+        onRuntimeEngineFailure = ::handlePocketRuntimeFailure
     )
 
     private val prewarmWorker: HomePrewarmWorker = HomePrewarmWorker(
@@ -131,6 +133,7 @@ class SpeechCoordinator(
                 clipPlaying = tileAudioPlayer.isPlaying,
                 mixedPlaybackActive = _mixedPlaybackActive,
                 mixedActiveWordIndex = _mixedActiveWordIndex,
+                pocketFallbackNotice = _pocketFallbackNotice,
                 isPocketRamEligible = isPocketRamEligible,
                 onEffectiveNeuralEngine = { neuralEngine.setActivePack(it) }
             ).collect { combined ->
@@ -214,9 +217,7 @@ class SpeechCoordinator(
         expressiveSoundPlayer.play(effect, device)
     }
 
-    override fun setDualChannelAudioPreview(enabled: Boolean) {
-        dualChannelAudioPreviewEnabled = enabled
-    }
+    override fun setDualChannelAudioPreview(enabled: Boolean) { dualChannelAudioPreviewEnabled = enabled }
 
     override fun speakMixedSequence(items: List<StripItem>) {
         if (items.isEmpty()) return
@@ -297,17 +298,9 @@ class SpeechCoordinator(
         )
     }
 
-    override fun setPreferredVoice(voiceName: String?) {
-        systemEngine.setPreferredVoice(voiceName)
-    }
-
-    override fun setPreferredEnglishVoice(voiceName: String?) {
-        systemEngine.setPreferredEnglishVoice(voiceName)
-    }
-
-    override fun setBoardLocale(locale: String?) {
-        activeBoardLocale = locale
-    }
+    override fun setPreferredVoice(voiceName: String?) = systemEngine.setPreferredVoice(voiceName)
+    override fun setPreferredEnglishVoice(voiceName: String?) = systemEngine.setPreferredEnglishVoice(voiceName)
+    override fun setBoardLocale(locale: String?) { activeBoardLocale = locale }
 
     override fun setSpeechTuning(rate: Float, pitch: Float) {
         systemEngine.setSpeechTuning(rate, pitch)
@@ -315,6 +308,7 @@ class SpeechCoordinator(
     }
 
     override fun setSpeechEngine(engineId: String) {
+        if (!SpeechEngineId.isPocket(engineId)) _pocketFallbackNotice.value = null
         val effective = resolveEffectiveEngineId(engineId)
         _requestedEngineId.value = effective
         if (SpeechEngineId.isNeural(effective)) {
@@ -354,11 +348,10 @@ class SpeechCoordinator(
     }
 
     override fun startVoicePackDownload(packId: String) {
-        if (SpeechEngineId.isPocket(packId) && !isPocketRamEligible) return
         voicePackManager.startDownload(
             packId = packId,
             onInstalled = {
-                // Installing Pocket English while Pocket Greek is active keeps Greek active & enables instant English routing
+                _pocketFallbackNotice.value = null
                 val keepCurrent = packId == SpeechEngineId.POCKET_ENGLISH &&
                     _requestedEngineId.value == SpeechEngineId.POCKET_GREEK
                 if (!keepCurrent) {
@@ -370,23 +363,15 @@ class SpeechCoordinator(
         )
     }
 
-    override fun cancelVoicePackDownload(packId: String) {
-        voicePackManager.cancelDownload(packId)
-    }
+    override fun cancelVoicePackDownload(packId: String) = voicePackManager.cancelDownload(packId)
 
     override fun deleteVoicePack(packId: String) {
         coordinatorScope.launch {
-            val wasActive = _requestedEngineId.value == packId
-            if (wasActive) {
+            if (_requestedEngineId.value == packId) {
                 prewarmWorker.cancel()
                 _requestedEngineId.value = SpeechEngineId.SYSTEM
             }
-            voicePackManager.deletePack(
-                packId = packId,
-                onBeforeDelete = {
-                    neuralEngine.releaseModel(packId)
-                }
-            )
+            voicePackManager.deletePack(packId = packId, onBeforeDelete = { neuralEngine.releaseModel(packId) })
             _cacheSizeBytes.value = audioCache.currentSizeBytes()
         }
     }
@@ -397,6 +382,8 @@ class SpeechCoordinator(
         _cacheSizeBytes.value = audioCache.currentSizeBytes()
         triggerHomePrewarmIfApplicable()
     }
+
+    override fun dismissPocketFallbackNotice() { _pocketFallbackNotice.value = null }
 
     override fun refreshVoiceStatus() {
         systemEngine.refreshVoiceStatus()
@@ -414,13 +401,34 @@ class SpeechCoordinator(
         coordinatorScope.cancel()
     }
 
+    private fun handlePocketRuntimeFailure(failedPackId: String, language: String, fullText: String, wordCount: Int) {
+        val fallbackEngine = SpeechEngineId.resolvePocketRuntimeFallbackEngine(
+            isSupertonicInstalled = voicePackManager.isPackInstalled(SpeechEngineId.SUPERTONIC)
+        )
+        _pocketFallbackNotice.value = PocketFallbackNotice(failedPackId, fallbackEngine)
+        _requestedEngineId.value = fallbackEngine
+        if (fallbackEngine == SpeechEngineId.SUPERTONIC) neuralEngine.setActivePack(fallbackEngine)
+        coordinatorScope.launch {
+            val route = SpeechRoute(engineId = fallbackEngine, language = language)
+            val outputRoute = resolveAudioOutputRoute(
+                if (wordCount > 0) PlaybackPurpose.MESSAGE_STRIP_SPEAK else PlaybackPurpose.TILE_TAP_PREVIEW
+            )
+            if (wordCount > 0) {
+                dispatchSequenceByRoute(fullText.split(" ").filter { it.isNotBlank() }, route, outputRoute)
+            } else {
+                dispatchWordByRoute(fullText, route, outputRoute)
+            }
+        }
+    }
+
     private fun resolveEffectiveEngineId(requested: String): String =
         SpeechEngineId.resolveEffectiveEngineId(
             requestedEngineId = requested,
             isSupertonicInstalled = voicePackManager.isPackInstalled(SpeechEngineId.SUPERTONIC),
             isPocketInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_GREEK),
             isPocketRamEligible = isPocketRamEligible,
-            isPocketEnglishInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_ENGLISH)
+            isPocketEnglishInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_ENGLISH),
+            pocketRuntimeFallbackActive = _pocketFallbackNotice.value != null
         )
 
     private fun resolveRouteForLanguage(language: String): SpeechRoute =
@@ -430,7 +438,8 @@ class SpeechCoordinator(
             isSupertonicInstalled = voicePackManager.isPackInstalled(SpeechEngineId.SUPERTONIC),
             isPocketInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_GREEK),
             isPocketRamEligible = isPocketRamEligible,
-            isPocketEnglishInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_ENGLISH)
+            isPocketEnglishInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_ENGLISH),
+            pocketRuntimeFallbackActive = _pocketFallbackNotice.value != null
         )
 
     private fun resolveAudioOutputRoute(purpose: PlaybackPurpose): AudioOutputRoute {
@@ -479,7 +488,8 @@ class SpeechCoordinator(
             isPocketInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_GREEK),
             isPocketRamEligible = isPocketRamEligible,
             pocketEnglishVoiceId = _pocketEnglishVoiceId.value,
-            isPocketEnglishInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_ENGLISH)
+            isPocketEnglishInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_ENGLISH),
+            pocketRuntimeFallbackActive = _pocketFallbackNotice.value != null
         )
         if (items.isNotEmpty()) prewarmWorker.startItems(items) else prewarmWorker.cancel()
     }

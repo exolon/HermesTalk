@@ -20,25 +20,51 @@ object SpeechEngineId {
         isSupertonicInstalled: Boolean,
         isPocketInstalled: Boolean = false,
         isPocketRamEligible: Boolean = true,
-        isPocketEnglishInstalled: Boolean = false
+        isPocketEnglishInstalled: Boolean = false,
+        pocketRuntimeFallbackActive: Boolean = false
     ): String {
+        val pocketFallback = if (isSupertonicInstalled) SUPERTONIC else SYSTEM
         return when (requestedEngineId) {
             SUPERTONIC -> if (isSupertonicInstalled) SUPERTONIC else SYSTEM
-            POCKET_GREEK -> if (isPocketInstalled && isPocketRamEligible) POCKET_GREEK else SYSTEM
-            POCKET_ENGLISH -> if (isPocketEnglishInstalled && isPocketRamEligible) POCKET_ENGLISH else SYSTEM
+            POCKET_GREEK -> when {
+                !isPocketInstalled -> SYSTEM
+                pocketRuntimeFallbackActive -> pocketFallback
+                else -> POCKET_GREEK
+            }
+            POCKET_ENGLISH -> when {
+                !isPocketEnglishInstalled -> SYSTEM
+                pocketRuntimeFallbackActive -> pocketFallback
+                else -> POCKET_ENGLISH
+            }
             else -> SYSTEM
         }
     }
+
+    /**
+     * Resolves the automatic runtime safety fallback when Pocket TTS hits OutOfMemoryError,
+     * native init failure, or synthesis failure (F82): prefer installed Supertonic 3, else System TTS.
+     */
+    fun resolvePocketRuntimeFallbackEngine(isSupertonicInstalled: Boolean): String =
+        if (isSupertonicInstalled) SUPERTONIC else SYSTEM
+}
+
+enum class PocketRamTier {
+    RECOMMENDED,
+    SOFT_WARNING
 }
 
 object DeviceRamGate {
     /**
-     * 5.5 GB threshold safely covers 6 GB+ physical RAM tablets after Android kernel reservation,
-     * while blocking 4 GB devices from loading Pocket TTS Mixed (~1.05 GB Peak RSS).
+     * 4,800 MiB threshold matching Android Vitals' 6 GB usable-RAM tier after kernel, GPU, and
+     * modem carve-outs so physical 6 GB devices are never falsely warned or blocked (F82).
+     * Devices below this threshold receive a soft warning + confirmation dialog instead of a lockout.
      */
-    const val MIN_POCKET_RAM_BYTES: Long = 5_500_000_000L
+    const val MIN_POCKET_RAM_BYTES: Long = 4_800L * 1024L * 1024L
 
     fun isPocketEligible(totalMemBytes: Long): Boolean = totalMemBytes >= MIN_POCKET_RAM_BYTES
+
+    fun evaluatePocketRamTier(totalMemBytes: Long): PocketRamTier =
+        if (isPocketEligible(totalMemBytes)) PocketRamTier.RECOMMENDED else PocketRamTier.SOFT_WARNING
 
     fun queryTotalRamBytes(context: Context): Long = runCatching {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager

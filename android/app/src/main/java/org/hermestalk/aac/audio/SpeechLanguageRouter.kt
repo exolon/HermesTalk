@@ -136,7 +136,8 @@ object SpeechLanguageRouter {
         isSupertonicInstalled: Boolean,
         isPocketInstalled: Boolean,
         isPocketRamEligible: Boolean = true,
-        isPocketEnglishInstalled: Boolean = false
+        isPocketEnglishInstalled: Boolean = false,
+        pocketRuntimeFallbackActive: Boolean = false
     ): SpeechRoute {
         val lang = normalizeLanguage(language)
         val effectiveActive = SpeechEngineId.resolveEffectiveEngineId(
@@ -144,10 +145,11 @@ object SpeechLanguageRouter {
             isSupertonicInstalled = isSupertonicInstalled,
             isPocketInstalled = isPocketInstalled,
             isPocketRamEligible = isPocketRamEligible,
-            isPocketEnglishInstalled = isPocketEnglishInstalled
+            isPocketEnglishInstalled = isPocketEnglishInstalled,
+            pocketRuntimeFallbackActive = pocketRuntimeFallbackActive
         )
-        val pocketElReady = isPocketInstalled && isPocketRamEligible
-        val pocketEnReady = isPocketEnglishInstalled && isPocketRamEligible
+        val pocketElReady = isPocketInstalled && !pocketRuntimeFallbackActive
+        val pocketEnReady = isPocketEnglishInstalled && !pocketRuntimeFallbackActive
 
         if (lang == LANG_GREEK) {
             val greekEngine = when (effectiveActive) {
@@ -189,7 +191,8 @@ object SpeechLanguageRouter {
         isPocketInstalled: Boolean,
         isPocketRamEligible: Boolean = true,
         pocketEnglishVoiceId: String = PocketEnglishVoicePresets.DEFAULT_VOICE_ID,
-        isPocketEnglishInstalled: Boolean = false
+        isPocketEnglishInstalled: Boolean = false,
+        pocketRuntimeFallbackActive: Boolean = false
     ): List<PrewarmItem> = utterances.mapNotNull { text ->
         val lang = detectLanguage(text, boardLocale)
         val route = resolveRoute(
@@ -198,7 +201,8 @@ object SpeechLanguageRouter {
             isSupertonicInstalled = isSupertonicInstalled,
             isPocketInstalled = isPocketInstalled,
             isPocketRamEligible = isPocketRamEligible,
-            isPocketEnglishInstalled = isPocketEnglishInstalled
+            isPocketEnglishInstalled = isPocketEnglishInstalled,
+            pocketRuntimeFallbackActive = pocketRuntimeFallbackActive
         )
         if (!SpeechEngineId.isNeural(route.engineId)) return@mapNotNull null
         val voiceKey = when (route.engineId) {

@@ -249,13 +249,23 @@ class Build27FeaturesTest {
                 isPocketEnglishInstalled = true
             )
         )
-        assertFalse(
+        assertTrue(
             VoiceEngineTabPolicy.shouldActivateOnSelect(
                 engineId = SpeechEngineId.POCKET_ENGLISH,
                 isSupertonicInstalled = false,
                 isPocketInstalled = false,
                 isPocketRamEligible = false,
                 isPocketEnglishInstalled = true
+            )
+        )
+        assertFalse(
+            VoiceEngineTabPolicy.shouldActivateOnSelect(
+                engineId = SpeechEngineId.POCKET_ENGLISH,
+                isSupertonicInstalled = false,
+                isPocketInstalled = false,
+                isPocketRamEligible = false,
+                isPocketEnglishInstalled = true,
+                pocketRuntimeFallbackActive = true
             )
         )
     }

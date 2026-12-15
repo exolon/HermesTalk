@@ -13,8 +13,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +51,7 @@ import org.hermestalk.aac.audio.DualChannelAudioRouter
 import org.hermestalk.aac.audio.GreekVoiceInfo
 import org.hermestalk.aac.audio.GreekVoiceStatus
 import org.hermestalk.aac.audio.PocketEnglishVoicePresets
+import org.hermestalk.aac.audio.PocketFallbackNotice
 import org.hermestalk.aac.audio.PocketVoicePresets
 import org.hermestalk.aac.audio.PrewarmProgress
 import org.hermestalk.aac.audio.SpeechEngineId
@@ -71,12 +78,15 @@ fun VoicesSpeechTab(
     pocketPackState: VoicePackUiState,
     pocketEnglishPackState: VoicePackUiState = VoicePackUiState(),
     isPocketRamEligible: Boolean,
+    pocketFallbackNotice: PocketFallbackNotice? = null,
     prewarmProgress: PrewarmProgress,
     cacheSizeBytes: Long,
     lastLatency: SynthesisLatencyInfo?,
     speechRate: Float,
     speechPitch: Float,
     dualChannelAudioPreviewEnabled: Boolean = false,
+    folderNavSoundEnabled: Boolean = true,
+    deviceAlertsEnabled: Boolean = true,
     onSelectVoice: (String) -> Unit,
     onSelectEnglishVoice: (String) -> Unit = {},
     onSelectSpeechEngine: (String) -> Unit,
@@ -86,11 +96,15 @@ fun VoicesSpeechTab(
     onStartVoicePackDownload: (String) -> Unit,
     onCancelVoicePackDownload: (String) -> Unit,
     onDeleteVoicePack: (String) -> Unit,
+    onDismissPocketFallbackNotice: () -> Unit = {},
     onClearAudioCache: () -> Unit,
     onSpeechRateChange: (Float) -> Unit,
     onSpeechPitchChange: (Float) -> Unit,
     onResetSpeechTuning: () -> Unit,
     onDualChannelAudioPreviewChange: (Boolean) -> Unit = {},
+    onFolderNavSoundChange: (Boolean) -> Unit = {},
+    onDeviceAlertsEnabledChange: (Boolean) -> Unit = {},
+    onEnterEditMode: () -> Unit = {},
     onTestGreekVoice: () -> Unit,
     onTestEnglishVoice: () -> Unit = {}
 ) {
@@ -102,15 +116,18 @@ fun VoicesSpeechTab(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text(
-            text = stringResource(R.string.voices_intro),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (pocketFallbackNotice != null) {
+            PocketRuntimeFallbackBanner(
+                notice = pocketFallbackNotice,
+                onDismiss = onDismissPocketFallbackNotice
+            )
+        }
 
         // Group 1: Engine Selector + Active Single-Engine Panel (T15 preserved)
         SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_group_voice_engine),
+            title = stringResource(R.string.settings_section_voices_engine_title),
+            subtitle = stringResource(R.string.settings_section_voices_engine_sub),
+            sectionIcon = Icons.AutoMirrored.Rounded.VolumeUp,
             items = listOf(
                 {
                     SpeechEngineSelectorCard(
@@ -120,6 +137,7 @@ fun VoicesSpeechTab(
                         pocketInstalled = pocketPackState.isInstalled,
                         pocketEnglishInstalled = pocketEnglishPackState.isInstalled,
                         isPocketRamEligible = isPocketRamEligible,
+                        pocketRuntimeFallbackActive = pocketFallbackNotice != null,
                         onViewEngine = { viewedEngineId = it },
                         onSelectSpeechEngine = onSelectSpeechEngine
                     )
@@ -279,9 +297,108 @@ fun VoicesSpeechTab(
             }
         }
         SettingsSegmentedGroup(
-            title = stringResource(R.string.settings_group_speech_tuning),
+            title = stringResource(R.string.settings_section_voices_tuning_title),
+            subtitle = stringResource(R.string.settings_section_voices_tuning_sub),
+            sectionIcon = Icons.Rounded.GraphicEq,
             items = tuningItems
         )
+
+        // Group 3: Custom Pronunciation, Folder Sound & Device Alerts (F02 / F34 / F84)
+        SettingsSegmentedGroup(
+            title = stringResource(R.string.settings_section_voices_extras_title),
+            subtitle = stringResource(R.string.settings_section_voices_extras_sub),
+            sectionIcon = Icons.Rounded.RecordVoiceOver,
+            items = listOf(
+                {
+                    PronunciationCustomSpeechCard(onEnterEditMode = onEnterEditMode)
+                },
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.voice_folder_nav_sound_title),
+                        subtitle = stringResource(R.string.voice_folder_nav_sound_desc),
+                        checked = folderNavSoundEnabled,
+                        onCheckedChange = onFolderNavSoundChange
+                    )
+                },
+                {
+                    SwitchSettingsCard(
+                        title = stringResource(R.string.board_device_alerts_title),
+                        subtitle = stringResource(R.string.board_device_alerts_desc),
+                        checked = deviceAlertsEnabled,
+                        onCheckedChange = onDeviceAlertsEnabledChange
+                    )
+                }
+            )
+        )
+    }
+}
+
+@Composable
+private fun PocketRuntimeFallbackBanner(
+    notice: PocketFallbackNotice,
+    onDismiss: () -> Unit
+) {
+    val fallbackName = when (notice.fallbackEngineId) {
+        SpeechEngineId.SUPERTONIC -> stringResource(R.string.voice_engine_supertonic)
+        else -> stringResource(R.string.voice_engine_system)
+    }
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.WarningAmber,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.size(22.dp)
+            )
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = stringResource(R.string.voice_pack_fallback_notice_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+                Text(
+                    text = stringResource(R.string.voice_pack_fallback_notice_body, fallbackName),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+            }
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.whats_new_dismiss))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PronunciationCustomSpeechCard(
+    onEnterEditMode: () -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    ActionSettingsCard(
+        title = stringResource(R.string.voice_pronunciation_card_title),
+        subtitle = stringResource(R.string.voice_pronunciation_card_desc),
+        tabBadgeRes = tabBadgeRes,
+        onJumpToTab = onJumpToTab
+    ) { buttonModifier ->
+        FilledTonalButton(onClick = onEnterEditMode, modifier = buttonModifier) {
+            Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(stringResource(R.string.board_enter_edit_mode))
+        }
     }
 }
 
@@ -294,6 +411,7 @@ internal fun SpeechEngineSelectorCard(
     pocketInstalled: Boolean,
     pocketEnglishInstalled: Boolean = false,
     isPocketRamEligible: Boolean,
+    pocketRuntimeFallbackActive: Boolean = false,
     onViewEngine: (String) -> Unit,
     onSelectSpeechEngine: (String) -> Unit,
     @StringRes tabBadgeRes: Int? = null,
@@ -317,7 +435,8 @@ internal fun SpeechEngineSelectorCard(
                                 isSupertonicInstalled = supertonicInstalled,
                                 isPocketInstalled = pocketInstalled,
                                 isPocketRamEligible = isPocketRamEligible,
-                                isPocketEnglishInstalled = pocketEnglishInstalled
+                                isPocketEnglishInstalled = pocketEnglishInstalled,
+                                pocketRuntimeFallbackActive = pocketRuntimeFallbackActive
                             )
                         ) {
                             onSelectSpeechEngine(engineId)

@@ -26,7 +26,7 @@ internal class QuickAddHandler(
 ) {
     private var searchJob: Job? = null
 
-    fun open(initialFolderBoardId: String? = null) {
+    fun open(initialFolderBoardId: String? = null, initialWordText: String? = null) {
         val state = uiState.value
         val boardset = state.boardset ?: return
         val folders = QuickAddWordEngine.listTargetFolders(boardset)
@@ -34,6 +34,7 @@ internal class QuickAddHandler(
             ?: state.currentBoardId?.takeIf { id -> folders.any { it.boardId == id } }
             ?: boardset.rootBoardId
         val defaultStyle = folders.firstOrNull { it.boardId == defaultFolderId }?.suggestedStyleId
+        val cleanedPrefill = initialWordText?.trim().orEmpty()
 
         uiState.update {
             it.copy(
@@ -41,10 +42,14 @@ internal class QuickAddHandler(
                 isFindWordOpen = false,
                 quickAddWord = QuickAddWordState(
                     isOpen = true,
+                    wordText = cleanedPrefill,
                     targetBoardId = defaultFolderId,
                     styleId = defaultStyle
                 )
             )
+        }
+        if (cleanedPrefill.isNotEmpty()) {
+            updateWordText(cleanedPrefill)
         }
     }
 

@@ -46,6 +46,11 @@ data class PrewarmProgress(
     val total: Int = 0
 )
 
+data class PocketFallbackNotice(
+    val failedPackId: String,
+    val fallbackEngineId: String
+)
+
 data class SpeechState(
     val isSpeaking: Boolean = false,
     val activeWordIndex: Int? = null,
@@ -63,6 +68,7 @@ data class SpeechState(
     val pocketPackState: VoicePackUiState = VoicePackUiState(),
     val pocketEnglishPackState: VoicePackUiState = VoicePackUiState(),
     val isPocketRamEligible: Boolean = true,
+    val pocketFallbackNotice: PocketFallbackNotice? = null,
     val prewarmProgress: PrewarmProgress = PrewarmProgress(),
     val cacheSizeBytes: Long = 0L
 )
@@ -119,6 +125,8 @@ interface TtsSpeaker {
     fun deleteVoicePack(packId: String)
 
     fun clearAudioCache()
+
+    fun dismissPocketFallbackNotice() {}
 
     fun refreshVoiceStatus()
 

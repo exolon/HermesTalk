@@ -37,17 +37,17 @@ class NeuralSpeechGuardsAndPrewarmTest {
     }
 
     @Test
-    fun ramGateBlocksPocketPackBelowThresholdAndEnablesAtOrAboveThreshold() {
+    fun ramGateEvaluatesSoftThresholdAt4800MiBAndFallsBackOnRuntimeFailure() {
         assertFalse(DeviceRamGate.isPocketEligible(0L))
         assertFalse(DeviceRamGate.isPocketEligible(4_000_000_000L))
-        assertFalse(DeviceRamGate.isPocketEligible(5_499_999_999L))
-        assertTrue(DeviceRamGate.isPocketEligible(5_500_000_000L))
-        assertTrue(DeviceRamGate.isPocketEligible(6_000_000_000L))
+        assertFalse(DeviceRamGate.isPocketEligible(DeviceRamGate.MIN_POCKET_RAM_BYTES - 1L))
+        assertTrue(DeviceRamGate.isPocketEligible(DeviceRamGate.MIN_POCKET_RAM_BYTES))
+        assertTrue(DeviceRamGate.isPocketEligible(5_200L * 1024L * 1024L))
         assertTrue(DeviceRamGate.isPocketEligible(8_000_000_000L))
 
-        // Even if Pocket files exist, < 5.5 GB RAM must resolve to System TTS
+        // F82 soft gate: installed Pocket remains selectable below 4,800 MiB until a runtime failure occurs
         assertEquals(
-            SpeechEngineId.SYSTEM,
+            SpeechEngineId.POCKET_GREEK,
             SpeechEngineId.resolveEffectiveEngineId(
                 requestedEngineId = SpeechEngineId.POCKET_GREEK,
                 isSupertonicInstalled = false,
@@ -55,13 +55,25 @@ class NeuralSpeechGuardsAndPrewarmTest {
                 isPocketRamEligible = false
             )
         )
+        // Runtime OOM / init failure triggers automatic fallback (Supertonic 3 if installed, else System TTS)
         assertEquals(
-            SpeechEngineId.POCKET_GREEK,
+            SpeechEngineId.SUPERTONIC,
+            SpeechEngineId.resolveEffectiveEngineId(
+                requestedEngineId = SpeechEngineId.POCKET_GREEK,
+                isSupertonicInstalled = true,
+                isPocketInstalled = true,
+                isPocketRamEligible = false,
+                pocketRuntimeFallbackActive = true
+            )
+        )
+        assertEquals(
+            SpeechEngineId.SYSTEM,
             SpeechEngineId.resolveEffectiveEngineId(
                 requestedEngineId = SpeechEngineId.POCKET_GREEK,
                 isSupertonicInstalled = false,
                 isPocketInstalled = true,
-                isPocketRamEligible = true
+                isPocketRamEligible = false,
+                pocketRuntimeFallbackActive = true
             )
         )
     }

@@ -205,6 +205,7 @@ class CommunicatorViewModel(
                         pocketPackState = speech.pocketPackState,
                         pocketEnglishPackState = speech.pocketEnglishPackState,
                         isPocketRamEligible = speech.isPocketRamEligible,
+                        pocketFallbackNotice = speech.pocketFallbackNotice,
                         prewarmProgress = speech.prewarmProgress,
                         cacheSizeBytes = speech.cacheSizeBytes,
                         lastSynthesisLatency = speech.lastLatency,
@@ -316,6 +317,7 @@ class CommunicatorViewModel(
                         autoReturnEnabled = defaults.autoReturn,
                         themeMode = themeMode,
                         oledTrueBlack = loaded.profile.oledTrueBlack,
+                        caregiverPreset = loaded.profile.caregiverPreset,
                         fullScreenHideStatusBar = loaded.profile.fullScreenHideStatusBar,
                         folderNavSoundEnabled = loaded.profile.folderNavSoundEnabled,
                         keyboardLayout = kbLayout,
@@ -709,8 +711,13 @@ class CommunicatorViewModel(
         }
     }
 
-    // --- Rapid Quick Add to Folder Sheet (F66) ---
-    fun openQuickAddWord(initialFolderBoardId: String? = null) = quickAddHandler.open(initialFolderBoardId)
+    // --- Rapid Quick Add to Folder Sheet (F66 / F83) ---
+    fun openQuickAddWord(initialFolderBoardId: String? = null, initialWordText: String? = null) =
+        quickAddHandler.open(initialFolderBoardId, initialWordText)
+    fun openQuickAddFromFindWord(wordText: String) {
+        _uiState.update { it.copy(isFindWordOpen = false) }
+        quickAddHandler.open(initialFolderBoardId = null, initialWordText = wordText)
+    }
     fun dismissQuickAddWord() = quickAddHandler.dismiss()
     fun updateQuickAddWordText(word: String) = quickAddHandler.updateWordText(word)
     fun selectQuickAddFolder(boardId: String, suggestedStyleId: String?) = quickAddHandler.selectTargetFolder(boardId, suggestedStyleId)
@@ -773,7 +780,7 @@ class CommunicatorViewModel(
     fun closeSymbolPicker() = editorHandler.closeSymbolPicker()
     fun jumpToSymbolPacksFromPicker() {
         editorHandler.closeSymbolPicker()
-        openCaregiverSheet(CaregiverSettingsTab.SYMBOLS)
+        openCaregiverSheet(CaregiverSettingsTab.BOARDS_VOCABULARY)
     }
     fun updateSymbolSearchQuery(query: String) = editorHandler.updateSymbolSearchQuery(query)
     fun updateSymbolPackFilter(packFilter: String?) = editorHandler.updateSymbolPackFilter(packFilter)
@@ -1041,7 +1048,7 @@ class CommunicatorViewModel(
         if (shouldOpen) speakStrip()
     }
     fun dismissFlipBanner() = _uiState.update { it.copy(isBannerFlipped = false) }
-    fun unlockCaregiverAndOpenSettings(initialTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARD_DISPLAY) {
+    fun unlockCaregiverAndOpenSettings(initialTab: CaregiverSettingsTab = CaregiverSettingsTab.GENERAL) {
         val nextLock = CaregiverLockPolicy.onHoldUnlockCompleted(_uiState.value.caregiverLockState)
         _uiState.update { it.copy(isCaregiverSessionUnlocked = nextLock.isSessionUnlocked) }
         openCaregiverSheet(initialTab)
@@ -1065,7 +1072,7 @@ class CommunicatorViewModel(
         }
     }
 
-    fun openCaregiverSheet(initialTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARD_DISPLAY) {
+    fun openCaregiverSheet(initialTab: CaregiverSettingsTab = CaregiverSettingsTab.GENERAL) {
         ttsSpeaker.refreshVoiceStatus()
         symbolLibrary?.refreshPacks()
         appUpdateChecker.checkForUpdates(manual = false)
@@ -1089,6 +1096,7 @@ class CommunicatorViewModel(
     fun setAutoReturnEnabled(enabled: Boolean) = settingsHandler.setAutoReturnEnabled(enabled)
     fun setThemeMode(mode: ThemeMode) = settingsHandler.setThemeMode(mode)
     fun setOledTrueBlack(enabled: Boolean) = settingsHandler.setOledTrueBlack(enabled)
+    fun setCaregiverPreset(preset: String) = settingsHandler.setCaregiverPreset(preset)
     fun setFullScreenHideStatusBar(enabled: Boolean) = settingsHandler.setFullScreenHideStatusBar(enabled)
     fun setFolderNavSoundEnabled(enabled: Boolean) = settingsHandler.setFolderNavSoundEnabled(enabled)
     fun setKeyboardLayout(layout: GreekKeyboardLayout) = settingsHandler.setKeyboardLayout(layout)
@@ -1123,6 +1131,7 @@ class CommunicatorViewModel(
     fun startVoicePackDownload(packId: String) = ttsSpeaker.startVoicePackDownload(packId)
     fun cancelVoicePackDownload(packId: String) = ttsSpeaker.cancelVoicePackDownload(packId)
     fun deleteVoicePack(packId: String) = settingsHandler.deleteVoicePack(packId)
+    fun dismissPocketFallbackNotice() = ttsSpeaker.dismissPocketFallbackNotice()
     fun clearAudioCache() = ttsSpeaker.clearAudioCache()
     fun testGreekVoice() = ttsSpeaker.speakWord("Γεια! Αυτή είναι η φωνή μου.")
     fun testEnglishVoice() = ttsSpeaker.speakWord("Hello, I am ready to talk.")

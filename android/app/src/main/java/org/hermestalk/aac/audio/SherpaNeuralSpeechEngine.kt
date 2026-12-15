@@ -40,7 +40,13 @@ class SherpaNeuralSpeechEngine(
     private val focusLifecycle: AudioFocusLifecycle,
     private val scope: CoroutineScope,
     private val onCacheMutated: () -> Unit = {},
-    private val onSpeechFinished: () -> Unit = {}
+    private val onSpeechFinished: () -> Unit = {},
+    private val onRuntimeEngineFailure: (
+        failedPackId: String,
+        language: String,
+        fullText: String,
+        wordCount: Int
+    ) -> Unit = { _, _, _, _ -> }
 ) : SpeechEngine {
 
     @Volatile
@@ -244,6 +250,9 @@ class SherpaNeuralSpeechEngine(
                 val elapsedMs = ((System.nanoTime() - tStart) / 1_000_000L).coerceAtLeast(1L)
                 if (audioToPlay == null) {
                     _state.update { it.copy(isSpeaking = false, activeWordIndex = null) }
+                    if (SpeechEngineId.isPocket(targetPackId)) {
+                        onRuntimeEngineFailure(targetPackId, language, fullText, wordCount)
+                    }
                     return@launch
                 }
 
@@ -272,10 +281,14 @@ class SherpaNeuralSpeechEngine(
                     preferredDevice = preferredDevice,
                     audioAttributesOverride = audioAttributesOverride
                 )
-            } catch (_: CancellationException) {
+            } catch (cancel: CancellationException) {
                 pcmPlayer.stop()
-            } catch (_: Exception) {
+                throw cancel
+            } catch (_: Throwable) {
                 pcmPlayer.stop()
+                if (SpeechEngineId.isPocket(targetPackId)) {
+                    onRuntimeEngineFailure(targetPackId, language, fullText, wordCount)
+                }
             } finally {
                 if (focusAcquired) {
                     focusLifecycle.onUtteranceDone(utteranceId)
@@ -360,7 +373,7 @@ class SherpaNeuralSpeechEngine(
         text: String,
         language: String
     ): CachedPcmAudio? = withContext(jniDispatcher) {
-        runCatching {
+        try {
             val tts = ensureModelLoadedOnJniThread(packId) ?: return@withContext null
             val genConfig = SherpaModelConfigFactory.buildGenerationConfig(
                 packId = packId,
@@ -378,7 +391,13 @@ class SherpaNeuralSpeechEngine(
             audioCache.put(packId, voiceKey, text, pcm16, generated.sampleRate, language)
             onCacheMutated()
             CachedPcmAudio(pcm16 = pcm16, sampleRate = generated.sampleRate)
-        }.getOrNull()
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Throwable) {
+            // Safely catch OutOfMemoryError, UnsatisfiedLinkError, and runtime synthesis failures (F82)
+            releaseLoadedModelOnJniThread()
+            null
+        }
     }
 
     private fun loadReferenceVoiceOnJniThread(packId: String, voiceId: String): Pair<FloatArray, Int>? {

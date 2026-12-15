@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -39,6 +40,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -361,6 +363,8 @@ internal fun NeuralEnginePanel(
     onTestVoice: () -> Unit,
     testButtonLabel: String? = null
 ) {
+    var showLowRamConfirmDialog by remember { mutableStateOf(false) }
+
     SettingsCard {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -392,25 +396,25 @@ internal fun NeuralEnginePanel(
 
             if (!isRamEligible && ramGateReason != null) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f),
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.85f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Memory,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = ramGateReason,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -468,8 +472,10 @@ internal fun NeuralEnginePanel(
                         )
                     }
                     Button(
-                        onClick = onStartDownload,
-                        enabled = isRamEligible,
+                        onClick = {
+                            if (isRamEligible) onStartDownload() else showLowRamConfirmDialog = true
+                        },
+                        enabled = true,
                         modifier = Modifier.compactActionButtonWidth(maxWidth = 320.dp)
                     ) {
                         Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -608,5 +614,29 @@ internal fun NeuralEnginePanel(
                 }
             }
         }
+    }
+
+    if (showLowRamConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showLowRamConfirmDialog = false },
+            icon = { Icon(Icons.Rounded.Warning, contentDescription = null) },
+            title = { Text(stringResource(R.string.voice_pack_soft_ram_dialog_title)) },
+            text = { Text(stringResource(R.string.voice_pack_soft_ram_dialog_body)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLowRamConfirmDialog = false
+                        onStartDownload()
+                    }
+                ) {
+                    Text(stringResource(R.string.voice_pack_soft_ram_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLowRamConfirmDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }
