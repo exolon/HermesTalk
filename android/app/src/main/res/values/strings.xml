@@ -721,4 +721,66 @@
     <string name="settings_section_credits_about_sub">App version, offline-first privacy pledge, and manual Google Play update checks.</string>
     <string name="settings_section_credits_team_sub">Clinical supervision, engineering contributors, and independent Quokka security audit.</string>
     <string name="settings_section_credits_licenses_sub">Open-source software, symbol library, and neural voice model attributions.</string>
+
+    <!-- Build 32 (v1.6.2): Dedicated Boards Manager, Built-in Library, Empty Board & Clean Switcher -->
+    <string name="changelog_v162">• Dedicated Boards Manager: Replaced "Switch Routine/Context" with a clear Boards screen separating your editable My Boards from read-only Built-in Library templates (Core Vocabularies and Routines &amp; Places).\n• New Empty Board &amp; Board Actions: Create custom zero-tile boards with your chosen grid size and language, rename, duplicate, export (.obz), or safely delete boards.\n• Cleaned-Up Quick Switcher &amp; Empty-Board Guidance: Switch Board now lists only your own boards with direct access to Boards Manager, and empty boards show a clear prompt to open Edit Mode.</string>
+
+    <string name="boards_nav_title">Boards</string>
+    <string name="boards_nav_active">Active: %1$s</string>
+    <string name="boards_nav_hint">Manage your boards or add from built-in templates</string>
+    <string name="boards_new_empty_button">+ New Empty Board</string>
+    <string name="boards_section_my_boards">My Boards</string>
+    <string name="boards_section_my_boards_sub">Your editable boards. Tap any board to activate it; edits stay saved per board.</string>
+    <string name="boards_section_builtin">Built-in Library</string>
+    <string name="boards_section_builtin_sub">Adding a template creates a new editable copy in My Boards and leaves the original untouched.</string>
+    <string name="boards_cat_core">Core Vocabularies</string>
+    <string name="boards_cat_routines">Routines &amp; Places</string>
+    <string name="boards_active_badge">Active</string>
+    <string name="boards_grid_tiles_meta">%1$d×%2$d · %3$d tiles</string>
+    <string name="boards_add_and_use">Add &amp; Use</string>
+    <string name="boards_menu_more_cd">Board options</string>
+    <string name="boards_action_rename">Rename</string>
+    <string name="boards_action_duplicate">Duplicate</string>
+    <string name="boards_action_export">Export</string>
+    <string name="boards_action_delete">Delete</string>
+    <string name="boards_delete_last_hint">At least one board is required</string>
+
+    <string name="board_tpl_l1_title">Early Starter — Level 1</string>
+    <string name="board_tpl_l1_desc">Large 3×3 grid with 6 pinned core words and 4 everyday folders.</string>
+    <string name="board_tpl_l2_title">Core + Fringe — Level 2</string>
+    <string name="board_tpl_l2_desc">Balanced 4×5 grid with core verbs, descriptors, and 7 themed folders.</string>
+    <string name="board_tpl_l3_title">Expanding Greek — Level 3</string>
+    <string name="board_tpl_l3_desc">Rich 5×6 grid with pronouns, questions, adjectives, and 9 full folders.</string>
+    <string name="board_tpl_en_l2_title">English — Core + Fringe</string>
+    <string name="board_tpl_en_l2_desc">Complete 4×5 English board with 6 pinned core words and 7 everyday folders.</string>
+    <string name="board_tpl_car_travel_title">Car &amp; Travel</string>
+    <string name="board_tpl_car_travel_desc">High-contrast 3×3 travel board (stop/toilet, water, hungry, music, help).</string>
+
+    <string name="boards_new_dialog_title">New Empty Board</string>
+    <string name="boards_new_name_label">Board Name</string>
+    <string name="boards_new_name_placeholder">e.g. School, Home, Therapy…</string>
+    <string name="boards_new_grid_label">Starting Grid Size</string>
+    <string name="boards_new_language_label">Language</string>
+    <string name="boards_new_create_action">Create Board</string>
+
+    <string name="boards_rename_dialog_title">Rename Board</string>
+    <string name="boards_delete_dialog_title">Delete “%1$s”?</string>
+    <string name="boards_delete_dialog_body">This permanently removes this board and its custom tiles from My Boards. Built-in templates remain available in the library.</string>
+    <string name="boards_delete_dialog_body_active">This board is currently active. Another board in My Boards will be activated automatically before deleting “%1$s”.</string>
+
+    <string name="boards_notice_template_added">Added to My Boards and activated</string>
+    <string name="boards_notice_empty_created">Empty board created and activated</string>
+    <string name="boards_notice_renamed">Board renamed</string>
+    <string name="boards_notice_duplicated">Board duplicated in My Boards</string>
+    <string name="boards_notice_deleted">Board deleted</string>
+    <string name="boards_notice_delete_blocked">Cannot delete the last remaining board</string>
+    <string name="boards_notice_export_ok">Board exported (.obz)</string>
+
+    <string name="board_switcher_title">Switch Board</string>
+    <string name="board_switcher_subtitle">Choose one of your saved boards to activate immediately.</string>
+    <string name="board_switcher_manage_cta">Manage Boards &amp; Templates…</string>
+
+    <string name="empty_board_state_message">This board has no tiles yet. Open Edit Mode to add your first symbol.</string>
+    <string name="empty_board_open_edit_mode">Open Edit Mode</string>
+    <string name="empty_board_hold_to_unlock_edit">Hold 2s to Unlock &amp; Edit</string>
 </resources>

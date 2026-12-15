@@ -126,7 +126,19 @@ class CommunicatorViewModel(
         loadPackBlob = { p, s -> symbolLibrary?.loadRawBlob(p, s) },
         saveTileCustomizations = saveTileCustomizations,
         saveProfile = saveProfile,
-        onBoardsetReplaced = { loaded, cust -> applyLoadedBoardset(loaded, cust, initializeSpeechFromProfile = false) }
+        onBoardsetReplaced = { loaded, cust ->
+            applyLoadedBoardset(loaded, cust, initializeSpeechFromProfile = false)
+            boardsManagerHandler.refreshMyBoards()
+        }
+    )
+    private val boardsManagerHandler = BoardsManagerHandler(
+        scope = viewModelScope,
+        uiState = _uiState,
+        boardsetOps = boardsetOps,
+        loadPackBlob = { p, s -> symbolLibrary?.loadRawBlob(p, s) },
+        onBoardsetActivated = { loaded, cust ->
+            applyLoadedBoardset(loaded, cust, initializeSpeechFromProfile = false)
+        }
     )
     private val settingsHandler = SettingsPreferencesHandler(
         scope = viewModelScope,
@@ -171,6 +183,7 @@ class CommunicatorViewModel(
         keyboardHandler.initializeAsync()
         loadInitialSentenceHistory()
         backupHandler.refreshSavedRoutines()
+        boardsManagerHandler.refreshMyBoards()
         loadInitialBoardset()
     }
 
@@ -865,9 +878,9 @@ class CommunicatorViewModel(
     fun undoBatchSymbolApply() = backupHandler.undoBatchApply()
     fun dismissBatchApplySummary() = _uiState.update { it.copy(batchApplySummary = null) }
 
-    // --- Caregiver Routine / Context Quick-Switcher (F32) ---
+    // --- Quick Board Switcher & Boards Manager ---
     fun openRoutineSwitcher() {
-        backupHandler.refreshSavedRoutines()
+        boardsManagerHandler.refreshMyBoards()
         _uiState.update {
             it.copy(
                 isCaregiverSheetOpen = false,
@@ -877,6 +890,45 @@ class CommunicatorViewModel(
         }
     }
     fun dismissRoutineSwitcher() = _uiState.update { it.copy(isRoutineSwitcherOpen = false) }
+    fun openBoardsManagerFromSwitcher() {
+        boardsManagerHandler.refreshMyBoards()
+        ttsSpeaker.refreshVoiceStatus()
+        symbolLibrary?.refreshPacks()
+        _uiState.update {
+            it.copy(
+                isRoutineSwitcherOpen = false,
+                isCaregiverSheetOpen = true,
+                caregiverSettingsTab = CaregiverSettingsTab.BOARDS_VOCABULARY,
+                isBoardsManagerOpen = true
+            )
+        }
+    }
+    fun openBoardsManagerInSettings() {
+        boardsManagerHandler.refreshMyBoards()
+        _uiState.update {
+            it.copy(
+                caregiverSettingsTab = CaregiverSettingsTab.BOARDS_VOCABULARY,
+                isBoardsManagerOpen = true
+            )
+        }
+    }
+    fun closeBoardsManagerInSettings() = _uiState.update { it.copy(isBoardsManagerOpen = false) }
+    fun activateUserBoard(boardId: String) = boardsManagerHandler.activateBoard(boardId)
+    fun addBoardFromBuiltInTemplate(templateId: String, localizedTitle: String?) =
+        boardsManagerHandler.addBoardFromTemplate(templateId, localizedTitle)
+    fun createEmptyUserBoard(name: String, gridRows: Int, gridColumns: Int, language: String) =
+        boardsManagerHandler.createEmptyBoard(name, gridRows, gridColumns, language)
+    fun renameUserBoard(boardId: String, newName: String) = boardsManagerHandler.renameBoard(boardId, newName)
+    fun duplicateUserBoard(boardId: String) = boardsManagerHandler.duplicateBoard(boardId)
+    fun deleteUserBoard(boardId: String) = boardsManagerHandler.deleteBoard(boardId)
+    fun exportUserBoardToStream(boardId: String, outputStream: OutputStream) =
+        boardsManagerHandler.exportBoardToStream(boardId, outputStream)
+    fun consumeBoardsManagerNotice() = boardsManagerHandler.consumeNotice()
+    fun unlockCaregiverAndEnterEditMode() {
+        val nextLock = CaregiverLockPolicy.onHoldUnlockCompleted(_uiState.value.caregiverLockState)
+        _uiState.update { it.copy(isCaregiverSessionUnlocked = nextLock.isSessionUnlocked) }
+        enterEditMode()
+    }
     fun saveCurrentBoardAsRoutine(name: String) = backupHandler.saveCurrentBoardAsRoutine(name)
     fun switchToBuiltInRoutine(starterId: String) = backupHandler.switchToBuiltInRoutine(starterId)
     fun switchToSavedRoutine(routineId: String) = backupHandler.switchToSavedRoutine(routineId)
@@ -1063,6 +1115,7 @@ class CommunicatorViewModel(
             it.copy(
                 isCaregiverSessionUnlocked = nextLock.isSessionUnlocked,
                 isCaregiverSheetOpen = false,
+                isBoardsManagerOpen = false,
                 isRoutineSwitcherOpen = false,
                 isFindWordOpen = false,
                 isExploreMode = false,
@@ -1084,8 +1137,19 @@ class CommunicatorViewModel(
             )
         }
     }
-    fun selectCaregiverTab(tab: CaregiverSettingsTab) = _uiState.update { it.copy(caregiverSettingsTab = tab) }
-    fun closeCaregiverSheet() = _uiState.update { it.copy(isCaregiverSheetOpen = false, backupFeedback = null) }
+    fun selectCaregiverTab(tab: CaregiverSettingsTab) = _uiState.update {
+        it.copy(
+            caregiverSettingsTab = tab,
+            isBoardsManagerOpen = if (tab != CaregiverSettingsTab.BOARDS_VOCABULARY) false else it.isBoardsManagerOpen
+        )
+    }
+    fun closeCaregiverSheet() = _uiState.update {
+        it.copy(
+            isCaregiverSheetOpen = false,
+            isBoardsManagerOpen = false,
+            backupFeedback = null
+        )
+    }
     fun dismissWhatsNewBanner() = settingsHandler.dismissWhatsNewBanner(currentVersionCode)
     fun checkForUpdatesManually() = appUpdateChecker.checkForUpdates(manual = true)
     fun startFlexibleAppUpdate(activity: Activity): Boolean = appUpdateChecker.startFlexibleUpdate(activity)
@@ -1187,7 +1251,10 @@ class CommunicatorViewModel(
         val rootBoard = boardset.boardsById[boardset.rootBoardId]
         val coreBoard = rootBoard?.extHermesPinnedCoreBoardId?.let { boardset.boardsById[it] }
         ttsSpeaker.updatePrewarmBoards(coreBoard = coreBoard, homeBoard = rootBoard)
-        viewModelScope.launch { runCatching { boardsetOps.saveBoardset(boardset) } }
+        viewModelScope.launch {
+            runCatching { boardsetOps.saveBoardset(boardset) }
+            boardsManagerHandler.refreshMyBoards()
+        }
     }
 
     private fun persistCurrentCustomizations() {

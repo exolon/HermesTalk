@@ -92,11 +92,11 @@ object SettingsSearchCatalog {
         SettingsSearchEntry(
             id = SettingCardId.ROUTINE_SWITCHER,
             tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
-            titleEn = "Switch Routine / Context",
-            titleEl = "Εναλλαγή Ρουτίνας / Πλαισίου",
-            descEn = "Quickly switch between Home, Car / Travel, English, or saved custom routine board snapshots.",
-            descEl = "Γρήγορη εναλλαγή μεταξύ Αρχικής, Αυτοκινήτου, Αγγλικών ή αποθηκευμένων ρουτινών πίνακα.",
-            keywords = listOf("routine", "context", "switch", "morning", "afternoon", "evening", "travel", "snapshot", "ρουτινα", "εναλλαγη", "πλαισιο", "ταξιδι", "πρωι", "απογευμα")
+            titleEn = "Boards (My Boards & Built-in Library)",
+            titleEl = "Πίνακες (Οι Πίνακές μου & Έτοιμοι Πίνακες)",
+            descEn = "Manage your boards, create a new empty board, or add from built-in templates.",
+            descEl = "Διαχειριστείτε τους πίνακές σας, δημιουργήστε νέο κενό πίνακα ή προσθέστε από έτοιμους.",
+            keywords = listOf("board", "boards", "my boards", "library", "template", "empty", "new", "switch", "routine", "context", "car", "travel", "english", "πινακες", "πινακας", "ετοιμοι", "κενος", "νεος", "ρουτινα", "εναλλαγη", "ταξιδι")
         ),
         SettingsSearchEntry(
             id = SettingCardId.FIND_WORD,
@@ -155,11 +155,11 @@ object SettingsSearchCatalog {
         SettingsSearchEntry(
             id = SettingCardId.STARTER_BOARDSET,
             tab = CaregiverSettingsTab.BOARDS_VOCABULARY,
-            titleEn = "Starter Boardsets (Greek & English)",
-            titleEl = "Πίνακες Εκκίνησης (Ελληνικά & Αγγλικά)",
-            descEn = "Switch between Greek Levels 1–3, Car / Travel, and English Core + Fringe (4x5).",
-            descEl = "Εναλλαγή μεταξύ Ελληνικών Επιπέδων 1–3, Αυτοκίνητο / Διαδρομή και Αγγλικού Core + Fringe (4x5).",
-            keywords = listOf("starter", "level", "grid", "size", "3x3", "4x5", "5x6", "boardset", "car", "travel", "english", "επιπεδο", "πινακας", "εκκινηση", "πλεγμα", "αυτοκινητο", "διαδρομη", "αγγλικος", "αγγλικα")
+            titleEn = "Built-in Board Library (Greek & English)",
+            titleEl = "Έτοιμοι Πίνακες (Ελληνικά & Αγγλικά)",
+            descEn = "Add editable copies of Greek Levels 1–3, Car & Travel, or English Core + Fringe.",
+            descEl = "Προσθέστε επεξεργάσιμα αντίγραφα των Ελληνικών Επιπέδων 1–3, Αυτοκίνητο & Διαδρομή ή Αγγλικού Core + Fringe.",
+            keywords = listOf("starter", "library", "template", "level", "grid", "size", "3x3", "4x5", "5x6", "boardset", "car", "travel", "english", "επιπεδο", "πινακας", "ετοιμοι", "εκκινηση", "πλεγμα", "αυτοκινητο", "διαδρομη", "αγγλικος", "αγγλικα")
         ),
         SettingsSearchEntry(
             id = SettingCardId.CAREGIVER_LANGUAGE,

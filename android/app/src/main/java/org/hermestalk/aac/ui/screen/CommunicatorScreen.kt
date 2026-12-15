@@ -89,6 +89,7 @@ import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.GridPagerSlicer
 import org.hermestalk.aac.data.repository.HistoryPhraseEntry
 import org.hermestalk.aac.data.repository.SpokenToken
+import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
@@ -271,6 +272,18 @@ fun CommunicatorScreen(
     onDismissFindWord: () -> Unit = {},
     onOpenRoutineSwitcher: () -> Unit = {},
     onDismissRoutineSwitcher: () -> Unit = {},
+    onOpenBoardsManagerFromSwitcher: () -> Unit = {},
+    onOpenBoardsManagerInSettings: () -> Unit = {},
+    onCloseBoardsManagerInSettings: () -> Unit = {},
+    onActivateUserBoard: (boardId: String) -> Unit = {},
+    onAddBoardFromTemplate: (templateId: String, localizedTitle: String) -> Unit = { _, _ -> },
+    onCreateEmptyBoard: (name: String, rows: Int, columns: Int, language: String) -> Unit = { _, _, _, _ -> },
+    onRenameUserBoard: (boardId: String, newName: String) -> Unit = { _, _ -> },
+    onDuplicateUserBoard: (boardId: String) -> Unit = {},
+    onExportUserBoard: (UserBoardRecord) -> Unit = {},
+    onDeleteUserBoard: (boardId: String) -> Unit = {},
+    onConsumeBoardsManagerNotice: () -> Unit = {},
+    onUnlockAndEnterEditMode: () -> Unit = {},
     onSwitchBuiltInRoutine: (starterId: String) -> Unit = {},
     onSwitchSavedRoutine: (routineId: String) -> Unit = {},
     onSaveCurrentBoardAsRoutine: (name: String) -> Unit = {},
@@ -746,6 +759,10 @@ fun CommunicatorScreen(
                                     onResetTileCountdown = onResetTileCountdown,
                                     onReorderTile = onReorderTile,
                                     onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
+                                    canEnterEditDirectly = uiState.caregiverLockState.canOpenSettingsDirectly,
+                                    caregiverHoldDurationMs = holdDurationMs,
+                                    onEnterEditModeDirectly = onEnterEditMode,
+                                    onHoldUnlockAndEnterEditMode = onUnlockAndEnterEditMode,
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxWidth()
@@ -823,6 +840,10 @@ fun CommunicatorScreen(
                                     onResetTileCountdown = onResetTileCountdown,
                                     onReorderTile = onReorderTile,
                                     onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
+                                    canEnterEditDirectly = uiState.caregiverLockState.canOpenSettingsDirectly,
+                                    caregiverHoldDurationMs = holdDurationMs,
+                                    onEnterEditModeDirectly = onEnterEditMode,
+                                    onHoldUnlockAndEnterEditMode = onUnlockAndEnterEditMode,
                                     modifier = Modifier
                                         .weight(if (pinnedCore != null) 0.68f else 1f)
                                         .fillMaxHeight()
@@ -851,6 +872,13 @@ fun CommunicatorScreen(
                 isExploreMode = uiState.isExploreMode,
                 isPrivateMode = uiState.isPrivateMode,
                 activeStarterId = uiState.boardset?.profile?.activeStarterId ?: "starter_el_l2_4x5",
+                activeBoardName = uiState.activeUserBoard?.name
+                    ?: uiState.currentBoard?.name
+                    ?: "",
+                myBoards = uiState.myBoards,
+                activeUserBoardId = uiState.activeUserBoardId,
+                isBoardsManagerOpen = uiState.isBoardsManagerOpen,
+                boardsManagerNotice = uiState.boardsManagerNotice,
                 lastAppliedSymbolPackId = uiState.boardset?.profile?.lastAppliedSymbolPackId,
                 voiceStatus = uiState.voiceStatus,
                 availableVoices = uiState.availableGreekVoices,
@@ -878,6 +906,16 @@ fun CommunicatorScreen(
                 onOpenFindWord = onOpenFindWord,
                 onOpenQuickAddWord = { onOpenQuickAddWord(null) },
                 onOpenRoutineSwitcher = onOpenRoutineSwitcher,
+                onOpenBoardsManager = onOpenBoardsManagerInSettings,
+                onCloseBoardsManager = onCloseBoardsManagerInSettings,
+                onActivateUserBoard = onActivateUserBoard,
+                onAddBoardFromTemplate = onAddBoardFromTemplate,
+                onCreateEmptyBoard = onCreateEmptyBoard,
+                onRenameUserBoard = onRenameUserBoard,
+                onDuplicateUserBoard = onDuplicateUserBoard,
+                onExportUserBoard = onExportUserBoard,
+                onDeleteUserBoard = onDeleteUserBoard,
+                onConsumeBoardsManagerNotice = onConsumeBoardsManagerNotice,
                 onEnterEditMode = onEnterEditMode,
                 onExploreModeChange = onExploreModeChange,
                 onSwitchStarterBoardset = onSwitchStarterBoardset,
@@ -1095,14 +1133,12 @@ fun CommunicatorScreen(
         }
 
         if (uiState.isRoutineSwitcherOpen && boardset != null) {
-            RoutineSwitcherDialog(
-                activeStarterId = boardset.profile.activeStarterId,
-                savedRoutines = uiState.savedRoutines,
+            BoardQuickSwitcherDialog(
+                myBoards = uiState.myBoards,
+                activeBoardId = uiState.activeUserBoardId,
                 isBusy = uiState.isBackupBusy,
-                onSwitchBuiltInRoutine = onSwitchBuiltInRoutine,
-                onSwitchSavedRoutine = onSwitchSavedRoutine,
-                onSaveCurrentAsRoutine = onSaveCurrentBoardAsRoutine,
-                onDeleteSavedRoutine = onDeleteSavedRoutine,
+                onSelectBoard = onActivateUserBoard,
+                onManageBoardsAndTemplates = onOpenBoardsManagerFromSwitcher,
                 onDismiss = onDismissRoutineSwitcher
             )
         }
@@ -1604,7 +1640,7 @@ private fun CaregiverTopBarAccessControl(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.SwapHoriz,
-                            contentDescription = stringResource(R.string.routine_switcher_title),
+                            contentDescription = stringResource(R.string.board_switcher_title),
                             tint = Color(0xFF92400E),
                             modifier = Modifier.size(iconSize)
                         )
@@ -1654,16 +1690,32 @@ private fun CaregiverTopBarAccessControl(
         }
 
         TopBarLockUiState.DIRECT_SETTINGS_NO_LOCK -> {
-            FilledTonalIconButton(
-                onClick = onOpenSettingsDirect,
-                shape = CircleShape,
-                modifier = Modifier.size(if (compact) 38.dp else 44.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Settings,
-                    contentDescription = stringResource(R.string.settings_title),
-                    modifier = Modifier.size(if (compact) 19.dp else 22.dp)
-                )
+                FilledTonalIconButton(
+                    onClick = onOpenRoutineSwitcher,
+                    shape = CircleShape,
+                    modifier = Modifier.size(if (compact) 38.dp else 44.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.SwapHoriz,
+                        contentDescription = stringResource(R.string.board_switcher_title),
+                        modifier = Modifier.size(if (compact) 19.dp else 22.dp)
+                    )
+                }
+                FilledTonalIconButton(
+                    onClick = onOpenSettingsDirect,
+                    shape = CircleShape,
+                    modifier = Modifier.size(if (compact) 38.dp else 44.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = stringResource(R.string.settings_title),
+                        modifier = Modifier.size(if (compact) 19.dp else 22.dp)
+                    )
+                }
             }
         }
     }

@@ -2,8 +2,10 @@ package org.hermestalk.aac.ui.state
 
 import org.hermestalk.aac.board.SavedRoutineSnapshot
 import org.hermestalk.aac.data.repository.BoardsetRepository
+import org.hermestalk.aac.data.repository.DeleteBoardResult
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzImportPreview
+import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.symbols.SymbolBlobPayload
 import org.hermestalk.aac.symbols.TileCustomizations
 import java.io.InputStream
@@ -81,6 +83,35 @@ interface BoardsetPersistenceOps {
         currentCustomizations: TileCustomizations,
         loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
     ): Pair<LoadedBoardset, TileCustomizations>? = null
+
+    // --- My Boards & Built-in Library operations (v1.6.2) ---
+    suspend fun loadMyBoardsSnapshot(): Pair<List<UserBoardRecord>, String> = emptyList<UserBoardRecord>() to ""
+
+    suspend fun activateUserBoard(boardId: String): Pair<LoadedBoardset, TileCustomizations>? = null
+
+    suspend fun addBoardFromTemplate(
+        templateId: String,
+        preferredTitle: String? = null
+    ): Triple<LoadedBoardset, TileCustomizations, UserBoardRecord>? = null
+
+    suspend fun createEmptyUserBoard(
+        name: String,
+        gridRows: Int,
+        gridColumns: Int,
+        language: String
+    ): Triple<LoadedBoardset, TileCustomizations, UserBoardRecord>? = null
+
+    suspend fun renameUserBoard(boardId: String, newName: String): List<UserBoardRecord> = emptyList()
+
+    suspend fun duplicateUserBoard(boardId: String): Pair<UserBoardRecord, List<UserBoardRecord>>? = null
+
+    suspend fun deleteUserBoard(boardId: String): DeleteBoardResult = DeleteBoardResult.BlockedLastBoard
+
+    suspend fun exportBoardByIdToStream(
+        boardId: String,
+        outputStream: OutputStream,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): Boolean = false
 
     companion object {
         val NoOp: BoardsetPersistenceOps = object : BoardsetPersistenceOps {}
@@ -163,6 +194,41 @@ interface BoardsetPersistenceOps {
                     loadPackBlob: suspend (String, String) -> SymbolBlobPayload?
                 ): Pair<LoadedBoardset, TileCustomizations>? =
                     repository.switchToSavedRoutine(routineId, currentBoardset, currentCustomizations, loadPackBlob)
+
+                override suspend fun loadMyBoardsSnapshot(): Pair<List<UserBoardRecord>, String> =
+                    repository.loadMyBoardsSnapshot()
+
+                override suspend fun activateUserBoard(boardId: String): Pair<LoadedBoardset, TileCustomizations>? =
+                    repository.activateUserBoard(boardId)
+
+                override suspend fun addBoardFromTemplate(
+                    templateId: String,
+                    preferredTitle: String?
+                ): Triple<LoadedBoardset, TileCustomizations, UserBoardRecord> =
+                    repository.addBoardFromTemplate(templateId, preferredTitle)
+
+                override suspend fun createEmptyUserBoard(
+                    name: String,
+                    gridRows: Int,
+                    gridColumns: Int,
+                    language: String
+                ): Triple<LoadedBoardset, TileCustomizations, UserBoardRecord> =
+                    repository.createEmptyUserBoard(name, gridRows, gridColumns, language)
+
+                override suspend fun renameUserBoard(boardId: String, newName: String): List<UserBoardRecord> =
+                    repository.renameUserBoard(boardId, newName)
+
+                override suspend fun duplicateUserBoard(boardId: String): Pair<UserBoardRecord, List<UserBoardRecord>>? =
+                    repository.duplicateUserBoard(boardId)
+
+                override suspend fun deleteUserBoard(boardId: String): DeleteBoardResult =
+                    repository.deleteUserBoard(boardId)
+
+                override suspend fun exportBoardByIdToStream(
+                    boardId: String,
+                    outputStream: OutputStream,
+                    loadPackBlob: suspend (String, String) -> SymbolBlobPayload?
+                ): Boolean = repository.exportBoardByIdToStream(boardId, outputStream, loadPackBlob)
             }
     }
 }

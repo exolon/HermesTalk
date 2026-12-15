@@ -182,9 +182,9 @@ class Build30FeaturesTest {
         assertTrue(SettingCardId.CAREGIVER_PRESET in SettingsSearchCatalog.search("therapist").map { it.id })
         assertTrue(SettingCardId.PRONUNCIATION_CUSTOM_SPEECH in SettingsSearchCatalog.search("προφορα").map { it.id })
 
-        // Verify Build 30 changelog entry is at the top
-        val top = AppChangelog.entries.first()
-        assertEquals("1.6.0", top.version)
-        assertEquals(30, top.buildNumber)
+        // Verify Build 30 changelog entry is present
+        val build30 = AppChangelog.entries.first { it.buildNumber == 30 }
+        assertEquals("1.6.0", build30.version)
+        assertEquals(30, build30.buildNumber)
     }
 }

@@ -13,6 +13,7 @@ import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.HistoryPhraseEntry
 import org.hermestalk.aac.data.repository.SpokenToken
+import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
@@ -58,6 +59,7 @@ internal class MainActivityScreenBindings(
     val onSwitchDefaultHomeApp: () -> Unit,
     val onDisableHomeMode: () -> Unit,
     val onExportBackup: () -> Unit,
+    val onExportUserBoard: (UserBoardRecord) -> Unit,
     val onImportBackup: () -> Unit,
     val onExportPdf: (PdfExportLayout, Boolean) -> Unit,
     val onStartUpdateDownload: () -> Unit,
@@ -182,6 +184,17 @@ internal class MainActivityScreenBindings(
     val onDismissFindWord: () -> Unit = viewModel::dismissFindWord
     val onOpenRoutineSwitcher: () -> Unit = viewModel::openRoutineSwitcher
     val onDismissRoutineSwitcher: () -> Unit = viewModel::dismissRoutineSwitcher
+    val onOpenBoardsManagerFromSwitcher: () -> Unit = viewModel::openBoardsManagerFromSwitcher
+    val onOpenBoardsManagerInSettings: () -> Unit = viewModel::openBoardsManagerInSettings
+    val onCloseBoardsManagerInSettings: () -> Unit = viewModel::closeBoardsManagerInSettings
+    val onActivateUserBoard: (String) -> Unit = viewModel::activateUserBoard
+    val onAddBoardFromTemplate: (String, String) -> Unit = viewModel::addBoardFromBuiltInTemplate
+    val onCreateEmptyBoard: (String, Int, Int, String) -> Unit = viewModel::createEmptyUserBoard
+    val onRenameUserBoard: (String, String) -> Unit = viewModel::renameUserBoard
+    val onDuplicateUserBoard: (String) -> Unit = viewModel::duplicateUserBoard
+    val onDeleteUserBoard: (String) -> Unit = viewModel::deleteUserBoard
+    val onConsumeBoardsManagerNotice: () -> Unit = viewModel::consumeBoardsManagerNotice
+    val onUnlockAndEnterEditMode: () -> Unit = viewModel::unlockCaregiverAndEnterEditMode
     val onSwitchBuiltInRoutine: (String) -> Unit = viewModel::switchToBuiltInRoutine
     val onSwitchSavedRoutine: (String) -> Unit = viewModel::switchToSavedRoutine
     val onSaveCurrentBoardAsRoutine: (String) -> Unit = viewModel::saveCurrentBoardAsRoutine
@@ -364,6 +377,18 @@ internal fun MainActivityCommunicatorHost(
         onDismissFindWord = bindings.onDismissFindWord,
         onOpenRoutineSwitcher = bindings.onOpenRoutineSwitcher,
         onDismissRoutineSwitcher = bindings.onDismissRoutineSwitcher,
+        onOpenBoardsManagerFromSwitcher = bindings.onOpenBoardsManagerFromSwitcher,
+        onOpenBoardsManagerInSettings = bindings.onOpenBoardsManagerInSettings,
+        onCloseBoardsManagerInSettings = bindings.onCloseBoardsManagerInSettings,
+        onActivateUserBoard = bindings.onActivateUserBoard,
+        onAddBoardFromTemplate = bindings.onAddBoardFromTemplate,
+        onCreateEmptyBoard = bindings.onCreateEmptyBoard,
+        onRenameUserBoard = bindings.onRenameUserBoard,
+        onDuplicateUserBoard = bindings.onDuplicateUserBoard,
+        onExportUserBoard = bindings.onExportUserBoard,
+        onDeleteUserBoard = bindings.onDeleteUserBoard,
+        onConsumeBoardsManagerNotice = bindings.onConsumeBoardsManagerNotice,
+        onUnlockAndEnterEditMode = bindings.onUnlockAndEnterEditMode,
         onSwitchBuiltInRoutine = bindings.onSwitchBuiltInRoutine,
         onSwitchSavedRoutine = bindings.onSwitchSavedRoutine,
         onSaveCurrentBoardAsRoutine = bindings.onSaveCurrentBoardAsRoutine,

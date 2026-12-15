@@ -86,19 +86,15 @@ import org.hermestalk.aac.ui.theme.ThemeMode
 fun BoardsVocabularyTab(
     settings: CaregiverRuntimeSettings,
     isExploreMode: Boolean,
-    activeStarterId: String,
-    lastAppliedSymbolPackId: String?,
+    activeBoardName: String,
     symbolPacks: SymbolPacksSnapshot,
     batchApplyProgress: BatchApplyProgress,
     batchApplySummary: BatchApplySummary?,
-    isBackupBusy: Boolean,
-    backupFeedback: BackupFeedbackKind?,
     onOpenFindWord: () -> Unit,
     onOpenQuickAddWord: () -> Unit,
-    onOpenRoutineSwitcher: () -> Unit,
+    onOpenBoardsManager: () -> Unit,
     onEnterEditMode: () -> Unit,
     onExploreModeChange: (Boolean) -> Unit,
-    onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
     onBrowseSymbols: () -> Unit,
     onStartSymbolPackDownload: (String) -> Unit,
     onCancelSymbolPackDownload: (String) -> Unit,
@@ -120,23 +116,18 @@ fun BoardsVocabularyTab(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        // 1. Boards, Daily Routines & Quick Authoring
+        // 1. Boards & Quick Authoring
         SettingsSegmentedGroup(
             title = stringResource(R.string.settings_section_boards_authoring_title),
             subtitle = stringResource(R.string.settings_section_boards_authoring_sub),
             sectionIcon = Icons.Rounded.GridView,
             items = listOf(
                 {
-                    StarterBoardsetCard(
-                        activeStarterId = activeStarterId,
-                        lastAppliedSymbolPackId = lastAppliedSymbolPackId,
-                        symbolPacks = symbolPacks,
-                        isBusy = isBackupBusy,
-                        showSwitchSuccessBanner = backupFeedback == BackupFeedbackKind.STARTER_SWITCH_SUCCESS,
-                        onSwitchStarterBoardset = onSwitchStarterBoardset
+                    BoardsManagerNavigationCard(
+                        activeBoardName = activeBoardName,
+                        onOpenBoardsManager = onOpenBoardsManager
                     )
                 },
-                { RoutineSwitcherSettingsCard(onOpenRoutineSwitcher = onOpenRoutineSwitcher) },
                 { EditModeSettingsCard(onEnterEditMode = onEnterEditMode) },
                 {
                     SwitchSettingsCard(

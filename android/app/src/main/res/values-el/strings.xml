@@ -721,4 +721,66 @@
     <string name="settings_section_credits_about_sub">Έκδοση εφαρμογής, δέσμευση ιδιωτικότητας εκτός σύνδεσης και χειροκίνητος έλεγχος ενημερώσεων.</string>
     <string name="settings_section_credits_team_sub">Κλινική επίβλεψη, συντελεστές ανάπτυξης και ανεξάρτητος έλεγχος ασφάλειας από την Quokka.</string>
     <string name="settings_section_credits_licenses_sub">Άδειες και αναφορές λογισμικού ανοικτού κώδικα, βιβλιοθηκών συμβόλων και νευρωνικών φωνών.</string>
+
+    <!-- Build 32 (v1.6.2): Dedicated Boards Manager, Built-in Library, Empty Board & Clean Switcher -->
+    <string name="changelog_v162">• Νέα Διαχείριση Πινάκων: Αντικατάσταση της «Εναλλαγής Ρουτίνας/Πλαισίου» με καθαρή οθόνη Πινάκων που ξεχωρίζει τους δικούς σας επεξεργάσιμους πίνακες (Οι Πίνακές μου) από τη βιβλιοθήκη έτοιμων προτύπων (Έτοιμοι Πίνακες).\n• Νέος Κενός Πίνακας &amp; Ενέργειες Πίνακα: Δημιουργήστε κενούς πίνακες με μέγεθος πλέγματος και γλώσσα της επιλογής σας, μετονομάστε, αντιγράψτε, εξάγετε (.obz) ή διαγράψτε με ασφάλεια.\n• Καθαρότερη Γρήγορη Αλλαγή Πίνακα &amp; Οδηγός Κενού Πίνακα: Η Αλλαγή Πίνακα δείχνει μόνο τους δικούς σας πίνακες με άμεση πρόσβαση στη Διαχείριση, ενώ οι κενοί πίνακες οδηγούν καθαρά στη Λειτουργία Επεξεργασίας.</string>
+
+    <string name="boards_nav_title">Πίνακες</string>
+    <string name="boards_nav_active">Ενεργός: %1$s</string>
+    <string name="boards_nav_hint">Διαχείριση των πινάκων σας ή προσθήκη από έτοιμους</string>
+    <string name="boards_new_empty_button">+ Νέος κενός πίνακας</string>
+    <string name="boards_section_my_boards">Οι Πίνακές μου</string>
+    <string name="boards_section_my_boards_sub">Οι δικοί σας επεξεργάσιμοι πίνακες. Πατήστε για άμεση ενεργοποίηση — κάθε πίνακας κρατά τις δικές του αλλαγές.</string>
+    <string name="boards_section_builtin">Έτοιμοι Πίνακες</string>
+    <string name="boards_section_builtin_sub">Η προσθήκη δημιουργεί ένα νέο επεξεργάσιμο αντίγραφο στους Πίνακές μου χωρίς να αλλάζει το αρχικό πρότυπο.</string>
+    <string name="boards_cat_core">Βασικά Λεξιλόγια</string>
+    <string name="boards_cat_routines">Ρουτίνες &amp; Χώροι</string>
+    <string name="boards_active_badge">Ενεργός</string>
+    <string name="boards_grid_tiles_meta">%1$d×%2$d · %3$d πλακίδια</string>
+    <string name="boards_add_and_use">Προσθήκη &amp; Χρήση</string>
+    <string name="boards_menu_more_cd">Επιλογές πίνακα</string>
+    <string name="boards_action_rename">Μετονομασία</string>
+    <string name="boards_action_duplicate">Αντιγραφή</string>
+    <string name="boards_action_export">Εξαγωγή</string>
+    <string name="boards_action_delete">Διαγραφή</string>
+    <string name="boards_delete_last_hint">Απαιτείται τουλάχιστον ένας πίνακας</string>
+
+    <string name="board_tpl_l1_title">Πρώτα Βήματα — Επίπεδο 1</string>
+    <string name="board_tpl_l1_desc">Μεγάλα πλακίδια 3×3 με 6 σταθερές βασικές λέξεις και 4 καθημερινούς φακέλους.</string>
+    <string name="board_tpl_l2_title">Βασικό &amp; Περιφερειακό — Επίπεδο 2</string>
+    <string name="board_tpl_l2_desc">Ισορροπημένο πλέγμα 4×5 με βασικά ρήματα, περιγραφές και 7 θεματικούς φακέλους.</string>
+    <string name="board_tpl_l3_title">Διευρυμένα Ελληνικά — Επίπεδο 3</string>
+    <string name="board_tpl_l3_desc">Πλούσιο πλέγμα 5×6 με αντωνυμίες, ερωτήσεις, επίθετα και 9 πλήρεις φακέλους.</string>
+    <string name="board_tpl_en_l2_title">Αγγλικά — Βασικό &amp; Περιφερειακό</string>
+    <string name="board_tpl_en_l2_desc">Πλήρες αγγλικό πλέγμα 4×5 με 6 βασικές λέξεις και 7 καθημερινούς φακέλους.</string>
+    <string name="board_tpl_car_travel_title">Αυτοκίνητο &amp; Διαδρομή</string>
+    <string name="board_tpl_car_travel_desc">Υψηλής αντίθεσης πίνακας 3×3 για μετακινήσεις (στάση, νερό, ζέστη, μουσική, βοήθεια).</string>
+
+    <string name="boards_new_dialog_title">Νέος κενός πίνακας</string>
+    <string name="boards_new_name_label">Όνομα πίνακα</string>
+    <string name="boards_new_name_placeholder">π.χ. Σχολείο, Σπίτι, Λογοθεραπεία…</string>
+    <string name="boards_new_grid_label">Μέγεθος πλέγματος</string>
+    <string name="boards_new_language_label">Γλώσσα</string>
+    <string name="boards_new_create_action">Δημιουργία</string>
+
+    <string name="boards_rename_dialog_title">Μετονομασία πίνακα</string>
+    <string name="boards_delete_dialog_title">Διαγραφή του «%1$s»;</string>
+    <string name="boards_delete_dialog_body">Ο πίνακας και τα πλακίδιά του θα αφαιρεθούν οριστικά από τους Πίνακές μου. Οι έτοιμοι πίνακες παραμένουν διαθέσιμοι στη βιβλιοθήκη.</string>
+    <string name="boards_delete_dialog_body_active">Αυτός ο πίνακας είναι ενεργός. Θα ενεργοποιηθεί αυτόματα άλλος πίνακας από τους Πίνακές μου πριν διαγραφεί ο «%1$s».</string>
+
+    <string name="boards_notice_template_added">Προστέθηκε στους Πίνακές μου και ενεργοποιήθηκε</string>
+    <string name="boards_notice_empty_created">Ο κενός πίνακας δημιουργήθηκε και ενεργοποιήθηκε</string>
+    <string name="boards_notice_renamed">Ο πίνακας μετονομάστηκε</string>
+    <string name="boards_notice_duplicated">Δημιουργήθηκε αντίγραφο στους Πίνακές μου</string>
+    <string name="boards_notice_deleted">Ο πίνακας διαγράφηκε</string>
+    <string name="boards_notice_delete_blocked">Δεν μπορεί να διαγραφεί ο τελευταίος πίνακας</string>
+    <string name="boards_notice_export_ok">Ο πίνακας εξήχθη (.obz)</string>
+
+    <string name="board_switcher_title">Αλλαγή Πίνακα</string>
+    <string name="board_switcher_subtitle">Επιλέξτε έναν από τους αποθηκευμένους πίνακές σας για άμεση ενεργοποίηση.</string>
+    <string name="board_switcher_manage_cta">Διαχείριση Πινάκων &amp; Έτοιμων…</string>
+
+    <string name="empty_board_state_message">Αυτός ο πίνακας δεν έχει ακόμα πλακίδια. Ανοίξτε τη Λειτουργία Επεξεργασίας για να προσθέσετε το πρώτο σύμβολο.</string>
+    <string name="empty_board_open_edit_mode">Άνοιγμα Λειτουργίας Επεξεργασίας</string>
+    <string name="empty_board_hold_to_unlock_edit">Κρατήστε 2 δευτ. για Επεξεργασία</string>
 </resources>

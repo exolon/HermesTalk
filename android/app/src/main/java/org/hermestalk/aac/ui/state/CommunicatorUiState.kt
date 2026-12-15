@@ -20,6 +20,7 @@ import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzImportPreview
 import org.hermestalk.aac.data.repository.SentenceHistoryData
+import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.keyboard.KeyboardDraftState
@@ -225,7 +226,11 @@ data class CommunicatorUiState(
     val isCaregiverSheetOpen: Boolean = false,
     val isCaregiverSessionUnlocked: Boolean = false,
     val isRoutineSwitcherOpen: Boolean = false,
+    val isBoardsManagerOpen: Boolean = false,
     val savedRoutines: List<SavedRoutineSnapshot> = emptyList(),
+    val myBoards: List<UserBoardRecord> = emptyList(),
+    val activeUserBoardId: String = "",
+    val boardsManagerNotice: BoardsManagerNotice? = null,
     val caregiverSettingsTab: CaregiverSettingsTab = CaregiverSettingsTab.GENERAL,
     val isFindWordOpen: Boolean = false,
     val guidedPathway: GuidedPathwayState? = null,
@@ -288,6 +293,11 @@ data class CommunicatorUiState(
 
     val isAtHome: Boolean
         get() = boardStack.size <= 1
+
+    val activeUserBoard: UserBoardRecord?
+        get() = myBoards.firstOrNull { it.id == activeUserBoardId }
+            ?: myBoards.firstOrNull { it.id == boardset?.boardsetId }
+            ?: myBoards.firstOrNull()
 
     val caregiverLockState: CaregiverLockState
         get() = CaregiverLockState(

@@ -59,6 +59,7 @@ internal fun SettingsSearchResultsList(
     settings: CaregiverRuntimeSettings,
     isExploreMode: Boolean,
     isPrivateMode: Boolean = false,
+    activeBoardName: String = "",
     activeStarterId: String,
     lastAppliedSymbolPackId: String?,
     supertonicPackState: VoicePackUiState,
@@ -79,7 +80,7 @@ internal fun SettingsSearchResultsList(
     onOpenChangelog: () -> Unit = {},
     onOpenFindWord: () -> Unit,
     onOpenQuickAddWord: () -> Unit,
-    onOpenRoutineSwitcher: () -> Unit = {},
+    onOpenBoardsManager: () -> Unit = {},
     onEnterEditMode: () -> Unit,
     onExploreModeChange: (Boolean) -> Unit,
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
@@ -171,7 +172,13 @@ internal fun SettingsSearchResultsList(
             val jump: () -> Unit = { onJumpToTab(entry.tab) }
 
             when (entry.id) {
-                SettingCardId.ROUTINE_SWITCHER -> RoutineSwitcherSettingsCard(onOpenRoutineSwitcher, badgeRes, jump)
+                SettingCardId.ROUTINE_SWITCHER,
+                SettingCardId.STARTER_BOARDSET -> BoardsManagerNavigationCard(
+                    activeBoardName = activeBoardName,
+                    onOpenBoardsManager = onOpenBoardsManager,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
                 SettingCardId.FIND_WORD -> FindWordSettingsCard(onOpenFindWord, badgeRes, jump)
                 SettingCardId.QUICK_ADD_WORD -> QuickAddWordSettingsCard(onOpenQuickAddWord, badgeRes, jump)
                 SettingCardId.EDIT_MODE -> EditModeSettingsCard(onEnterEditMode, badgeRes, jump)
@@ -198,16 +205,6 @@ internal fun SettingsSearchResultsList(
                     onHoverHighlightChange = onPointerHoverHighlightChange,
                     onHoverDwellChange = onHoverDwellActivationChange,
                     onHoverDwellDurationChange = onHoverDwellDurationChange,
-                    tabBadgeRes = badgeRes,
-                    onJumpToTab = jump
-                )
-                SettingCardId.STARTER_BOARDSET -> StarterBoardsetCard(
-                    activeStarterId = activeStarterId,
-                    lastAppliedSymbolPackId = lastAppliedSymbolPackId,
-                    symbolPacks = symbolPacks,
-                    isBusy = isBackupBusy,
-                    showSwitchSuccessBanner = backupFeedback == BackupFeedbackKind.STARTER_SWITCH_SUCCESS,
-                    onSwitchStarterBoardset = onSwitchStarterBoardset,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
