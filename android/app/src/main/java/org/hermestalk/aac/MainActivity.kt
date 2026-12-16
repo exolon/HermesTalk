@@ -153,6 +153,7 @@ class MainActivity : AppCompatActivity() {
             },
             onLaunchCamera = ::launchCameraCapture,
             onLaunchGallery = ::launchGalleryPick,
+            onLaunchOnboardingPhotoPick = ::launchOnboardingGalleryPick,
             onToggleScreenPinning = {
                 lockdownStatusState.value = DeviceLockdownManager.toggleScreenPinning(this)
             },
@@ -334,6 +335,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun launchGalleryPick(destination: PhotoCaptureDestination) {
         viewModel.prepareGalleryPick(destination)
+        runCatching { pickGalleryPhotoLauncher.launch("image/*") }
+            .onFailure { viewModel.onGalleryImagePicked(null) }
+    }
+
+    private fun launchOnboardingGalleryPick(slotIndex: Int) {
+        viewModel.prepareGalleryPick(PhotoCaptureDestination.ONBOARDING_PERSONALIZE, onboardingSlotIndex = slotIndex)
         runCatching { pickGalleryPhotoLauncher.launch("image/*") }
             .onFailure { viewModel.onGalleryImagePicked(null) }
     }

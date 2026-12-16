@@ -54,6 +54,7 @@ internal class MainActivityScreenBindings(
     val onDismissTileEditSheet: () -> Unit,
     val onLaunchCamera: (PhotoCaptureDestination) -> Unit,
     val onLaunchGallery: (PhotoCaptureDestination) -> Unit,
+    val onLaunchOnboardingPhotoPick: (slotIndex: Int) -> Unit,
     val onToggleScreenPinning: () -> Unit,
     val onEnableDedicatedHome: () -> Unit,
     val onSwitchDefaultHomeApp: () -> Unit,
@@ -104,6 +105,8 @@ internal class MainActivityScreenBindings(
     val onPlayTileVoicePreview: () -> Unit = viewModel::playEditingTileAudioPreview
     val onDeleteTileVoiceRecording: () -> Unit = viewModel::deleteCustomAudioFromEditingTile
     val onOpenPicturePickerForEditingTile: () -> Unit = viewModel::openPicturePickerForEditingTile
+    val onTileEditLabelChangedForSymbols: (String) -> Unit = viewModel::updateTileEditInlineSymbols
+    val onTileEditQuickSelectInlineSymbol: (SymbolSearchHit) -> Unit = viewModel::applyInlineSymbolToEditingTile
     val onTakePhotoForEditingTile: () -> Unit = { onLaunchCamera(PhotoCaptureDestination.EDIT_EXISTING_TILE) }
     val onPickGalleryPhotoForEditingTile: () -> Unit = { onLaunchGallery(PhotoCaptureDestination.EDIT_EXISTING_TILE) }
     val onToggleEditingTileVisibility: () -> Unit = viewModel::toggleEditingTileVisibility
@@ -156,8 +159,15 @@ internal class MainActivityScreenBindings(
     val onDismissSharedPhotoDialog: () -> Unit = viewModel::dismissSharedPhotoDialog
     val onRunSetupWizard: () -> Unit = viewModel::openSetupWizard
     val onSelectOnboardingStarterLevel: (String) -> Unit = viewModel::selectOnboardingStarterLevel
-    val onTestOnboardingVoice: () -> Unit = viewModel::testOnboardingVoice
-    val onCompleteOnboarding: () -> Unit = viewModel::completeOnboarding
+    val onTestOnboardingVoice: (Boolean) -> Unit = viewModel::testOnboardingVoice
+    val onRestoreBackupFromOnboarding: () -> Unit = {
+        viewModel.openBackupRestoreFromOnboarding()
+        onImportBackup()
+    }
+    val onOnboardingPersonalWordChanged: (Int, String) -> Unit = viewModel::updateOnboardingPersonalWord
+    val onOnboardingPersonalPickPhoto: (Int) -> Unit = onLaunchOnboardingPhotoPick
+    val onOnboardingPersonalClearPhoto: (Int) -> Unit = viewModel::clearOnboardingPersonalPhoto
+    val onCompleteOnboarding: () -> Unit = viewModel::completeOnboardingWithPersonalizations
     val onSkipOnboarding: () -> Unit = viewModel::skipOnboarding
     val onFolderNavSoundChange: (Boolean) -> Unit = viewModel::setFolderNavSoundEnabled
     val onSelectGreekVoice: (String) -> Unit = viewModel::selectGreekVoice
@@ -289,6 +299,8 @@ internal fun MainActivityCommunicatorHost(
         onDeleteTileVoiceRecording = bindings.onDeleteTileVoiceRecording,
         onDeleteEditingTile = bindings.onDeleteEditingTile,
         onOpenPicturePickerForEditingTile = bindings.onOpenPicturePickerForEditingTile,
+        onTileEditLabelChangedForSymbols = bindings.onTileEditLabelChangedForSymbols,
+        onTileEditQuickSelectInlineSymbol = bindings.onTileEditQuickSelectInlineSymbol,
         onTakePhotoForEditingTile = bindings.onTakePhotoForEditingTile,
         onPickGalleryPhotoForEditingTile = bindings.onPickGalleryPhotoForEditingTile,
         onToggleEditingTileVisibility = bindings.onToggleEditingTileVisibility,
@@ -351,6 +363,10 @@ internal fun MainActivityCommunicatorHost(
         onRunSetupWizard = bindings.onRunSetupWizard,
         onSelectOnboardingStarterLevel = bindings.onSelectOnboardingStarterLevel,
         onTestOnboardingVoice = bindings.onTestOnboardingVoice,
+        onRestoreBackupFromOnboarding = bindings.onRestoreBackupFromOnboarding,
+        onOnboardingPersonalWordChanged = bindings.onOnboardingPersonalWordChanged,
+        onOnboardingPersonalPickPhoto = bindings.onOnboardingPersonalPickPhoto,
+        onOnboardingPersonalClearPhoto = bindings.onOnboardingPersonalClearPhoto,
         onCompleteOnboarding = bindings.onCompleteOnboarding,
         onSkipOnboarding = bindings.onSkipOnboarding,
         onFolderNavSoundChange = bindings.onFolderNavSoundChange,

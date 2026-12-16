@@ -149,9 +149,9 @@ object SettingsSearchCatalog {
             tab = CaregiverSettingsTab.TOUCH_ACCESS,
             titleEn = "Touch Activation Mode",
             titleEl = "Τρόπος Ενεργοποίησης Αφής",
-            descEn = "Choose On Tap, On Release, First Item Touched, or Touch & Hold dwell timing.",
-            descEl = "Επιλέξτε Άγγιγμα, Απελευθέρωση, Πρώτο Πλακίδιο ή Παρατεταμένο Πάτημα.",
-            keywords = listOf("touch", "access", "motor", "tremor", "dwell", "hold", "release", "tap", "αφη", "κινητικο", "παρατεταμενο", "κρατημα", "απελευθερωση")
+            descEn = "Choose On Tap, On Release, First Item Touched, or Hold time before tap.",
+            descEl = "Επιλέξτε Άγγιγμα, Απελευθέρωση, Πρώτο Πλακίδιο ή Χρόνο αναμονής πατήματος.",
+            keywords = listOf("touch", "access", "motor", "tremor", "dwell", "hold", "hold time", "release", "tap", "αφη", "κινητικο", "παρατεταμενο", "κρατημα", "χρονος αναμονης", "απελευθερωση")
         ),
         SettingsSearchEntry(
             id = SettingCardId.HOVER_GAZE_POINTER,
@@ -291,11 +291,11 @@ object SettingsSearchCatalog {
         SettingsSearchEntry(
             id = SettingCardId.KEYGUARD_FIXED_GEOMETRY,
             tab = CaregiverSettingsTab.BOARDS_DISPLAY,
-            titleEn = "Keyguard-Ready Fixed Geometry",
-            titleEl = "Σταθερή Γεωμετρία για Πλέγμα (Keyguard)",
-            descEn = "Pin fixed cell spacing and outer padding across boards for physical acrylic or 3D-printed keyguards.",
-            descEl = "Κλειδώνει σταθερά κενά και περιθώρια για φυσικά προστατευτικά πλέγματα keyguard.",
-            keywords = listOf("keyguard", "acrylic", "geometry", "spacing", "padding", "fixed", "πλεγμα", "σταθερο", "γεωμετρια")
+            titleEn = "Fixed grid for keyguard overlay",
+            titleEl = "Σταθερό πλέγμα για προστατευτικό κάλυμμα",
+            descEn = "Lock cell spacing and outer padding across boards for physical acrylic or 3D-printed keyguard overlays.",
+            descEl = "Κλειδώνει σταθερά κενά και περιθώρια για φυσικά ακρυλικά ή 3D προστατευτικά καλύμματα.",
+            keywords = listOf("keyguard", "overlay", "acrylic", "geometry", "spacing", "padding", "fixed", "πλεγμα", "σταθερο", "σταθερη", "γεωμετρια", "προστατευτικο", "καλυμμα")
         ),
         SettingsSearchEntry(
             id = SettingCardId.KEYBOARD_LAYOUT,
@@ -374,9 +374,9 @@ object SettingsSearchCatalog {
             tab = CaregiverSettingsTab.BACKUP_PRINT,
             titleEn = "Backup & Restore (.obz)",
             titleEl = "Αντίγραφο Ασφαλείας & Επαναφορά (.obz)",
-            descEn = "Export or import your full boardset, custom photos, and voice recordings.",
-            descEl = "Εξαγωγή ή εισαγωγή πινάκων, φωτογραφιών και ηχογραφήσεων.",
-            keywords = listOf("backup", "restore", "export", "import", "obz", "obf", "αντιγραφο", "επαναφορα", "εξαγωγη", "εισαγωγη")
+            descEn = "Export or import your full communication board, custom photos, and voice recordings.",
+            descEl = "Εξαγωγή ή εισαγωγή του πίνακα επικοινωνίας, φωτογραφιών και ηχογραφήσεων.",
+            keywords = listOf("backup", "restore", "export", "import", "obz", "obf", "boardset", "communication board", "αντιγραφο", "επαναφορα", "εξαγωγη", "εισαγωγη", "πινακας επικοινωνιας")
         ),
         SettingsSearchEntry(
             id = SettingCardId.PRINTABLE_PDF,
@@ -426,11 +426,11 @@ object SettingsSearchCatalog {
         SettingsSearchEntry(
             id = SettingCardId.PRONUNCIATION_CUSTOM_SPEECH,
             tab = CaregiverSettingsTab.VOICE_AUDIO,
-            titleEn = "Custom Pronunciation & Recorded Voice",
-            titleEl = "Προσαρμοσμένη Προφορά & Ηχογράφηση Φωνής",
-            descEn = "Customize how any tile is spoken or record your own voice inside Edit Mode.",
-            descEl = "Προσαρμόστε την προφορά ή ηχογραφήστε τη δική σας φωνή για κάθε πλακίδιο από τη Λειτουργία Επεξεργασίας.",
-            keywords = listOf("pronunciation", "spoken", "record", "recording", "microphone", "custom voice", "προφορα", "ηχογραφηση", "μικροφωνο", "προσωπικη φωνη")
+            titleEn = "How It Sounds & Recorded Voice",
+            titleEl = "Πώς Προφέρεται & Ηχογράφηση Φωνής",
+            descEn = "Customize how any tile sounds or record your own voice inside Edit Mode.",
+            descEl = "Προσαρμόστε πώς προφέρεται ή ηχογραφήστε τη δική σας φωνή για κάθε πλακίδιο από τη Λειτουργία Επεξεργασίας.",
+            keywords = listOf("pronunciation", "how it sounds", "phonetic", "vocalization", "spoken", "record", "recording", "microphone", "custom voice", "προφορα", "πως προφερεται", "ηχογραφηση", "μικροφωνο", "προσωπικη φωνη")
         ),
         SettingsSearchEntry(
             id = SettingCardId.FOLDER_NAV_SOUND,
@@ -509,8 +509,8 @@ object SettingsSearchCatalog {
             tab = CaregiverSettingsTab.APP_GUIDE,
             titleEn = "Run Setup Wizard",
             titleEl = "Οδηγός Αρχικής Ρύθμισης",
-            descEn = "Re-open the 4-step guided onboarding walkthrough anytime.",
-            descEl = "Ανοίξτε ξανά τον οδηγό αρχικής ρύθμισης 4 βημάτων.",
+            descEn = "Re-open the 3-step guided setup walkthrough anytime.",
+            descEl = "Ανοίξτε ξανά τον οδηγό αρχικής ρύθμισης 3 βημάτων.",
             keywords = listOf("setup", "wizard", "onboarding", "start", "help", "οδηγος", "ρυθμιση", "βοηθεια")
         ),
         SettingsSearchEntry(

@@ -27,9 +27,24 @@ object SettingsLayoutPolicy {
     const val SHORT_LANDSCAPE_HEIGHT_THRESHOLD_DP: Float = 500f
     const val PORTRAIT_DIALOG_MAX_HEIGHT_FRACTION: Float = 0.85f
     const val LANDSCAPE_DIALOG_MAX_HEIGHT_FRACTION: Float = 0.92f
+    const val MIN_BOTTOM_SCROLL_BREATHING_DP: Float = 32f
 
     fun shouldShowCategoryIconBadges(leftPaneWidthDp: Float): Boolean =
         leftPaneWidthDp >= CATEGORY_BADGE_MIN_LEFT_PANE_DP
+
+    /**
+     * Pure JVM bottom scroll clearance policy (U16): guarantees at least [extraBreathingDp]
+     * (`32dp >= 24dp`) below the final card/line above whichever bottom system inset is taller
+     * (navigation/gesture bar or active IME keyboard).
+     */
+    fun computeBottomScrollClearanceDp(
+        navBarInsetDp: Float,
+        imeInsetDp: Float,
+        extraBreathingDp: Float = MIN_BOTTOM_SCROLL_BREATHING_DP
+    ): Float {
+        val safeSystemBottom = maxOf(navBarInsetDp.coerceAtLeast(0f), imeInsetDp.coerceAtLeast(0f))
+        return safeSystemBottom + extraBreathingDp.coerceAtLeast(24f)
+    }
 
     fun resolve(widthDp: Float, heightDp: Float): SettingsViewportMetrics {
         val safeW = widthDp.coerceAtLeast(1f)

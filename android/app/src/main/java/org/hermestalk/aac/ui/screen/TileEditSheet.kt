@@ -1,13 +1,14 @@
 package org.hermestalk.aac.ui.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -18,13 +19,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -40,7 +41,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,12 +48,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,36 +62,52 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.hermestalk.aac.R
 import org.hermestalk.aac.board.ExpressiveSoundEffect
 import org.hermestalk.aac.board.SystemMacroType
 import org.hermestalk.aac.board.TileActionType
 import org.hermestalk.aac.board.TileCountdownReducer
 import org.hermestalk.aac.data.DeviceAppCatalog
+import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.ui.components.AppPickerDialog
+import org.hermestalk.aac.ui.components.LocalSymbolBitmapLoader
 import org.hermestalk.aac.ui.components.SymbolImage
 import org.hermestalk.aac.ui.components.TileVoiceRecorderCard
 import org.hermestalk.aac.ui.state.EditingTileTarget
+import org.hermestalk.aac.ui.state.TileEditFormState
 import org.hermestalk.aac.ui.theme.FitzgeraldPresets
 import org.hermestalk.aac.ui.theme.LocalFitzgeraldPalette
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/**
+ * Streamlined 3-field Tile Editor with progressive disclosure & unsaved-changes guard (U03 / U04 / U10 / U15):
+ * 1. Word / Display Label with live accent-insensitive Greek/English symbol auto-matching.
+ * 2. Picture preview + 3 prominent 1-tap actions (Symbols, Camera, Gallery).
+ * 3. Optional Voice Recording card (Record / Play / Delete).
+ * Secondary/clinical options live inside a collapsible "More Options" accordion.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TileEditSheet(
     target: EditingTileTarget,
     boardsetDir: File? = null,
     symbolOverride: TileSymbolOverride? = null,
+    inlineSymbolSuggestions: List<SymbolSearchHit> = emptyList(),
+    onLabelChangedForSymbols: (String) -> Unit = {},
+    onQuickSelectInlineSymbol: (SymbolSearchHit) -> Unit = {},
     isRecordingAudio: Boolean = false,
     micPermissionDenied: Boolean = false,
     onStartVoiceRecording: () -> Unit = {},
@@ -120,15 +137,11 @@ fun TileEditSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var displayLabel by remember(target.boardId, target.buttonId) { mutableStateOf(target.tileLabel) }
     var spokenText by remember(target.boardId, target.buttonId) { mutableStateOf(target.vocalization.orEmpty()) }
     var selectedStyleId by remember(target.boardId, target.buttonId) { mutableStateOf(target.styleId) }
     var customColorHex by remember(target.boardId, target.buttonId) {
-        mutableStateOf(
-            target.customBorderColorHex?.takeIf { target.styleId == FitzgeraldPresets.STYLE_CUSTOM }
-                ?: FitzgeraldPresets.CUSTOM_COLOR_SWATCHES.first()
-        )
+        mutableStateOf(TileEditFormState.defaultCustomColorHex(target))
     }
     var launchPkg by remember(target.boardId, target.buttonId) { mutableStateOf(target.launchPackageName) }
     var actionType by remember(target.boardId, target.buttonId) { mutableStateOf(target.tileActionType) }
@@ -148,15 +161,62 @@ fun TileEditSheet(
     var launchAppLabel by remember(target.boardId, target.buttonId, launchPkg) {
         mutableStateOf(launchPkg?.let { DeviceAppCatalog.resolveAppLabel(context, it) })
     }
+    var moreOptionsExpanded by remember(target.boardId, target.buttonId) {
+        mutableStateOf(TileEditFormState.shouldAutoExpandMoreOptions(target))
+    }
     var showAppPicker by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showDiscardConfirm by remember { mutableStateOf(false) }
+
+    val hasUnsavedChanges = TileEditFormState.hasUnsavedChanges(
+        target = target,
+        displayLabel = displayLabel,
+        spokenText = spokenText,
+        selectedStyleId = selectedStyleId,
+        customColorHex = customColorHex,
+        actionType = actionType,
+        selectedSoundEffect = selectedSoundEffect,
+        selectedSystemMacro = selectedSystemMacro,
+        launchPkg = launchPkg,
+        stayInFolder = stayInFolder,
+        countdownSeconds = countdownSeconds
+    )
+    val activeAdvancedCount = TileEditFormState.countActiveAdvancedOptions(
+        target = target,
+        displayLabel = displayLabel,
+        spokenText = spokenText,
+        selectedStyleId = selectedStyleId,
+        actionType = actionType,
+        stayInFolder = stayInFolder,
+        countdownSeconds = countdownSeconds
+    )
+
+    val requestClose: () -> Unit = {
+        if (hasUnsavedChanges) showDiscardConfirm = true else onDismiss()
+    }
+
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { nextValue ->
+            if (nextValue == SheetValue.Hidden && hasUnsavedChanges) {
+                showDiscardConfirm = true
+                false
+            } else {
+                true
+            }
+        }
+    )
+
+    BackHandler(enabled = hasUnsavedChanges) {
+        showDiscardConfirm = true
+    }
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = requestClose,
         sheetState = sheetState
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .displayCutoutPadding()
@@ -166,6 +226,7 @@ fun TileEditSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp)
         ) {
+            // Sheet header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -173,28 +234,11 @@ fun TileEditSheet(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.size(46.dp)
-                    ) {
-                        SymbolImage(
-                            imagePath = target.tileImagePath,
-                            contentDescription = target.tileLabel,
-                            boardsetDir = boardsetDir,
-                            isFolder = target.isFolder,
-                            symbolOverride = symbolOverride,
-                            modifier = Modifier
-                                .size(46.dp)
-                                .padding(4.dp)
-                        )
-                    }
                     Text(
-                        text = stringResource(R.string.tile_edit_title, target.tileLabel),
+                        text = stringResource(R.string.tile_edit_title, displayLabel.ifBlank { target.tileLabel }),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -215,12 +259,11 @@ fun TileEditSheet(
                         }
                     }
                 }
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = requestClose) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
                 }
             }
 
-            // Prominent folder navigation button when editing a Folder tile
             if (target.isFolder && target.linkedFolderBoardId != null) {
                 Button(
                     onClick = onOpenFolder,
@@ -232,290 +275,135 @@ fun TileEditSheet(
                 }
             }
 
-            HorizontalDivider()
+            // Primary Field 1: Word / Display Label + live inline symbol auto-matching
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = displayLabel,
+                    onValueChange = { updated ->
+                        displayLabel = updated
+                        onLabelChangedForSymbols(updated)
+                    },
+                    label = { Text(stringResource(R.string.tile_edit_word_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-            OutlinedTextField(
-                value = displayLabel,
-                onValueChange = { displayLabel = it },
-                label = { Text(stringResource(R.string.tile_edit_display_label)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            if (!target.isFolder) {
-                // Tile Action Type selector (F11 / F47): Speak Text, Sound Effect, System Macro, Open App
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(R.string.tile_action_type_title),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface
+                if (inlineSymbolSuggestions.isNotEmpty()) {
+                    InlineSymbolSuggestionsStrip(
+                        suggestions = inlineSymbolSuggestions,
+                        activeOverride = symbolOverride,
+                        onSelect = onQuickSelectInlineSymbol
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        val actionChoices = listOf(
-                            TileActionType.SPEAK_TEXT to R.string.tile_action_speak_text,
-                            TileActionType.SOUND_EFFECT to R.string.tile_action_sound_effect,
-                            TileActionType.SYSTEM_MACRO to R.string.tile_action_system_macro,
-                            TileActionType.OPEN_APP to R.string.tile_action_open_app
-                        )
-                        actionChoices.forEach { (type, labelRes) ->
-                            FilterChip(
-                                selected = actionType == type,
-                                onClick = { actionType = type },
-                                label = { Text(stringResource(labelRes)) }
-                            )
-                        }
-                    }
-                }
-
-                when (actionType) {
-                    TileActionType.SPEAK_TEXT -> {
-                        OutlinedTextField(
-                            value = spokenText,
-                            onValueChange = { spokenText = it },
-                            label = { Text(stringResource(R.string.tile_edit_spoken_text)) },
-                            supportingText = { Text(stringResource(R.string.tile_edit_spoken_text_hint)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-
-                    TileActionType.SOUND_EFFECT -> {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            val effectChoices = listOf(
-                                ExpressiveSoundEffect.LAUGH to R.string.sfx_laugh,
-                                ExpressiveSoundEffect.CHEER to R.string.sfx_cheer,
-                                ExpressiveSoundEffect.SIGH_OOPS to R.string.sfx_sigh_oops,
-                                ExpressiveSoundEffect.DRUMROLL to R.string.sfx_drumroll,
-                                ExpressiveSoundEffect.ATTENTION_CHIME to R.string.sfx_attention_chime
-                            )
-                            effectChoices.forEach { (effect, labelRes) ->
-                                FilterChip(
-                                    selected = selectedSoundEffect == effect,
-                                    onClick = { selectedSoundEffect = effect },
-                                    label = { Text(stringResource(labelRes)) }
-                                )
-                            }
-                        }
-                        FilledTonalButton(
-                            onClick = { onPreviewSoundEffect(selectedSoundEffect) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.tile_action_preview))
-                        }
-                    }
-
-                    TileActionType.SYSTEM_MACRO -> {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            FilterChip(
-                                selected = selectedSystemMacro == SystemMacroType.BATTERY_LEVEL,
-                                onClick = { selectedSystemMacro = SystemMacroType.BATTERY_LEVEL },
-                                label = { Text(stringResource(R.string.macro_battery_level)) }
-                            )
-                            FilterChip(
-                                selected = selectedSystemMacro == SystemMacroType.CURRENT_TIME,
-                                onClick = { selectedSystemMacro = SystemMacroType.CURRENT_TIME },
-                                label = { Text(stringResource(R.string.macro_current_time)) }
-                            )
-                        }
-                        FilledTonalButton(
-                            onClick = { onPreviewSystemMacro(selectedSystemMacro) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.tile_action_preview))
-                        }
-                    }
-
-                    TileActionType.OPEN_APP -> {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            FilledTonalButton(
-                                onClick = { showAppPicker = true },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                val appBtnText = launchAppLabel?.let { stringResource(R.string.add_tile_selected_app, it) }
-                                    ?: stringResource(R.string.add_tile_choose_app)
-                                Text(appBtnText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            if (!launchPkg.isNullOrBlank()) {
-                                IconButton(
-                                    onClick = {
-                                        launchPkg = null
-                                        launchAppLabel = null
-                                    }
-                                ) {
-                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_clear))
-                                }
-                            }
-                        }
-                    }
                 }
             }
 
-            FitzgeraldColorSwatchRow(
-                selectedStyleId = selectedStyleId,
-                selectedCustomColorHex = customColorHex,
-                onSelectStyleId = { selectedStyleId = it },
-                onSelectCustomColorHex = { hex ->
-                    selectedStyleId = FitzgeraldPresets.STYLE_CUSTOM
-                    customColorHex = hex
-                }
-            )
-
-            // Per-tile Stay-in-Folder override for non-folder tiles inside folders (F67)
-            if (!target.isFolder && target.isInsideFolder) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
-                    modifier = Modifier.fillMaxWidth()
+            // Primary Field 2: Picture preview + 3 prominent 1-tap actions (Symbols, Camera, Gallery)
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(14.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier.size(64.dp)
+                        ) {
+                            SymbolImage(
+                                imagePath = target.tileImagePath,
+                                contentDescription = displayLabel.ifBlank { target.tileLabel },
+                                boardsetDir = boardsetDir,
+                                isFolder = target.isFolder,
+                                symbolOverride = symbolOverride,
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .padding(6.dp)
+                            )
+                        }
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Text(
-                                text = stringResource(R.string.tile_edit_stay_in_folder_title),
+                                text = stringResource(R.string.tile_edit_picture_section),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = stringResource(R.string.tile_edit_stay_in_folder_desc),
+                                text = stringResource(R.string.tile_edit_picture_section_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Switch(
-                            checked = stayInFolder,
-                            onCheckedChange = { stayInFolder = it }
-                        )
-                    }
-                }
-            }
-
-            // F12: Single-tile visual countdown timer configuration (non-folder tiles)
-            if (!target.isFolder) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.tile_timer_title),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource(R.string.tile_timer_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            FilterChip(
-                                selected = countdownSeconds == null,
-                                onClick = {
-                                    countdownSeconds = null
-                                    customCountdownInput = ""
-                                },
-                                label = { Text(stringResource(R.string.tile_timer_off)) }
-                            )
-                            TileCountdownReducer.PRESET_SECONDS.forEach { presetSec ->
-                                FilterChip(
-                                    selected = countdownSeconds == presetSec && customCountdownInput.isEmpty(),
-                                    onClick = {
-                                        countdownSeconds = presetSec
-                                        customCountdownInput = ""
-                                    },
-                                    label = { Text(TileCountdownReducer.formatCompactDuration(presetSec)) }
+                        if (target.hasCustomSymbol) {
+                            IconButton(onClick = onResetToDefaultIcon) {
+                                Icon(
+                                    imageVector = Icons.Rounded.RestartAlt,
+                                    contentDescription = stringResource(R.string.tile_edit_reset_icon),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
-                        OutlinedTextField(
-                            value = customCountdownInput,
-                            onValueChange = { raw ->
-                                val digits = raw.filter { it.isDigit() }.take(4)
-                                customCountdownInput = digits
-                                val parsed = digits.toIntOrNull()
-                                countdownSeconds = TileCountdownReducer.sanitizeSeconds(parsed)
-                            },
-                            label = { Text(stringResource(R.string.tile_timer_custom_seconds_label)) },
-                            placeholder = { Text("5–3600") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        FilledTonalButton(
+                            onClick = onChangePicture,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Rounded.ImageSearch, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(R.string.tile_edit_action_symbols),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = onTakePhoto,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(R.string.tile_edit_action_camera),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = onPickGalleryPhoto,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(R.string.tile_edit_action_gallery),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
 
-            Button(
-                onClick = {
-                    val activeCustom = if (selectedStyleId == FitzgeraldPresets.STYLE_CUSTOM) customColorHex else null
-                    val stayOverride = if (!target.isFolder && target.isInsideFolder) stayInFolder else null
-                    val resolvedType = if (target.isFolder) TileActionType.SPEAK_TEXT else actionType
-                    val resolvedPkg = if (resolvedType == TileActionType.OPEN_APP) launchPkg else null
-                    val resolvedPayload = when (resolvedType) {
-                        TileActionType.SOUND_EFFECT -> selectedSoundEffect.payloadId
-                        TileActionType.SYSTEM_MACRO -> selectedSystemMacro.payloadId
-                        TileActionType.OPEN_APP -> resolvedPkg
-                        TileActionType.SPEAK_TEXT -> null
-                    }
-                    val resolvedTimerSec = if (target.isFolder) null else TileCountdownReducer.sanitizeSeconds(countdownSeconds)
-                    onSaveDetails(
-                        displayLabel,
-                        spokenText,
-                        selectedStyleId,
-                        resolvedPkg,
-                        activeCustom,
-                        stayOverride,
-                        resolvedType,
-                        resolvedPayload,
-                        resolvedTimerSec
-                    )
-                },
-                enabled = displayLabel.isNotBlank(),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.action_save))
-            }
-
+            // Primary Field 3: Optional Voice Recording
             if (!target.isFolder && actionType == TileActionType.SPEAK_TEXT) {
                 TileVoiceRecorderCard(
                     hasRecording = !target.soundPath.isNullOrBlank(),
@@ -528,81 +416,122 @@ fun TileEditSheet(
                 )
             }
 
+            // Expandable "More Options" Accordion (Progressive Disclosure)
+            TileEditMoreOptionsAccordion(
+                target = target,
+                expanded = moreOptionsExpanded,
+                activeBadgeCount = activeAdvancedCount,
+                onToggleExpanded = { moreOptionsExpanded = !moreOptionsExpanded },
+                spokenText = spokenText,
+                onSpokenTextChange = { spokenText = it },
+                selectedStyleId = selectedStyleId,
+                customColorHex = customColorHex,
+                onSelectStyleId = { selectedStyleId = it },
+                onSelectCustomColorHex = { hex ->
+                    selectedStyleId = FitzgeraldPresets.STYLE_CUSTOM
+                    customColorHex = hex
+                },
+                stayInFolder = stayInFolder,
+                onStayInFolderChange = { stayInFolder = it },
+                actionType = actionType,
+                onActionTypeChange = { actionType = it },
+                selectedSoundEffect = selectedSoundEffect,
+                onSelectSoundEffect = { selectedSoundEffect = it },
+                onPreviewSoundEffect = onPreviewSoundEffect,
+                selectedSystemMacro = selectedSystemMacro,
+                onSelectSystemMacro = { selectedSystemMacro = it },
+                onPreviewSystemMacro = onPreviewSystemMacro,
+                launchPkg = launchPkg,
+                launchAppLabel = launchAppLabel,
+                onOpenAppPicker = { showAppPicker = true },
+                onClearLaunchApp = {
+                    launchPkg = null
+                    launchAppLabel = null
+                },
+                countdownSeconds = countdownSeconds,
+                customCountdownInput = customCountdownInput,
+                onCountdownChange = { secs, raw ->
+                    countdownSeconds = secs
+                    customCountdownInput = raw
+                }
+            )
+
+            // Standardized Cancel / Save action bar (U13)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedButton(
+                    onClick = requestClose,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+                Button(
+                    onClick = {
+                        val activeCustom = if (selectedStyleId == FitzgeraldPresets.STYLE_CUSTOM) customColorHex else null
+                        val stayOverride = if (!target.isFolder && target.isInsideFolder) stayInFolder else null
+                        val resolvedType = if (target.isFolder) TileActionType.SPEAK_TEXT else actionType
+                        val resolvedPkg = if (resolvedType == TileActionType.OPEN_APP) launchPkg else null
+                        val resolvedPayload = when (resolvedType) {
+                            TileActionType.SOUND_EFFECT -> selectedSoundEffect.payloadId
+                            TileActionType.SYSTEM_MACRO -> selectedSystemMacro.payloadId
+                            TileActionType.OPEN_APP -> resolvedPkg
+                            TileActionType.SPEAK_TEXT -> null
+                        }
+                        val resolvedTimerSec = if (target.isFolder) null else TileCountdownReducer.sanitizeSeconds(countdownSeconds)
+                        onSaveDetails(
+                            displayLabel,
+                            spokenText,
+                            selectedStyleId,
+                            resolvedPkg,
+                            activeCustom,
+                            stayOverride,
+                            resolvedType,
+                            resolvedPayload,
+                            resolvedTimerSec
+                        )
+                    },
+                    enabled = displayLabel.isNotBlank(),
+                    modifier = Modifier.weight(1.4f)
+                ) {
+                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.action_save))
+                }
+            }
+
             HorizontalDivider()
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            // Distinct Hide (keeps slot fixed for motor planning) vs Delete Tile
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(
-                    onClick = onTakePhoto,
-                    modifier = Modifier.weight(1f)
+                    onClick = onToggleVisibility,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.tile_edit_take_photo), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                FilledTonalButton(
-                    onClick = onPickGalleryPhoto,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.tile_edit_gallery_photo), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                FilledTonalButton(
-                    onClick = onChangePicture,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Rounded.ImageSearch, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.tile_edit_change_picture), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                OutlinedButton(
-                    onClick = onResetToDefaultIcon,
-                    enabled = target.hasCustomSymbol,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.tile_edit_reset_icon), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-
-            FilledTonalButton(
-                onClick = onToggleVisibility,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    imageVector = if (target.isCurrentlyHidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    stringResource(
-                        if (target.isCurrentlyHidden) R.string.tile_edit_reveal_tile else R.string.tile_edit_hide_tile
+                    Icon(
+                        imageVector = if (target.isCurrentlyHidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
                     )
-                )
-            }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        stringResource(
+                            if (target.isCurrentlyHidden) R.string.tile_edit_reveal_tile else R.string.tile_edit_hide_tile
+                        )
+                    )
+                }
 
-            OutlinedButton(
-                onClick = { showDeleteConfirm = true },
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.tile_edit_delete_tile))
+                OutlinedButton(
+                    onClick = { showDeleteConfirm = true },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.tile_edit_delete_tile))
+                }
             }
-
-            Spacer(modifier = Modifier.height(4.dp))
         }
     }
 
@@ -614,6 +543,30 @@ fun TileEditSheet(
                 showAppPicker = false
             },
             onDismiss = { showAppPicker = false }
+        )
+    }
+
+    if (showDiscardConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDiscardConfirm = false },
+            title = { Text(stringResource(R.string.tile_edit_discard_title)) },
+            text = { Text(stringResource(R.string.tile_edit_discard_body)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDiscardConfirm = false
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(stringResource(R.string.tile_edit_discard_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardConfirm = false }) {
+                    Text(stringResource(R.string.tile_edit_discard_keep))
+                }
+            }
         )
     }
 
@@ -645,6 +598,62 @@ fun TileEditSheet(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun InlineSymbolSuggestionsStrip(
+    suggestions: List<SymbolSearchHit>,
+    activeOverride: TileSymbolOverride?,
+    onSelect: (SymbolSearchHit) -> Unit
+) {
+    val loader = LocalSymbolBitmapLoader.current ?: return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.tile_edit_inline_symbols_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(
+                items = suggestions,
+                key = { "${it.packId}:${it.symbolId}" }
+            ) { hit ->
+                val isSelected = activeOverride?.symbolPackId == hit.packId &&
+                    activeOverride.symbolId == hit.symbolId
+                var bitmap by remember(hit.packId, hit.symbolId) { mutableStateOf<ImageBitmap?>(null) }
+                LaunchedEffect(hit.packId, hit.symbolId) {
+                    bitmap = withContext(Dispatchers.IO) {
+                        loader.loadBitmap(hit.packId, hit.symbolId)?.asImageBitmap()
+                    }
+                }
+                Surface(
+                    onClick = { onSelect(hit) },
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        width = if (isSelected) 2.dp else 1.dp,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                    ),
+                    modifier = Modifier.size(56.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(4.dp)) {
+                        val img = bitmap
+                        if (img != null) {
+                            Image(
+                                bitmap = img,
+                                contentDescription = hit.displayLabel,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(46.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

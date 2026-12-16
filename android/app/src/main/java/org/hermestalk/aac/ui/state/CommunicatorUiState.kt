@@ -19,6 +19,8 @@ import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzImportPreview
+import org.hermestalk.aac.data.repository.OnboardingPersonalDraft
+import org.hermestalk.aac.data.repository.OnboardingPersonalizer
 import org.hermestalk.aac.data.repository.SentenceHistoryData
 import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
@@ -224,6 +226,7 @@ data class CommunicatorUiState(
     val isBannerFlipped: Boolean = false,
     val isCaregiverSheetOpen: Boolean = false,
     val isCaregiverSessionUnlocked: Boolean = false,
+    val isFirstRunLockCoachmarkDismissedInSession: Boolean = false,
     val isRoutineSwitcherOpen: Boolean = false,
     val isBoardsManagerOpen: Boolean = false,
     val isSymbolLibrariesOpen: Boolean = false,
@@ -244,6 +247,7 @@ data class CommunicatorUiState(
     val learningSpotlightPulseNonce: Long = 0L,
     val activeTileCountdowns: Map<String, TileCountdownState> = emptyMap(),
     val isOnboardingOpen: Boolean = false,
+    val onboardingPersonalDrafts: List<OnboardingPersonalDraft> = OnboardingPersonalizer.defaultDrafts(),
     val pendingPhotoCrop: PendingPhotoCropTarget? = null,
     val pendingCroppedSharedPhotoPath: String? = null,
     // Always defaults OFF and never persisted across restarts (F44)
@@ -251,6 +255,7 @@ data class CommunicatorUiState(
     val editReorderMode: TileDragReorderMode = TileDragReorderMode.SWAP,
     val canUndoEditReorder: Boolean = false,
     val tileEditSheetTarget: EditingTileTarget? = null,
+    val tileEditInlineSymbols: List<SymbolSearchHit> = emptyList(),
     val addTileSlotTarget: AddTileSlotTarget? = null,
     val tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
     val tileVisibilityOverrides: Map<String, Boolean> = emptyMap(),
@@ -308,7 +313,8 @@ data class CommunicatorUiState(
         get() = CaregiverLockPolicy.shouldShowFirstRunLockPointer(
             isOnboardingOpen = isOnboardingOpen,
             hasUnlockedSettingsOnce = settings.hasUnlockedSettingsOnce,
-            lockState = caregiverLockState
+            lockState = caregiverLockState,
+            isDismissedForSession = isFirstRunLockCoachmarkDismissedInSession
         )
 
     /**

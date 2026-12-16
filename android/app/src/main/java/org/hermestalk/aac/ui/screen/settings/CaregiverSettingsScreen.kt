@@ -10,16 +10,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +39,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -98,6 +99,7 @@ import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.state.SettingsLayoutPolicy
 import org.hermestalk.aac.ui.state.SettingsSearchCatalog
+import org.hermestalk.aac.ui.state.rememberDialogBottomInsetsDp
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 import org.hermestalk.aac.ui.theme.ThemeMode
@@ -326,16 +328,29 @@ fun CaregiverSettingsScreen(
             lockdownStatus = lockdownStatus
         )
 
-        Surface(
-            color = canvasColor,
+        val (safeNavBottomDp, safeImeBottomDp) = rememberDialogBottomInsetsDp()
+        val bottomScrollClearance = SettingsLayoutPolicy.computeBottomScrollClearanceDp(
+            navBarInsetDp = safeNavBottomDp.value,
+            imeInsetDp = safeImeBottomDp.value
+        ).dp
+
+        Scaffold(
+            containerColor = canvasColor,
+            contentWindowInsets = WindowInsets.safeDrawing.only(
+                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+            ),
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.padding(bottom = safeNavBottomDp)
+                )
+            },
             modifier = Modifier.fillMaxSize()
-        ) {
+        ) { scaffoldInnerPadding ->
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
-                    .displayCutoutPadding()
-                    .imePadding()
+                    .padding(scaffoldInnerPadding)
             ) {
                 val layoutMetrics = SettingsLayoutPolicy.resolve(
                     widthDp = maxWidth.value,
@@ -425,6 +440,7 @@ fun CaregiverSettingsScreen(
                         }
                     } else {
                         TopAppBar(
+                            windowInsets = WindowInsets(0, 0, 0, 0),
                             colors = TopAppBarDefaults.topAppBarColors(
                                 containerColor = canvasColor,
                                 titleContentColor = MaterialTheme.colorScheme.onBackground,
@@ -624,6 +640,7 @@ fun CaregiverSettingsScreen(
                             ChangelogTab(
                                 horizontalPadding = horizontalContentPad,
                                 verticalPadding = verticalContentPad,
+                                bottomInsetPadding = maxOf(safeNavBottomDp, safeImeBottomDp),
                                 headerContent = {
                                     if (showCategoryHeader) {
                                         Row(
@@ -648,13 +665,12 @@ fun CaregiverSettingsScreen(
                                 modifier = paneModifier
                             )
                         } else {
-                            val detailBottomPadding = verticalContentPad + 32.dp
+                            val detailBottomPadding = verticalContentPad + bottomScrollClearance
                             key(selectedTab, appGuideSubView, isBoardsManagerOpen, isSymbolLibrariesOpen) {
                                 Column(
                                     verticalArrangement = Arrangement.spacedBy(4.dp),
                                     modifier = paneModifier
                                         .verticalScroll(rememberScrollState())
-                                        .navigationBarsPadding()
                                         .padding(
                                             start = horizontalContentPad,
                                             end = horizontalContentPad,
@@ -903,8 +919,12 @@ fun CaregiverSettingsScreen(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .verticalScroll(rememberScrollState())
-                                        .navigationBarsPadding()
-                                        .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 28.dp)
+                                        .padding(
+                                            start = 12.dp,
+                                            end = 12.dp,
+                                            top = 12.dp,
+                                            bottom = bottomScrollClearance
+                                        )
                                 ) {
                                     SettingsQuickActionsCard(
                                         isExploreMode = isExploreMode,
@@ -943,12 +963,11 @@ fun CaregiverSettingsScreen(
                                         .weight(1f - layoutMetrics.leftPaneFraction)
                                         .fillMaxHeight()
                                         .verticalScroll(rememberScrollState())
-                                        .navigationBarsPadding()
                                         .padding(
                                             start = horizontalContentPad,
                                             end = horizontalContentPad,
                                             top = verticalContentPad,
-                                            bottom = verticalContentPad + 32.dp
+                                            bottom = verticalContentPad + bottomScrollClearance
                                         )
                                 ) {
                                     searchResultsView()
@@ -970,12 +989,11 @@ fun CaregiverSettingsScreen(
                                 .weight(1f)
                                 .fillMaxWidth()
                                 .verticalScroll(rememberScrollState())
-                                .navigationBarsPadding()
                                 .padding(
                                     start = horizontalContentPad,
                                     end = horizontalContentPad,
                                     top = if (isShortLandscapePhone) 8.dp else 12.dp,
-                                    bottom = verticalContentPad + 32.dp
+                                    bottom = verticalContentPad + bottomScrollClearance
                                 )
                         ) {
                             settingsBanners()
@@ -1017,14 +1035,6 @@ fun CaregiverSettingsScreen(
                         )
                     }
                 }
-
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(16.dp)
-                )
             }
         }
     }

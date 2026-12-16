@@ -31,6 +31,7 @@ import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.data.repository.BoardsetEditorEngine
 import org.hermestalk.aac.data.repository.HistoryPhraseEntry
 import org.hermestalk.aac.data.repository.LoadedBoardset
+import org.hermestalk.aac.data.repository.OnboardingPersonalizer
 import org.hermestalk.aac.data.repository.SentenceHistoryData
 import org.hermestalk.aac.data.repository.SentenceHistoryReducer
 import org.hermestalk.aac.data.repository.SpokenToken
@@ -96,6 +97,7 @@ class CommunicatorViewModel(
     private var pendingAutoReturnJob: Job? = null
     private var modelingHaloJob: Job? = null
     private var countdownTickerJob: Job? = null
+    private val onboardingSymbolSearchJobs = mutableMapOf<Int, Job>()
     private val countdownLabelByKey = mutableMapOf<String, String>()
     private var pathwayScrollNonce: Long = 0L
 
@@ -766,6 +768,8 @@ class CommunicatorViewModel(
         editorHandler.createTileAtOpenSlot(displayLabel, spokenTextOverride, styleId, isFolder, openCreatedFolder, launchPackageName, customColorHex)
     }
     fun openPicturePickerForEditingTile() = editorHandler.openPicturePickerForEditingTile()
+    fun updateTileEditInlineSymbols(query: String) = editorHandler.updateInlineSymbolSearch(query)
+    fun applyInlineSymbolToEditingTile(hit: SymbolSearchHit) = editorHandler.applyInlineSymbolToEditingTile(hit)
     fun toggleEditingTileVisibility() {
         photoHandler.syncDismissEditingTile()
         editorHandler.toggleEditingTileVisibility()
@@ -794,8 +798,8 @@ class CommunicatorViewModel(
     fun isAwaitingExternalPhotoFlow(): Boolean = photoHandler.isAwaitingExternalPhotoFlow()
     fun prepareCameraCapture(uriString: String, destination: PhotoCaptureDestination) =
         photoHandler.prepareCameraCapture(uriString, destination)
-    fun prepareGalleryPick(destination: PhotoCaptureDestination) =
-        photoHandler.prepareGalleryPick(destination)
+    fun prepareGalleryPick(destination: PhotoCaptureDestination, onboardingSlotIndex: Int? = null) =
+        photoHandler.prepareGalleryPick(destination, onboardingSlotIndex)
     fun onCameraCaptureResult(success: Boolean) = photoHandler.onCameraCaptureResult(success)
     fun onGalleryImagePicked(uriString: String?) = photoHandler.onGalleryImagePicked(uriString)
     fun onIncomingShareImage(uriString: String) = photoHandler.onIncomingShareImage(uriString)
@@ -829,14 +833,103 @@ class CommunicatorViewModel(
         setKeyboardMode(next)
     }
 
-    // --- First-Run Onboarding Setup Wizard (F38) ---
-    fun openSetupWizard() = _uiState.update { it.copy(isCaregiverSheetOpen = false, isOnboardingOpen = true) }
+    // --- First-Run Onboarding Setup Wizard (F38 / U01 / U08) ---
+    fun openSetupWizard() = _uiState.update {
+        it.copy(
+            isCaregiverSheetOpen = false,
+            isOnboardingOpen = true,
+            onboardingPersonalDrafts = OnboardingPersonalizer.defaultDrafts()
+        )
+    }
     fun completeOnboarding() = settingsHandler.markOnboardingCompleted()
-    fun skipOnboarding() = settingsHandler.markOnboardingCompleted()
-    fun testOnboardingVoice() = ttsSpeaker.speakWord(OnboardingPolicy.VOICE_CHECK_SAMPLE_EL)
+    fun skipOnboarding() {
+        onboardingSymbolSearchJobs.values.forEach { it.cancel() }
+        onboardingSymbolSearchJobs.clear()
+        _uiState.update {
+            it.copy(
+                onboardingPersonalDrafts = OnboardingPersonalizer.defaultDrafts(),
+                isFirstRunLockCoachmarkDismissedInSession = false
+            )
+        }
+        settingsHandler.markOnboardingCompleted()
+    }
+    fun testOnboardingVoice(isEnglish: Boolean = false) {
+        ttsSpeaker.speakWord(OnboardingPolicy.sampleForLanguage(isEnglish))
+    }
     fun selectOnboardingStarterLevel(starterId: String) {
         if (_uiState.value.boardset?.profile?.activeStarterId == starterId) return
         switchStarterBoardset(starterId = starterId, autoApplyPackId = null)
+    }
+    fun updateOnboardingPersonalWord(slotIndex: Int, word: String) {
+        _uiState.update { state ->
+            val updated = state.onboardingPersonalDrafts.mapIndexed { idx, draft ->
+                if (idx == slotIndex) {
+                    draft.copy(word = word, matchedSymbol = if (word.isBlank()) null else draft.matchedSymbol)
+                } else {
+                    draft
+                }
+            }
+            state.copy(onboardingPersonalDrafts = updated)
+        }
+        onboardingSymbolSearchJobs[slotIndex]?.cancel()
+        val trimmed = word.trim()
+        val lib = symbolLibrary
+        if (trimmed.isEmpty() || lib == null || !lib.packsState.value.hasAnyInstalledPack) return
+        onboardingSymbolSearchJobs[slotIndex] = viewModelScope.launch {
+            delay(140L)
+            val best = runCatching { lib.search(query = trimmed, packFilter = null, limit = 1) }
+                .getOrDefault(emptyList())
+                .firstOrNull()
+            _uiState.update { state ->
+                val current = state.onboardingPersonalDrafts.getOrNull(slotIndex)
+                if (current == null || current.word.trim() != trimmed) {
+                    state
+                } else {
+                    val updated = state.onboardingPersonalDrafts.mapIndexed { idx, draft ->
+                        if (idx == slotIndex) draft.copy(matchedSymbol = best) else draft
+                    }
+                    state.copy(onboardingPersonalDrafts = updated)
+                }
+            }
+        }
+    }
+    fun clearOnboardingPersonalPhoto(slotIndex: Int) {
+        _uiState.update { state ->
+            val updated = state.onboardingPersonalDrafts.mapIndexed { idx, draft ->
+                if (idx == slotIndex) draft.copy(localPhotoPath = null) else draft
+            }
+            state.copy(onboardingPersonalDrafts = updated)
+        }
+    }
+    fun completeOnboardingWithPersonalizations() {
+        onboardingSymbolSearchJobs.values.forEach { it.cancel() }
+        onboardingSymbolSearchJobs.clear()
+        val state = _uiState.value
+        val boardset = state.boardset
+        val drafts = state.onboardingPersonalDrafts
+        if (boardset != null && drafts.any { it.word.isNotBlank() }) {
+            val result = OnboardingPersonalizer.applyPersonalizations(boardset, drafts)
+            if (result.addedCount > 0) {
+                _uiState.update { current ->
+                    current.copy(
+                        boardset = result.boardset,
+                        tileSymbolOverrides = current.tileSymbolOverrides + result.addedSymbolOverrides,
+                        onboardingPersonalDrafts = OnboardingPersonalizer.defaultDrafts()
+                    )
+                }
+                persistBoardset(result.boardset)
+                if (result.addedSymbolOverrides.isNotEmpty()) {
+                    persistCurrentCustomizations()
+                }
+            }
+        } else {
+            _uiState.update { it.copy(onboardingPersonalDrafts = OnboardingPersonalizer.defaultDrafts()) }
+        }
+        settingsHandler.markOnboardingCompleted()
+    }
+    fun openBackupRestoreFromOnboarding() {
+        skipOnboarding()
+        openCaregiverSheet(CaregiverSettingsTab.BACKUP_PRINT)
     }
 
     // --- Backup, Restore, Reset & Batch Symbol Apply (Q11 / F50) ---
@@ -926,7 +1019,9 @@ class CommunicatorViewModel(
         _uiState.update { it.copy(isCaregiverSessionUnlocked = nextLock.isSessionUnlocked) }
         enterEditMode()
     }
-    fun dismissFirstRunLockTip() = settingsHandler.markSettingsUnlockedOnce()
+    fun dismissFirstRunLockTip() {
+        _uiState.update { it.copy(isFirstRunLockCoachmarkDismissedInSession = true) }
+    }
     fun saveCurrentBoardAsRoutine(name: String) = backupHandler.saveCurrentBoardAsRoutine(name)
     fun switchToBuiltInRoutine(starterId: String) = backupHandler.switchToBuiltInRoutine(starterId)
     fun switchToSavedRoutine(routineId: String) = backupHandler.switchToSavedRoutine(routineId)

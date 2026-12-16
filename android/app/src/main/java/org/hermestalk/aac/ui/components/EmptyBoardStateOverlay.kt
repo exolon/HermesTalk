@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Lock
@@ -24,6 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,6 +55,7 @@ import org.hermestalk.aac.R
 internal fun EmptyBoardStateOverlay(
     canEnterEditDirectly: Boolean,
     holdDurationMs: Int,
+    onAddFirstWord: (() -> Unit)? = null,
     onEnterEditModeDirectly: () -> Unit,
     onHoldUnlockAndEnterEditMode: () -> Unit,
     modifier: Modifier = Modifier
@@ -102,10 +105,29 @@ internal fun EmptyBoardStateOverlay(
                 )
 
                 if (canEnterEditDirectly) {
-                    Button(onClick = onEnterEditModeDirectly) {
-                        Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.empty_board_open_edit_mode))
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (onAddFirstWord != null) {
+                            Button(onClick = onAddFirstWord) {
+                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.empty_board_add_first_word))
+                            }
+                            OutlinedButton(onClick = onEnterEditModeDirectly) {
+                                Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.empty_board_open_edit_mode))
+                            }
+                        } else {
+                            Button(onClick = onEnterEditModeDirectly) {
+                                Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.empty_board_open_edit_mode))
+                            }
+                        }
                     }
                 } else {
                     Column(

@@ -224,17 +224,54 @@ fun TileSymbolPickerDialog(
                         CircularProgressIndicator()
                     }
                 } else if (pickerState.results.isEmpty()) {
-                    Box(
-                        contentAlignment = Alignment.Center,
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
+                            .padding(24.dp)
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ImageSearch,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
+                            modifier = Modifier.size(44.dp)
+                        )
                         Text(
                             text = stringResource(R.string.picker_no_results, pickerState.query),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center
                         )
+                        Text(
+                            text = stringResource(R.string.picker_no_results_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (pickerState.query.isNotEmpty() || pickerState.packFilter != null) {
+                                OutlinedButton(
+                                    onClick = {
+                                        onQueryChange("")
+                                        onPackFilterChange(null)
+                                    }
+                                ) {
+                                    Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.picker_clear_search))
+                                }
+                            }
+                            Button(onClick = onJumpToSymbolPacks) {
+                                Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(stringResource(R.string.picker_download_more_packs))
+                            }
+                        }
                     }
                 } else {
                     LazyVerticalGrid(

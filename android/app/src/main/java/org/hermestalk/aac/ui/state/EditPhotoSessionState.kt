@@ -6,7 +6,8 @@ enum class PhotoCaptureDestination(val persistedValue: String) {
     EDIT_EXISTING_TILE("edit_existing_tile"),
     ADD_NEW_TILE("add_new_tile"),
     QUICK_ADD_WORD("quick_add_word"),
-    SHARED_INTENT("shared_intent");
+    SHARED_INTENT("shared_intent"),
+    ONBOARDING_PERSONALIZE("onboarding_personalize");
 
     companion object {
         fun fromPersisted(raw: String?): PhotoCaptureDestination? = when (raw) {
@@ -14,6 +15,7 @@ enum class PhotoCaptureDestination(val persistedValue: String) {
             ADD_NEW_TILE.persistedValue -> ADD_NEW_TILE
             QUICK_ADD_WORD.persistedValue -> QUICK_ADD_WORD
             SHARED_INTENT.persistedValue -> SHARED_INTENT
+            ONBOARDING_PERSONALIZE.persistedValue -> ONBOARDING_PERSONALIZE
             else -> null
         }
     }

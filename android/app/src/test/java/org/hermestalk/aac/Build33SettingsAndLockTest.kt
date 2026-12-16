@@ -148,14 +148,13 @@ class Build33SettingsAndLockTest {
     }
 
     @Test
-    fun appChangelogContainsBuild33V163AndTopIsBuild34V164() {
+    fun appChangelogContainsBuild33V163AndBuild34V164() {
         val build33 = AppChangelog.entries.first { it.buildNumber == 33 }
         assertEquals("1.6.3", build33.version)
         assertEquals(R.string.changelog_v163, build33.summaryRes)
 
-        val top = AppChangelog.entries.first()
-        assertEquals("1.6.4", top.version)
-        assertEquals(34, top.buildNumber)
-        assertEquals(R.string.changelog_v164, top.summaryRes)
+        val build34 = AppChangelog.entries.first { it.buildNumber == 34 }
+        assertEquals("1.6.4", build34.version)
+        assertEquals(R.string.changelog_v164, build34.summaryRes)
     }
 }

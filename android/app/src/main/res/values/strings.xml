@@ -10,7 +10,7 @@
     <string name="action_delete_pack">Delete Pack</string>
     <string name="action_test_voice">Test Voice</string>
     <string name="action_clear">Clear</string>
-    <string name="action_save">Save Changes</string>
+    <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
     <string name="action_add">Add</string>
@@ -132,8 +132,8 @@
     <string name="tile_edit_title">Edit Tile: %1$s</string>
     <string name="tile_edit_open_folder">Open Folder to Edit Inside</string>
     <string name="tile_edit_display_label">Display Label</string>
-    <string name="tile_edit_spoken_text">Spoken Text Override (Optional)</string>
-    <string name="tile_edit_spoken_text_hint">Leave blank to speak the Display Label</string>
+    <string name="tile_edit_spoken_text">How it sounds (Optional)</string>
+    <string name="tile_edit_spoken_text_hint">Leave blank to pronounce the word label as written</string>
     <string name="tile_edit_color_title">Tile Color</string>
     <string name="color_preset_default">Default</string>
     <string name="color_preset_yellow">Yellow · Core</string>
@@ -241,7 +241,7 @@
     <string name="help_card6_body">Export a complete copy of your boards, folders, colors, and custom pictures to tablet storage or Google Drive in one tap, and restore it anytime on another tablet. HermesTalk requires no account, shows no ads, and never tracks or uploads communication data.</string>
 
     <!-- Greek Starter Boardsets (Q13) -->
-    <string name="starter_section_title">Starter Boardsets (Greek &amp; English)</string>
+    <string name="starter_section_title">Starter Communication Boards (Greek &amp; English)</string>
     <string name="starter_section_desc">Choose a vocabulary level with consistent Pinned Core motor positions. Switching saves a safety backup of your current board first.</string>
     <string name="starter_l1_title">Level 1 — Early Starter</string>
     <string name="starter_l1_desc">Large 3×3 fringe tiles with 6 pinned core words and 4 everyday folders (Food, Play, People, Feelings). Ideal for early AAC communicators.</string>
@@ -254,11 +254,11 @@
     <string name="starter_active_badge">Active</string>
     <string name="starter_meta_format">%1$d×%2$d grid · %3$d boards · %4$d tiles</string>
     <string name="starter_switch_confirm_title">Switch to %1$s?</string>
-    <string name="starter_switch_confirm_body">This replaces the active boardset with the selected board preset. An automatic safety backup is saved on the tablet before switching, and if you made custom edits you can also export a .obz backup file first.</string>
+    <string name="starter_switch_confirm_body">This replaces the active communication board with the selected preset. An automatic safety backup is saved on the tablet before switching, and if you made custom edits you can also export a .obz backup file first.</string>
     <string name="starter_auto_apply_pack_toggle">Auto-apply pictures from %1$s</string>
     <string name="starter_builtin_icons_note">Off: use built-in icons until you pick pictures from a symbol library.</string>
-    <string name="starter_switch_confirm_action">Switch Boardset</string>
-    <string name="starter_switch_feedback_ok">Starter boardset loaded. A backup of your previous board was saved automatically.</string>
+    <string name="starter_switch_confirm_action">Switch Board</string>
+    <string name="starter_switch_feedback_ok">Starter communication board loaded. A backup of your previous board was saved automatically.</string>
 
     <!-- In-App Greek Keyboard (F54) -->
     <string name="keyboard_toggle_cd">Switch between Symbols and Greek Keyboard</string>
@@ -357,11 +357,11 @@
     <string name="onboarding_next">Next</string>
     <string name="onboarding_finish">Start Communicating</string>
     <string name="onboarding_step1_title">Welcome to HermesTalk</string>
-    <string name="onboarding_step1_subtitle">Choose your preferred language for caregiver menus. Communication boards stay in Greek.</string>
+    <string name="onboarding_step1_subtitle">Choose your language and test the offline voice before starting.</string>
     <string name="onboarding_lang_greek_hint">Ρυθμίσεις και οδηγοί στα Ελληνικά</string>
     <string name="onboarding_lang_english_hint">Caregiver menus and guides in English</string>
-    <string name="onboarding_step2_title">Choose a Greek Starter Level</string>
-    <string name="onboarding_step2_subtitle">All three levels keep the 6 core words in the exact same positions so motor memory grows smoothly.</string>
+    <string name="onboarding_step2_title">Choose Your Board Size</string>
+    <string name="onboarding_step2_subtitle">All three sizes keep the 6 core words in the exact same spots so motor memory grows smoothly.</string>
     <string name="onboarding_step3_title">Check Your Greek Voice</string>
     <string name="onboarding_step3_subtitle">Tap below to make sure offline Greek speech is working right away.</string>
     <string name="onboarding_test_voice_button">Test Greek Voice</string>
@@ -457,7 +457,7 @@
     <string name="find_word_card_desc">Locate a word across all folders and highlight the folder-to-tile pathway on the board.</string>
     <string name="find_word_open_button">Open Find Word</string>
     <string name="find_word_search_hint">Type a word (e.g., νερό, μπάλα)…</string>
-    <string name="find_word_no_results">No matching words found on this boardset.</string>
+    <string name="find_word_no_results">No matching words found on this communication board.</string>
     <string name="find_word_show_me">Show me</string>
     <string name="find_word_pathway_banner">Find: “%1$s” · %2$s</string>
 
@@ -472,7 +472,7 @@
     <string name="touch_mode_on_release_hint">Slide across tiles with live highlight and activate whichever tile you lift off from.</string>
     <string name="touch_mode_first_touched_hint">Locks onto the first tile touched, ignoring finger drift onto neighbors until lift.</string>
     <string name="touch_mode_touch_hold_hint">Requires holding steady on a tile until the border progress completes; lifting early cancels.</string>
-    <string name="touch_hold_duration_label">Hold duration</string>
+    <string name="touch_hold_duration_label">Hold time before tap</string>
 
     <!-- Rapid Quick Add to Folder Sheet (F66) -->
     <string name="quick_add_title">Quick Add Word</string>
@@ -538,8 +538,8 @@
     <string name="board_strip_share_desc">Add a Share button on the Message Strip to send composed phrases as text or a symbol picture card. Off by default.</string>
     <string name="board_device_alerts_title">Muted Volume &amp; Low Battery Alerts</string>
     <string name="board_device_alerts_desc">Show a clear top-bar alert pill when device media volume is muted (tap to unmute) or battery reaches 15% or lower.</string>
-    <string name="board_keyguard_fixed_title">Keyguard-Ready Fixed Geometry</string>
-    <string name="board_keyguard_fixed_desc">Lock cell gaps and outer board padding across Home, folders, and core tiles so physical acrylic or 3D-printed keyguards stay aligned. Note: On Android 16+ tablets (600dp+), apps cannot lock screen orientation — turn Android Auto-rotate OFF when using a physical keyguard.</string>
+    <string name="board_keyguard_fixed_title">Fixed grid for keyguard overlay</string>
+    <string name="board_keyguard_fixed_desc">Lock cell gaps and outer board padding across Home, folders, and core tiles so physical acrylic or 3D-printed keyguard overlays stay aligned. Note: On Android 16+ tablets (600dp+), apps cannot lock screen orientation — turn Android Auto-rotate OFF when using a physical overlay.</string>
 
     <!-- Build 24 Pass 2: Material 3 Expressive Two-Pane & Segmented Settings (F77) -->
     <string name="action_back">Back</string>
@@ -573,7 +573,7 @@
     <string name="voice_pack_pocket_en_download">Download Pocket English (~194 MB)</string>
     <string name="voice_pack_pocket_en_picker_label">Pocket English Voice (8 voices)</string>
     <string name="starter_en_l2_title">English — Core + Fringe (4×5)</string>
-    <string name="starter_en_l2_desc">Complete 4×5 English boardset with 6 pinned core words (I want, no, yes, more, stop, help), core verbs, descriptors, and 7 everyday folders using bundled offline icons.</string>
+    <string name="starter_en_l2_desc">Complete 4×5 English communication board with 6 pinned core words (I want, no, yes, more, stop, help), core verbs, descriptors, and 7 everyday folders using bundled offline icons.</string>
     <string name="lock_auto_relock_title">Auto-relock after inactivity</string>
     <string name="lock_auto_relock_desc">Automatically re-lock an unlocked Caregiver session after inactivity on the communicator board. Pauses while Caregiver Settings or Edit Mode is open.</string>
     <string name="lock_auto_relock_off">Off</string>
@@ -686,7 +686,7 @@
     <string name="settings_section_boards_symbols_title">Offline Symbol Libraries</string>
     <string name="settings_section_boards_symbols_sub">Browse, download, or apply offline ARASAAC, Mulberry, and PiCom AI picture packs.</string>
     <string name="settings_section_boards_layout_title">Grid Layout &amp; Motor Planning</string>
-    <string name="settings_section_boards_layout_sub">Keep coordinates consistent with keyguard geometry, label placement, paging, and auto-return.</string>
+    <string name="settings_section_boards_layout_sub">Keep positions consistent with a fixed grid for keyguard overlays, label placement, paging, and auto-return.</string>
     <string name="settings_section_boards_keyboard_title">On-Screen Keyboard</string>
     <string name="settings_section_boards_keyboard_sub">Configure Greek QWERTY/ABC layout, Learning vs. Typing mode, and keycap style.</string>
 
@@ -697,10 +697,10 @@
     <string name="settings_section_voices_extras_title">Custom Speech, Sounds &amp; Device Alerts</string>
     <string name="settings_section_voices_extras_sub">Customize per-tile pronunciation or voice recordings, folder cues, and muted/battery alerts.</string>
     <string name="voice_pronunciation_card_title">Pronunciation &amp; Custom Tile Voice</string>
-    <string name="voice_pronunciation_card_desc">Tap any tile in Edit Mode to set custom spoken text (e.g., phonetic spelling) or record your own voice.</string>
+    <string name="voice_pronunciation_card_desc">Tap any tile in Edit Mode to set how it sounds or record your own voice.</string>
 
     <string name="settings_section_touch_activation_title">Touch &amp; Tap Activation</string>
-    <string name="settings_section_touch_activation_sub">Tune tap, release, or hold dwell timing and immediate spoken feedback for motor comfort.</string>
+    <string name="settings_section_touch_activation_sub">Tune tap, release, or hold time before tap and immediate spoken feedback for motor comfort.</string>
     <string name="settings_section_touch_gaze_title">Eye-Tracker &amp; Head-Mouse Pointer</string>
     <string name="settings_section_touch_gaze_sub">Enable hover focus rings and opt-in radial dwell selection for external USB-C or Bluetooth pointers.</string>
     <string name="settings_section_touch_focus_title">Display Focus</string>
@@ -712,7 +712,7 @@
     <string name="settings_section_lock_kiosk_sub">Keep HermesTalk pinned on screen or set it as a dedicated AAC tablet Home screen.</string>
 
     <string name="settings_section_backups_board_title">Board Backups, Print &amp; Reset</string>
-    <string name="settings_section_backups_board_sub">Export or restore portable .obz boardsets, print offline A4/card PDFs, or safely reset to defaults.</string>
+    <string name="settings_section_backups_board_sub">Export or restore portable .obz communication boards, print offline A4/card PDFs, or safely reset to defaults.</string>
     <string name="settings_section_backups_privacy_title">Message Sharing &amp; Session Privacy</string>
     <string name="settings_section_backups_privacy_sub">Control optional Message Strip sharing and temporary Private Mode for Sentence History.</string>
 
@@ -792,8 +792,9 @@
     <string name="changelog_v163">• Top-Level Caregiver Quick Actions: 1-tap Edit Board, Switch Board, Quick Add, Find Word, and Explore Mode right at the top of Caregiver Settings.\n• Cleaner 6-Section Settings &amp; Symbol Libraries Page: Grouped bordered cards with live category subtitles, a dedicated Symbol Libraries sub-page, and collapsible Advanced / Clinical accordions controlled by Caregiver Preset Tier.\n• Finger-Safe 2-Second Caregiver Lock: Visible offset hold-progress pill, 2.5-second short-tap hint, haptic feedback, and a first-run pointer bubble pointing at the padlock.</string>
 
     <string name="lock_hold_progress_label">Hold to unlock…</string>
-    <string name="lock_short_tap_hint">Hold 2 seconds for Settings</string>
-    <string name="lock_first_run_pointer">Hold 2s to edit boards &amp; settings</string>
+    <string name="lock_short_tap_hint">Hold 2s for Settings</string>
+    <string name="lock_first_run_pointer">Settings &amp; Editing: Press and hold the padlock for 2s</string>
+    <string name="lock_first_run_got_it">Got it</string>
 
     <string name="settings_advanced_clinical_subtitle">Advanced / Clinical</string>
     <string name="quick_action_edit_board">Edit Board</string>
@@ -831,9 +832,10 @@
     <string name="settings_card_reset">Reset</string>
     <string name="settings_card_lang_experience">Language &amp; Experience</string>
     <string name="settings_card_handbook_info">Handbook &amp; Info</string>
-    <string name="settings_adv_keyguard_title">Keyguard &amp; Physical Overlays</string>
+    <string name="settings_adv_keyguard_title">Fixed grid for keyguard overlay</string>
     <string name="settings_adv_audio_title">Dual-Channel Audio &amp; Cache</string>
     <string name="settings_adv_gaze_title">Eye-Tracker &amp; Head-Mouse Hover</string>
+    <string name="settings_adv_launcher_title">Dedicated AAC Home / Launcher Mode</string>
 
     <string name="symbols_nav_title">Symbol Libraries</string>
     <string name="symbols_nav_installed_count">%1$d installed</string>
@@ -849,4 +851,46 @@
     <string name="voice_custom_pronunciation_note">Tip: Tap any tile in Edit Mode to set custom pronunciation or record your own voice.</string>
     <string name="general_caregiver_preset_advanced_hint">Therapist automatically expands Advanced / Clinical sections; Beginner and Growing keep them tucked away.</string>
     <string name="private_mode_history_hint">Toggle Private Mode inside the Sentence History sheet on the main board.</string>
+
+    <!-- Build 35 (v1.7.0): Ease-of-Use & First-5-Minute Onboarding Overhaul -->
+    <string name="changelog_v170">• Streamlined 3-Field Tile Editor: Edit any tile quickly with Word/Label (plus live instant symbol matching as you type), Picture (1-tap Symbols, Camera, Gallery), and optional Voice Recording — with advanced options neatly tucked into a collapsible “More Options” accordion and an unsaved-changes guard.\n• Faster 3-Step Setup Wizard &amp; 30-Second Personalization: Pick language &amp; test the voice, choose a board size (or restore a .obz backup), and optionally add 3 personal favorite words (Child’s Name, Favorite Food, Favorite Toy) right away.\n• Clearer First-Run Caregiver Lock Discovery: Shows a high-contrast coachmark bubble beside the padlock (including on phones and after skipping setup) until your first Caregiver unlock, plus a short-tap pulse and inline 2-second hold hint.\n• Smooth Pipelined Bilingual Speech: Mixed Greek and English phrases now pre-synthesize the next segment asynchronously while the current one speaks, eliminating inter-word pauses while preserving word highlighting and instant Stop.\n• Clearer Plain-Language Copy, Empty States &amp; Phone Scroll Clearance: Replaced clinical jargon across Caregiver Settings, added direct 1-tap actions on empty boards/history/symbol searches, and improved bottom inset scroll clearance on phone Caregiver Settings screens.</string>
+
+    <string name="tile_edit_word_label">Word / Label</string>
+    <string name="tile_edit_inline_symbols_hint">Matching symbols (tap to apply):</string>
+    <string name="tile_edit_picture_section">Picture</string>
+    <string name="tile_edit_picture_section_hint">Choose a symbol or take a photo</string>
+    <string name="tile_edit_action_symbols">Symbols</string>
+    <string name="tile_edit_action_camera">Camera</string>
+    <string name="tile_edit_action_gallery">Gallery</string>
+    <string name="tile_edit_more_options_title">More Options</string>
+    <string name="tile_edit_more_options_sub">How it sounds, color, stay in folder, special action &amp; timer</string>
+    <string name="tile_edit_discard_title">Discard unsaved changes?</string>
+    <string name="tile_edit_discard_body">You edited this tile. Do you want to leave without saving?</string>
+    <string name="tile_edit_discard_confirm">Discard</string>
+    <string name="tile_edit_discard_keep">Keep Editing</string>
+
+    <string name="onboarding_hear_sample_button">Hear Sample</string>
+    <string name="onboarding_install_offline_voice">Install Offline Voice Data</string>
+    <string name="onboarding_size_l1_title">Starter — 9 large buttons</string>
+    <string name="onboarding_size_l2_title">Core — 20 buttons (Recommended)</string>
+    <string name="onboarding_size_l3_title">Expanded — 30 buttons</string>
+    <string name="onboarding_restore_backup_link">Restore a .obz backup instead</string>
+    <string name="onboarding_step3_personalize_title">Add 3 Favorites (Optional)</string>
+    <string name="onboarding_step3_personalize_subtitle">Make the communication board feel personal in 30 seconds. You can skip this or change anything later.</string>
+    <string name="onboarding_personal_name_label">Child’s Name</string>
+    <string name="onboarding_personal_name_placeholder">e.g. Nikos, Maria…</string>
+    <string name="onboarding_personal_food_label">Favorite Food or Drink</string>
+    <string name="onboarding_personal_food_placeholder">e.g. pizza, banana, juice…</string>
+    <string name="onboarding_personal_toy_label">Favorite Toy or Activity</string>
+    <string name="onboarding_personal_toy_placeholder">e.g. ball, puzzle, tablet…</string>
+    <string name="onboarding_personal_pick_photo_cd">Choose photo from gallery</string>
+    <string name="onboarding_personal_clear_photo_cd">Remove selected photo</string>
+    <string name="onboarding_skip_and_start">Skip &amp; Start Talking</string>
+    <string name="onboarding_save_and_start">Save &amp; Start Talking</string>
+
+    <string name="empty_board_add_first_word">Add First Word</string>
+    <string name="history_empty_back_to_board">Back to Board</string>
+    <string name="picker_no_results_hint">Try a simpler word, clear your search filter, or download another offline symbol library.</string>
+    <string name="picker_clear_search">Clear Search</string>
+    <string name="picker_download_more_packs">Download More Symbol Packs</string>
 </resources>

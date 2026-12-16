@@ -2,6 +2,7 @@ package org.hermestalk.aac.ui.state
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -36,6 +37,7 @@ internal class TileEditorHandler(
     private val onDeleteOrphanedAudio: (String) -> Unit = {}
 ) {
     private var symbolSearchJob: Job? = null
+    private var inlineSymbolSearchJob: Job? = null
     private val reorderUndoStack = GridReorderUndoStack()
 
     fun enterEditMode() {
@@ -107,6 +109,7 @@ internal class TileEditorHandler(
 
     fun exitEditMode() {
         symbolSearchJob?.cancel()
+        inlineSymbolSearchJob?.cancel()
         reorderUndoStack.clear()
         val currentBoardset = uiState.value.boardset
         val prunedBoardset = currentBoardset?.let { BoardsetEditorEngine.pruneTrailingEmptyPages(it) }
@@ -132,6 +135,7 @@ internal class TileEditorHandler(
                 isEditMode = false,
                 canUndoEditReorder = false,
                 tileEditSheetTarget = null,
+                tileEditInlineSymbols = emptyList(),
                 addTileSlotTarget = null,
                 symbolPicker = if (state.symbolPicker.isBrowseOnly) state.symbolPicker else SymbolPickerState()
             )
@@ -176,12 +180,47 @@ internal class TileEditorHandler(
                     tileActionType = button.resolvedTileActionType,
                     actionPayload = button.extHermesActionPayload ?: button.extHermestalkLaunchPackage,
                     countdownSeconds = button.countdownSeconds
-                )
+                ),
+                tileEditInlineSymbols = emptyList()
             )
+        }
+        updateInlineSymbolSearch(button.label)
+    }
+
+    fun updateInlineSymbolSearch(query: String) {
+        inlineSymbolSearchJob?.cancel()
+        val trimmed = query.trim()
+        val lib = symbolLibrary
+        if (trimmed.isEmpty() || lib == null) {
+            uiState.update { it.copy(tileEditInlineSymbols = emptyList()) }
+            return
+        }
+        inlineSymbolSearchJob = scope.launch {
+            delay(140L)
+            val hits = runCatching { lib.search(query = trimmed, packFilter = null, limit = 8) }
+                .getOrDefault(emptyList())
+            uiState.update { it.copy(tileEditInlineSymbols = hits) }
         }
     }
 
-    fun dismissTileEditSheet() = uiState.update { it.copy(tileEditSheetTarget = null) }
+    fun applyInlineSymbolToEditingTile(hit: SymbolSearchHit) {
+        val state = uiState.value
+        val target = state.tileEditSheetTarget ?: return
+        val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
+        val override = TileSymbolOverride(symbolPackId = hit.packId, symbolId = hit.symbolId)
+        uiState.update {
+            it.copy(
+                tileSymbolOverrides = it.tileSymbolOverrides + (key to override),
+                tileEditSheetTarget = it.tileEditSheetTarget?.copy(hasCustomSymbol = true)
+            )
+        }
+        onPersistCustomizations()
+    }
+
+    fun dismissTileEditSheet() {
+        inlineSymbolSearchJob?.cancel()
+        uiState.update { it.copy(tileEditSheetTarget = null, tileEditInlineSymbols = emptyList()) }
+    }
 
     fun openFolderFromEditSheet() {
         val folderId = uiState.value.tileEditSheetTarget?.linkedFolderBoardId ?: return
@@ -219,7 +258,7 @@ internal class TileEditorHandler(
             countdownSeconds = countdownSeconds,
             updateCountdownSeconds = updateCountdownSeconds
         )
-        uiState.update { it.copy(boardset = updated, tileEditSheetTarget = null) }
+        uiState.update { it.copy(boardset = updated, tileEditSheetTarget = null, tileEditInlineSymbols = emptyList()) }
         onPersistBoardset(updated)
     }
 
