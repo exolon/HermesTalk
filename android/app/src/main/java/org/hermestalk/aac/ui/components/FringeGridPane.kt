@@ -290,6 +290,7 @@ private fun FringeBoardBody(
                 EmptyBoardStateOverlay(
                     canEnterEditDirectly = canEnterEditDirectly,
                     holdDurationMs = caregiverHoldDurationMs,
+                    onAddFirstWord = onQuickAddInFolder?.let { cb -> { cb(board.id) } },
                     onEnterEditModeDirectly = onEnterEditModeDirectly,
                     onHoldUnlockAndEnterEditMode = onHoldUnlockAndEnterEditMode
                 )

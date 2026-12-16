@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
@@ -52,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
@@ -252,20 +254,33 @@ fun HistoryFavoritesSheet(
             val entries = if (selectedTab == HistorySheetTab.RECENT) history.recent else history.favorites
 
             if (entries.isEmpty()) {
-                Box(
-                    contentAlignment = Alignment.Center,
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(140.dp)
+                        .padding(vertical = 20.dp, horizontal = 12.dp)
                 ) {
+                    Icon(
+                        imageVector = if (selectedTab == HistorySheetTab.RECENT) Icons.Rounded.History else Icons.Rounded.StarBorder,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
+                        modifier = Modifier.size(36.dp)
+                    )
                     Text(
                         text = stringResource(
                             if (selectedTab == HistorySheetTab.RECENT) R.string.history_empty_recent
                             else R.string.history_empty_favorites
                         ),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
+                    FilledTonalButton(onClick = onDismiss) {
+                        Icon(Icons.Rounded.GridView, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.history_empty_back_to_board))
+                    }
                 }
             } else {
                 LazyColumn(

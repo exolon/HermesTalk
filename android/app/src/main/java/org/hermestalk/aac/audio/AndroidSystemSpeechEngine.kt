@@ -5,12 +5,18 @@ import android.media.AudioAttributes
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 data class SystemTtsSnapshot(
     val isSpeaking: Boolean = false,
@@ -63,6 +69,8 @@ class AndroidSystemSpeechEngine(
     @Volatile
     private var currentWordSpans: List<WordSpan> = emptyList()
 
+    private val pendingSyntheses = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
+
     private val tts: TextToSpeech = TextToSpeech(appContext) { status ->
         if (status == TextToSpeech.SUCCESS) {
             isInitialized = true
@@ -97,6 +105,7 @@ class AndroidSystemSpeechEngine(
             }
 
             override fun onDone(utteranceId: String?) {
+                if (utteranceId != null && pendingSyntheses.remove(utteranceId)?.complete(true) == true) return
                 if (focusLifecycle.onUtteranceDone(utteranceId)) {
                     clearWordHighlighting()
                     onSpeechFinished()
@@ -104,6 +113,7 @@ class AndroidSystemSpeechEngine(
             }
 
             override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                if (utteranceId != null && pendingSyntheses.remove(utteranceId)?.complete(false) == true) return
                 if (focusLifecycle.onUtteranceStopped(utteranceId)) {
                     clearWordHighlighting()
                     onSpeechFinished()
@@ -112,6 +122,7 @@ class AndroidSystemSpeechEngine(
 
             @Deprecated("Deprecated in Android API")
             override fun onError(utteranceId: String?) {
+                if (utteranceId != null && pendingSyntheses.remove(utteranceId)?.complete(false) == true) return
                 if (focusLifecycle.onUtteranceError(utteranceId)) {
                     clearWordHighlighting()
                     onSpeechFinished()
@@ -119,6 +130,7 @@ class AndroidSystemSpeechEngine(
             }
 
             override fun onError(utteranceId: String?, errorCode: Int) {
+                if (utteranceId != null && pendingSyntheses.remove(utteranceId)?.complete(false) == true) return
                 if (focusLifecycle.onUtteranceError(utteranceId)) {
                     clearWordHighlighting()
                     onSpeechFinished()
@@ -187,8 +199,41 @@ class AndroidSystemSpeechEngine(
         )
     }
 
+    /**
+     * Pre-synthesizes a System TTS segment into a trimmed PCM-16 buffer for [BilingualSpeechPipeline]
+     * lookahead while a neural segment is playing, eliminating IPC handoff pauses (T92).
+     */
+    suspend fun synthesizeToPcm(text: String, language: String): CachedPcmAudio? = withContext(Dispatchers.IO) {
+        val cleaned = text.trim()
+        if (!isInitialized || cleaned.isEmpty() || _state.value.isSpeaking) return@withContext null
+        val utteranceId = "prefetch_${UUID.randomUUID()}"
+        val tempFile = File(appContext.cacheDir, "$utteranceId.wav")
+        val done = CompletableDeferred<Boolean>()
+        pendingSyntheses[utteranceId] = done
+        try {
+            applyVoiceForLanguage(language)
+            tts.setSpeechRate(speechRate)
+            tts.setPitch(speechPitch)
+            if (tts.synthesizeToFile(cleaned, null, tempFile, utteranceId) != TextToSpeech.SUCCESS) {
+                return@withContext null
+            }
+            val ok = withTimeoutOrNull(4_000L) { done.await() } == true
+            if (!ok || !tempFile.isFile || tempFile.length() <= 44L) return@withContext null
+            val decoded = ReferenceAudioWavLoader.parseWavToMonoFloat(tempFile.readBytes()) ?: return@withContext null
+            val pcm16 = ShortArray(decoded.samples.size) { i ->
+                (decoded.samples[i] * 32767.0f).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            }
+            CachedPcmAudio(PcmSilenceTrimmer.trimSilence(pcm16, decoded.sampleRate), decoded.sampleRate)
+        } finally {
+            pendingSyntheses.remove(utteranceId)?.cancel()
+            runCatching { tempFile.delete() }
+        }
+    }
+
     override fun stop() {
         currentWordSpans = emptyList()
+        pendingSyntheses.values.forEach { it.complete(false) }
+        pendingSyntheses.clear()
         if (isInitialized) {
             tts.stop()
         }

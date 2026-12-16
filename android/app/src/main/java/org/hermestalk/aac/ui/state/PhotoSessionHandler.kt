@@ -69,8 +69,11 @@ internal class PhotoSessionHandler(
         saved.isAwaitingGalleryPick = false
     }
 
-    fun prepareGalleryPick(destination: PhotoCaptureDestination) {
+    fun prepareGalleryPick(destination: PhotoCaptureDestination, onboardingSlotIndex: Int? = null) {
         captureCurrentTargetsIntoSavedState(destination)
+        if (destination == PhotoCaptureDestination.ONBOARDING_PERSONALIZE && onboardingSlotIndex != null) {
+            saved.addSlotRow = onboardingSlotIndex
+        }
         saved.photoDestination = destination
         saved.pendingCameraUriString = null
         saved.isAwaitingGalleryPick = true
@@ -85,15 +88,13 @@ internal class PhotoSessionHandler(
         }
         saved.pendingCropUriString = capturedUri
         val target = saved.buildPendingCropTarget()
+        val isNonEditFlow = target?.destination == PhotoCaptureDestination.SHARED_INTENT ||
+            target?.destination == PhotoCaptureDestination.QUICK_ADD_WORD ||
+            target?.destination == PhotoCaptureDestination.ONBOARDING_PERSONALIZE
         uiState.update { state ->
-            val keepEdit = saved.isEditMode ||
-                (target?.destination != PhotoCaptureDestination.SHARED_INTENT &&
-                    target?.destination != PhotoCaptureDestination.QUICK_ADD_WORD)
+            val keepEdit = saved.isEditMode || !isNonEditFlow
             state.copy(
-                isEditMode = if (keepEdit &&
-                    target?.destination != PhotoCaptureDestination.SHARED_INTENT &&
-                    target?.destination != PhotoCaptureDestination.QUICK_ADD_WORD
-                ) true else state.isEditMode,
+                isEditMode = if (keepEdit && !isNonEditFlow) true else state.isEditMode,
                 pendingPhotoCrop = target
             )
         }
@@ -188,6 +189,24 @@ internal class PhotoSessionHandler(
             PhotoCaptureDestination.SHARED_INTENT -> {
                 uiState.update { it.copy(pendingCroppedSharedPhotoPath = relativePhotoPath) }
             }
+
+            PhotoCaptureDestination.ONBOARDING_PERSONALIZE -> {
+                val slotIndex = target.targetRow ?: saved.addSlotRow.takeIf { it >= 0 } ?: 0
+                saved.clearAddSlot()
+                uiState.update { current ->
+                    val updated = current.onboardingPersonalDrafts.mapIndexed { idx, draft ->
+                        if (idx == slotIndex) {
+                            draft.copy(localPhotoPath = relativePhotoPath)
+                        } else {
+                            draft
+                        }
+                    }
+                    current.copy(
+                        isOnboardingOpen = true,
+                        onboardingPersonalDrafts = updated
+                    )
+                }
+            }
         }
     }
 
@@ -201,10 +220,10 @@ internal class PhotoSessionHandler(
         baseState: CommunicatorUiState
     ): CommunicatorUiState {
         val pendingCrop = saved.buildPendingCropTarget()
-        val restoreEditMode = saved.isEditMode ||
-            (pendingCrop != null &&
-                pendingCrop.destination != PhotoCaptureDestination.SHARED_INTENT &&
-                pendingCrop.destination != PhotoCaptureDestination.QUICK_ADD_WORD)
+        val isNonEditCrop = pendingCrop?.destination == PhotoCaptureDestination.SHARED_INTENT ||
+            pendingCrop?.destination == PhotoCaptureDestination.QUICK_ADD_WORD ||
+            pendingCrop?.destination == PhotoCaptureDestination.ONBOARDING_PERSONALIZE
+        val restoreEditMode = saved.isEditMode || (pendingCrop != null && !isNonEditCrop)
 
         if (!restoreEditMode && pendingCrop == null) {
             return baseState
@@ -260,7 +279,13 @@ internal class PhotoSessionHandler(
 
         return baseState.copy(
             isEditMode = restoreEditMode,
-            isOnboardingOpen = if (restoreEditMode || pendingCrop != null) false else baseState.isOnboardingOpen,
+            isOnboardingOpen = if (pendingCrop?.destination == PhotoCaptureDestination.ONBOARDING_PERSONALIZE) {
+                true
+            } else if (restoreEditMode || pendingCrop != null) {
+                false
+            } else {
+                baseState.isOnboardingOpen
+            },
             boardStack = restoredStack,
             pageIndexByBoardId = restoredPages,
             tileEditSheetTarget = restoredEditTarget,
@@ -283,7 +308,8 @@ internal class PhotoSessionHandler(
                 state.addTileSlotTarget?.let { saved.saveAddSlot(it.boardId, it.row, it.col) }
             }
             PhotoCaptureDestination.QUICK_ADD_WORD,
-            PhotoCaptureDestination.SHARED_INTENT -> Unit
+            PhotoCaptureDestination.SHARED_INTENT,
+            PhotoCaptureDestination.ONBOARDING_PERSONALIZE -> Unit
         }
     }
 }

@@ -32,12 +32,21 @@ internal class MixedRunPlaybackHelper(
                 route = resolveRouteForLanguage(run.language)
             )
         }
-        LookaheadSpeechRunner.playRunsWithLookahead(
+        BilingualSpeechPipeline.execute(
             runs = planned,
-            prepareNeuralAudio = { route, text ->
-                neuralEngine.prepareAudioForRun(route.engineId, route.language, text)
+            prepareSegment = { run ->
+                val audio = if (SpeechEngineId.isNeural(run.route.engineId)) {
+                    neuralEngine.prepareAudioForRun(run.route.engineId, run.route.language, run.joinedText)
+                } else {
+                    systemEngine.synthesizeToPcm(run.joinedText, run.route.language)
+                }
+                if (audio != null && audio.pcm16.isNotEmpty()) {
+                    PreparedSpeechBuffer.PcmAudio(audio)
+                } else {
+                    PreparedSpeechBuffer.LiveSystemPlayback
+                }
             },
-            playNeuralAudio = { audio, wordCount, startWordIndex, appendPause ->
+            playPcmSegment = { audio, wordCount, startWordIndex, appendPause ->
                 systemEngine.stop()
                 onActiveWordIndex(startWordIndex)
                 neuralEngine.playPreparedAndAwait(
@@ -49,7 +58,7 @@ internal class MixedRunPlaybackHelper(
                     audioAttributesOverride = audioAttributesOverride
                 )
             },
-            playSystemRun = { words, startWordIndex, language ->
+            playSystemSegment = { words, startWordIndex, language ->
                 playSystemRunAndAwait(words, startWordIndex, language, audioAttributesOverride)
             }
         )

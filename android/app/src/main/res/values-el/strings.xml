@@ -132,8 +132,8 @@
     <string name="tile_edit_title">Επεξεργασία: %1$s</string>
     <string name="tile_edit_open_folder">Άνοιγμα φακέλου για επεξεργασία</string>
     <string name="tile_edit_display_label">Εμφανιζόμενο κείμενο</string>
-    <string name="tile_edit_spoken_text">Προσαρμοσμένη εκφώνηση (προαιρετικό)</string>
-    <string name="tile_edit_spoken_text_hint">Αφήστε το κενό για να εκφωνείται το εμφανιζόμενο κείμενο</string>
+    <string name="tile_edit_spoken_text">Πώς προφέρεται (προαιρετικό)</string>
+    <string name="tile_edit_spoken_text_hint">Αφήστε το κενό για να εκφωνείται η λέξη όπως γράφεται</string>
     <string name="tile_edit_color_title">Χρώμα πλακιδίου</string>
     <string name="color_preset_default">Προεπιλογή</string>
     <string name="color_preset_yellow">Κίτρινο · Βασικά</string>
@@ -241,7 +241,7 @@
     <string name="help_card6_body">Αποθηκεύστε πλήρες αντίγραφο των πινάκων, φακέλων, χρωμάτων και εικόνων στη συσκευή ή στο Google Drive με ένα πάτημα και επαναφέρετέ το σε άλλο tablet. Το HermesTalk δεν ζητά λογαριασμό, δεν έχει διαφημίσεις και δεν στέλνει ποτέ δεδομένα επικοινωνίας.</string>
 
     <!-- Greek Starter Boardsets (Q13) -->
-    <string name="starter_section_title">Πίνακες εκκίνησης (Ελληνικά &amp; Αγγλικά)</string>
+    <string name="starter_section_title">Έτοιμοι Πίνακες Επικοινωνίας (Ελληνικά &amp; Αγγλικά)</string>
     <string name="starter_section_desc">Επιλέξτε επίπεδο λεξιλογίου με σταθερές θέσεις βασικών λέξεων. Πριν την αλλαγή αποθηκεύεται αυτόματα αντίγραφο ασφαλείας του τρέχοντος πίνακα.</string>
     <string name="starter_l1_title">Επίπεδο 1 — Πρώτα Βήματα</string>
     <string name="starter_l1_desc">Μεγάλα πλακίδια 3×3 με 6 σταθερές βασικές λέξεις και 4 καθημερινούς φακέλους (Φαγητό, Παιχνίδι, Άνθρωποι, Συναισθήματα). Ιδανικό για αρχάριους χρήστες.</string>
@@ -357,11 +357,11 @@
     <string name="onboarding_next">Επόμενο</string>
     <string name="onboarding_finish">Έναρξη επικοινωνίας</string>
     <string name="onboarding_step1_title">Καλώς ήρθατε στο HermesTalk</string>
-    <string name="onboarding_step1_subtitle">Επιλέξτε τη γλώσσα για τα μενού φροντιστή. Οι πίνακες επικοινωνίας παραμένουν στα Ελληνικά.</string>
+    <string name="onboarding_step1_subtitle">Επιλέξτε γλώσσα και ακούστε μια δοκιμή της φωνής πριν ξεκινήσετε.</string>
     <string name="onboarding_lang_greek_hint">Ρυθμίσεις και οδηγοί στα Ελληνικά</string>
     <string name="onboarding_lang_english_hint">Caregiver menus and guides in English</string>
-    <string name="onboarding_step2_title">Επιλέξτε επίπεδο εκκίνησης</string>
-    <string name="onboarding_step2_subtitle">Και τα τρία επίπεδα κρατούν τις 6 βασικές λέξεις στις ίδιες θέσεις για σταθερή κινητική μνήμη.</string>
+    <string name="onboarding_step2_title">Επιλέξτε Επίπεδο Πίνακα</string>
+    <string name="onboarding_step2_subtitle">Και τα τρία μεγέθη κρατούν τις 6 βασικές λέξεις στις ίδιες θέσεις για σταθερή κινητική μνήμη.</string>
     <string name="onboarding_step3_title">Έλεγχος ελληνικής φωνής</string>
     <string name="onboarding_step3_subtitle">Πατήστε παρακάτω για να βεβαιωθείτε ότι η ελληνική ομιλία εκτός σύνδεσης λειτουργεί αμέσως.</string>
     <string name="onboarding_test_voice_button">Δοκιμή ελληνικής φωνής</string>
@@ -457,7 +457,7 @@
     <string name="find_word_card_desc">Εντοπίστε μια λέξη σε όλους τους φακέλους και φωτίστε τη διαδρομή μέχρι το πλακίδιο.</string>
     <string name="find_word_open_button">Άνοιγμα Εύρεσης Λέξης</string>
     <string name="find_word_search_hint">Πληκτρολογήστε λέξη (π.χ. νερό, μπάλα)…</string>
-    <string name="find_word_no_results">Δεν βρέθηκαν αντίστοιχες λέξεις σε αυτόν τον πίνακα.</string>
+    <string name="find_word_no_results">Δεν βρέθηκαν αντίστοιχες λέξεις σε αυτόν τον πίνακα επικοινωνίας.</string>
     <string name="find_word_show_me">Δείξε μου</string>
     <string name="find_word_pathway_banner">Εύρεση: «%1$s» · %2$s</string>
 
@@ -472,7 +472,7 @@
     <string name="touch_mode_on_release_hint">Σύρετε το δάχτυλο πάνω στα πλακίδια με επισήμανση και ενεργοποιήστε όποιο αφήσετε.</string>
     <string name="touch_mode_first_touched_hint">Κλειδώνει στο πρώτο πλακίδιο που αγγίχτηκε, αγνοώντας τυχαία ολίσθηση σε διπλανά.</string>
     <string name="touch_mode_touch_hold_hint">Απαιτεί σταθερό κράτημα μέχρι να γεμίσει το περίγραμμα· η πρόωρη απελευθέρωση ακυρώνει.</string>
-    <string name="touch_hold_duration_label">Διάρκεια κρατήματος</string>
+    <string name="touch_hold_duration_label">Χρόνος αναμονής πατήματος</string>
 
     <!-- Rapid Quick Add to Folder Sheet (F66) -->
     <string name="quick_add_title">Γρήγορη Προσθήκη Λέξης</string>
@@ -538,8 +538,8 @@
     <string name="board_strip_share_desc">Προσθέτει κουμπί Κοινοποίησης στη μπάρα φράσης για αποστολή ως κείμενο ή κάρτα εικόνων. Ανενεργό από προεπιλογή.</string>
     <string name="board_device_alerts_title">Ειδοποιήσεις Σίγασης &amp; Χαμηλής Μπαταρίας</string>
     <string name="board_device_alerts_desc">Εμφανίζει καθαρή ένδειξη στην επάνω μπάρα όταν η ένταση πολυμέσων είναι στο 0 (πάτημα για επαναφορά) ή η μπαταρία πέσει στο 15% ή χαμηλότερα.</string>
-    <string name="board_keyguard_fixed_title">Σταθερή Γεωμετρία για Πλέγμα (Keyguard)</string>
-    <string name="board_keyguard_fixed_desc">Κλειδώνει σταθερά κενά και περιθώρια σε Αρχική, φακέλους και βασικές λέξεις για φυσικά προστατευτικά πλέγματα keyguard. Σημείωση: Σε tablet Android 16+ (600dp+) οι εφαρμογές δεν μπορούν να κλειδώσουν τον προσανατολισμό — απενεργοποιήστε την Αυτόματη περιστροφή στο Android όταν χρησιμοποιείτε keyguard.</string>
+    <string name="board_keyguard_fixed_title">Σταθερό πλέγμα για προστατευτικό κάλυμμα</string>
+    <string name="board_keyguard_fixed_desc">Κλειδώνει σταθερά κενά και περιθώρια σε Αρχική, φακέλους και βασικές λέξεις για φυσικά ακρυλικά ή 3D προστατευτικά καλύμματα. Σημείωση: Σε tablet Android 16+ (600dp+) οι εφαρμογές δεν μπορούν να κλειδώσουν τον προσανατολισμό — απενεργοποιήστε την Αυτόματη περιστροφή στο Android όταν χρησιμοποιείτε κάλυμμα.</string>
 
     <!-- Build 24 Pass 2: Material 3 Expressive Two-Pane & Segmented Settings (F77) -->
     <string name="action_back">Πίσω</string>
@@ -686,7 +686,7 @@
     <string name="settings_section_boards_symbols_title">Βιβλιοθήκες Συμβόλων Εκτός Σύνδεσης</string>
     <string name="settings_section_boards_symbols_sub">Περιηγηθείτε, κατεβάστε ή εφαρμόστε στον πίνακα πακέτα ARASAAC, Mulberry και PiCom AI.</string>
     <string name="settings_section_boards_layout_title">Διάταξη Πλέγματος &amp; Κινητικός Προγραμματισμός</string>
-    <string name="settings_section_boards_layout_sub">Διατηρήστε σταθερές θέσεις με γεωμετρία keyguard, θέση ετικέτας, σελιδοποίηση και αυτόματη επιστροφή.</string>
+    <string name="settings_section_boards_layout_sub">Διατηρήστε σταθερές θέσεις με σταθερό πλέγμα για προστατευτικό κάλυμμα, θέση ετικέτας, σελιδοποίηση και αυτόματη επιστροφή.</string>
     <string name="settings_section_boards_keyboard_title">Πληκτρολόγιο Οθόνης</string>
     <string name="settings_section_boards_keyboard_sub">Ρυθμίστε διάταξη QWERTY/ΑΒΓ, λειτουργία Εκμάθησης ή Πληκτρολόγησης και εμφάνιση πλήκτρων.</string>
 
@@ -697,10 +697,10 @@
     <string name="settings_section_voices_extras_title">Προσωπική Ομιλία, Ήχοι &amp; Ειδοποιήσεις Συσκευής</string>
     <string name="settings_section_voices_extras_sub">Προσαρμόστε προφορά ή ηχογραφήσεις πλακιδίων, ήχους φακέλων και ειδοποιήσεις σίγασης/μπαταρίας.</string>
     <string name="voice_pronunciation_card_title">Προφορά &amp; Προσωπική Φωνή Πλακιδίου</string>
-    <string name="voice_pronunciation_card_desc">Πατήστε οποιοδήποτε πλακίδιο στη Λειτουργία Επεξεργασίας για να ορίσετε προσαρμοσμένη προφορά ή να ηχογραφήσετε τη φωνή σας.</string>
+    <string name="voice_pronunciation_card_desc">Πατήστε οποιοδήποτε πλακίδιο στη Λειτουργία Επεξεργασίας για να ορίσετε πώς προφέρεται ή να ηχογραφήσετε τη φωνή σας.</string>
 
     <string name="settings_section_touch_activation_title">Ενεργοποίηση Αφής &amp; Πατήματος</string>
-    <string name="settings_section_touch_activation_sub">Ρυθμίστε πάτημα, απελευθέρωση ή χρόνο κρατήματος και άμεση εκφώνηση για κινητική άνεση.</string>
+    <string name="settings_section_touch_activation_sub">Ρυθμίστε πάτημα, απελευθέρωση ή χρόνο αναμονής πατήματος και άμεση εκφώνηση για κινητική άνεση.</string>
     <string name="settings_section_touch_gaze_title">Ιχνηλάτηση Βλέμματος &amp; Ποντίκι Κεφαλής</string>
     <string name="settings_section_touch_gaze_sub">Ενεργοποιήστε δακτύλιο αιώρησης και προαιρετική επιλογή με παραμονή για εξωτερικούς δείκτες USB-C/Bluetooth.</string>
     <string name="settings_section_touch_focus_title">Εστίαση Οθόνης</string>
@@ -831,9 +831,10 @@
     <string name="settings_card_reset">Επαναφορά</string>
     <string name="settings_card_lang_experience">Γλώσσα &amp; Εμπειρία</string>
     <string name="settings_card_handbook_info">Οδηγός &amp; Πληροφορίες</string>
-    <string name="settings_adv_keyguard_title">Πλέγμα Keyguard &amp; Σταθερή Γεωμετρία</string>
+    <string name="settings_adv_keyguard_title">Σταθερό πλέγμα για προστατευτικό κάλυμμα</string>
     <string name="settings_adv_audio_title">Διπλό Κανάλι Ήχου &amp; Προσωρινή Μνήμη</string>
     <string name="settings_adv_gaze_title">Ιχνηλάτηση Βλέμματος &amp; Ποντίκι Κεφαλής</string>
+    <string name="settings_adv_launcher_title">Αποκλειστική Αρχική Οθόνη ΕΕΕ</string>
 
     <string name="symbols_nav_title">Βιβλιοθήκες Συμβόλων</string>
     <string name="symbols_nav_installed_count">%1$d εγκατεστημένα</string>
@@ -849,4 +850,46 @@
     <string name="voice_custom_pronunciation_note">Συμβουλή: Πατήστε οποιοδήποτε πλακίδιο στη Λειτουργία Επεξεργασίας για προσαρμοσμένη προφορά ή ηχογράφηση φωνής.</string>
     <string name="general_caregiver_preset_advanced_hint">Η επιλογή Θεραπευτής ανοίγει αυτόματα τις ενότητες «Για προχωρημένους / Θεραπευτές», ενώ Αρχάριος και Εξελισσόμενος τις κρατούν κλειστές.</string>
     <string name="private_mode_history_hint">Ενεργοποιήστε την Ιδιωτική Λειτουργία μέσα από το Ιστορικό Φράσεων στην αρχική οθόνη.</string>
+
+    <!-- Build 35 (v1.7.0): Ευκολία Χρήσης & Οδηγός Πρώτων 5 Λεπτών -->
+    <string name="changelog_v170">• Απλοποιημένος Επεξεργαστής Πλακιδίου (3 πεδία): Επεξεργαστείτε κάθε πλακίδιο άμεσα με Λέξη / Ετικέτα (με ζωντανή αντιστοίχιση συμβόλων καθώς πληκτρολογείτε), Εικόνα (Σύμβολα, Κάμερα, Συλλογή με 1 πάτημα) και προαιρετική Φωνητική Εγγραφή — με τις προχωρημένες επιλογές τακτοποιημένες στις «Περισσότερες Επιλογές» και προστασία από ακούσια απώλεια αλλαγών.\n• Ταχύτερος Οδηγός Αρχικής Ρύθμισης 3 Βημάτων &amp; 3 Αγαπημένα: Επιλέξτε γλώσσα και ακούστε δοκιμή φωνής, διαλέξτε μέγεθος πίνακα (ή επαναφέρετε αντίγραφο .obz) και προσθέστε προαιρετικά 3 αγαπημένες λέξεις (Όνομα παιδιού, Αγαπημένο φαγητό, Αγαπημένο παιχνίδι).\n• Ομαλή Δίγλωσση Εκφώνηση χωρίς Παύσεις: Οι μικτές ελληνικές/αγγλικές φράσεις προ-συνθέτουν ασύγχρονα το επόμενο τμήμα όσο ακούγεται το προηγούμενο, διατηρώντας την επισήμανση λέξης και το άμεσο Σταμάτημα.\n• Πιο Καθαρή Καθημερινή Γλώσσα &amp; Χρήσιμες Κενές Οθόνες: Απλούστερη ορολογία στις Ρυθμίσεις Φροντιστή και άμεσα κουμπιά δράσης σε κενούς πίνακες, κενό Ιστορικό και αναζήτηση συμβόλων χωρίς αποτελέσματα.</string>
+
+    <string name="tile_edit_word_label">Λέξη / Ετικέτα</string>
+    <string name="tile_edit_inline_symbols_hint">Σχετικά σύμβολα (πατήστε για εφαρμογή):</string>
+    <string name="tile_edit_picture_section">Εικόνα</string>
+    <string name="tile_edit_picture_section_hint">Επιλέξτε σύμβολο ή τραβήξτε φωτογραφία</string>
+    <string name="tile_edit_action_symbols">Σύμβολα</string>
+    <string name="tile_edit_action_camera">Κάμερα</string>
+    <string name="tile_edit_action_gallery">Συλλογή</string>
+    <string name="tile_edit_more_options_title">Περισσότερες Επιλογές</string>
+    <string name="tile_edit_more_options_sub">Πώς προφέρεται, χρώμα, παραμονή σε φάκελο, ειδική ενέργεια &amp; χρονόμετρο</string>
+    <string name="tile_edit_discard_title">Απόρριψη αλλαγών;</string>
+    <string name="tile_edit_discard_body">Έχετε κάνει αλλαγές σε αυτό το πλακίδιο. Θέλετε να κλείσετε χωρίς αποθήκευση;</string>
+    <string name="tile_edit_discard_confirm">Απόρριψη</string>
+    <string name="tile_edit_discard_keep">Συνέχεια επεξεργασίας</string>
+
+    <string name="onboarding_hear_sample_button">Ακρόαση δοκιμής</string>
+    <string name="onboarding_install_offline_voice">Εγκατάσταση φωνής εκτός σύνδεσης</string>
+    <string name="onboarding_size_l1_title">Αρχάριο — 9 μεγάλα κουμπιά</string>
+    <string name="onboarding_size_l2_title">Βασικό — 20 κουμπιά (Προτεινόμενο)</string>
+    <string name="onboarding_size_l3_title">Εκτεταμένο — 30 κουμπιά</string>
+    <string name="onboarding_restore_backup_link">Επαναφορά αντιγράφου (.obz)</string>
+    <string name="onboarding_step3_personalize_title">Προσθέστε 3 αγαπημένα (Προαιρετικό)</string>
+    <string name="onboarding_step3_personalize_subtitle">Κάντε τον πίνακα επικοινωνίας προσωπικό σε 30 δευτερόλεπτα. Μπορείτε να το παραλείψετε ή να το αλλάξετε αργότερα.</string>
+    <string name="onboarding_personal_name_label">Το όνομά μου</string>
+    <string name="onboarding_personal_name_placeholder">π.χ. Νίκος, Μαρία…</string>
+    <string name="onboarding_personal_food_label">Αγαπημένο φαγητό ή ποτό</string>
+    <string name="onboarding_personal_food_placeholder">π.χ. πίτσα, μπανάνα, χυμός…</string>
+    <string name="onboarding_personal_toy_label">Αγαπημένο παιχνίδι</string>
+    <string name="onboarding_personal_toy_placeholder">π.χ. μπάλα, παζλ, μουσική…</string>
+    <string name="onboarding_personal_pick_photo_cd">Επιλογή φωτογραφίας από τη συλλογή</string>
+    <string name="onboarding_personal_clear_photo_cd">Αφαίρεση φωτογραφίας</string>
+    <string name="onboarding_skip_and_start">Παράλειψη &amp; Έναρξη</string>
+    <string name="onboarding_save_and_start">Αποθήκευση &amp; Έναρξη</string>
+
+    <string name="empty_board_add_first_word">Προσθήκη πρώτης λέξης</string>
+    <string name="history_empty_back_to_board">Επιστροφή στον πίνακα</string>
+    <string name="picker_no_results_hint">Δοκιμάστε μια πιο απλή λέξη, καθαρίστε την αναζήτηση ή κατεβάστε ένα ακόμη πακέτο συμβόλων.</string>
+    <string name="picker_clear_search">Καθαρισμός αναζήτησης</string>
+    <string name="picker_download_more_packs">Λήψη περισσότερων πακέτων συμβόλων</string>
 </resources>
