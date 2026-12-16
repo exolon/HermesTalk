@@ -131,6 +131,7 @@ class UtteranceAudioCache(
 
     companion object {
         const val DEFAULT_MAX_BYTES: Long = 75L * 1024L * 1024L
+        const val POCKET_CACHE_VERSION_PREFIX: String = "pocket_v3:"
         private const val WAV_HEADER_BYTES = 44
         private val WHITESPACE_REGEX = Regex("\\s+")
         private val GREEK_LOCALE = Locale("el", "GR")
@@ -151,7 +152,8 @@ class UtteranceAudioCache(
 
         /**
          * Cache key excludes speech rate and pitch since those are applied at playback time.
-         * Format: SHA-256 of `$engineId|$voiceKey|$lang|${normalizeText(text, lang)}`.
+         * Pocket TTS keys carry a `pocket_v3:` prefix so stale pre-fix clipped/zero-padded entries
+         * cached on existing devices are bypassed and regenerated cleanly.
          */
         fun buildCacheKey(
             engineId: String,
@@ -160,7 +162,12 @@ class UtteranceAudioCache(
             language: String = SpeechLanguageRouter.LANG_GREEK
         ): String {
             val lang = SpeechLanguageRouter.normalizeLanguage(language)
-            val canonical = "$engineId|${voiceKey.trim().lowercase(Locale.ROOT)}|$lang|${normalizeText(text, lang)}"
+            val versionedEngine = if (SpeechEngineId.isPocket(engineId)) {
+                "$POCKET_CACHE_VERSION_PREFIX$engineId"
+            } else {
+                engineId
+            }
+            val canonical = "$versionedEngine|${voiceKey.trim().lowercase(Locale.ROOT)}|$lang|${normalizeText(text, lang)}"
             val digest = MessageDigest.getInstance("SHA-256")
                 .digest(canonical.toByteArray(Charsets.UTF_8))
             return digest.joinToString("") { "%02x".format(it) }
@@ -169,8 +176,12 @@ class UtteranceAudioCache(
         fun floatSamplesToPcm16(samples: FloatArray): ShortArray {
             val out = ShortArray(samples.size)
             for (i in samples.indices) {
-                val clamped = samples[i].coerceIn(-1.0f, 1.0f)
-                out[i] = (clamped * Short.MAX_VALUE).toInt().toShort()
+                val raw = samples[i]
+                val clamped = if (raw.isFinite()) raw.coerceIn(-1.0f, 1.0f) else 0.0f
+                out[i] = (clamped * Short.MAX_VALUE)
+                    .toInt()
+                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                    .toShort()
             }
             return out
         }
@@ -220,6 +231,7 @@ class UtteranceAudioCache(
             }
             val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
             var offset = 12
+            var audioFormat = 0
             var sampleRate = 0
             var numChannels = 1
             var bitsPerSample = 0
@@ -233,6 +245,7 @@ class UtteranceAudioCache(
                 if (chunkSize < 0 || payloadStart + chunkSize > bytes.size) break
                 when (chunkId) {
                     "fmt " -> if (chunkSize >= 16) {
+                        audioFormat = buf.getShort(payloadStart).toInt() and 0xFFFF
                         numChannels = buf.getShort(payloadStart + 2).toInt().coerceAtLeast(1)
                         sampleRate = buf.getInt(payloadStart + 4)
                         bitsPerSample = buf.getShort(payloadStart + 14).toInt()
@@ -246,7 +259,7 @@ class UtteranceAudioCache(
                 offset = payloadStart + chunkSize + (chunkSize and 1)
             }
 
-            if (sampleRate <= 0 || bitsPerSample != 16 || dataOffset < 0 || dataSize < 2) return null
+            if (audioFormat != 1 || sampleRate <= 0 || bitsPerSample != 16 || dataOffset < 0 || dataSize < 2) return null
 
             val totalShorts = dataSize / 2
             val frameCount = totalShorts / numChannels

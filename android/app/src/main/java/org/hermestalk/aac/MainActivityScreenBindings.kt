@@ -47,7 +47,7 @@ internal class MainActivityScreenBindings(
     val onUnlockCaregiverAndOpenSettings: () -> Unit,
     val onExitEditMode: () -> Unit,
     val onOpenFolderFromEditSheet: () -> Unit,
-    val onSaveEditingTileDetails: (String, String?, String?, String?, String?, Boolean?, List<String>?, TileActionType?, String?, Int?) -> Unit,
+    val onSaveEditingTileDetails: (String, String?, String?, String?, String?, Boolean?, TileActionType?, String?, Int?) -> Unit,
     val onStartTileVoiceRecording: () -> Unit,
     val onStopTileVoiceRecording: () -> Unit,
     val onDeleteEditingTile: () -> Unit,

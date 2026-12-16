@@ -15,9 +15,12 @@ internal object SherpaModelConfigFactory {
 
     private const val NEURAL_NUM_THREADS = 4
     private const val SUPERTONIC_NUM_STEPS = 5
-    private const val POCKET_NUM_STEPS = 1
-    private const val POCKET_TEMPERATURE = "0.3"
+    internal const val POCKET_GREEK_NUM_STEPS = 1
+    internal const val POCKET_GREEK_TEMPERATURE = "0.3"
+    internal const val POCKET_ENGLISH_NUM_STEPS = 5
+    internal const val POCKET_ENGLISH_TEMPERATURE = "0.7"
     private const val POCKET_FRAMES_AFTER_EOS = "3"
+    private const val POCKET_MAX_REF_AUDIO_LEN = "8.5"
     private const val POCKET_SEED = "42"
     private const val POCKET_VOICE_CACHE_CAPACITY = 16
 
@@ -94,28 +97,35 @@ internal object SherpaModelConfigFactory {
         SpeechEngineId.POCKET_GREEK -> {
             val safeVoiceId = PocketVoicePresets.sanitizeVoiceId(voiceKey)
             val ref = loadReferenceVoice(packId, safeVoiceId) ?: return null
-            buildPocketGenerationConfig(ref)
+            buildPocketGenerationConfig(packId, ref)
         }
 
         SpeechEngineId.POCKET_ENGLISH -> {
             val safeVoiceId = PocketEnglishVoicePresets.sanitizeVoiceId(voiceKey)
             val ref = loadReferenceVoice(packId, safeVoiceId) ?: return null
-            buildPocketGenerationConfig(ref)
+            buildPocketGenerationConfig(packId, ref)
         }
 
         else -> null
     }
 
-    private fun buildPocketGenerationConfig(ref: Pair<FloatArray, Int>): GenerationConfig =
-        GenerationConfig(
+    internal fun buildPocketGenerationConfig(
+        packId: String,
+        ref: Pair<FloatArray, Int>
+    ): GenerationConfig {
+        val isEnglish = packId == SpeechEngineId.POCKET_ENGLISH
+        return GenerationConfig(
+            silenceScale = 1.0f,
             speed = 1.0f,
             referenceAudio = ref.first,
             referenceSampleRate = ref.second,
-            numSteps = POCKET_NUM_STEPS,
+            numSteps = if (isEnglish) POCKET_ENGLISH_NUM_STEPS else POCKET_GREEK_NUM_STEPS,
             extra = mapOf(
-                "temperature" to POCKET_TEMPERATURE,
+                "temperature" to if (isEnglish) POCKET_ENGLISH_TEMPERATURE else POCKET_GREEK_TEMPERATURE,
                 "frames_after_eos" to POCKET_FRAMES_AFTER_EOS,
+                "max_reference_audio_len" to POCKET_MAX_REF_AUDIO_LEN,
                 "seed" to POCKET_SEED
             )
         )
+    }
 }

@@ -14,7 +14,6 @@ import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SpeechLanguageRouter
 import org.hermestalk.aac.audio.SpeechRoute
 import org.hermestalk.aac.audio.VoicePackCatalog
-import org.hermestalk.aac.board.SequenceTileState
 import org.hermestalk.aac.board.starters.GreekStarterCatalog
 import org.hermestalk.aac.data.model.AppChangelog
 import org.hermestalk.aac.data.model.ObfButton
@@ -384,33 +383,12 @@ class Build27FeaturesTest {
     }
 
     @Test
-    fun sequentialTileCyclesThroughOrderedLinesWrapsAndRoundTripsInObfJson() {
-        val lines = listOf("One", "Two", "Three", "Blast off!")
-        val btn = ObfButton(
-            id = "seq_count",
-            label = "Count",
-            extHermesSequenceLines = lines
-        )
-        assertTrue(btn.isSequenceTile)
-        assertEquals(lines, btn.effectiveSequenceLines)
-
-        val encoded = ObfJson.codec.encodeToString(btn)
-        assertTrue(encoded.contains("ext_hermes_sequence_lines"))
-        val decoded = ObfJson.codec.decodeFromString(ObfButton.serializer(), encoded)
-        assertEquals(lines, decoded.extHermesSequenceLines)
-
-        val key = SequenceTileState.tileKey("home", btn.id)
-        var steps = emptyMap<String, Int>()
-        assertEquals("1/4", SequenceTileState.badgeText(steps, key, lines.size))
-
-        val spokenOrder = mutableListOf<String>()
-        repeat(5) {
-            val out = SequenceTileState.advance(steps, key, lines)!!
-            spokenOrder.add(out.spokenLine)
-            steps = out.updatedSteps
-        }
-        assertEquals(listOf("One", "Two", "Three", "Blast off!", "One"), spokenOrder)
-        assertEquals("2/4", SequenceTileState.badgeText(steps, key, lines.size))
+    fun legacySequenceLinesFieldInObfJsonIsSafelyIgnoredAfterRemoval() {
+        val legacyJson = """{"id":"seq_count","label":"Count","ext_hermes_sequence_lines":["One","Two"]}"""
+        val decoded = ObfJson.codec.decodeFromString(ObfButton.serializer(), legacyJson)
+        assertEquals("seq_count", decoded.id)
+        assertEquals("Count", decoded.label)
+        assertEquals("Count", decoded.spokenText)
     }
 
     @Test

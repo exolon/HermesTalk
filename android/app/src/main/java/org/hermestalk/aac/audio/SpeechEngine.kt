@@ -154,9 +154,9 @@ object PocketVoicePresets {
 object PocketEnglishVoicePresets {
     const val DEFAULT_VOICE_ID = "alba"
 
-    // Kyutai's 8 official Pocket TTS English voices (F53b)
+    // Kyutai's 8 official Pocket TTS English voices (F53b; genders verified against actual reference clips)
     val presets: List<PocketVoicePreset> = listOf(
-        PocketVoicePreset("alba", "Alba", "Female · Casual & Clear", "female"),
+        PocketVoicePreset("alba", "Alba", "Male · Casual & Clear", "male"),
         PocketVoicePreset("marius", "Marius", "Male · Warm & Natural", "male"),
         PocketVoicePreset("javert", "Javert", "Male · Deep & Crisp", "male"),
         PocketVoicePreset("jean", "Jean", "Male · Conversational", "male"),

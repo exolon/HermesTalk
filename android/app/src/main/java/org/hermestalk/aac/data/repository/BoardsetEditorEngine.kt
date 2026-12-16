@@ -37,7 +37,6 @@ object BoardsetEditorEngine {
         launchPackageName: String? = null,
         customColorHex: String? = null,
         stayInFolder: Boolean? = null,
-        sequenceLines: List<String>? = null,
         tileActionType: TileActionType? = null,
         actionPayload: String? = null,
         countdownSeconds: Int? = null,
@@ -48,7 +47,6 @@ object BoardsetEditorEngine {
         if (cleanLabel.isEmpty()) return boardset
         val cleanVocalization = spokenTextOverride?.trim()?.takeIf { it.isNotEmpty() }
         val cleanPkg = launchPackageName?.trim()?.takeIf { it.isNotEmpty() }
-        val cleanSeq = sequenceLines?.map { it.trim() }?.filter { it.isNotEmpty() }
         val cleanPayload = actionPayload?.trim()?.takeIf { it.isNotEmpty() }
         val (bgColor, borderColor) = FitzgeraldPresets.obfColorsFor(styleId, customColorHex)
 
@@ -66,11 +64,6 @@ object BoardsetEditorEngine {
                 val isAppTile = !btn.isFolder && effectiveAction == TileActionType.OPEN_APP && cleanPkg != null
                 val isSoundTile = !btn.isFolder && effectiveAction == TileActionType.SOUND_EFFECT
                 val isMacroTile = !btn.isFolder && effectiveAction == TileActionType.SYSTEM_MACRO
-                val resolvedSeq = if (btn.isFolder || effectiveAction != TileActionType.SPEAK_TEXT) {
-                    emptyList()
-                } else {
-                    cleanSeq ?: btn.extHermesSequenceLines
-                }
                 val persistedAction = when {
                     btn.isFolder -> null
                     isAppTile -> TileActionType.OPEN_APP.persistedValue
@@ -105,15 +98,10 @@ object BoardsetEditorEngine {
                         )
                         isAppTile -> HermesBehavior(kind = ObfButton.BehaviorKind.LAUNCH_APP, speakOnTap = true)
                         isSoundTile -> HermesBehavior(kind = ObfButton.BehaviorKind.CHIME, speakOnTap = true)
-                        resolvedSeq.isNotEmpty() -> HermesBehavior(
-                            kind = ObfButton.BehaviorKind.SEQUENCE_LIST,
-                            speakOnTap = true
-                        )
                         else -> HermesBehavior(kind = ObfButton.BehaviorKind.WORD, speakOnTap = true)
                     },
                     extHermestalkLaunchPackage = if (isAppTile) cleanPkg else null,
                     extHermestalkStayInFolder = if (btn.isFolder) false else (stayInFolder ?: btn.extHermestalkStayInFolder),
-                    extHermesSequenceLines = resolvedSeq,
                     extHermesTileAction = persistedAction,
                     extHermesActionPayload = persistedPayload,
                     extHermesTimerSeconds = resolvedTimerSec

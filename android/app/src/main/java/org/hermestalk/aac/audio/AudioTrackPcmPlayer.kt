@@ -36,7 +36,10 @@ class AudioTrackPcmPlayer(
             AudioFormat.CHANNEL_OUT_MONO,
             AudioFormat.ENCODING_PCM_16BIT
         ).coerceAtLeast(4096)
-        val bufferBytes = maxOf(minBufBytes, sampleRate / 5 * 2) // ~200ms stream buffer
+        // Ensure >= 320 ms stream buffer so initial pre-roll primes cleanly before play() without dropping frames
+        val targetStreamBytes = ((sampleRate.toLong() * 320L) / 1000L).toInt() * 2
+        val bufferBytes = maxOf(minBufBytes, targetStreamBytes)
+        val bufferSamples = (bufferBytes / 2).coerceAtLeast(512)
 
         val format = AudioFormat.Builder()
             .setSampleRate(sampleRate)
@@ -62,11 +65,23 @@ class AudioTrackPcmPlayer(
                 track.playbackParams = PlaybackParams().setSpeed(safeSpeed).setPitch(safePitch)
             }
 
-            track.play()
-
             val chunkSamples = (sampleRate / 25).coerceAtLeast(512) // ~40ms chunks for fast stop() & highlight
             var offset = 0
             var lastReportedWord = -1
+
+            // Prime initial buffer frames BEFORE play() so AudioTrack starts outputting non-zero
+            // comfort dither immediately without hardware start-of-stream underrun or frame drop.
+            val primeSamples = minOf(bufferSamples / 2, pcm16.size)
+            if (primeSamples > 0 && !cancelled.get() && !Thread.currentThread().isInterrupted) {
+                val primed = track.write(pcm16, 0, primeSamples, AudioTrack.WRITE_NON_BLOCKING)
+                if (primed > 0) {
+                    offset = primed
+                }
+            }
+
+            if (!cancelled.get() && !Thread.currentThread().isInterrupted) {
+                track.play()
+            }
 
             while (offset < pcm16.size && !cancelled.get() && !Thread.currentThread().isInterrupted) {
                 if (wordCount > 0) {
@@ -83,9 +98,10 @@ class AudioTrackPcmPlayer(
                 offset += written
             }
 
-            // Wait briefly for buffered tail samples to finish playing unless stopped
+            // Wait for buffered tail samples (including 80 ms trailing dither) to finish playing unless stopped
             if (!cancelled.get() && !Thread.currentThread().isInterrupted) {
-                val tailDeadlineMs = System.currentTimeMillis() + 500L
+                val bufferedDurationMs = ((bufferSamples.toLong() * 1000L) / sampleRate).coerceAtLeast(250L)
+                val tailDeadlineMs = System.currentTimeMillis() + bufferedDurationMs + 400L
                 while (!cancelled.get() &&
                     track.playState == AudioTrack.PLAYSTATE_PLAYING &&
                     track.playbackHeadPosition < pcm16.size &&

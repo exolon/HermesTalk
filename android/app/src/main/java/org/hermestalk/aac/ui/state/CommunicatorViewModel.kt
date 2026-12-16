@@ -53,7 +53,6 @@ import org.hermestalk.aac.board.BoardDragRegion
 import org.hermestalk.aac.board.BoardWordFinder
 import org.hermestalk.aac.board.ExpressiveSoundEffect
 import org.hermestalk.aac.board.GridCellCoord
-import org.hermestalk.aac.board.SequenceTileState
 import org.hermestalk.aac.board.SystemMacroFormatter
 import org.hermestalk.aac.board.SystemMacroType
 import org.hermestalk.aac.board.TileActionType
@@ -375,7 +374,6 @@ class CommunicatorViewModel(
                     autoReturnHighlightedTileId = null,
                     pageIndexByBoardId = emptyMap(),
                     keyboardLanguage = defaultKeyboardLang,
-                    sequenceStepByTileKey = emptyMap(),
                     activeTileCountdowns = emptyMap(),
                     stripState = MessageStripState(),
                     tileSymbolOverrides = customizations.symbolOverrides,
@@ -463,22 +461,9 @@ class CommunicatorViewModel(
             sourceBoard.images.firstOrNull { it.id == id }?.path ?: boardset.manifest.paths.images[id]
         }
         val tileOverride = state.tileSymbolOverrides[TileSymbolOverrideStore.keyFor(sourceBoard.id, button.id)]
-
-        // Sequential "Story / Joke / Counting" tile (F31): speak current line & advance step index
-        val seqLines = button.effectiveSequenceLines
-        val seqKey = SequenceTileState.tileKey(sourceBoard.id, button.id)
-        val seqOutcome = if (button.isSequenceTile) {
-            SequenceTileState.advance(state.sequenceStepByTileKey, seqKey, seqLines)
-        } else {
-            null
-        }
-        val soundPath = if (seqOutcome != null) {
-            null
-        } else {
-            TileAudioBoardBinder.resolveSoundPath(sourceBoard, boardset.manifest, button)
-        }
-        val effectiveSpoken = seqOutcome?.spokenLine ?: button.spokenText
-        val effectiveLabel = seqOutcome?.spokenLine ?: button.label
+        val soundPath = TileAudioBoardBinder.resolveSoundPath(sourceBoard, boardset.manifest, button)
+        val effectiveSpoken = button.spokenText
+        val effectiveLabel = button.label
 
         val item = StripItem(
             buttonId = button.id,
@@ -504,8 +489,7 @@ class CommunicatorViewModel(
             _uiState.update { current ->
                 current.copy(
                     stripState = current.stripState.append(item),
-                    autoReturnHighlightedTileId = button.id,
-                    sequenceStepByTileKey = seqOutcome?.updatedSteps ?: current.sequenceStepByTileKey
+                    autoReturnHighlightedTileId = button.id
                 )
             }
             if (shouldSpeakOnTap) {
@@ -515,8 +499,7 @@ class CommunicatorViewModel(
         } else {
             _uiState.update { current ->
                 current.copy(
-                    stripState = current.stripState.append(item),
-                    sequenceStepByTileKey = seqOutcome?.updatedSteps ?: current.sequenceStepByTileKey
+                    stripState = current.stripState.append(item)
                 )
             }
             if (shouldSpeakOnTap) {
@@ -575,7 +558,6 @@ class CommunicatorViewModel(
         launchPackageName: String? = null,
         customColorHex: String? = null,
         stayInFolder: Boolean? = null,
-        sequenceLines: List<String>? = null,
         tileActionType: TileActionType? = null,
         actionPayload: String? = null,
         countdownSeconds: Int? = null,
@@ -593,7 +575,6 @@ class CommunicatorViewModel(
             launchPackageName = launchPackageName,
             customColorHex = customColorHex,
             stayInFolder = stayInFolder,
-            sequenceLines = sequenceLines,
             tileActionType = tileActionType,
             actionPayload = actionPayload,
             countdownSeconds = countdownSeconds,
