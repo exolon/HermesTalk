@@ -792,8 +792,9 @@
     <string name="changelog_v163">• Top-Level Caregiver Quick Actions: 1-tap Edit Board, Switch Board, Quick Add, Find Word, and Explore Mode right at the top of Caregiver Settings.\n• Cleaner 6-Section Settings &amp; Symbol Libraries Page: Grouped bordered cards with live category subtitles, a dedicated Symbol Libraries sub-page, and collapsible Advanced / Clinical accordions controlled by Caregiver Preset Tier.\n• Finger-Safe 2-Second Caregiver Lock: Visible offset hold-progress pill, 2.5-second short-tap hint, haptic feedback, and a first-run pointer bubble pointing at the padlock.</string>
 
     <string name="lock_hold_progress_label">Hold to unlock…</string>
-    <string name="lock_short_tap_hint">Hold 2 seconds for Settings</string>
-    <string name="lock_first_run_pointer">Hold 2s to edit boards &amp; settings</string>
+    <string name="lock_short_tap_hint">Hold 2s for Settings</string>
+    <string name="lock_first_run_pointer">Settings &amp; Editing: Press and hold the padlock for 2s</string>
+    <string name="lock_first_run_got_it">Got it</string>
 
     <string name="settings_advanced_clinical_subtitle">Advanced / Clinical</string>
     <string name="quick_action_edit_board">Edit Board</string>
@@ -852,7 +853,7 @@
     <string name="private_mode_history_hint">Toggle Private Mode inside the Sentence History sheet on the main board.</string>
 
     <!-- Build 35 (v1.7.0): Ease-of-Use & First-5-Minute Onboarding Overhaul -->
-    <string name="changelog_v170">• Streamlined 3-Field Tile Editor: Edit any tile quickly with Word/Label (plus live instant symbol matching as you type), Picture (1-tap Symbols, Camera, Gallery), and optional Voice Recording — with advanced options neatly tucked into a collapsible “More Options” accordion and an unsaved-changes guard.\n• Faster 3-Step Setup Wizard &amp; 30-Second Personalization: Pick language &amp; test the voice, choose a board size (or restore a .obz backup), and optionally add 3 personal favorite words (Child’s Name, Favorite Food, Favorite Toy) right away.\n• Smooth Pipelined Bilingual Speech: Mixed Greek and English phrases now pre-synthesize the next segment asynchronously while the current one speaks, eliminating inter-word pauses while preserving word highlighting and instant Stop.\n• Clearer Plain-Language Copy &amp; Actionable Empty States: Replaced clinical jargon across Caregiver Settings and added direct 1-tap actions on empty boards, empty Sentence History, and zero-result symbol searches.</string>
+    <string name="changelog_v170">• Streamlined 3-Field Tile Editor: Edit any tile quickly with Word/Label (plus live instant symbol matching as you type), Picture (1-tap Symbols, Camera, Gallery), and optional Voice Recording — with advanced options neatly tucked into a collapsible “More Options” accordion and an unsaved-changes guard.\n• Faster 3-Step Setup Wizard &amp; 30-Second Personalization: Pick language &amp; test the voice, choose a board size (or restore a .obz backup), and optionally add 3 personal favorite words (Child’s Name, Favorite Food, Favorite Toy) right away.\n• Clearer First-Run Caregiver Lock Discovery: Shows a high-contrast coachmark bubble beside the padlock (including on phones and after skipping setup) until your first Caregiver unlock, plus a short-tap pulse and inline 2-second hold hint.\n• Smooth Pipelined Bilingual Speech: Mixed Greek and English phrases now pre-synthesize the next segment asynchronously while the current one speaks, eliminating inter-word pauses while preserving word highlighting and instant Stop.\n• Clearer Plain-Language Copy, Empty States &amp; Phone Scroll Clearance: Replaced clinical jargon across Caregiver Settings, added direct 1-tap actions on empty boards/history/symbol searches, and improved bottom inset scroll clearance on phone Caregiver Settings screens.</string>
 
     <string name="tile_edit_word_label">Word / Label</string>
     <string name="tile_edit_inline_symbols_hint">Matching symbols (tap to apply):</string>

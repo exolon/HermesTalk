@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,6 +41,7 @@ import org.hermestalk.aac.data.model.AppChangelog
 fun ChangelogTab(
     horizontalPadding: Dp = 16.dp,
     verticalPadding: Dp = 14.dp,
+    bottomInsetPadding: Dp = 0.dp,
     headerContent: @Composable () -> Unit = {},
     onClose: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -67,7 +67,12 @@ fun ChangelogTab(
         // Bounded scrollable release list with segmented group corners
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(2.dp),
-            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 12.dp),
+            contentPadding = PaddingValues(
+                start = horizontalPadding,
+                end = horizontalPadding,
+                top = 12.dp,
+                bottom = 28.dp + if (onClose == null) bottomInsetPadding else 0.dp
+            ),
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -127,8 +132,12 @@ fun ChangelogTab(
                 horizontalArrangement = Arrangement.End,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = horizontalPadding, vertical = 10.dp)
+                    .padding(
+                        start = horizontalPadding,
+                        end = horizontalPadding,
+                        top = 10.dp,
+                        bottom = 12.dp + bottomInsetPadding
+                    )
             ) {
                 FilledTonalButton(
                     onClick = onClose,

@@ -845,7 +845,12 @@ class CommunicatorViewModel(
     fun skipOnboarding() {
         onboardingSymbolSearchJobs.values.forEach { it.cancel() }
         onboardingSymbolSearchJobs.clear()
-        _uiState.update { it.copy(onboardingPersonalDrafts = OnboardingPersonalizer.defaultDrafts()) }
+        _uiState.update {
+            it.copy(
+                onboardingPersonalDrafts = OnboardingPersonalizer.defaultDrafts(),
+                isFirstRunLockCoachmarkDismissedInSession = false
+            )
+        }
         settingsHandler.markOnboardingCompleted()
     }
     fun testOnboardingVoice(isEnglish: Boolean = false) {
@@ -1014,7 +1019,9 @@ class CommunicatorViewModel(
         _uiState.update { it.copy(isCaregiverSessionUnlocked = nextLock.isSessionUnlocked) }
         enterEditMode()
     }
-    fun dismissFirstRunLockTip() = settingsHandler.markSettingsUnlockedOnce()
+    fun dismissFirstRunLockTip() {
+        _uiState.update { it.copy(isFirstRunLockCoachmarkDismissedInSession = true) }
+    }
     fun saveCurrentBoardAsRoutine(name: String) = backupHandler.saveCurrentBoardAsRoutine(name)
     fun switchToBuiltInRoutine(starterId: String) = backupHandler.switchToBuiltInRoutine(starterId)
     fun switchToSavedRoutine(routineId: String) = backupHandler.switchToSavedRoutine(routineId)

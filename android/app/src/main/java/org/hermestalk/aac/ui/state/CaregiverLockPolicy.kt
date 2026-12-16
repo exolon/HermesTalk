@@ -91,16 +91,19 @@ object CaregiverLockPolicy {
     }
 
     /**
-     * Pure JVM policy determining whether the first-run anchored callout pointer should be shown
-     * on the Caregiver Lock padlock (only after onboarding completes, before first unlock/dismiss,
+     * Pure JVM policy determining whether the first-run anchored coachmark should be shown
+     * on the Caregiver Lock padlock (active after onboarding completes or is skipped, before
+     * the first actual Caregiver unlock, unless temporarily dismissed for the current session,
      * and while the 2-second lock is active and locked).
      */
     fun shouldShowFirstRunLockPointer(
         isOnboardingOpen: Boolean,
         hasUnlockedSettingsOnce: Boolean,
-        lockState: CaregiverLockState
+        lockState: CaregiverLockState,
+        isDismissedForSession: Boolean = false
     ): Boolean = !isOnboardingOpen &&
         !hasUnlockedSettingsOnce &&
+        !isDismissedForSession &&
         lockState.topBarUiState == TopBarLockUiState.HOLD_TO_UNLOCK
 
     /**

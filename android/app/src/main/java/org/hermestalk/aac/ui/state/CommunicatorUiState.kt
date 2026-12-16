@@ -226,6 +226,7 @@ data class CommunicatorUiState(
     val isBannerFlipped: Boolean = false,
     val isCaregiverSheetOpen: Boolean = false,
     val isCaregiverSessionUnlocked: Boolean = false,
+    val isFirstRunLockCoachmarkDismissedInSession: Boolean = false,
     val isRoutineSwitcherOpen: Boolean = false,
     val isBoardsManagerOpen: Boolean = false,
     val isSymbolLibrariesOpen: Boolean = false,
@@ -312,7 +313,8 @@ data class CommunicatorUiState(
         get() = CaregiverLockPolicy.shouldShowFirstRunLockPointer(
             isOnboardingOpen = isOnboardingOpen,
             hasUnlockedSettingsOnce = settings.hasUnlockedSettingsOnce,
-            lockState = caregiverLockState
+            lockState = caregiverLockState,
+            isDismissedForSession = isFirstRunLockCoachmarkDismissedInSession
         )
 
     /**

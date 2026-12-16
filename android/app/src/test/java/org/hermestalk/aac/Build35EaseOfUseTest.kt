@@ -11,9 +11,12 @@ import org.hermestalk.aac.data.repository.OnboardingPersonalSlot
 import org.hermestalk.aac.data.repository.OnboardingPersonalizer
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
+import org.hermestalk.aac.ui.state.CaregiverLockPolicy
+import org.hermestalk.aac.ui.state.CaregiverLockState
 import org.hermestalk.aac.ui.state.EditingTileTarget
 import org.hermestalk.aac.ui.state.OnboardingPolicy
 import org.hermestalk.aac.ui.state.SettingCardId
+import org.hermestalk.aac.ui.state.SettingsLayoutPolicy
 import org.hermestalk.aac.ui.state.SettingsSearchCatalog
 import org.hermestalk.aac.ui.state.TileEditFormState
 import org.junit.Assert.assertEquals
@@ -200,5 +203,52 @@ class Build35EaseOfUseTest {
         assertEquals("1.7.0", top.version)
         assertEquals(35, top.buildNumber)
         assertEquals(R.string.changelog_v170, top.summaryRes)
+    }
+
+    @Test
+    fun firstRunPadlockCoachmark_staysActiveAfterSkipUntilFirstUnlockAndRespectsSessionDismiss() {
+        val locked = CaregiverLockState(requireCaregiverLock = true, isSessionUnlocked = false)
+
+        // Skipping setup leaves onboarding closed and hasUnlockedSettingsOnce=false -> coachmark active
+        assertTrue(
+            CaregiverLockPolicy.shouldShowFirstRunLockPointer(
+                isOnboardingOpen = false,
+                hasUnlockedSettingsOnce = false,
+                lockState = locked,
+                isDismissedForSession = false
+            )
+        )
+
+        // Tapping "Got it" hides coachmark for the current session without claiming Caregiver unlocked
+        assertFalse(
+            CaregiverLockPolicy.shouldShowFirstRunLockPointer(
+                isOnboardingOpen = false,
+                hasUnlockedSettingsOnce = false,
+                lockState = locked,
+                isDismissedForSession = true
+            )
+        )
+
+        // Once Caregiver Mode has unlocked once, coachmark stays permanently hidden
+        assertFalse(
+            CaregiverLockPolicy.shouldShowFirstRunLockPointer(
+                isOnboardingOpen = false,
+                hasUnlockedSettingsOnce = true,
+                lockState = locked,
+                isDismissedForSession = false
+            )
+        )
+    }
+
+    @Test
+    fun settingsBottomScrollClearance_preservesNavBarImeAndBreathingRoom() {
+        // Gesture nav bar (24dp) + 32dp breathing room
+        assertEquals(56f, SettingsLayoutPolicy.computeBottomScrollClearanceDp(navBarInsetDp = 24f, imeInsetDp = 0f), 0.01f)
+        // 3-button nav bar (48dp) + 32dp breathing room
+        assertEquals(80f, SettingsLayoutPolicy.computeBottomScrollClearanceDp(navBarInsetDp = 48f, imeInsetDp = 0f), 0.01f)
+        // Active IME (300dp) overrides nav bar cleanly
+        assertEquals(332f, SettingsLayoutPolicy.computeBottomScrollClearanceDp(navBarInsetDp = 48f, imeInsetDp = 300f), 0.01f)
+        // Zero inset still retains >= 24dp breathing room
+        assertTrue(SettingsLayoutPolicy.computeBottomScrollClearanceDp(navBarInsetDp = 0f, imeInsetDp = 0f) >= 24f)
     }
 }

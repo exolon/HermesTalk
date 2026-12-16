@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Plain-Language Caregiver Copy & Actionable Empty States (`U13`, `U14`, `strings.xml`, `values-el/strings.xml`, `SettingsSearchCatalog`, `EmptyBoardStateOverlay`, `HistoryFavoritesSheet`, `TileSymbolPickerDialog`):** Replaced parent-facing jargon (`Boardset` → `Communication Board`, `Dwell` → `Hold time before tap`, `Phonetic / Vocalization` → `How it sounds`, `Keyguard geometry` → `Fixed grid for keyguard overlay`) while preserving both clinical and plain-language search keywords, standardized `Cancel` / `Save` labels, and upgraded empty boards ("Add First Word"), empty Sentence History ("Back to Board"), and zero-result Symbol Browser ("Clear Search" + "Download More Symbol Packs") with clear 1-tap CTAs.
 
+### Fixed
+- **First-Run Caregiver Lock Padlock Discoverability (`U02`, `CaregiverLockOverlayControl`, `CaregiverLockPolicy`, `CommunicatorScreen`, `CommunicatorUiState`, `CommunicatorViewModel`):** Fixed phone (`<600dp`) suppression of the first-run padlock coachmark, upgraded the coachmark to a high-contrast Material 3 bubble with directional arrow and explicit `"Got it / Το κατάλαβα"` dismiss button that stays active after skipping setup until the first actual Caregiver unlock, and added a scale + expanding ring pulse with inline `"Hold 2s for Settings"` hint on short taps.
+- **Phone (`<600dp`) Caregiver Settings Bottom Scroll & Inset Clearance (`U16`, `CaregiverSettingsScreen`, `ChangelogTab`, `DialogWindowInsetsHelper`, `SettingsLayoutPolicy`):** Migrated `CaregiverSettingsScreen` to Material 3 `Scaffold` with safe top/horizontal insets, added host-Activity fallback bottom `navigationBars` + `ime` inset resolution inside full-screen dialogs with `SOFT_INPUT_ADJUST_RESIZE`, and guaranteed `>= 32dp` extra bottom scroll clearance across every scrollable settings screen and search results view so bottom cards and text never clip behind the system navigation bar.
+
 ## [1.6.4] - 2026-12-16 (Build 34)
 
 ### Fixed
