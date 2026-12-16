@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.4] - 2026-12-16 (Build 34)
+
+### Fixed
+- **English TTS Audio Pipeline Regression (`ReferenceAudioWavLoader`, `SherpaModelConfigFactory`, `SherpaNeuralSpeechEngine`, `PcmSilenceTrimmer`, `AudioTrackPcmPlayer`, `UtteranceAudioCache`, `VoicePackCatalog`, `SpeechEngine`):** Restored the unmerged Build 31 Pocket TTS English audio fixes (`ReferenceAudioWavLoader` RIFF PCM16/Float32 parser + 24 kHz resampler + 220 ms trailing reference silence, `numSteps = 5` / `temperature = 0.7`, clean VCTK studio clips for `marius` and `javert`, verified gender labels, 280 ms/80 ms `-72 dBFS` comfort dither, `AudioTrack` pre-`play()` priming, and `pocket_v3:` cache prefix), hardened `floatSamplesToPcm16` against non-finite floats, and widened mixed-language Pocket onset guard bands (`30 ms`) in `prepareAudioForRun`.
+- **Pocket TTS Low-RAM Download Dialog Placeholders (`T104`, `VoiceEnginePanels`, `VoicesSpeechTab`):** Passed the selected pack's human-readable title and formatted download size (`~207 MB` / `~195 MB`) into `stringResource(R.string.voice_pack_soft_ram_dialog_body, title, approxSizeLabel)` so no raw `%1$s (%2$s)` tokens render in English or Greek.
+
+### Removed
+- **Sequential Story / Joke / Counting Tiles (`T99`):** Removed `SequenceTileState`, the multiline sequence-lines input in `TileEditSheet`, tile step badges in `AacTile` / `FringeGridPane` / `PinnedCorePane`, state/handlers in `CommunicatorViewModel` / `TileEditorHandler` / `BoardsetEditorEngine`, and orphaned EN/EL string resources while preserving backward-compatible deserialization of legacy `.obf` files via `ignoreUnknownKeys = true`.
+
+## [1.6.3] - 2026-12-15 (Build 33)
+
+### Changed
+- **Caregiver Settings UX Redesign & 6-Category Structure (`CaregiverSettingsScreen`, `SettingsQuickActionsCard`, `SettingsSectionComponents`, `SettingsNavigationPane`, `SymbolLibrariesScreen`):** Pinned daily Quick Actions (`Edit Board`, `Switch Board`, `Quick Add`, `Find Word`, `Explore Mode`) at the top of Caregiver Settings, streamlined navigation into 6 categories (`Boards & Display`, `Voice & Audio`, `Touch & Access`, `Lock & Kiosk`, `Backup & Print`, `App & Guide`) with live status subtitles, introduced grouped bordered section cards and collapsible `Advanced / Clinical` accordions controlled by Caregiver Preset Tier (`Therapist` expanded, `Beginner`/`Growing` collapsed), moved `Symbol Libraries` to a dedicated sub-screen with compact 5-pack rows, relocated `Full Screen` to `Lock & Kiosk` and `Appearance + OLED` to `Boards & Display`, and removed duplicate `Private Mode` from Settings (retained in the Sentence History sheet header).
+
+### Fixed
+- **Finger-Safe 2-Second Caregiver Lock (`CaregiverLockOverlayControl`, `CaregiverLockPolicy`, `UserProfile`):** Replaced fingertip-occluded progress with a high-contrast offset live progress pill below the padlock, subtle press/unlock haptic feedback, a 2.5-second short-tap hint pill, and a one-time post-onboarding pointer callout (`has_unlocked_settings_once`).
+
+## [1.6.2] - 2026-12-15 (Build 32)
+
+### Added
+- **Boards Manager, My Boards vs. Built-in Library & New Empty Board (`MyBoardsStore`, `BuiltInBoardLibrary`, `BoardsManagerScreen`, `BoardQuickSwitcherDialog`):** Separated user-editable **My Boards** from read-only **Built-in Library** templates (with automatic clone-on-add and name deduplication), added a **New Empty Board** creation wizard (`rows × columns`, Greek/English) with a calm empty-board prompt, upgraded the main quick switcher to pull exclusively from **My Boards**, and preserved 100% of existing customized boards and saved routines on upgrade.
+
+## [1.6.1] - 2026-12-15 (Build 31)
+
+### Fixed
+- **Pocket TTS English Voice Tone, Gender Mapping & Repetition (`ReferenceAudioWavLoader`, `SherpaModelConfigFactory`, `VoicePackCatalog`, `SpeechEngine`):** Replaced the hardcoded 44-byte WAV header assumption with a full RIFF chunk parser supporting PCM-16, IEEE Float32, stereo-to-mono downmixing, true sample-rate detection, 24 kHz resampling, DC removal, and RMS normalization; aligned Pocket English flow steps (`numSteps = 5`, `temperature = 0.7`, `silenceScale = 1.0f`), corrected voice gender labels (`Alba` as Male, `4M / 4F`), and pinned clean VCTK studio male reference clips for `marius` and `javert`.
+- **Pocket TTS Start-of-Word Clipping (`ReferenceAudioWavLoader`, `PcmSilenceTrimmer`, `SherpaNeuralSpeechEngine`, `AudioTrackPcmPlayer`, `UtteranceAudioCache`):** Appended 220 ms of low-level trailing silence to in-memory reference prompt buffers (`max_reference_audio_len = 8.5`), wrapped synthesized Pocket PCM with 280 ms leading + 80 ms trailing `-72 dBFS` non-zero comfort dither to defeat Android HAL / Bluetooth zero-gating, pre-primed `AudioTrack` buffers before `play()`, and bumped the Pocket utterance cache key namespace to `pocket_v3:` so pre-fix cached clips regenerate cleanly.
+
 ## [1.6.0] - 2026-12-15 (Build 30)
 
 ### Changed

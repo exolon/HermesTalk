@@ -254,17 +254,17 @@ object VoicePackCatalog {
                 overrideBaseUrl = POCKET_ENGLISH_VOICES_BASE_URL
             ),
             VoicePackFileSpec(
-                "voice-donations/Selfie.wav",
+                "vctk/p254_023_enhanced.wav",
                 "voices/marius.wav",
-                480_044L,
-                "076968c3122520f3412eb7090e8c1c3f75fe57be1e24a2f96465583d84c71e16",
+                639_272L,
+                "6b681a429198f16e378d53bccb08d06939da7b00144a7696111d4f8f76be7756",
                 overrideBaseUrl = POCKET_ENGLISH_VOICES_BASE_URL
             ),
             VoicePackFileSpec(
-                "voice-donations/Butter.wav",
+                "vctk/p259_023_enhanced.wav",
                 "voices/javert.wav",
-                480_044L,
-                "b889e080eec3efa824bddaf875b4f531d75464f88128d08941ae648d9d3ade70",
+                717_182L,
+                "7aba504fe0b3b16478b69eb27ce6007e3cb42b0c1915b5f1c6a6024ae37d679b",
                 overrideBaseUrl = POCKET_ENGLISH_VOICES_BASE_URL
             ),
             VoicePackFileSpec(

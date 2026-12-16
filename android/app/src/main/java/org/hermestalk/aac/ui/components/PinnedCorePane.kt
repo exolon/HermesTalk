@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.board.BoardDragRegion
 import org.hermestalk.aac.board.GridCellCoord
-import org.hermestalk.aac.board.SequenceTileState
 import org.hermestalk.aac.board.TileCountdownReducer
 import org.hermestalk.aac.board.TileCountdownState
 import org.hermestalk.aac.data.model.BoardManifest
@@ -53,7 +52,6 @@ fun PinnedCorePane(
     touchConfig: TouchActivationConfig = TouchActivationConfig(),
     fixedCellGapDp: Int? = null,
     fixedPanePaddingDp: Int? = null,
-    sequenceStepByTileKey: Map<String, Int> = emptyMap(),
     activeTileCountdowns: Map<String, TileCountdownState> = emptyMap(),
     onResetTileCountdown: ((boardId: String, buttonId: String) -> Unit)? = null,
     onReorderTile: ((boardId: String, region: BoardDragRegion, from: GridCellCoord, to: GridCellCoord) -> Unit)? = null,
@@ -121,13 +119,6 @@ fun PinnedCorePane(
                             val isHidden = button?.let {
                                 TileSymbolOverrideStore.isTileHidden(it, coreBoard.id, tileVisibilityOverrides)
                             } ?: false
-                            val seqBadge = button?.takeIf { it.isSequenceTile }?.let {
-                                SequenceTileState.badgeText(
-                                    steps = sequenceStepByTileKey,
-                                    tileKey = SequenceTileState.tileKey(coreBoard.id, it.id),
-                                    lineCount = it.effectiveSequenceLines.size
-                                )
-                            }
                             val timerState = button?.let {
                                 activeTileCountdowns[TileCountdownReducer.tileKey(coreBoard.id, it.id)]
                             }
@@ -162,7 +153,6 @@ fun PinnedCorePane(
                                 isReducedMotion = isReducedMotion,
                                 touchConfig = touchConfig,
                                 tileKey = "${coreBoard.id}:${button?.id ?: "e_$flatIndex"}",
-                                sequenceBadgeText = seqBadge,
                                 countdownState = timerState,
                                 onResetCountdown = button?.let { btn -> onResetTileCountdown?.let { cb -> { cb(coreBoard.id, btn.id) } } },
                                 isDragSource = dragController?.isSourceCell(BoardDragRegion.PINNED_CORE, coreBoard.id, cellCoord) == true,
@@ -218,13 +208,6 @@ fun PinnedCorePane(
                     val isHidden = button?.let {
                         TileSymbolOverrideStore.isTileHidden(it, coreBoard.id, tileVisibilityOverrides)
                     } ?: false
-                    val seqBadge = button?.takeIf { it.isSequenceTile }?.let {
-                        SequenceTileState.badgeText(
-                            steps = sequenceStepByTileKey,
-                            tileKey = SequenceTileState.tileKey(coreBoard.id, it.id),
-                            lineCount = it.effectiveSequenceLines.size
-                        )
-                    }
                     val timerState = button?.let {
                         activeTileCountdowns[TileCountdownReducer.tileKey(coreBoard.id, it.id)]
                     }
@@ -259,7 +242,6 @@ fun PinnedCorePane(
                         isReducedMotion = isReducedMotion,
                         touchConfig = touchConfig,
                         tileKey = "${coreBoard.id}:${button?.id ?: "e_${rowIndex}_$colIndex"}",
-                        sequenceBadgeText = seqBadge,
                         countdownState = timerState,
                         onResetCountdown = button?.let { btn -> onResetTileCountdown?.let { cb -> { cb(coreBoard.id, btn.id) } } },
                         isDragSource = dragController?.isSourceCell(BoardDragRegion.PINNED_CORE, coreBoard.id, cellCoord) == true,

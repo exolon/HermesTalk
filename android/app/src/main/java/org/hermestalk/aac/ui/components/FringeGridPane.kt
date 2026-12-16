@@ -70,7 +70,6 @@ import kotlinx.coroutines.launch
 import org.hermestalk.aac.R
 import org.hermestalk.aac.board.BoardDragRegion
 import org.hermestalk.aac.board.GridCellCoord
-import org.hermestalk.aac.board.SequenceTileState
 import org.hermestalk.aac.board.TileCountdownReducer
 import org.hermestalk.aac.board.TileCountdownState
 import org.hermestalk.aac.data.model.BoardManifest
@@ -138,7 +137,6 @@ fun FringeGridPane(
     scrollToPageRequest: PageScrollRequest? = null,
     showQuickAddInFolderHeader: Boolean = false,
     fixedCellGapDp: Int? = null,
-    sequenceStepByTileKey: Map<String, Int> = emptyMap(),
     activeTileCountdowns: Map<String, TileCountdownState> = emptyMap(),
     onResetTileCountdown: ((boardId: String, buttonId: String) -> Unit)? = null,
     onReorderTile: ((boardId: String, region: BoardDragRegion, from: GridCellCoord, to: GridCellCoord) -> Unit)? = null,
@@ -211,7 +209,6 @@ fun FringeGridPane(
             scrollToPageRequest = scrollToPageRequest,
             showQuickAddInFolderHeader = showQuickAddInFolderHeader,
             fixedCellGapDp = fixedCellGapDp,
-            sequenceStepByTileKey = sequenceStepByTileKey,
             activeTileCountdowns = activeTileCountdowns,
             onResetTileCountdown = onResetTileCountdown,
             onReorderTile = onReorderTile,
@@ -254,7 +251,6 @@ private fun FringeBoardBody(
     scrollToPageRequest: PageScrollRequest?,
     showQuickAddInFolderHeader: Boolean,
     fixedCellGapDp: Int?,
-    sequenceStepByTileKey: Map<String, Int>,
     activeTileCountdowns: Map<String, TileCountdownState>,
     onResetTileCountdown: ((boardId: String, buttonId: String) -> Unit)?,
     onReorderTile: ((boardId: String, region: BoardDragRegion, from: GridCellCoord, to: GridCellCoord) -> Unit)?,
@@ -358,7 +354,6 @@ private fun FringeBoardBody(
                             touchConfig = touchConfig,
                             isReducedMotion = isReducedMotion,
                             scrollToPageRequest = scrollToPageRequest,
-                            sequenceStepByTileKey = sequenceStepByTileKey,
                             activeTileCountdowns = activeTileCountdowns,
                             onResetTileCountdown = onResetTileCountdown,
                             onReorderTile = onReorderTile,
@@ -424,13 +419,6 @@ private fun FringeBoardBody(
                             val isHidden = button?.let {
                                 TileSymbolOverrideStore.isTileHidden(it, board.id, tileVisibilityOverrides)
                             } ?: false
-                            val seqBadge = button?.takeIf { it.isSequenceTile }?.let {
-                                SequenceTileState.badgeText(
-                                    steps = sequenceStepByTileKey,
-                                    tileKey = SequenceTileState.tileKey(board.id, it.id),
-                                    lineCount = it.effectiveSequenceLines.size
-                                )
-                            }
                             val timerState = button?.let {
                                 activeTileCountdowns[TileCountdownReducer.tileKey(board.id, it.id)]
                             }
@@ -466,7 +454,6 @@ private fun FringeBoardBody(
                                 isReducedMotion = isReducedMotion,
                                 touchConfig = touchConfig,
                                 tileKey = "${board.id}:${button?.id ?: "e_$index"}",
-                                sequenceBadgeText = seqBadge,
                                 countdownState = timerState,
                                 onResetCountdown = button?.let { btn -> onResetTileCountdown?.let { cb -> { cb(board.id, btn.id) } } },
                                 isDragSource = dragController?.isSourceCell(BoardDragRegion.FRINGE, board.id, cellCoord) == true,
@@ -601,7 +588,6 @@ private fun VerticalSnapBoardContent(
     touchConfig: TouchActivationConfig,
     isReducedMotion: Boolean,
     scrollToPageRequest: PageScrollRequest?,
-    sequenceStepByTileKey: Map<String, Int>,
     activeTileCountdowns: Map<String, TileCountdownState>,
     onResetTileCountdown: ((boardId: String, buttonId: String) -> Unit)?,
     onReorderTile: ((boardId: String, region: BoardDragRegion, from: GridCellCoord, to: GridCellCoord) -> Unit)?,
@@ -701,13 +687,6 @@ private fun VerticalSnapBoardContent(
                             val isHidden = button?.let {
                                 TileSymbolOverrideStore.isTileHidden(it, boardId, tileVisibilityOverrides)
                             } ?: false
-                            val seqBadge = button?.takeIf { it.isSequenceTile }?.let {
-                                SequenceTileState.badgeText(
-                                    steps = sequenceStepByTileKey,
-                                    tileKey = SequenceTileState.tileKey(boardId, it.id),
-                                    lineCount = it.effectiveSequenceLines.size
-                                )
-                            }
                             val timerState = button?.let {
                                 activeTileCountdowns[TileCountdownReducer.tileKey(boardId, it.id)]
                             }
@@ -743,7 +722,6 @@ private fun VerticalSnapBoardContent(
                                 isReducedMotion = isReducedMotion,
                                 touchConfig = touchConfig,
                                 tileKey = "${boardId}:${button?.id ?: "e_${globalRowIdx}_$colIdx"}",
-                                sequenceBadgeText = seqBadge,
                                 countdownState = timerState,
                                 onResetCountdown = button?.let { btn -> onResetTileCountdown?.let { cb -> { cb(boardId, btn.id) } } },
                                 isDragSource = dragController?.isSourceCell(BoardDragRegion.FRINGE, boardId, cellCoord) == true,

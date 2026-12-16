@@ -173,7 +173,6 @@ internal class TileEditorHandler(
                     soundPath = soundPath,
                     stayInFolder = button.stayInFolder,
                     isInsideFolder = isInsideFolder,
-                    sequenceLines = button.effectiveSequenceLines,
                     tileActionType = button.resolvedTileActionType,
                     actionPayload = button.extHermesActionPayload ?: button.extHermestalkLaunchPackage,
                     countdownSeconds = button.countdownSeconds
@@ -197,7 +196,6 @@ internal class TileEditorHandler(
         launchPackageName: String? = null,
         customColorHex: String? = null,
         stayInFolder: Boolean? = null,
-        sequenceLines: List<String>? = null,
         tileActionType: TileActionType? = null,
         actionPayload: String? = null,
         countdownSeconds: Int? = null,
@@ -216,7 +214,6 @@ internal class TileEditorHandler(
             launchPackageName = launchPackageName,
             customColorHex = customColorHex,
             stayInFolder = stayInFolder,
-            sequenceLines = sequenceLines,
             tileActionType = tileActionType,
             actionPayload = actionPayload,
             countdownSeconds = countdownSeconds,
@@ -353,7 +350,6 @@ internal class TileEditorHandler(
                     soundPath = TileAudioBoardBinder.resolveSoundPath(board, updatedBoardset.manifest, button),
                     stayInFolder = button.stayInFolder,
                     isInsideFolder = boardId != updatedBoardset.rootBoardId && boardId != coreBoardId,
-                    sequenceLines = button.effectiveSequenceLines,
                     tileActionType = button.resolvedTileActionType,
                     actionPayload = button.extHermesActionPayload ?: button.extHermestalkLaunchPackage,
                     countdownSeconds = button.countdownSeconds

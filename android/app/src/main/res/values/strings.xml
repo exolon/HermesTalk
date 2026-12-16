@@ -580,8 +580,6 @@
     <string name="lock_auto_relock_2m">2m</string>
     <string name="lock_auto_relock_5m">5m</string>
     <string name="lock_auto_relock_10m">10m</string>
-    <string name="tile_edit_sequence_lines_label">Sequential lines (Story / Joke / Counting)</string>
-    <string name="tile_edit_sequence_lines_hint">Optional: enter one line per row. Each tap speaks the next line and wraps back to 1.</string>
 
     <!-- Build 28: Routine Quick-Switcher (F32), Dual-Channel Audio (F70b), Sound Effects & Macros (F11) -->
     <string name="routine_switcher_title">Switch Routine / Context</string>
@@ -783,6 +781,12 @@
     <string name="empty_board_state_message">This board has no tiles yet. Open Edit Mode to add your first symbol.</string>
     <string name="empty_board_open_edit_mode">Open Edit Mode</string>
     <string name="empty_board_hold_to_unlock_edit">Hold 2s to Unlock &amp; Edit</string>
+
+    <!-- Build 34 (v1.6.4): English TTS Audio Fix, Pocket Low-RAM Dialog Fix & Story/Joke Removal -->
+    <string name="changelog_v164">• English TTS Audio Fix: Restored and hardened the Pocket TTS English voice pipeline (proper RIFF WAV reference parsing, 5-step flow tuning, verified VCTK male/female clips, 280 ms comfort-dither pre-roll, AudioTrack buffer priming, and non-finite PCM clamping) for clean, intelligible English speech without start-of-word clipping.\n• Pocket TTS Download Dialog Fix: Fixed raw placeholder tokens in the low-RAM download confirmation dialog so the voice pack name and download size render cleanly.\n• Simplified Tile Editor: Removed the unused Sequential Story / Joke / Counting lines field from the Tile Editor.</string>
+
+    <!-- Build 31 (v1.6.1): Pocket TTS English voice quality, gender mapping & onset clipping fix -->
+    <string name="changelog_v161">• Pocket TTS English Voice Quality &amp; Gender Fix: Fixed Pocket TTS English voice tone, naturalness, and gender matching across all 8 English voices, and eliminated start-of-word clipping on both tablet speakers and Bluetooth headsets.</string>
 
     <!-- Build 33 (v1.6.3): Settings UX Redesign, 6 Categories, Quick Actions & Lock Clarity -->
     <string name="changelog_v163">• Top-Level Caregiver Quick Actions: 1-tap Edit Board, Switch Board, Quick Add, Find Word, and Explore Mode right at the top of Caregiver Settings.\n• Cleaner 6-Section Settings &amp; Symbol Libraries Page: Grouped bordered cards with live category subtitles, a dedicated Symbol Libraries sub-page, and collapsible Advanced / Clinical accordions controlled by Caregiver Preset Tier.\n• Finger-Safe 2-Second Caregiver Lock: Visible offset hold-progress pill, 2.5-second short-tap hint, haptic feedback, and a first-run pointer bubble pointing at the padlock.</string>

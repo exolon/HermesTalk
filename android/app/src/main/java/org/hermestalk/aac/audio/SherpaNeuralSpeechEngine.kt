@@ -314,7 +314,16 @@ class SherpaNeuralSpeechEngine(
         val voiceKey = currentVoiceKeyFor(packId)
         val cached = audioCache.get(packId, voiceKey, cleaned, normLang)
         val raw = cached ?: synthesizeOnJniThread(packId, voiceKey, cleaned, normLang) ?: return null
-        val trimmed = PcmSilenceTrimmer.trimSilence(raw.pcm16, raw.sampleRate)
+        val trimmed = if (SpeechEngineId.isPocket(packId)) {
+            PcmSilenceTrimmer.trimSilence(
+                pcm16 = raw.pcm16,
+                sampleRate = raw.sampleRate,
+                keepLeadMs = 30,
+                keepTailMs = 30
+            )
+        } else {
+            PcmSilenceTrimmer.trimSilence(raw.pcm16, raw.sampleRate)
+        }
         return CachedPcmAudio(pcm16 = trimmed, sampleRate = raw.sampleRate)
     }
 
@@ -387,7 +396,13 @@ class SherpaNeuralSpeechEngine(
                 return@withContext null
             }
             val rawPcm16 = UtteranceAudioCache.floatSamplesToPcm16(generated.samples)
-            val pcm16 = PcmSilenceTrimmer.trimSilence(rawPcm16, generated.sampleRate)
+            val pcm16 = if (SpeechEngineId.isPocket(packId)) {
+                // Keep natural Pocket TTS onset intact and wrap with 280 ms leading + 80 ms trailing
+                // -72 dBFS comfort dither so Android audio HAL / Bluetooth zero-gating never clips speech.
+                PcmSilenceTrimmer.wrapWithComfortDither(rawPcm16, generated.sampleRate)
+            } else {
+                PcmSilenceTrimmer.trimSilence(rawPcm16, generated.sampleRate)
+            }
             audioCache.put(packId, voiceKey, text, pcm16, generated.sampleRate, language)
             onCacheMutated()
             CachedPcmAudio(pcm16 = pcm16, sampleRate = generated.sampleRate)
@@ -407,13 +422,11 @@ class SherpaNeuralSpeechEngine(
             return cached to cachedReferenceSampleRate
         }
         val wavFile = File(packDirProvider(packId), "voices/$voiceId.wav")
-        if (!wavFile.exists() || wavFile.length() <= 0L) return null
-        val parsed = UtteranceAudioCache.parseWavPcm16(wavFile.readBytes()) ?: return null
-        val floatSamples = UtteranceAudioCache.pcm16ToFloatSamples(parsed.pcm16)
+        val prepared = ReferenceAudioWavLoader.loadAndPrepareReferenceVoice(wavFile) ?: return null
         cachedReferenceKey = cacheKey
-        cachedReferenceSamples = floatSamples
-        cachedReferenceSampleRate = parsed.sampleRate
-        return floatSamples to parsed.sampleRate
+        cachedReferenceSamples = prepared.first
+        cachedReferenceSampleRate = prepared.second
+        return prepared
     }
 
     private fun ensureModelLoadedOnJniThread(packId: String): OfflineTts? {

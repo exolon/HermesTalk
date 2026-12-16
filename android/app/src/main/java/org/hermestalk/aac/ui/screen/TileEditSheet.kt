@@ -70,7 +70,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import org.hermestalk.aac.R
 import org.hermestalk.aac.board.ExpressiveSoundEffect
-import org.hermestalk.aac.board.SequenceTileState
 import org.hermestalk.aac.board.SystemMacroType
 import org.hermestalk.aac.board.TileActionType
 import org.hermestalk.aac.board.TileCountdownReducer
@@ -108,7 +107,6 @@ fun TileEditSheet(
         launchPackageName: String?,
         customColorHex: String?,
         stayInFolder: Boolean?,
-        sequenceLines: List<String>?,
         tileActionType: TileActionType?,
         actionPayload: String?,
         countdownSeconds: Int?
@@ -146,9 +144,6 @@ fun TileEditSheet(
         mutableStateOf(
             target.countdownSeconds?.takeIf { it !in TileCountdownReducer.PRESET_SECONDS }?.toString().orEmpty()
         )
-    }
-    var sequenceLinesText by remember(target.boardId, target.buttonId) {
-        mutableStateOf(target.sequenceLines.joinToString("\n"))
     }
     var launchAppLabel by remember(target.boardId, target.buttonId, launchPkg) {
         mutableStateOf(launchPkg?.let { DeviceAppCatalog.resolveAppLabel(context, it) })
@@ -284,19 +279,6 @@ fun TileEditSheet(
                             label = { Text(stringResource(R.string.tile_edit_spoken_text)) },
                             supportingText = { Text(stringResource(R.string.tile_edit_spoken_text_hint)) },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        val parsedCount = SequenceTileState.parseMultilineInput(sequenceLinesText).size
-                        OutlinedTextField(
-                            value = sequenceLinesText,
-                            onValueChange = { sequenceLinesText = it },
-                            label = {
-                                val title = stringResource(R.string.tile_edit_sequence_lines_label)
-                                Text(if (parsedCount > 0) "$title ($parsedCount)" else title)
-                            },
-                            supportingText = { Text(stringResource(R.string.tile_edit_sequence_lines_hint)) },
-                            minLines = 2,
-                            maxLines = 5,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -513,11 +495,6 @@ fun TileEditSheet(
                         TileActionType.OPEN_APP -> resolvedPkg
                         TileActionType.SPEAK_TEXT -> null
                     }
-                    val parsedSeq = if (!target.isFolder && resolvedType == TileActionType.SPEAK_TEXT) {
-                        SequenceTileState.parseMultilineInput(sequenceLinesText)
-                    } else {
-                        emptyList()
-                    }
                     val resolvedTimerSec = if (target.isFolder) null else TileCountdownReducer.sanitizeSeconds(countdownSeconds)
                     onSaveDetails(
                         displayLabel,
@@ -526,7 +503,6 @@ fun TileEditSheet(
                         resolvedPkg,
                         activeCustom,
                         stayOverride,
-                        parsedSeq,
                         resolvedType,
                         resolvedPayload,
                         resolvedTimerSec

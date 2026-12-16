@@ -223,7 +223,7 @@ fun VoicesSpeechTab(
                     licenseNotice = stringResource(R.string.voice_pack_pocket_en_notice),
                     bilingualRoutingNote = stringResource(R.string.voice_pack_pocket_en_bilingual_note),
                     downloadButtonLabel = stringResource(R.string.voice_pack_pocket_en_download),
-                    approxSizeLabel = "~194 MB",
+                    approxSizeLabel = "~195 MB",
                     packState = pocketEnglishPackState,
                     isRamEligible = isPocketRamEligible,
                     ramGateReason = if (isPocketRamEligible) null else stringResource(R.string.voice_pack_ram_gate),

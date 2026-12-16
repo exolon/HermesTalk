@@ -580,8 +580,6 @@
     <string name="lock_auto_relock_2m">2λ</string>
     <string name="lock_auto_relock_5m">5λ</string>
     <string name="lock_auto_relock_10m">10λ</string>
-    <string name="tile_edit_sequence_lines_label">Διαδοχικές γραμμές (Ιστορία / Αστείο / Μέτρηση)</string>
-    <string name="tile_edit_sequence_lines_hint">Προαιρετικό: γράψτε μία φράση ανά γραμμή. Κάθε πάτημα εκφωνεί την επόμενη γραμμή και επιστρέφει στην 1η.</string>
 
     <!-- Build 28: Routine Quick-Switcher (F32), Dual-Channel Audio (F70b), Sound Effects & Macros (F11) -->
     <string name="routine_switcher_title">Εναλλαγή Ρουτίνας / Πλαισίου</string>
@@ -783,6 +781,12 @@
     <string name="empty_board_state_message">Αυτός ο πίνακας δεν έχει ακόμα πλακίδια. Ανοίξτε τη Λειτουργία Επεξεργασίας για να προσθέσετε το πρώτο σύμβολο.</string>
     <string name="empty_board_open_edit_mode">Άνοιγμα Λειτουργίας Επεξεργασίας</string>
     <string name="empty_board_hold_to_unlock_edit">Κρατήστε 2 δευτ. για Επεξεργασία</string>
+
+    <!-- Build 34 (v1.6.4): English TTS Audio Fix, Pocket Low-RAM Dialog Fix & Story/Joke Removal -->
+    <string name="changelog_v164">• Διόρθωση Αγγλικής Ομιλίας (TTS): Επαναφέρθηκαν και θωρακίστηκαν οι βελτιώσεις του Pocket TTS Αγγλικά (πλήρης ανάλυση RIFF WAV, ρύθμιση 5 βημάτων, καθαρά δείγματα φωνών VCTK, προ-γέμισμα 280 ms χωρίς κόψιμο αρχικών συλλαβών και ασφαλές όριο PCM) για καθαρή, φυσική αγγλική εκφώνηση.\n• Διόρθωση Διαλόγου Λήψης Pocket TTS: Διορθώθηκαν τα αδιαμόρφωτα σύμβολα κράτησης θέσης στο παράθυρο επιβεβαίωσης χαμηλής RAM ώστε να εμφανίζονται καθαρά το όνομα και το μέγεθος του πακέτου.\n• Απλούστευση Επεξεργαστή Πλακιδίων: Αφαιρέθηκε το πεδίο διαδοχικών γραμμών Ιστορίας / Αστείου / Μέτρησης από τον επεξεργαστή πλακιδίων.</string>
+
+    <!-- Build 31 (v1.6.1): Pocket TTS English voice quality, gender mapping & onset clipping fix -->
+    <string name="changelog_v161">• Βελτίωση Αγγλικών Φωνών Pocket TTS: Διόρθωση χροιάς, φυσικότητας και αντιστοίχισης φύλου στις 8 αγγλικές φωνές Pocket TTS και εξάλειψη του κοψίματος στην αρχή των λέξεων σε ηχεία tablet και ακουστικά Bluetooth.</string>
 
     <!-- Build 33 (v1.6.3): Settings UX Redesign, 6 Categories, Quick Actions & Lock Clarity -->
     <string name="changelog_v163">• Γρήγορες Ενέργειες στην Κορυφή των Ρυθμίσεων: Άμεση Επεξεργασία Πίνακα, Αλλαγή Πίνακα, Γρήγορη Προσθήκη, Εύρεση Λέξης και Λειτουργία Εξερεύνησης με ένα πάτημα.\n• Πιο Καθαρή Δομή 6 Ενοτήτων &amp; Βιβλιοθήκες Συμβόλων: Ομαδοποιημένες κάρτες με ζωντανούς υπότιτλους, ξεχωριστή οθόνη Βιβλιοθηκών Συμβόλων και αναδιπλούμενες επιλογές «Για προχωρημένους / Θεραπευτές» βάσει Προφίλ Φροντιστή.\n• Ευδιάκριτο Κλείδωμα Φροντιστή 2": Εμφανής μπάρα προόδου εκτός του δαχτύλου, υπόδειξη 2,5" σε σύντομο πάτημα, απτική ανάδραση και αρχικό βέλος καθοδήγησης στο λουκέτο.</string>

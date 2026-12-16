@@ -60,7 +60,7 @@
     <section id="top" class="hero">
       <div class="container hero-grid">
         <div>
-          <span class="eyebrow-badge">Android · Έκδοση 1.5.0 · 100% Εκτός Σύνδεσης</span>
+          <span class="eyebrow-badge">Android · Έκδοση 1.6.4 · 100% Εκτός Σύνδεσης</span>
           <h1>Δωρεάν εφαρμογή επικοινωνίας ΕΕΕ (AAC) για ελληνόφωνα παιδιά σε Android</h1>
           <p class="hero-subtitle">
             Το <strong>HermesTalk AAC</strong> είναι μια δωρεάν εφαρμογή Επαυξητικής και Εναλλακτικής Επικοινωνίας
@@ -80,126 +80,178 @@
           </ul>
         </div>
 
-        <!-- Realistic CSS Tablet Showcase (see assets/screenshots/README.txt to swap in real screenshots) -->
+        <!-- Real Android Tablet Showcase with Zero-JS Light / OLED Dark Toggle -->
         <div class="showcase-wrap">
-          <figure>
-            <div class="tablet-frame" role="img" aria-label="Προεπισκόπηση πίνακα επικοινωνίας του HermesTalk AAC σε tablet Android με Μπάρα Πρότασης, Σταθερό Βασικό Λεξιλόγιο αριστερά και πλέγμα κατηγοριών με περιγράμματα Fitzgerald Key δεξιά">
-              <div class="tablet-screen">
-                <div class="mock-strip" aria-hidden="true">
-                  <div class="mock-chips">
-                    <span class="mock-chip mock-chip-active">θέλω</span>
-                    <span class="mock-chip">νερό</span>
-                  </div>
-                  <div class="mock-strip-actions">
-                    <span class="mock-speak-pill">Εκφώνηση</span>
-                    <span class="mock-icon-pill">⌫</span>
-                    <span class="mock-icon-pill">180°</span>
-                  </div>
-                </div>
+          <figure class="hero-theme-switch">
+            <input class="sr-only" type="radio" name="hero-board-theme" id="theme-light" checked>
+            <input class="sr-only" type="radio" name="hero-board-theme" id="theme-oled">
 
-                <div class="mock-board" aria-hidden="true">
-                  <!-- Pinned Core (Left) -->
-                  <div class="mock-core">
-                    <div class="mock-tile tile-verb">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>
-                      <span class="mock-tile-label">θέλω</span>
-                    </div>
-                    <div class="mock-tile tile-social">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>
-                      <span class="mock-tile-label">όχι</span>
-                    </div>
-                    <div class="mock-tile tile-social">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>
-                      <span class="mock-tile-label">ναι</span>
-                    </div>
-                    <div class="mock-tile tile-descriptor">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-                      <span class="mock-tile-label">κι άλλο</span>
-                    </div>
-                    <div class="mock-tile tile-verb">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V6a2 2 0 0 0-4 0v7a6 6 0 0 0 12 0v-2"/></svg>
-                      <span class="mock-tile-label">σταμάτα</span>
-                    </div>
-                    <div class="mock-tile tile-social">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
-                      <span class="mock-tile-label">βοήθεια</span>
-                    </div>
-                  </div>
-
-                  <!-- Fringe Grid (Right) -->
-                  <div class="mock-fringe">
-                    <div class="mock-tile tile-noun">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.8 6 11a6 6 0 1 1-12 0c0-4.2 6-11 6-11z"/></svg>
-                      <span class="mock-tile-label">νερό</span>
-                    </div>
-                    <div class="mock-tile tile-folder">
-                      <span class="folder-dot"></span>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7c2.8-2 6 .5 5.5 4.2-.5 3.6-2.5 7.3-5.5 7.3s-5-3.7-5.5-7.3C6 7.5 9.2 5 12 7z"/><path d="M12 7c0-2 1.2-3.2 2.5-3.5"/></svg>
-                      <span class="mock-tile-label">φαγητό</span>
-                    </div>
-                    <div class="mock-tile tile-folder">
-                      <span class="folder-dot"></span>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M7.5 6.5c2.5 2.5 2.5 8.5 0 11M16.5 6.5c-2.5 2.5-2.5 8.5 0 11"/></svg>
-                      <span class="mock-tile-label">παιχνίδι</span>
-                    </div>
-                    <div class="mock-tile tile-folder">
-                      <span class="folder-dot"></span>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><circle cx="16" cy="9" r="2.5"/><path d="M4 19a5 5 0 0 1 10 0M14 19a4 4 0 0 1 6-3.4"/></svg>
-                      <span class="mock-tile-label">άνθρωποι</span>
-                    </div>
-                    <div class="mock-tile tile-folder">
-                      <span class="folder-dot"></span>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8.5 14.5c1 1.5 2.2 2 3.5 2s2.5-.5 3.5-2"/></svg>
-                      <span class="mock-tile-label">συναισθήματα</span>
-                    </div>
-                    <div class="mock-tile tile-noun">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
-                      <span class="mock-tile-label">μουσική</span>
-                    </div>
-                    <div class="mock-tile tile-pronoun">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg>
-                      <span class="mock-tile-label">σπίτι</span>
-                    </div>
-                    <div class="mock-tile tile-descriptor">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
-                      <span class="mock-tile-label">έξω</span>
-                    </div>
-                    <div class="mock-tile tile-noun">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/></svg>
-                      <span class="mock-tile-label">ύπνος</span>
-                    </div>
-                  </div>
-
-                  <div class="mock-dots">
-                    <span class="mock-dot mock-dot-active"></span>
-                    <span class="mock-dot"></span>
-                  </div>
-                </div>
+            <div class="theme-toggle-bar">
+              <div class="theme-pill" role="group" aria-label="Επιλογή θέματος προεπισκόπησης πίνακα">
+                <label class="theme-pill-option theme-opt-light" for="theme-light">Φωτεινό θέμα</label>
+                <label class="theme-pill-option theme-opt-oled" for="theme-oled">Απόλυτο Μαύρο (OLED)</label>
               </div>
+              <a class="zoom-hint-link zoom-trigger-light" href="#zoom-board-light">Μεγέθυνση ↗</a>
+              <a class="zoom-hint-link zoom-trigger-oled" href="#zoom-board-oled">Μεγέθυνση ↗</a>
             </div>
+
+            <div class="tablet-frame">
+              <a class="tablet-shot-link shot-light" href="#zoom-board-light" aria-label="Μεγέθυνση στιγμιότυπου: Κύριος ελληνικός πίνακας επικοινωνίας σε φωτεινό θέμα">
+                <picture>
+                  <source srcset="assets/screenshots/board-home-light.webp" type="image/webp">
+                  <img src="assets/screenshots/board-home-light.png" alt="Κύριος ελληνικός πίνακας επικοινωνίας του HermesTalk AAC σε φωτεινό θέμα με τη φράση «θέλω νερό» στη Μπάρα Πρότασης, σταθερή αριστερή στήλη βασικών λέξεων και θεματικούς φακέλους με χρωματικά περιγράμματα Fitzgerald Key" width="1280" height="800" loading="eager" fetchpriority="high" decoding="async">
+                </picture>
+              </a>
+              <a class="tablet-shot-link shot-oled" href="#zoom-board-oled" aria-label="Μεγέθυνση στιγμιότυπου: Κύριος ελληνικός πίνακας επικοινωνίας σε Απόλυτο Μαύρο OLED">
+                <picture>
+                  <source srcset="assets/screenshots/board-oled-dark.webp" type="image/webp">
+                  <img src="assets/screenshots/board-oled-dark.png" alt="Κύριος ελληνικός πίνακας επικοινωνίας του HermesTalk AAC σε θέμα Απόλυτο Μαύρο (OLED) με υψηλή αντίθεση, χρωματικά περιγράμματα Fitzgerald Key και τη φράση «θέλω νερό» στη Μπάρα Πρότασης" width="1280" height="800" loading="lazy" decoding="async">
+                </picture>
+              </a>
+            </div>
+
             <figcaption class="showcase-caption">
-              Ενδεικτική διάταξη οθόνης: Μπάρα Πρότασης, Σταθερό Βασικό Λεξιλόγιο (Pinned Core) αριστερά και πλέγμα με ήπια χρωματικά περιγράμματα Fitzgerald Key.
+              Πραγματική οθόνη tablet Android (v1.6.4): Μπάρα Πρότασης, Σταθερό Βασικό Λεξιλόγιο αριστερά, χρωματική κωδικοποίηση Fitzgerald Key και άμεση εναλλαγή Φωτεινού / Απόλυτου Μαύρου OLED.
             </figcaption>
           </figure>
         </div>
       </div>
     </section>
 
-    <!-- Core Strengths -->
+    <!-- Feature-Paired Real UI Showcase -->
     <section id="features" class="section section-alt">
       <div class="container">
         <div class="section-head">
-          <span class="section-label">Χαρακτηριστικά</span>
+          <span class="section-label">Η Εφαρμογή στην Πράξη</span>
           <h2>Σχεδιασμένο για καθημερινή, αξιόπιστη επικοινωνία</h2>
           <p>
-            Κάθε λειτουργία χτίστηκε με γνώμονα την ηρεμία της διεπαφής, την ταχύτητα απόκρισης
-            και τις ανάγκες παιδιών, γονέων και ειδικών στην ελληνική πραγματικότητα.
+            Κάθε οθόνη σχεδιάστηκε για ηρεμία, άμεση απόκριση και σεβασμό στην κινητική μνήμη —
+            δείτε πώς λειτουργεί στην πράξη το HermesTalk AAC σε Android tablet.
           </p>
         </div>
 
-        <div class="card-grid-3">
+        <div class="feature-showcase-list">
+          <!-- Row 1: Find Word Spotlight & Motor Planning -->
+          <article id="feature-find-word" class="feature-row">
+            <div class="feature-copy">
+              <span class="feature-tag">Κινητικός Σχεδιασμός &amp; Εύρεση Λέξης</span>
+              <h3>Βρείτε αμέσως οποιαδήποτε λέξη με οπτική καθοδήγηση</h3>
+              <p>
+                Η λειτουργία <strong>Εύρεση Λέξης</strong> αναζητά σε όλους τους φακέλους χωρίς να απαιτεί τόνους
+                (π.χ. «μηλο» → «μήλο»), χαμηλώνει απαλά τη φωτεινότητα του υπόλοιπου πίνακα και φωτίζει βήμα-βήμα
+                τη διαδρομή από τον φάκελο μέχρι το ακριβές πλακίδιο.
+              </p>
+              <ul class="feature-bullets">
+                <li><strong>Σταθερό Βασικό Λεξιλόγιο (Pinned Core):</strong> οι 6 συχνότερες λέξεις μένουν πάντα στις ίδιες συντεταγμένες αριστερά.</li>
+                <li><strong>Προοδευτική αποκάλυψη:</strong> κρυφά κελιά κρατούν τη θέση τους ώστε να μη μετακινούνται ποτέ οι γειτονικές λέξεις.</li>
+                <li><strong>Σταθερή γεωμετρία Keyguard:</strong> προαιρετικά κλειδωμένα κενά για φυσικά προστατευτικά πλέγματα οθόνης.</li>
+              </ul>
+            </div>
+            <figure class="feature-visual">
+              <div class="tablet-frame">
+                <a class="tablet-shot-link" href="#zoom-find-word" aria-label="Μεγέθυνση στιγμιότυπου: Εύρεση Λέξης με οπτικό φωτισμό διαδρομής">
+                  <picture>
+                    <source srcset="assets/screenshots/find-word-spotlight.webp" type="image/webp">
+                    <img src="assets/screenshots/find-word-spotlight.png" alt="Ενεργή Εύρεση Λέξης στο HermesTalk AAC για τη λέξη «μήλο», με σκοτείνιασμα του υπόλοιπου πίνακα, φωτεινό πλαίσιο στον φάκελο «Φαγητό &amp; Ποτό» και μπάρα διαδρομής στην κορυφή" width="1280" height="800" loading="lazy" decoding="async">
+                  </picture>
+                </a>
+              </div>
+              <figcaption>Εύρεση της λέξης «μήλο»: φωτεινή επισήμανση του φακέλου «Φαγητό &amp; Ποτό» με μπάρα καθοδήγησης στην κορυφή.</figcaption>
+            </figure>
+          </article>
+
+          <!-- Row 2: Greek Keyboard & Predictive Suggestions -->
+          <article id="feature-keyboard" class="feature-row feature-row-reverse">
+            <div class="feature-copy">
+              <span class="feature-tag">Ενσωματωμένο Ελληνικό Πληκτρολόγιο</span>
+              <h3>Μεγάλα ελληνικά πλήκτρα με πρόβλεψη λέξεων &amp; αυτόματο τονισμό</h3>
+              <p>
+                Με ένα πάτημα δίπλα στη Μπάρα Πρότασης, ο χρήστης μεταβαίνει από τα σύμβολα στο ενσωματωμένο
+                πληκτρολόγιο εκτός σύνδεσης — συνδυάζοντας σύμβολα και γραπτές λέξεις στην ίδια φράση.
+              </p>
+              <ul class="feature-bullets">
+                <li><strong>Πρόβλεψη &amp; διόρθωση εκτός σύνδεσης:</strong> ενσωματωμένο ελληνικό λεξικό συχνότητας με αυτόματη αποκατάσταση τόνων.</li>
+                <li><strong>Δύο διατάξεις &amp; δύο τρόποι:</strong> <code>QWERTY</code> ή <code>ΑΒΓ (ABC)</code>, Λειτουργία Πληκτρολόγησης και Λειτουργία Εκμάθησης Γραμμάτων.</li>
+                <li><strong>Δίγλωσση εναλλαγή <code>ΕΛ / EN</code>:</strong> άμεση εναλλαγή ελληνικού και αγγλικού πληκτρολογίου με αυτόματη εκφώνηση στη σωστή γλώσσα.</li>
+              </ul>
+            </div>
+            <figure class="feature-visual">
+              <div class="tablet-frame">
+                <a class="tablet-shot-link" href="#zoom-keyboard" aria-label="Μεγέθυνση στιγμιότυπου: Ενσωματωμένο ελληνικό πληκτρολόγιο με προτάσεις λέξεων">
+                  <picture>
+                    <source srcset="assets/screenshots/greek-keyboard-learning.webp" type="image/webp">
+                    <img src="assets/screenshots/greek-keyboard-learning.png" alt="Ενσωματωμένο ελληνικό πληκτρολόγιο QWERTY του HermesTalk AAC με μεγάλα κεφαλαία πλήκτρα, τη φράση «θέλω νερό παρα» και προτάσεις τονισμένων ελληνικών λέξεων εκτός σύνδεσης" width="1280" height="800" loading="lazy" decoding="async">
+                  </picture>
+                </a>
+              </div>
+              <figcaption>Ενσωματωμένο πληκτρολόγιο με ζωντανές προτάσεις τονισμένων ελληνικών λέξεων («πάρα», «παρακαλώ», «παραπάνω») και εναλλαγή ΕΛ / EN.</figcaption>
+            </figure>
+          </article>
+
+          <!-- Row 3: Boards Manager & Built-in Library -->
+          <article id="feature-boards" class="feature-row">
+            <div class="feature-copy">
+              <span class="feature-tag">Διαχείριση Πινάκων &amp; Ανοιχτά Πρότυπα</span>
+              <h3>«Οι Πίνακές μου» ξεχωριστά από τα έτοιμα πρότυπα</h3>
+              <p>
+                Κρατήστε πολλαπλούς προσωπικούς πίνακες (για το σπίτι, το σχολείο, τις διαδρομές ή αγγλικά) και
+                αλλάξτε μεταξύ τους με ένα πάτημα. Κάθε πίνακας διατηρεί ανεξάρτητα τις φωτογραφίες, τα σύμβολα
+                και τις ηχογραφήσεις του.
+              </p>
+              <ul class="feature-bullets">
+                <li><strong>Διαβαθμισμένα ελληνικά &amp; αγγλικά πρότυπα:</strong> Επίπεδο 1 (<code>3×3</code>), Επίπεδο 2 (<code>4×5</code>), Επίπεδο 3 (<code>5×6</code>), Αγγλικά Core + Fringe και Αυτοκίνητο &amp; Διαδρομή.</li>
+                <li><strong>Νέος κενός πίνακας:</strong> φτιάξτε από το μηδέν έναν εξατομικευμένο πίνακα με ακριβώς τις γραμμές και στήλες που χρειάζεστε.</li>
+                <li><strong>Ανοιχτό πρότυπο <code>.obf / .obz</code> &amp; PDF:</strong> πλήρη αντίγραφα ασφαλείας, πακέτα ARASAAC, Mulberry, PiCom AI και εκτύπωση A4.</li>
+              </ul>
+            </div>
+            <figure class="feature-visual">
+              <div class="tablet-frame">
+                <a class="tablet-shot-link" href="#zoom-boards-manager" aria-label="Μεγέθυνση στιγμιότυπου: Διαχείριση Πινάκων (Οι Πίνακές μου και Έτοιμοι Πίνακες)">
+                  <picture>
+                    <source srcset="assets/screenshots/boards-manager.webp" type="image/webp">
+                    <img src="assets/screenshots/boards-manager.png" alt="Οθόνη Διαχείρισης Πινάκων του HermesTalk AAC που δείχνει την ενότητα «Οι Πίνακές μου», το κουμπί «Νέος κενός πίνακας» και τα έτοιμα πρότυπα Επίπεδο 1, 2 και 3" width="1280" height="800" loading="lazy" decoding="async">
+                  </picture>
+                </a>
+              </div>
+              <figcaption>Διαχωρισμός προσωπικών πινάκων («Οι Πίνακές μου») από την ενσωματωμένη βιβλιοθήκη έτοιμων προτύπων.</figcaption>
+            </figure>
+          </article>
+
+          <!-- Row 4: Caregiver Quick Actions & Clean Settings -->
+          <article id="feature-caregiver" class="feature-row feature-row-reverse">
+            <div class="feature-copy">
+              <span class="feature-tag">Εργαλεία Φροντιστή &amp; Λογοθεραπευτή</span>
+              <h3>Καθημερινές ενέργειες στην κορυφή — προστατευμένες πίσω από κλείδωμα 2"</h3>
+              <p>
+                Μόλις ξεκλειδώσετε με παρατεταμένο πάτημα 2 δευτερολέπτων (με ορατή μπάρα προόδου εκτός δαχτύλου),
+                οι πιο συχνές ενέργειες βρίσκονται αμέσως στην κορυφή: <strong>Επεξεργασία Πίνακα</strong>,
+                <strong>Αλλαγή Πίνακα</strong>, <strong>Γρήγορη Προσθήκη</strong>, <strong>Εύρεση Λέξης</strong>
+                και <strong>Λειτουργία Εξερεύνησης</strong>.
+              </p>
+              <ul class="feature-bullets">
+                <li><strong>6 καθαρές ενότητες με ζωντανή σύνοψη:</strong> Πίνακες &amp; Εμφάνιση, Φωνή &amp; Ήχος, Αφή &amp; Πρόσβαση, Κλείδωμα &amp; Kiosk, Αντίγραφα &amp; Εκτύπωση, Εφαρμογή &amp; Οδηγός.</li>
+                <li><strong>Προφίλ Εμπειρίας (Αρχάριος / Εξελισσόμενος / Λογοθεραπευτής):</strong> κρατά τις προχωρημένες κλινικές ρυθμίσεις τακτοποιημένες μέχρι να χρειαστούν.</li>
+                <li><strong>Άμεση δίγλωσση αναζήτηση ρυθμίσεων:</strong> βρείτε κάθε επιλογή πληκτρολογώντας ελληνικά ή αγγλικά.</li>
+              </ul>
+            </div>
+            <figure class="feature-visual">
+              <div class="tablet-frame">
+                <a class="tablet-shot-link" href="#zoom-caregiver-settings" aria-label="Μεγέθυνση στιγμιότυπου: Ρυθμίσεις Φροντιστή με Γρήγορες Ενέργειες στην κορυφή">
+                  <picture>
+                    <source srcset="assets/screenshots/caregiver-settings-quick.webp" type="image/webp">
+                    <img src="assets/screenshots/caregiver-settings-quick.png" alt="Ανασχεδιασμένες Ρυθμίσεις Φροντιστή του HermesTalk AAC με Γρήγορες Ενέργειες στην κορυφή (Επεξεργασία Πίνακα, Αλλαγή Πίνακα, Γρήγορη Προσθήκη, Εύρεση Λέξης), 6 κατηγορίες αριστερά και ομαδοποιημένες κάρτες δεξιά" width="1280" height="800" loading="lazy" decoding="async">
+                  </picture>
+                </a>
+              </div>
+              <figcaption>Γρήγορες ενέργειες φροντιστή στην κορυφή, 6 κατηγορίες με ζωντανή κατάσταση και ομαδοποιημένες κάρτες ρυθμίσεων.</figcaption>
+            </figure>
+          </article>
+        </div>
+
+        <!-- Compact Architecture & Access Pillars -->
+        <div class="card-grid-3 pillars-strip">
           <article class="card feature-card accent-folder">
-            <h3>100% Δωρεάν &amp; Εκτός Σύνδεσης (Offline)</h3>
+            <h3>100% Δωρεάν &amp; Εκτός Σύνδεσης</h3>
             <p>
               Χωρίς συνδρομές, λογαριασμούς ή σύνδεση στο διαδίκτυο μετά την εγκατάσταση·
               σχεδιασμένο να λειτουργεί ομαλά ακόμα και σε οικονομικά tablet Android.
@@ -207,48 +259,20 @@
           </article>
 
           <article class="card feature-card accent-verb">
-            <h3>Ελληνικά Πρώτα &amp; Δίγλωσση Υποστήριξη</h3>
+            <h3>Νευρωνικές Φωνές &amp; Οικογενειακή Φωνή</h3>
             <p>
-              Διαβαθμισμένοι ελληνικοί πίνακες εκκίνησης (<code>3×3</code>, <code>4×5</code>, <code>5×6</code>),
-              αγγλικός πίνακας εκκίνησης, νευρωνικές φωνές εκτός σύνδεσης (Supertonic 3 &amp; Pocket TTS
-              μέσω <code>sherpa-onnx</code>) και ηχογράφηση οικογενειακής φωνής σε κάθε πλακίδιο.
-            </p>
-          </article>
-
-          <article class="card feature-card accent-pronoun">
-            <h3>Σταθερός Κινητικός Σχεδιασμός (Motor Planning)</h3>
-            <p>
-              Σταθερό βασικό λεξιλόγιο (Pinned Core), σταθερές θέσεις κελιών με προοδευτική αποκάλυψη,
-              σταθερή γεωμετρία για προστατευτικά πλέγματα (keyguards), χρωματικά περιγράμματα
-              Fitzgerald Key, Λειτουργία Εξερεύνησης και Εύρεση Λέξης.
-            </p>
-          </article>
-
-          <article class="card feature-card accent-noun">
-            <h3>Ανοιχτά Πρότυπα &amp; Σύμβολα</h3>
-            <p>
-              Εγγενής εισαγωγή και εξαγωγή Open Board Format (<code>.obf</code> / <code>.obz</code>),
-              πακέτα συμβόλων ARASAAC και Mulberry εκτός σύνδεσης, ενσωματωμένη περικοπή φωτογραφιών 1:1
-              και εκτυπώσιμοι πίνακες PDF.
+              Ελληνικές και αγγλικές νευρωνικές φωνές εκτός σύνδεσης (Supertonic 3 &amp; Pocket TTS μέσω
+              <code>sherpa-onnx</code>), φωνές συστήματος Android, ηχογράφηση φωνής ανά πλακίδιο και διπλό
+              κανάλι προεπισκόπησης σε ακουστικά.
             </p>
           </article>
 
           <article class="card feature-card accent-descriptor">
-            <h3>Προσαρμοσμένο σε Πραγματικές Ανάγκες Πρόσβασης</h3>
+            <h3>Πρόσβαση για Κάθε Κινητική Ανάγκη</h3>
             <p>
-              Τέσσερις λειτουργίες αφής (touch accommodations), υποστήριξη εξωτερικών συσκευών
-              eye-tracking USB-C IR και head-mouse με δακτύλιο εστίασης και dwell, προεπισκόπηση ήχου σε ακουστικά,
-              Λειτουργία Επεξεργασίας με μεταφορά πλακιδίων (Ανταλλαγή ή Μετατόπιση) και αποκλειστική
-              λειτουργία Εκκινητή (AAC Launcher) ή Καρφίτσωμα Οθόνης.
-            </p>
-          </article>
-
-          <article class="card feature-card accent-social">
-            <h3>Επαληθευμένη Ιδιωτικότητα &amp; Ασφάλεια</h3>
-            <p>
-              Χωρίς διαφημίσεις και τηλεμετρία, συμβατό με την Πολιτική Οικογενειών του Google Play,
-              κρυπτογράφηση AES-256-GCM στο τοπικό ιστορικό προτάσεων και ανεξάρτητος έλεγχος
-              ασφαλείας από την Quokka.
+              Τέσσερις λειτουργίες αφής, εξωτερικό USB-C IR eye-tracking &amp; head-mouse με δακτύλιο dwell,
+              μεταφορά πλακιδίων (Ανταλλαγή ή Μετατόπιση), χρονοδιακόπτες πλακιδίων, Καρφίτσωμα Οθόνης και
+              λειτουργία Εκκινητή (AAC Launcher).
             </p>
           </article>
         </div>
@@ -285,7 +309,7 @@
             <ul class="card-list">
               <li>Σταθερός κινητικός σχεδιασμός και απόκρυψη/εμφάνιση κελιών χωρίς μετατόπιση γειτονικών λέξεων.</li>
               <li>Γρήγορη προσθήκη λέξεων με αυτόματη αντιστοίχιση ελληνικών συμβόλων και Εύρεση Λέξης.</li>
-              <li>Πλακίδια αφήγησης/σειράς (ιστορίες, αστεία, μέτρηση) και οπτικοί χρονοδιακόπτες πλακιδίου.</li>
+              <li>Οπτικοί χρονοδιακόπτες πλακιδίου, ηχητικά εφέ και ηχογράφηση οικογενειακής φωνής ανά πλακίδιο.</li>
               <li>Πλήρης εισαγωγή και εξαγωγή αρχείων <code>.obz</code> για συνεργασία με την οικογένεια.</li>
             </ul>
           </article>
@@ -427,7 +451,7 @@
             </div>
             <div class="download-card-action">
               <a class="btn btn-secondary" href="https://github.com/exolon/HermesTalk/releases" rel="noopener noreferrer">Λήψη από GitHub Releases</a>
-              <p class="meta-note">Τρέχουσα έκδοση: v1.5.0 (Build 29)</p>
+              <p class="meta-note">Τρέχουσα έκδοση: v1.6.4 (Build 34)</p>
             </div>
           </article>
 
@@ -474,5 +498,96 @@
       </div>
     </div>
   </footer>
+
+  <!-- Pure CSS Click-to-Zoom Lightbox Dialogs (Zero-JS) -->
+  <div id="zoom-board-light" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="zoom-board-light-title">
+    <a class="lightbox-backdrop" href="#top" aria-label="Κλείσιμο μεγέθυνσης"></a>
+    <div class="lightbox-dialog">
+      <div class="lightbox-bar">
+        <p id="zoom-board-light-title" class="lightbox-title">Κύριος ελληνικός πίνακας — Φωτεινό θέμα</p>
+        <a class="lightbox-close" href="#top">× Κλείσιμο</a>
+      </div>
+      <picture>
+        <source srcset="assets/screenshots/board-home-light.webp" type="image/webp">
+        <img src="assets/screenshots/board-home-light.png" alt="Μεγέθυνση: Κύριος ελληνικός πίνακας επικοινωνίας σε φωτεινό θέμα" width="1280" height="800" loading="lazy" decoding="async">
+      </picture>
+      <p class="lightbox-caption">Μπάρα Πρότασης με τη φράση «θέλω νερό», Σταθερό Βασικό Λεξιλόγιο (Pinned Core) αριστερά και θεματικοί φάκελοι με περιγράμματα Fitzgerald Key.</p>
+    </div>
+  </div>
+
+  <div id="zoom-board-oled" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="zoom-board-oled-title">
+    <a class="lightbox-backdrop" href="#top" aria-label="Κλείσιμο μεγέθυνσης"></a>
+    <div class="lightbox-dialog">
+      <div class="lightbox-bar">
+        <p id="zoom-board-oled-title" class="lightbox-title">Κύριος ελληνικός πίνακας — Απόλυτο Μαύρο (OLED)</p>
+        <a class="lightbox-close" href="#top">× Κλείσιμο</a>
+      </div>
+      <picture>
+        <source srcset="assets/screenshots/board-oled-dark.webp" type="image/webp">
+        <img src="assets/screenshots/board-oled-dark.png" alt="Μεγέθυνση: Κύριος ελληνικός πίνακας επικοινωνίας σε Απόλυτο Μαύρο OLED" width="1280" height="800" loading="lazy" decoding="async">
+      </picture>
+      <p class="lightbox-caption">Καθαρό μαύρο φόντο (#000000) για χαμηλή κόπωση ματιών και υψηλή αντίθεση σε οθόνες OLED.</p>
+    </div>
+  </div>
+
+  <div id="zoom-find-word" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="zoom-find-word-title">
+    <a class="lightbox-backdrop" href="#feature-find-word" aria-label="Κλείσιμο μεγέθυνσης"></a>
+    <div class="lightbox-dialog">
+      <div class="lightbox-bar">
+        <p id="zoom-find-word-title" class="lightbox-title">Εύρεση Λέξης με οπτική καθοδήγηση</p>
+        <a class="lightbox-close" href="#feature-find-word">× Κλείσιμο</a>
+      </div>
+      <picture>
+        <source srcset="assets/screenshots/find-word-spotlight.webp" type="image/webp">
+        <img src="assets/screenshots/find-word-spotlight.png" alt="Μεγέθυνση: Ενεργή Εύρεση Λέξης με φωτισμό φακέλου" width="1280" height="800" loading="lazy" decoding="async">
+      </picture>
+      <p class="lightbox-caption">Φωτεινή επισήμανση του φακέλου «Φαγητό &amp; Ποτό» με σκοτείνιασμα του υπόλοιπου πίνακα κατά την εύρεση της λέξης «μήλο».</p>
+    </div>
+  </div>
+
+  <div id="zoom-keyboard" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="zoom-keyboard-title">
+    <a class="lightbox-backdrop" href="#feature-keyboard" aria-label="Κλείσιμο μεγέθυνσης"></a>
+    <div class="lightbox-dialog">
+      <div class="lightbox-bar">
+        <p id="zoom-keyboard-title" class="lightbox-title">Ενσωματωμένο ελληνικό πληκτρολόγιο &amp; πρόβλεψη λέξεων</p>
+        <a class="lightbox-close" href="#feature-keyboard">× Κλείσιμο</a>
+      </div>
+      <picture>
+        <source srcset="assets/screenshots/greek-keyboard-learning.webp" type="image/webp">
+        <img src="assets/screenshots/greek-keyboard-learning.png" alt="Μεγέθυνση: Ενσωματωμένο ελληνικό πληκτρολόγιο με προτάσεις λέξεων" width="1280" height="800" loading="lazy" decoding="async">
+      </picture>
+      <p class="lightbox-caption">Μεγάλα κεφαλαία ελληνικά πλήκτρα, ενσωματωμένες προτάσεις τονισμένων λέξεων εκτός σύνδεσης και εναλλαγή ΕΛ / EN.</p>
+    </div>
+  </div>
+
+  <div id="zoom-boards-manager" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="zoom-boards-manager-title">
+    <a class="lightbox-backdrop" href="#feature-boards" aria-label="Κλείσιμο μεγέθυνσης"></a>
+    <div class="lightbox-dialog">
+      <div class="lightbox-bar">
+        <p id="zoom-boards-manager-title" class="lightbox-title">Διαχείριση Πινάκων («Οι Πίνακές μου» &amp; Έτοιμοι Πίνακες)</p>
+        <a class="lightbox-close" href="#feature-boards">× Κλείσιμο</a>
+      </div>
+      <picture>
+        <source srcset="assets/screenshots/boards-manager.webp" type="image/webp">
+        <img src="assets/screenshots/boards-manager.png" alt="Μεγέθυνση: Διαχείριση Πινάκων του HermesTalk AAC" width="1280" height="800" loading="lazy" decoding="async">
+      </picture>
+      <p class="lightbox-caption">Προσωπικοί επεξεργάσιμοι πίνακες στην κορυφή, δημιουργία κενού πίνακα και ενσωματωμένα ελληνικά/αγγλικά πρότυπα.</p>
+    </div>
+  </div>
+
+  <div id="zoom-caregiver-settings" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="zoom-caregiver-settings-title">
+    <a class="lightbox-backdrop" href="#feature-caregiver" aria-label="Κλείσιμο μεγέθυνσης"></a>
+    <div class="lightbox-dialog">
+      <div class="lightbox-bar">
+        <p id="zoom-caregiver-settings-title" class="lightbox-title">Ρυθμίσεις Φροντιστή &amp; Γρήγορες Ενέργειες</p>
+        <a class="lightbox-close" href="#feature-caregiver">× Κλείσιμο</a>
+      </div>
+      <picture>
+        <source srcset="assets/screenshots/caregiver-settings-quick.webp" type="image/webp">
+        <img src="assets/screenshots/caregiver-settings-quick.png" alt="Μεγέθυνση: Ρυθμίσεις Φροντιστή του HermesTalk AAC" width="1280" height="800" loading="lazy" decoding="async">
+      </picture>
+      <p class="lightbox-caption">Γρήγορες ενέργειες στην κορυφή, 6 κατηγορίες με ζωντανή κατάσταση και ομαδοποιημένες κάρτες ρυθμίσεων.</p>
+    </div>
+  </div>
 </body>
 </html>

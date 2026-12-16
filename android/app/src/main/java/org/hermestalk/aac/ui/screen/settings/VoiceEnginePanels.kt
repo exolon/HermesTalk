@@ -621,7 +621,7 @@ internal fun NeuralEnginePanel(
             onDismissRequest = { showLowRamConfirmDialog = false },
             icon = { Icon(Icons.Rounded.Warning, contentDescription = null) },
             title = { Text(stringResource(R.string.voice_pack_soft_ram_dialog_title)) },
-            text = { Text(stringResource(R.string.voice_pack_soft_ram_dialog_body)) },
+            text = { Text(stringResource(R.string.voice_pack_soft_ram_dialog_body, title, approxSizeLabel)) },
             confirmButton = {
                 Button(
                     onClick = {

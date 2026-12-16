@@ -130,7 +130,6 @@ data class EditingTileTarget(
     val soundPath: String? = null,
     val stayInFolder: Boolean = false,
     val isInsideFolder: Boolean = false,
-    val sequenceLines: List<String> = emptyList(),
     val tileActionType: TileActionType = TileActionType.SPEAK_TEXT,
     val actionPayload: String? = null,
     val countdownSeconds: Int? = null
@@ -243,7 +242,6 @@ data class CommunicatorUiState(
     val keyboardSuggestions: List<String> = emptyList(),
     val lastLearningLetter: Char? = null,
     val learningSpotlightPulseNonce: Long = 0L,
-    val sequenceStepByTileKey: Map<String, Int> = emptyMap(),
     val activeTileCountdowns: Map<String, TileCountdownState> = emptyMap(),
     val isOnboardingOpen: Boolean = false,
     val pendingPhotoCrop: PendingPhotoCropTarget? = null,
