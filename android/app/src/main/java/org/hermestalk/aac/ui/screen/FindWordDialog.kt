@@ -50,6 +50,7 @@ import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.ui.components.SymbolImage
 import org.hermestalk.aac.ui.state.EdgeToEdgeDialogWindowEffect
+import org.hermestalk.aac.ui.state.rememberDialogBottomInsetsDp
 import java.io.File
 
 /**
@@ -87,6 +88,8 @@ fun FindWordDialog(
         )
     ) {
         EdgeToEdgeDialogWindowEffect()
+        val (navBottomDp, imeBottomDp) = rememberDialogBottomInsetsDp()
+        val extraBottomClearance = maxOf(navBottomDp, imeBottomDp) + 12.dp
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -197,7 +200,7 @@ fun FindWordDialog(
                     } else {
                         LazyColumn(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
-                            contentPadding = PaddingValues(vertical = 4.dp),
+                            contentPadding = PaddingValues(top = 4.dp, bottom = extraBottomClearance),
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()

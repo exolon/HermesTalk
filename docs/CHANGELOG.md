@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-18 (Build 36)
+
+### Added
+- **Phone-Optimized Board Layout & Compact Ergonomics (`F85`, `CommunicatorLayoutPolicy`, `PhoneCommunicatorTopBar`, `CommunicatorScreen`, `MessageStrip`, `PinnedCorePane`, `AacTile`):** Introduced a dedicated responsive layout policy keyed off `smallestScreenWidthDp < 600` while preserving tablet (`>=600dp`) layouts and Keyguard Fixed Geometry (`F20`) untouched. In **Phone Portrait**, the 6 Pinned Core tiles anchor to a fixed bottom thumb-zone 1×6 dock (`>=340dp` width; 2×3 fallback below `340dp`), freeing 100% width and maximum vertical height for the fringe grid alongside a compact `60dp` Message Strip, `48dp`-target utility strip, tightened `6dp` outer / `4dp` cell gaps (when Keyguard mode is OFF), and compact Greek tile auto-sizing without mid-word breaks. In **Phone Landscape**, a single-row `54dp` top chrome pairs with a slim `0.26f` left Pinned Core rail respecting display cutouts.
+- **Typing Mode 180° Partner Flip (`F24` + `F54`, `GreekKeyboardPane`, `FlippedBannerOverlay`, `CommunicatorViewModel`, `CommunicatorLayoutPolicy`):** Added a direct **180° Flip** action inside Stage 2 Typing Mode (kept out of Stage 1 Learning Mode per `F63`) and enabled the Message Strip Flip action whenever either finalized chips OR the live in-progress typed word is non-empty. The fullscreen 180°-rotated partner banner speaks the full combined phrase non-destructively and restores Typing Mode with the keyboard open and the exact typed + symbol buffer intact on **Rotate Back** or system Back.
+
+### Fixed
+- **Phone Dialog & Sheet Bottom Inset Clearance (`U16`, `FindWordDialog`, `QuickAddWordSheet`, `GreekKeyboardPane`):** Applied host-Activity fallback bottom navigation/IME scroll clearance on phone portrait and landscape dialogs and tightened phone landscape keyboard bar heights so 4 keyboard rows never clip on compact viewports.
+
 ## [1.7.0] - 2026-12-16 (Build 35)
 
 ### Added

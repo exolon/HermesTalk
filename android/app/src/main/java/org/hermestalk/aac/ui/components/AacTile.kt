@@ -283,8 +283,16 @@ fun AacTile(
                 .fillMaxSize()
                 .alpha(if (isExploreHidden) 0.72f else 1f)
         ) {
+            val isUltraCompactCell = maxWidth < 88.dp || maxHeight < 86.dp
             val isCompactWidth = maxWidth < 130.dp
-            val horizontalPad = if (isCompactWidth) 6.dp else 10.dp
+            val horizontalPad = when {
+                isUltraCompactCell -> 3.dp
+                isCompactWidth -> 6.dp
+                else -> 10.dp
+            }
+            val accentBarHeight = if (isUltraCompactCell) 3.5.dp else 5.dp
+            val badgePadding = if (isUltraCompactCell) 4.dp else 8.dp
+            val cellWidthBucket = (maxWidth.value / 16f).toInt()
 
             // Dashed border overlay for hidden tiles previewed inside Explore Mode (F06)
             if (isExploreHidden) {
@@ -355,7 +363,7 @@ fun AacTile(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(5.dp)
+                    .height(accentBarHeight)
                     .background(accent.accent)
                     .align(Alignment.TopCenter)
             )
@@ -412,18 +420,21 @@ fun AacTile(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 8.dp, end = 8.dp)
+                        .padding(top = badgePadding, end = badgePadding)
                         .background(
                             color = accent.accent.copy(alpha = 0.20f),
-                            shape = RoundedCornerShape(8.dp)
+                            shape = RoundedCornerShape(if (isUltraCompactCell) 6.dp else 8.dp)
                         )
-                        .padding(horizontal = 7.dp, vertical = 4.dp)
+                        .padding(
+                            horizontal = if (isUltraCompactCell) 4.dp else 7.dp,
+                            vertical = if (isUltraCompactCell) 2.dp else 4.dp
+                        )
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Folder,
                         contentDescription = null,
                         tint = accent.accent,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(if (isUltraCompactCell) 13.dp else 20.dp)
                     )
                 }
             } else if (button.isLaunchApp) {
@@ -533,11 +544,21 @@ fun AacTile(
                     verticalArrangement = Arrangement.Center,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = horizontalPad, end = horizontalPad, top = 14.dp, bottom = 10.dp)
+                        .padding(
+                            start = horizontalPad,
+                            end = horizontalPad,
+                            top = if (isUltraCompactCell) 6.dp else 14.dp,
+                            bottom = if (isUltraCompactCell) 4.dp else 10.dp
+                        )
                 ) {
                     if (effectiveTextPosition == ObfButton.TextPosition.ABOVE) {
-                        TileLabel(text = button.label, isCompact = isCompactWidth)
-                        Spacer(modifier = Modifier.height(6.dp))
+                        TileLabel(
+                            text = button.label,
+                            isCompact = isCompactWidth,
+                            isUltraCompact = isUltraCompactCell,
+                            widthBucket = cellWidthBucket
+                        )
+                        Spacer(modifier = Modifier.height(if (isUltraCompactCell) 2.dp else 6.dp))
                     }
 
                     SymbolImage(
@@ -549,13 +570,18 @@ fun AacTile(
                         symbolOverride = symbolOverride,
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(0.62f)
-                            .padding(vertical = 3.dp)
+                            .fillMaxWidth(if (isUltraCompactCell) 0.78f else 0.62f)
+                            .padding(vertical = if (isUltraCompactCell) 1.dp else 3.dp)
                     )
 
                     if (effectiveTextPosition == ObfButton.TextPosition.BELOW) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        TileLabel(text = button.label, isCompact = isCompactWidth)
+                        Spacer(modifier = Modifier.height(if (isUltraCompactCell) 2.dp else 6.dp))
+                        TileLabel(
+                            text = button.label,
+                            isCompact = isCompactWidth,
+                            isUltraCompact = isUltraCompactCell,
+                            widthBucket = cellWidthBucket
+                        )
                     }
                 }
             }
@@ -830,15 +856,24 @@ private fun EmptySlotAddTile(
 }
 
 @Composable
-private fun TileLabel(text: String, isCompact: Boolean) {
+private fun TileLabel(
+    text: String,
+    isCompact: Boolean,
+    isUltraCompact: Boolean = false,
+    widthBucket: Int = 0
+) {
     val baseStyle = MaterialTheme.typography.labelLarge
-    val startSizeSp = if (isCompact) 12.5f else baseStyle.fontSize.value.coerceAtLeast(13.5f)
-    val minSizeSp = 8.5f
-    var fontSizeSp by remember(text, isCompact) { mutableFloatStateOf(startSizeSp) }
+    val startSizeSp = when {
+        isUltraCompact -> 11.5f
+        isCompact -> 12.5f
+        else -> baseStyle.fontSize.value.coerceAtLeast(13.5f)
+    }
+    val minSizeSp = if (isUltraCompact) 8.0f else 8.5f
+    var fontSizeSp by remember(text, isCompact, isUltraCompact, widthBucket) { mutableFloatStateOf(startSizeSp) }
 
     val adaptedStyle = baseStyle.copy(
         fontSize = fontSizeSp.sp,
-        lineHeight = (fontSizeSp * 1.18f).sp
+        lineHeight = (fontSizeSp * if (isUltraCompact) 1.12f else 1.18f).sp
     )
     Text(
         text = text,

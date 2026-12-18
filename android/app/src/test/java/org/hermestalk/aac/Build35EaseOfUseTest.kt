@@ -198,11 +198,11 @@ class Build35EaseOfUseTest {
     }
 
     @Test
-    fun appChangelog_topEntryIsV170Build35() {
-        val top = AppChangelog.entries.first()
-        assertEquals("1.7.0", top.version)
-        assertEquals(35, top.buildNumber)
-        assertEquals(R.string.changelog_v170, top.summaryRes)
+    fun appChangelog_containsV170Build35() {
+        val build35 = AppChangelog.entries.first { it.buildNumber == 35 }
+        assertEquals("1.7.0", build35.version)
+        assertEquals(35, build35.buildNumber)
+        assertEquals(R.string.changelog_v170, build35.summaryRes)
     }
 
     @Test

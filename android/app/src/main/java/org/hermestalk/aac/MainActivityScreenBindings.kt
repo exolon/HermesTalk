@@ -80,6 +80,7 @@ internal class MainActivityScreenBindings(
     val onRemoveStripTokenAt: (Int) -> Unit = viewModel::removeStripTokenAt
     val onClearStripTokenSelection: () -> Unit = viewModel::clearStripTokenSelection
     val onToggleFlipBanner: () -> Unit = viewModel::toggleFlipBanner
+    val onReplayFlipBanner: () -> Unit = viewModel::speakPartnerFlipBanner
     val onDismissFlipBanner: () -> Unit = viewModel::dismissFlipBanner
     val onPlayAttentionChime: () -> Unit = viewModel::playAttentionChime
     val onOpenHistorySheet: () -> Unit = viewModel::openHistorySheet
@@ -262,6 +263,7 @@ internal fun MainActivityCommunicatorHost(
         onRemoveStripTokenAt = bindings.onRemoveStripTokenAt,
         onClearStripTokenSelection = bindings.onClearStripTokenSelection,
         onToggleFlipBanner = bindings.onToggleFlipBanner,
+        onReplayFlipBanner = bindings.onReplayFlipBanner,
         onDismissFlipBanner = bindings.onDismissFlipBanner,
         onPlayAttentionChime = bindings.onPlayAttentionChime,
         onOpenHistorySheet = bindings.onOpenHistorySheet,

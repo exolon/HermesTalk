@@ -1,5 +1,6 @@
 package org.hermestalk.aac.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,12 +15,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,34 +38,49 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.hermestalk.aac.R
+import org.hermestalk.aac.board.CommunicatorLayoutPolicy
 import org.hermestalk.aac.ui.state.StripItem
 
 /**
- * Fullscreen 180° partner-facing communication banner (F24 / T10).
- * Auto-sizes high-contrast Greek typography to fill tablet width cleanly across a table,
- * supports tap-to-replay + Speak/Stop button, and provides an explicit Unflip/Close control.
+ * Fullscreen 180° partner-facing communication banner (F24 / F54 / T10).
+ * Seamlessly renders finalized Message Strip tokens AND any active composing word from Typing Mode,
+ * auto-sizes high-contrast typography cleanly on both phones and tablets, handles system Back,
+ * and returns directly to the active board or Typing Mode without disturbing the typed buffer.
  */
 @Composable
 fun FlippedBannerOverlay(
     items: List<StripItem>,
+    composingWord: String = "",
     isSpeaking: Boolean,
     onReplay: () -> Unit,
     onStopSpeaking: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val fullSentence = items.joinToString(separator = " ") { it.label }
+    val fullSentence = remember(items, composingWord) {
+        CommunicatorLayoutPolicy.buildPartnerFlipPhrase(
+            stripLabels = items.map { it.label },
+            composingWord = composingWord
+        )
+    }
+
+    BackHandler(enabled = true) {
+        onDismiss()
+    }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(20.dp)
+            .safeDrawingPadding()
+            .padding(16.dp)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -89,12 +106,12 @@ fun FlippedBannerOverlay(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 28.dp, vertical = 24.dp)
+                        .padding(horizontal = 24.dp, vertical = 20.dp)
                 ) {
                     val startingSp = remember(fullSentence, maxWidth, maxHeight) {
                         val widthDriven = maxWidth.value * 0.145f
                         val heightDriven = maxHeight.value * 0.30f
-                        minOf(widthDriven, heightDriven).coerceIn(58f, 128f)
+                        minOf(widthDriven, heightDriven).coerceIn(44f, 128f)
                     }
                     var currentFontSizeSp by remember(fullSentence, maxWidth, maxHeight) {
                         mutableFloatStateOf(startingSp)
@@ -111,8 +128,8 @@ fun FlippedBannerOverlay(
                         textAlign = TextAlign.Center,
                         overflow = TextOverflow.Ellipsis,
                         onTextLayout = { result ->
-                            if (result.hasVisualOverflow && currentFontSizeSp > 32f) {
-                                currentFontSizeSp = (currentFontSizeSp * 0.88f).coerceAtLeast(32f)
+                            if (result.hasVisualOverflow && currentFontSizeSp > 24f) {
+                                currentFontSizeSp = (currentFontSizeSp * 0.88f).coerceAtLeast(24f)
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -120,9 +137,9 @@ fun FlippedBannerOverlay(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Explicit Replay / Stop and Unflip / Close controls inside the flipped view
+            // Explicit Speak / Stop and Rotate Back / Close controls inside the flipped view
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
@@ -136,7 +153,7 @@ fun FlippedBannerOverlay(
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 14.dp)
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Stop,
@@ -145,7 +162,7 @@ fun FlippedBannerOverlay(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Στοπ",
+                            text = stringResource(R.string.flip_banner_stop),
                             style = MaterialTheme.typography.titleMedium
                         )
                     }
@@ -153,7 +170,7 @@ fun FlippedBannerOverlay(
                     Button(
                         onClick = onReplay,
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 14.dp)
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
@@ -162,7 +179,7 @@ fun FlippedBannerOverlay(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Επανάληψη",
+                            text = stringResource(R.string.flip_banner_speak),
                             style = MaterialTheme.typography.titleMedium
                         )
                     }
@@ -171,16 +188,16 @@ fun FlippedBannerOverlay(
                 FilledTonalButton(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 14.dp)
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Close,
+                        imageVector = Icons.Rounded.ScreenRotation,
                         contentDescription = null,
                         modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Κλείσιμο",
+                        text = stringResource(R.string.flip_banner_rotate_back),
                         style = MaterialTheme.typography.titleMedium
                     )
                 }

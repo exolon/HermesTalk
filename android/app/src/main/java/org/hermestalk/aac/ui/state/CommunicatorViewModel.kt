@@ -52,6 +52,7 @@ import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.board.BoardDragRegion
 import org.hermestalk.aac.board.BoardWordFinder
+import org.hermestalk.aac.board.CommunicatorLayoutPolicy
 import org.hermestalk.aac.board.ExpressiveSoundEffect
 import org.hermestalk.aac.board.GridCellCoord
 import org.hermestalk.aac.board.SystemMacroFormatter
@@ -1188,10 +1189,61 @@ class CommunicatorViewModel(
     }
     fun stopSpeaking() = ttsSpeaker.stop()
     fun toggleFlipBanner() {
-        val shouldOpen = !_uiState.value.isBannerFlipped
-        _uiState.update { it.copy(isBannerFlipped = shouldOpen) }
-        if (shouldOpen) speakStrip()
+        val state = _uiState.value
+        val shouldOpen = !state.isBannerFlipped
+        if (shouldOpen) {
+            val activeDraft = if (state.isKeyboardOpen && !state.isEditMode) {
+                state.keyboardDraft.draftWord
+            } else {
+                ""
+            }
+            val canFlip = CommunicatorLayoutPolicy.canFlipPartnerBanner(
+                stripLabels = state.stripState.items.map { it.label },
+                composingWord = activeDraft
+            )
+            if (!canFlip) return
+            _uiState.update { it.copy(isBannerFlipped = true) }
+            speakPartnerFlipBanner()
+        } else {
+            _uiState.update { it.copy(isBannerFlipped = false) }
+        }
     }
+
+    /**
+     * Speaks the full partner-facing 180° banner phrase (finalized strip tokens + any in-progress
+     * Typing Mode composing word) WITHOUT mutating `isKeyboardOpen` or `keyboardDraft` so rotating
+     * back restores the exact in-progress typed + symbol buffer intact (F24 + F54).
+     */
+    fun speakPartnerFlipBanner() {
+        val state = _uiState.value
+        val baseItems = state.stripState.items
+        val activeDraft = if (state.isKeyboardOpen && !state.isEditMode) {
+            state.keyboardDraft.draftWord.trim()
+        } else {
+            ""
+        }
+        val combinedItems = if (activeDraft.isNotEmpty()) {
+            baseItems + StripItem(
+                buttonId = "kb_draft_$activeDraft",
+                label = activeDraft,
+                vocalization = activeDraft
+            )
+        } else {
+            baseItems
+        }
+        if (combinedItems.isEmpty()) return
+        val joinedPhrase = combinedItems.joinToString(" ") { it.vocalization }
+        val structuredTokens = combinedItems.map { item ->
+            SpokenToken(
+                label = item.label,
+                spokenText = item.vocalization,
+                customAudioPath = item.soundPath
+            )
+        }
+        recordSpokenPhraseToHistory(joinedPhrase, structuredTokens)
+        ttsSpeaker.speakMixedSequence(combinedItems)
+    }
+
     fun dismissFlipBanner() = _uiState.update { it.copy(isBannerFlipped = false) }
     fun unlockCaregiverAndOpenSettings(initialTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARDS_DISPLAY) {
         val nextLock = CaregiverLockPolicy.onHoldUnlockCompleted(_uiState.value.caregiverLockState)

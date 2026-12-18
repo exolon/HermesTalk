@@ -893,4 +893,12 @@
     <string name="picker_no_results_hint">Try a simpler word, clear your search filter, or download another offline symbol library.</string>
     <string name="picker_clear_search">Clear Search</string>
     <string name="picker_download_more_packs">Download More Symbol Packs</string>
+
+    <!-- Build 36 (v1.7.1): Phone-Optimized Board Layout & Typing Mode 180° Partner Flip -->
+    <string name="changelog_v171">• Phone-Friendly Communication Board: Improved layout on phones in both portrait and landscape—with more room for your words, clearer Greek labels, and the 6 core words placed along the bottom within easy thumb reach in portrait (while keeping tablet layouts and fixed keyguard spacing unchanged).\n• 180° Flip in Typing Mode: Added a 180° Flip button right inside Typing Mode so you can turn what you are typing upside down in large, easy-to-read letters for the person across from you, hear it spoken aloud, and flip straight back to the keyboard without losing a single letter.</string>
+    <string name="flip_banner_button_cd">Flip 180° for partner</string>
+    <string name="flip_banner_typing_chip">180°</string>
+    <string name="flip_banner_speak">Speak</string>
+    <string name="flip_banner_stop">Stop</string>
+    <string name="flip_banner_rotate_back">Rotate Back</string>
 </resources>
