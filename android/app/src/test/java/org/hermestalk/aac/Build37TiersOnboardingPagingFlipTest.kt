@@ -731,11 +731,10 @@ class Build37TiersOnboardingPagingFlipTest {
     }
 
     @Test
-    fun appChangelog_topEntryIsV172Build37() {
-        val top = AppChangelog.entries.first()
-        assertEquals("1.7.2", top.version)
-        assertEquals(37, top.buildNumber)
-        assertEquals(R.string.changelog_v172, top.summaryRes)
+    fun appChangelog_containsV172Build37Entry() {
+        val entry = AppChangelog.entries.first { it.version == "1.7.2" }
+        assertEquals(37, entry.buildNumber)
+        assertEquals(R.string.changelog_v172, entry.summaryRes)
     }
 
     private class FakeTtsSpeaker : TtsSpeaker {

@@ -194,6 +194,11 @@ internal class MainActivityScreenBindings(
     val onSpeechPitchChange: (Float) -> Unit = viewModel::setSpeechPitch
     val onResetSpeechTuning: () -> Unit = viewModel::resetSpeechTuning
     val onDualChannelAudioPreviewChange: (Boolean) -> Unit = viewModel::setDualChannelAudioPreviewEnabled
+    val onSmartGreekGrammarChange: (Boolean) -> Unit = viewModel::setSmartGreekGrammarEnabled
+    val onLongPressWordFormsChange: (Boolean) -> Unit = viewModel::setLongPressWordFormsEnabled
+    val onTileLongPressed: (ObfButton, ObfBoard, Boolean) -> Unit = viewModel::onTileLongPressed
+    val onSelectWordForm: (String) -> Unit = viewModel::onWordFormSelected
+    val onDismissWordFormsPopover: () -> Unit = viewModel::dismissWordFormsPopover
     val onTestGreekVoice: () -> Unit = viewModel::testGreekVoice
     val onTestEnglishVoice: () -> Unit = viewModel::testEnglishVoice
     val onDismissWhatsNewBanner: () -> Unit = viewModel::dismissWhatsNewBanner
@@ -399,6 +404,11 @@ internal fun MainActivityCommunicatorHost(
         onSpeechPitchChange = bindings.onSpeechPitchChange,
         onResetSpeechTuning = bindings.onResetSpeechTuning,
         onDualChannelAudioPreviewChange = bindings.onDualChannelAudioPreviewChange,
+        onSmartGreekGrammarChange = bindings.onSmartGreekGrammarChange,
+        onLongPressWordFormsChange = bindings.onLongPressWordFormsChange,
+        onTileLongPressed = bindings.onTileLongPressed,
+        onSelectWordForm = bindings.onSelectWordForm,
+        onDismissWordFormsPopover = bindings.onDismissWordFormsPopover,
         onTestGreekVoice = bindings.onTestGreekVoice,
         onTestEnglishVoice = bindings.onTestEnglishVoice,
         onDismissWhatsNewBanner = bindings.onDismissWhatsNewBanner,

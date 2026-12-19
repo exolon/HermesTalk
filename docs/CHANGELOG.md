@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-19 (Build 38)
+
+### Added
+- **Offline Greek Morphology SQLite Lexicon & Build Pipeline (`Q06`, `tools/build_greek_lexicon.py`, `tools/greek_aac_overrides.json`, `android/app/src/main/assets/greek_morphology.db`, `SqliteGreekLexicon`, `GreekFallbackRules`):** Built a reproducible compile-time pipeline compiling 18,000 everyday Modern Greek lemmas (11,935 nouns, 1,837 verbs, 4,194 adjectives, 11 pronouns, 23 numerals, plus 14,461 lookup aliases; ~4.02 MB raw / ~0.68 MB APK ZIP compressed) from Kaikki.org Modern Greek Wiktionary (`CC BY-SA 4.0`, with automatic UniMorph fallback) ranked via `hermitdave/FrequencyWords` Greek (`MIT`), force-including 100% of built-in starter board vocabulary plus kinship/animate flags and irregular AAC verb paradigms. Paired with conservative deterministic fallback rules for unlisted regular Modern Greek words while leaving unknown tokens, foreign words, and proper names untouched.
+- **Silent Phrase-Level Greek Background Inflector (`D03`, `GreekPhraseInflector`, `CommunicatorViewModel`):** Automatically inflects spoken Greek Message Strip and 180° Partner Flip phrases without ever altering grid tile labels — keeping bare singular requests article-free (`θέλω μήλο`, `θέλω σκύλο`), adding natural articles and case to animate kinship/person roles (`η μαμά παίζει`, `θέλω τη μαμά`, `βλέπω τον μπαμπά`), inserting syntactic `να` + subjunctive after control verbs (`θέλω να παίξω`, `θέλω να φάω`, `πάω να κοιμηθώ`) without inventing missing verbs (`θέλω σπίτι`), shifting verb person/number/tense from pronouns and temporal context words (`εμείς πάμε`, `χθες έπαιξα`, `αύριο θα πάω`, `χθες η μαμά ήρθε`), agreeing numbers/quantifiers with plurals and genders (`δύο αυτοκίνητα`, `τρία μήλα`, `μία μπάλα`, `ένας σκύλος`), preserving English/Latin tokens (`θέλω YouTube τώρα`), custom `F01` voice clips, and locked forms, and maintaining exact `tokenToSourceTileIndex` word-highlight mapping (`T04`, `T92`).
+- **Smart Greek Grammar & Opt-In Long-Press Word Forms (`D03`, `VoicesSpeechTab`, `WordFormsPopover`, `GreekWordFormsProvider`, `SettingsSearchCatalog`, `CaregiverTierPolicy`):** Added **Smart Greek Grammar** (Tier 2, default ON, with literal word-for-word OFF mode for SLPs) and **Long-Press Word Forms** (Tier 3, default OFF) under Voices & Speech with cross-tab bilingual Settings Search keywords and a hard `F65` safety guard automatically suppressing long-press word forms (with an inline pause notice) whenever Hold-Delay (`TOUCH_AND_HOLD`) touch activation is active.
+- **Linguistic Data Attribution (`F74`, `CreditsLicensesTab`, `README.md`):** Added mandatory CC BY-SA 4.0 attribution for Wiktionary contributors / Kaikki.org and MIT attribution for `hermitdave/FrequencyWords` to in-app Credits & Licenses and repository license notes.
+
 ## [1.7.2] - 2026-12-19 (Build 37)
 
 ### Added

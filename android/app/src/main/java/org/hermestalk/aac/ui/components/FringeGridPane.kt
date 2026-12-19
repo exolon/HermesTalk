@@ -123,6 +123,7 @@ fun FringeGridPane(
     scrollSensitivity: ScrollSensitivity = ScrollSensitivity.STANDARD,
     globalLabelPosition: LabelPosition,
     onTileTapped: (ObfButton) -> Unit,
+    onTileLongPressed: ((ObfButton) -> Unit)? = null,
     onNavigateBack: () -> Unit,
     onPageChanged: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -200,6 +201,7 @@ fun FringeGridPane(
             scrollSensitivity = scrollSensitivity,
             globalLabelPosition = globalLabelPosition,
             onTileTapped = onTileTapped,
+            onTileLongPressed = onTileLongPressed,
             onNavigateBack = onNavigateBack,
             onPageChanged = onPageChanged,
             isPortrait = isPortrait,
@@ -243,6 +245,7 @@ private fun FringeBoardBody(
     scrollSensitivity: ScrollSensitivity,
     globalLabelPosition: LabelPosition,
     onTileTapped: (ObfButton) -> Unit,
+    onTileLongPressed: ((ObfButton) -> Unit)?,
     onNavigateBack: () -> Unit,
     onPageChanged: (Int) -> Unit,
     isPortrait: Boolean,
@@ -376,6 +379,7 @@ private fun FringeBoardBody(
                             onResetTileCountdown = onResetTileCountdown,
                             onReorderTile = onReorderTile,
                             onTileTapped = onTileTapped,
+                            onTileLongPressed = onTileLongPressed,
                             onEmptySlotTapped = onEmptySlotTapped,
                             onPageChanged = onPageChanged
                         )
@@ -486,6 +490,7 @@ private fun FringeBoardBody(
                                 boardsetDir = boardsetDir,
                                 globalLabelPosition = globalLabelPosition,
                                 onTap = onTileTapped,
+                                onLongPress = onTileLongPressed,
                                 symbolOverride = symbolOverride,
                                 isHidden = isHidden,
                                 isEditMode = isEditMode,
@@ -639,6 +644,7 @@ private fun VerticalSnapBoardContent(
     onResetTileCountdown: ((boardId: String, buttonId: String) -> Unit)?,
     onReorderTile: ((boardId: String, region: BoardDragRegion, from: GridCellCoord, to: GridCellCoord) -> Unit)?,
     onTileTapped: (ObfButton) -> Unit,
+    onTileLongPressed: ((ObfButton) -> Unit)?,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)?,
     onPageChanged: (Int) -> Unit
 ) {
@@ -790,6 +796,7 @@ private fun VerticalSnapBoardContent(
                                 boardsetDir = boardsetDir,
                                 globalLabelPosition = globalLabelPosition,
                                 onTap = onTileTapped,
+                                onLongPress = onTileLongPressed,
                                 symbolOverride = symbolOverride,
                                 isHidden = isHidden,
                                 isEditMode = isEditMode,

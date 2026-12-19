@@ -40,6 +40,7 @@ import org.hermestalk.aac.symbols.SymbolPackId
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
+import org.hermestalk.aac.language.el.GreekWordFormsProvider
 import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
@@ -140,6 +141,8 @@ internal fun SettingsSearchResultsList(
     onSpeechPitchChange: (Float) -> Unit,
     onResetSpeechTuning: () -> Unit,
     onDualChannelAudioPreviewChange: (Boolean) -> Unit = {},
+    onSmartGreekGrammarChange: (Boolean) -> Unit = {},
+    onLongPressWordFormsChange: (Boolean) -> Unit = {},
     onCheckForUpdates: () -> Unit,
     onStartUpdateDownload: () -> Unit,
     onCompleteAppUpdate: () -> Unit,
@@ -464,6 +467,26 @@ internal fun SettingsSearchResultsList(
                     subtitle = stringResource(R.string.voice_dual_channel_desc),
                     checked = settings.dualChannelAudioPreviewEnabled,
                     onCheckedChange = onDualChannelAudioPreviewChange,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
+                SettingCardId.SMART_GREEK_GRAMMAR -> SwitchSettingsCard(
+                    title = stringResource(R.string.voice_smart_greek_grammar_title),
+                    subtitle = stringResource(R.string.voice_smart_greek_grammar_desc),
+                    checked = settings.smartGreekGrammarEnabled,
+                    onCheckedChange = onSmartGreekGrammarChange,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
+                SettingCardId.LONG_PRESS_WORD_FORMS -> SwitchSettingsCard(
+                    title = stringResource(R.string.voice_long_press_word_forms_title),
+                    subtitle = if (GreekWordFormsProvider.isSuppressedByTouchMode(settings.touchActivationMode)) {
+                        "${stringResource(R.string.voice_long_press_word_forms_desc)} ${stringResource(R.string.voice_long_press_word_forms_dwell_paused)}"
+                    } else {
+                        stringResource(R.string.voice_long_press_word_forms_desc)
+                    },
+                    checked = settings.longPressWordFormsEnabled,
+                    onCheckedChange = onLongPressWordFormsChange,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )

@@ -106,6 +106,7 @@ fun AacTile(
     tileKey: String = button?.id.orEmpty(),
     countdownState: TileCountdownState? = null,
     onResetCountdown: (() -> Unit)? = null,
+    onLongPress: ((ObfButton) -> Unit)? = null,
     isDragSource: Boolean = false,
     isDragTargetHovered: Boolean = false,
     onEmptySlotTap: (() -> Unit)? = null
@@ -669,10 +670,10 @@ fun AacTile(
                     interactionSource = interactionSource,
                     indication = null,
                     onClick = { onTap(button) },
-                    onLongClick = if (button.isCountdownTile && onResetCountdown != null) {
-                        { onResetCountdown() }
-                    } else {
-                        null
+                    onLongClick = when {
+                        button.isCountdownTile && onResetCountdown != null -> ({ onResetCountdown() })
+                        !button.isFolder && onLongPress != null -> ({ onLongPress(button) })
+                        else -> null
                     }
                 )
                 .semantics {
@@ -711,7 +712,14 @@ fun AacTile(
                     enabled = true,
                     onActivate = { onTap(button) },
                     onPressedChange = { isMotorPressed = it },
-                    onHoldProgressChange = { holdProgress = it }
+                    onHoldProgressChange = { holdProgress = it },
+                    onLongPress = if (!button.isFolder && onLongPress != null &&
+                        touchConfig.mode != TouchActivationMode.TOUCH_AND_HOLD
+                    ) {
+                        { onLongPress(button) }
+                    } else {
+                        null
+                    }
                 )
                 .semantics {
                     role = Role.Button

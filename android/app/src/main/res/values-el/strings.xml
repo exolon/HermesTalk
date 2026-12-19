@@ -416,6 +416,8 @@
     <string name="credits_previews_body">Τα μικρά εικονίδια προεπισκόπησης στην καρτέλα Σύμβολα είναι αυτούσια δείγματα από τις βιβλιοθήκες ARASAAC (CC BY-NC-SA 4.0), Mulberry Symbols (CC BY-SA 4.0) και PiCom AI (CC BY-SA 4.0), σύμφωνα με την άδεια κάθε βιβλιοθήκης.</string>
     <string name="credits_enrichment_title">Εμπλουτισμός ελληνικής αναζήτησης (Apache 2.0)</string>
     <string name="credits_enrichment_body">Οι ελληνικές λέξεις-κλειδιά αναζήτησης αξιοποιούν το Open Multilingual WordNet (omw-el:1.4 &amp; omw-en:1.4) και το Helsinki-NLP/opus-mt-en-grk, αμφότερα με άδεια Apache 2.0.</string>
+    <string name="credits_morphology_title">Ελληνικό Μορφολογικό Λεξικό Εκτός Σύνδεσης (CC BY-SA 4.0 &amp; MIT)</string>
+    <string name="credits_morphology_body">Δημιουργήθηκε εκτός σύνδεσης από δεδομένα του ελληνικού Wiktionary μέσω Kaikki.org (συντελεστές Wiktionary, CC BY-SA 4.0) και κατάταξη συχνότητας hermitdave/FrequencyWords Greek (MIT).</string>
     <string name="credits_supertonic_title">Φωνές εκτός σύνδεσης Supertonic 3 (OpenRAIL-M)</string>
     <string name="credits_supertonic_body">Τα μοντέλα φωνής Supertonic 3 διανέμονται υπό την άδεια BigScience OpenRAIL-M. Η ομιλία που παράγεται είναι συνθετική και εκτελείται τοπικά στη συσκευή.</string>
     <string name="credits_pocket_title">Φωνές Pocket TTS Ελληνικά &amp; Αγγλικά (CC BY 4.0)</string>
@@ -967,4 +969,27 @@
     <string name="board_scroll_sensitivity_low_desc">Απαιτεί πιο σίγουρο σύρσιμο ώστε τα τυχαία αγγίγματα να μην αλλάζουν σελίδα.</string>
     <string name="board_scroll_sensitivity_standard_desc">Ισορροπημένη αίσθηση συρσίματος για καθημερινή χρήση.</string>
     <string name="board_scroll_sensitivity_high_desc">Ανταποκρίνεται σε πιο ελαφρύ, σύντομο σύρσιμο.</string>
+
+    <!-- Build 38 (v1.8.0): Ελληνική Μορφολογία Εκτός Σύνδεσης & Μορφές Λέξης (Q06 / D03) -->
+    <string name="changelog_v180">• Έξυπνη ελληνική γραμματική: Οι ελληνικές φράσεις συνδέονται πλέον φυσικά μόνες τους κατά την εκφώνηση (π.χ. «θέλω να παίξω», «η μαμά παίζει» και «δύο αυτοκίνητα»), χάρη στο ενσωματωμένο ελληνικό λεξικό εκτός σύνδεσης. Μπορείτε να επιστρέψετε σε κατά λέξη εκφώνηση όποτε θέλετε από τις Ρυθμίσεις Φωνής &amp; Ομιλίας.\n• Νέες προαιρετικές Μορφές λέξης (σε επίπεδο Έμπειρος): Πατήστε παρατεταμένα ένα ελληνικό ρήμα ή ουσιαστικό για να επιλέξετε παρελθόντα, μέλλοντα ή πληθυντικό απευθείας χωρίς να αλλάζει ο πίνακας (παύει αυτόματα όταν είναι ενεργός ο χρόνος αναμονής αφής).</string>
+
+    <string name="settings_card_greek_grammar">Ελληνική Γραμματική &amp; Μορφές Λέξης</string>
+    <string name="voice_smart_greek_grammar_title">Έξυπνη ελληνική γραμματική</string>
+    <string name="voice_smart_greek_grammar_desc">Οι φράσεις προσαρμόζονται φυσικά κατά την εκφώνηση (π.χ. «θέλω να παίξω», «δύο αυτοκίνητα»). Κλείστε το για κατά λέξη εκφώνηση.</string>
+    <string name="voice_long_press_word_forms_title">Μορφές λέξης με παρατεταμένο πάτημα</string>
+    <string name="voice_long_press_word_forms_desc">Πατήστε παρατεταμένα ένα ελληνικό ρήμα ή ουσιαστικό για να επιλέξετε παρελθόντα, μέλλοντα ή πληθυντικό.</string>
+    <string name="voice_long_press_word_forms_dwell_paused">Σε παύση αυτόματα όσο είναι ενεργή η ενεργοποίηση αφής με παρατεταμένο κράτημα.</string>
+
+    <string name="word_forms_popover_subtitle">Επιλέξτε μορφή λέξης</string>
+    <string name="word_form_verb_pres_1s">Τώρα (εγώ)</string>
+    <string name="word_form_verb_pres_3s">Τώρα (αυτός / αυτή)</string>
+    <string name="word_form_verb_past_1s">Χθες (εγώ)</string>
+    <string name="word_form_verb_future_1s">Αύριο (εγώ)</string>
+    <string name="word_form_verb_pres_1p">Τώρα (εμείς)</string>
+    <string name="word_form_verb_imperative">Προστακτική</string>
+    <string name="word_form_noun_nom_sg">Ενικός</string>
+    <string name="word_form_noun_acc_sg">Ενικός (αιτιατική)</string>
+    <string name="word_form_noun_nom_pl">Πληθυντικός</string>
+    <string name="word_form_noun_acc_pl">Πληθυντικός (αιτιατική)</string>
+    <string name="word_form_noun_diminutive">Υποκοριστικό</string>
 </resources>

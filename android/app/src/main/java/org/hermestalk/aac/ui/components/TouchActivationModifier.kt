@@ -231,7 +231,8 @@ fun Modifier.aacTileTouchActivation(
     enabled: Boolean,
     onActivate: () -> Unit,
     onPressedChange: (Boolean) -> Unit,
-    onHoldProgressChange: (Float) -> Unit
+    onHoldProgressChange: (Float) -> Unit,
+    onLongPress: (() -> Unit)? = null
 ): Modifier = composed {
     if (!enabled) return@composed this
 
@@ -240,6 +241,7 @@ fun Modifier.aacTileTouchActivation(
     val latestOnActivate by rememberUpdatedState(onActivate)
     val latestOnPressed by rememberUpdatedState(onPressedChange)
     val latestOnHoldProgress by rememberUpdatedState(onHoldProgressChange)
+    val latestOnLongPress by rememberUpdatedState(onLongPress)
     val latestConfig by rememberUpdatedState(config)
     val machine = remember(tileKey) { TouchActivationStateMachine() }
     var tileRootRect by remember(tileKey) { mutableStateOf(Rect.Zero) }
@@ -268,6 +270,8 @@ fun Modifier.aacTileTouchActivation(
                 }
 
                 var holdJob: Job? = null
+                var longPressJob: Job? = null
+                var longPressTriggered = false
                 if (activeConfig.mode == TouchActivationMode.TOUCH_AND_HOLD) {
                     holdJob = scope.launch {
                         val startedAt = System.currentTimeMillis()
@@ -283,6 +287,16 @@ fun Modifier.aacTileTouchActivation(
                             if (machine.lockedTileId == null) break
                             delay(stepMs)
                         }
+                    }
+                } else if (latestOnLongPress != null) {
+                    // Hard F65 safety guard: never start long-press popover timer in TOUCH_AND_HOLD mode
+                    longPressJob = scope.launch {
+                        delay(520L)
+                        longPressTriggered = true
+                        machine.onCancel()
+                        latestOnPressed(false)
+                        coordinator?.updateHover(null)
+                        latestOnLongPress?.invoke()
                     }
                 }
 
@@ -305,6 +319,13 @@ fun Modifier.aacTileTouchActivation(
 
                     if (!change.pressed) {
                         holdJob?.cancel()
+                        longPressJob?.cancel()
+                        if (longPressTriggered) {
+                            latestOnPressed(false)
+                            latestOnHoldProgress(0f)
+                            coordinator?.updateHover(null)
+                            break
+                        }
                         val upOutcome = machine.onPointerUp(lastHoveredKey, System.currentTimeMillis(), activeConfig)
                         latestOnPressed(false)
                         latestOnHoldProgress(0f)
@@ -319,9 +340,13 @@ fun Modifier.aacTileTouchActivation(
                         break
                     }
 
-                    if (change.isConsumed) {
-                        cancelled = true
+                    if (change.isConsumed || longPressTriggered) {
+                        cancelled = !longPressTriggered
                         break
+                    }
+
+                    if (currentTileKey != tileKey) {
+                        longPressJob?.cancel()
                     }
 
                     val moveOutcome = machine.onPointerMove(currentTileKey, activeConfig)
@@ -336,6 +361,7 @@ fun Modifier.aacTileTouchActivation(
 
                 if (cancelled) {
                     holdJob?.cancel()
+                    longPressJob?.cancel()
                     machine.onCancel()
                     latestOnPressed(false)
                     latestOnHoldProgress(0f)

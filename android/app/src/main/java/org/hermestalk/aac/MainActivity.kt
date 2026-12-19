@@ -36,6 +36,7 @@ import org.hermestalk.aac.export.MessageCardRenderer
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.media.LocalPhotoStore
 import org.hermestalk.aac.security.SensitiveClipboardHelper
+import org.hermestalk.aac.language.el.SqliteGreekLexicon
 import org.hermestalk.aac.symbols.SymbolLibraryCoordinator
 import org.hermestalk.aac.ui.components.LocalSymbolBitmapLoader
 import org.hermestalk.aac.ui.components.LocalSymbolPacksRevision
@@ -61,6 +62,7 @@ class MainActivity : AppCompatActivity() {
         val symbolCoordinator = SymbolLibraryCoordinator(applicationContext)
         val folderSoundPlayer = SoundPoolFolderSoundPlayer(applicationContext)
         val appUpdateChecker = PlayStoreAppUpdateChecker(applicationContext)
+        val greekLexicon = SqliteGreekLexicon(applicationContext)
         CommunicatorViewModel.factory(
             loadBoardset = { repository.loadActiveBoardset() },
             ttsSpeaker = speechCoordinator,
@@ -77,7 +79,8 @@ class MainActivity : AppCompatActivity() {
             saveSentenceHistory = { history -> repository.saveSentenceHistory(history) },
             deleteOrphanedAudioFile = { relPath -> TileVoiceRecorder.deleteRecordingFile(applicationContext.filesDir, relPath) },
             appUpdateChecker = appUpdateChecker,
-            batteryPercentProvider = { SystemMacroFormatter.queryBatteryPercent(applicationContext) }
+            batteryPercentProvider = { SystemMacroFormatter.queryBatteryPercent(applicationContext) },
+            greekLexicon = greekLexicon
         )
     }
 

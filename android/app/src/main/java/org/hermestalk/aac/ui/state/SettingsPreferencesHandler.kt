@@ -117,6 +117,16 @@ internal class SettingsPreferencesHandler(
         transformState = { it.copy(settings = it.settings.copy(folderNavSoundEnabled = enabled)) }
     )
 
+    fun setSmartGreekGrammarEnabled(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(defaults = it.defaults.copy(autoInflect = enabled)) },
+        transformState = { it.copy(settings = it.settings.copy(smartGreekGrammarEnabled = enabled)) }
+    )
+
+    fun setLongPressWordFormsEnabled(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(longPressWordFormsEnabled = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(longPressWordFormsEnabled = enabled)) }
+    )
+
     fun setKeyboardLayout(layout: GreekKeyboardLayout) = persistProfileUpdate(
         transformProfile = { it.copy(keyboardLayout = layout.persistedValue) },
         transformState = { it.copy(settings = it.settings.copy(keyboardLayout = layout)) }

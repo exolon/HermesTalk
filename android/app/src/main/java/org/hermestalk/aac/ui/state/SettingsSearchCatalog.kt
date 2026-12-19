@@ -42,6 +42,8 @@ object SettingCardId {
 
     // Voices & Speech
     const val SPEECH_ENGINE = "speech_engine"
+    const val SMART_GREEK_GRAMMAR = "smart_greek_grammar"
+    const val LONG_PRESS_WORD_FORMS = "long_press_word_forms"
     const val DUAL_CHANNEL_AUDIO_PREVIEW = "dual_channel_audio_preview"
     const val SPEECH_RATE_PITCH = "speech_rate_pitch"
     const val AUDIO_CACHE = "audio_cache"
@@ -414,6 +416,24 @@ object SettingsSearchCatalog {
             descEn = "Select Android System TTS, Supertonic 3, Pocket TTS Greek, or Pocket TTS English with automatic bilingual routing.",
             descEl = "Επιλέξτε Φωνή Συστήματος, Supertonic 3, Pocket TTS Ελληνικά ή Pocket TTS Αγγλικά με αυτόματη δίγλωσση εκφώνηση.",
             keywords = listOf("voice", "tts", "speech", "supertonic", "pocket", "athina", "kostas", "alba", "kyutai", "english", "bilingual", "φωνη", "ομιλια", "αθηνα", "κωστας", "αγγλικη", "αγγλικα", "διγλωσση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SMART_GREEK_GRAMMAR,
+            tab = CaregiverSettingsTab.VOICE_AUDIO,
+            titleEn = "Smart Greek Grammar",
+            titleEl = "Έξυπνη ελληνική γραμματική",
+            descEn = "Automatically adjust spoken Greek sentences naturally (e.g., θέλω να παίξω, δύο αυτοκίνητα), or turn OFF for literal word-for-word speech.",
+            descEl = "Προσαρμόζει φυσικά τις ελληνικές φράσεις κατά την εκφώνηση (π.χ. θέλω να παίξω, δύο αυτοκίνητα) ή απενεργοποιήστε το για κατά λέξη ομιλία.",
+            keywords = listOf("grammar", "inflection", "morphology", "literal", "verbs", "greek", "smart", "conjugation", "plural", "γραμματικη", "κλιση", "ρηματα", "μορφολογια", "κατα λεξη", "πληθυντικος", "ελληνικη")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.LONG_PRESS_WORD_FORMS,
+            tab = CaregiverSettingsTab.VOICE_AUDIO,
+            titleEn = "Long-Press Word Forms",
+            titleEl = "Μορφές λέξης με παρατεταμένο πάτημα",
+            descEn = "Press and hold a Greek verb or noun tile to pick past, future, or plural forms directly (paused while Hold-Delay touch mode is active).",
+            descEl = "Πατήστε παρατεταμένα ένα ελληνικό ρήμα ή ουσιαστικό για να επιλέξετε παρελθόντα, μέλλοντα ή πληθυντικό (σε παύση όταν είναι ενεργό το παρατεταμένο κράτημα αφής).",
+            keywords = listOf("long press", "word forms", "popover", "inflection", "grammar", "tense", "past", "future", "plural", "diminutive", "μορφες", "λεξης", "παρατεταμενο", "πατημα", "κλιση", "γραμματικη", "πληθυντικος", "χρονοι")
         ),
         SettingsSearchEntry(
             id = SettingCardId.DUAL_CHANNEL_AUDIO_PREVIEW,
