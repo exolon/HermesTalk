@@ -13,11 +13,13 @@ import org.hermestalk.aac.data.model.TileStyleDef
 enum class ThemeMode(val persistedValue: String) {
     AUTO("auto"),
     LIGHT("light"),
+    SOFT_LIGHT("soft_light"),
     DARK("dark");
 
     fun resolveDarkTheme(isSystemDark: Boolean): Boolean = when (this) {
         AUTO -> isSystemDark
         LIGHT -> false
+        SOFT_LIGHT -> false
         DARK -> true
     }
 
@@ -30,6 +32,7 @@ enum class ThemeMode(val persistedValue: String) {
             when (themeMode?.trim()?.lowercase()) {
                 "auto" -> return AUTO
                 "light" -> return LIGHT
+                "soft_light", "soft_off_white", "cream" -> return SOFT_LIGHT
                 "dark" -> return DARK
             }
             return when (legacyDarkTheme) {
@@ -37,6 +40,29 @@ enum class ThemeMode(val persistedValue: String) {
                 false -> LIGHT
                 null -> AUTO
             }
+        }
+    }
+}
+
+/**
+ * 1-tap Screen Feel presets mirrored 1:1 between Caregiver Settings and Onboarding Step 3 (D09 prep).
+ */
+enum class ScreenFeelPreset(
+    val themeMode: ThemeMode,
+    val oledTrueBlack: Boolean
+) {
+    CRISP_WHITE(ThemeMode.LIGHT, oledTrueBlack = false),
+    SOFT_OFF_WHITE(ThemeMode.SOFT_LIGHT, oledTrueBlack = false),
+    DARK(ThemeMode.DARK, oledTrueBlack = false),
+    OLED_BLACK(ThemeMode.DARK, oledTrueBlack = true);
+
+    companion object {
+        fun fromSettings(themeMode: ThemeMode, oledTrueBlack: Boolean): ScreenFeelPreset? = when {
+            themeMode == ThemeMode.LIGHT -> CRISP_WHITE
+            themeMode == ThemeMode.SOFT_LIGHT -> SOFT_OFF_WHITE
+            themeMode == ThemeMode.DARK && oledTrueBlack -> OLED_BLACK
+            themeMode == ThemeMode.DARK -> DARK
+            else -> null
         }
     }
 }
@@ -54,6 +80,21 @@ private val LightColors = lightColorScheme(
     onSurfaceVariant = LightOnSurfaceMuted,
     error = LightError,
     outline = LightOutline
+)
+
+private val SoftLightColors = lightColorScheme(
+    primary = SoftLightPrimary,
+    onPrimary = LightOnPrimary,
+    primaryContainer = SoftLightPrimaryContainer,
+    onPrimaryContainer = SoftLightOnPrimaryContainer,
+    background = SoftLightCanvasBackground,
+    onBackground = SoftLightOnSurface,
+    surface = SoftLightSurface,
+    onSurface = SoftLightOnSurface,
+    surfaceVariant = SoftLightSurfaceVariant,
+    onSurfaceVariant = SoftLightOnSurfaceMuted,
+    error = LightError,
+    outline = SoftLightOutline
 )
 
 private val DarkColors = darkColorScheme(
@@ -81,6 +122,7 @@ private val TrueBlackDarkColors = DarkColors.copy(
 val LocalFitzgeraldPalette = staticCompositionLocalOf { LightFitzgeraldPalette }
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 val LocalOledTrueBlack = staticCompositionLocalOf { false }
+val LocalSoftLightTheme = staticCompositionLocalOf { false }
 
 @Composable
 fun HermesTalkTheme(
@@ -89,9 +131,11 @@ fun HermesTalkTheme(
     content: @Composable () -> Unit
 ) {
     val isDark = themeMode.resolveDarkTheme(isSystemInDarkTheme())
+    val isSoftLight = !isDark && themeMode == ThemeMode.SOFT_LIGHT
     val colorScheme = when {
         isDark && oledTrueBlack -> TrueBlackDarkColors
         isDark -> DarkColors
+        isSoftLight -> SoftLightColors
         else -> LightColors
     }
     val fitzgerald = FitzgeraldPresets.resolvePalette(isDark = isDark, oledTrueBlack = oledTrueBlack)
@@ -99,7 +143,8 @@ fun HermesTalkTheme(
     CompositionLocalProvider(
         LocalFitzgeraldPalette provides fitzgerald,
         LocalIsDarkTheme provides isDark,
-        LocalOledTrueBlack provides (isDark && oledTrueBlack)
+        LocalOledTrueBlack provides (isDark && oledTrueBlack),
+        LocalSoftLightTheme provides isSoftLight
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

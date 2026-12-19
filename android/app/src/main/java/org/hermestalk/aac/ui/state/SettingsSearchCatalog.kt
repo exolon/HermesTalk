@@ -32,6 +32,7 @@ object SettingCardId {
     const val KEYGUARD_FIXED_GEOMETRY = "keyguard_fixed_geometry"
     const val LABEL_POSITION = "label_position"
     const val GRID_NAVIGATION = "grid_navigation"
+    const val SCROLL_SENSITIVITY = "scroll_sensitivity"
     const val AUTO_RETURN = "auto_return"
     const val MODELING_HALO = "modeling_halo"
     const val KEYBOARD_LAYOUT = "keyboard_layout"
@@ -97,7 +98,7 @@ object SettingsSearchCatalog {
             titleEl = "Πίνακες (Οι Πίνακές μου & Έτοιμοι Πίνακες)",
             descEn = "Manage your boards, create a new empty board, or add from built-in templates.",
             descEl = "Διαχειριστείτε τους πίνακές σας, δημιουργήστε νέο κενό πίνακα ή προσθέστε από έτοιμους.",
-            keywords = listOf("board", "boards", "my boards", "library", "template", "empty", "new", "switch", "routine", "context", "car", "travel", "english", "πινακες", "πινακας", "ετοιμοι", "κενος", "νεος", "ρουτινα", "εναλλαγη", "ταξιδι")
+            keywords = listOf("board", "boards", "my boards", "library", "template", "empty", "new", "switch", "routine", "routines", "context", "car", "travel", "english", "πινακες", "πινακας", "ετοιμοι", "κενος", "νεος", "ρουτινα", "ρουτινες", "εναλλαγη", "ταξιδι")
         ),
         SettingsSearchEntry(
             id = SettingCardId.SYMBOL_LIBRARIES,
@@ -183,11 +184,11 @@ object SettingsSearchCatalog {
         SettingsSearchEntry(
             id = SettingCardId.APPEARANCE_THEME,
             tab = CaregiverSettingsTab.BOARDS_DISPLAY,
-            titleEn = "Appearance Theme",
-            titleEl = "Θέμα Εμφάνισης",
-            descEn = "Select Auto (System), Light, or Dark appearance.",
-            descEl = "Επιλέξτε Αυτόματο (Σύστημα), Φωτεινό ή Σκοτεινό θέμα.",
-            keywords = listOf("theme", "appearance", "dark", "light", "auto", "θεμα", "σκοτεινο", "φωτεινο", "εμφανιση")
+            titleEn = "Screen Feel & Appearance Theme",
+            titleEl = "Αίσθηση Οθόνης & Θέμα Εμφάνισης",
+            descEn = "Choose Auto, Crisp White, Soft Off-White, Dark, or True Black OLED.",
+            descEl = "Επιλέξτε Αυτόματο, Καθαρό Λευκό, Απαλό Υπόλευκο, Σκοτεινό ή Απόλυτο Μαύρο OLED.",
+            keywords = listOf("theme", "appearance", "screen feel", "dark", "light", "white", "off-white", "soft", "cream", "auto", "θεμα", "σκοτεινο", "φωτεινο", "λευκο", "υπολευκο", "κρεμ", "εμφανιση", "αισθηση οθονης")
         ),
         SettingsSearchEntry(
             id = SettingCardId.OLED_TRUE_BLACK,
@@ -201,11 +202,11 @@ object SettingsSearchCatalog {
         SettingsSearchEntry(
             id = SettingCardId.CAREGIVER_PRESET,
             tab = CaregiverSettingsTab.APP_GUIDE,
-            titleEn = "Caregiver Experience Preset",
-            titleEl = "Προφίλ Εμπειρίας Φροντιστή",
-            descEn = "Choose Beginner, Growing, or Therapist guidance profile (Therapist expands Advanced / Clinical sections automatically).",
-            descEl = "Επιλέξτε Αρχάριος, Εξελισσόμενος ή Λογοθεραπευτής.",
-            keywords = listOf("preset", "beginner", "growing", "therapist", "slp", "profile", "advanced", "clinical", "προφιλ", "αρχαριος", "θεραπευτης", "λογοθεραπευτης")
+            titleEn = "Caregiver Experience Level",
+            titleEl = "Επίπεδο Εμπειρίας Φροντιστή",
+            descEn = "Switch between First-Time User, Some AAC Experience, and Experienced / Professional without resetting your settings.",
+            descEl = "Εναλλαγή μεταξύ Πρώτη φορά, Κάποια εμπειρία και Έμπειρος / Επαγγελματίας χωρίς απώλεια ρυθμίσεων.",
+            keywords = listOf("tier", "level", "experience", "preset", "first-time", "beginner", "growing", "experienced", "professional", "therapist", "slp", "profile", "advanced", "clinical", "επιπεδο", "εμπειρια", "πρωτη φορα", "καποια εμπειρια", "εμπειρος", "επαγγελματιας", "προφιλ", "αρχαριος", "θεραπευτης", "λογοθεραπευτης")
         ),
         SettingsSearchEntry(
             id = SettingCardId.FULLSCREEN_STATUS_BAR,
@@ -230,9 +231,18 @@ object SettingsSearchCatalog {
             tab = CaregiverSettingsTab.BOARDS_DISPLAY,
             titleEn = "Grid Page Navigation",
             titleEl = "Πλοήγηση Σελίδων Πλέγματος",
-            descEn = "Choose discrete Snap Pages or Continuous Vertical Scroll.",
-            descEl = "Επιλέξτε διακριτές Σελίδες ή Συνεχή Κάθετη Κύλιση.",
-            keywords = listOf("paging", "scroll", "snap", "pages", "grid", "σελιδες", "κυλιση", "πλεγμα")
+            descEn = "Choose Snap Pages, Continuous Vertical Scroll, or Off (Lock to Page 1).",
+            descEl = "Επιλέξτε Διακριτές Σελίδες, Συνεχή Κάθετη Κύλιση ή Απενεργοποίηση (Κλείδωμα στη Σελίδα 1).",
+            keywords = listOf("paging", "scroll", "snap", "pages", "off", "lock page", "disable swipe", "grid", "σελιδες", "κυλιση", "απενεργοποιηση", "κλειδωμα σελιδας", "πλεγμα")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SCROLL_SENSITIVITY,
+            tab = CaregiverSettingsTab.BOARDS_DISPLAY,
+            titleEn = "Swipe & Scroll Sensitivity",
+            titleEl = "Ευαισθησία Κύλισης & Αλλαγής Σελίδας",
+            descEn = "Choose Low / Deliberate, Standard, or High / Light swipe sensitivity for page changes.",
+            descEl = "Επιλέξτε Χαμηλή / Εσκεμμένη, Κανονική ή Υψηλή / Ελαφριά ευαισθησία κύλισης.",
+            keywords = listOf("sensitivity", "swipe", "scroll", "deliberate", "light", "accidental", "threshold", "paging", "ευαισθησια", "κυλιση", "συρσιμο", "τυχαίο", "σελιδα")
         ),
         SettingsSearchEntry(
             id = SettingCardId.SPEAK_ON_TAP,
@@ -509,8 +519,8 @@ object SettingsSearchCatalog {
             tab = CaregiverSettingsTab.APP_GUIDE,
             titleEn = "Run Setup Wizard",
             titleEl = "Οδηγός Αρχικής Ρύθμισης",
-            descEn = "Re-open the 3-step guided setup walkthrough anytime.",
-            descEl = "Ανοίξτε ξανά τον οδηγό αρχικής ρύθμισης 3 βημάτων.",
+            descEn = "Re-open the 4-step guided setup walkthrough anytime.",
+            descEl = "Ανοίξτε ξανά τον οδηγό αρχικής ρύθμισης 4 βημάτων.",
             keywords = listOf("setup", "wizard", "onboarding", "start", "help", "οδηγος", "ρυθμιση", "βοηθεια")
         ),
         SettingsSearchEntry(

@@ -901,4 +901,61 @@
     <string name="flip_banner_speak">Speak</string>
     <string name="flip_banner_stop">Stop</string>
     <string name="flip_banner_rotate_back">Rotate Back</string>
+
+    <!-- Build 37 (v1.7.2): Caregiver Experience Tiers, 4-Step Setup Wizard, D02 Paging Controls & T115 Flip Fix -->
+    <string name="changelog_v172">• Three Caregiver Experience Levels: Switch anytime at the top of Settings between First-Time, Some Experience, and Experienced/Pro. Menus stay calm and uncluttered while Settings Search still finds every option with a one-tap switch.\n• Refreshed 4-Step Setup Wizard &amp; Soft Off-White Screen: Test the voice right away, optionally download a natural voice quietly in the background over Wi-Fi, choose Child or Independent Adult lock mode, and try the new Soft Off-White low-glare screen feel.\n• New Board Paging &amp; Swipe Controls: Turn board swiping completely off to stay anchored on Page 1, adjust swipe sensitivity (Low, Standard, High), and see a clearer page counter and gentle highlight when pages change.\n• 180° Partner Flip Button Fix: Stop, Speak, and Rotate Back now stay upright facing you along the bottom of the screen while only the large partner message flips 180°.</string>
+
+    <string name="tier_switcher_label">Level</string>
+    <string name="tier_first_time_short">First-Time</string>
+    <string name="tier_some_experience_short">Some Exp.</string>
+    <string name="tier_experienced_short">Experienced</string>
+    <string name="tier_first_time_title">First-Time User</string>
+    <string name="tier_first_time_desc">Only the essentials: language, voice, screen look, and easy word editing.</string>
+    <string name="tier_some_experience_title">Some AAC Experience</string>
+    <string name="tier_some_experience_desc">Adds paging &amp; swipe controls, picture packs, Explore Mode, routines, backups, and PDF print.</string>
+    <string name="tier_experienced_title">Experienced / Professional</string>
+    <string name="tier_experienced_desc">Unlocks everything, including touch timing, keyguard grid, dual-channel audio, and kiosk lock.</string>
+    <string name="tier_zero_side_effects_hint">Controls which settings are shown. Switching levels never resets anything you already turned on.</string>
+    <string name="tier_search_upgrade_some_experience">Available in Some Experience — Switch</string>
+    <string name="tier_search_upgrade_experienced">Available in Experienced — Switch</string>
+
+    <string name="board_theme_screen_feel_desc">Pick a calm low-glare surface or follow your device’s theme.</string>
+    <string name="board_theme_crisp_white">Crisp White</string>
+    <string name="board_theme_soft_off_white">Soft Off-White</string>
+    <string name="board_theme_oled_short">True Black OLED</string>
+
+    <string name="onboarding_step1_v172_subtitle">Takes less than 30 seconds. Everything can be changed later in Settings.</string>
+    <string name="onboarding_lang_section_title">Menu Language</string>
+    <string name="onboarding_tier_section_title">Caregiver Experience Level</string>
+    <string name="onboarding_who_communicating_title">Who is communicating?</string>
+    <string name="onboarding_role_child">Child</string>
+    <string name="onboarding_role_adult">Independent Adult</string>
+    <string name="onboarding_role_child_hint">Keeps Settings protected behind a 2-second hold lock.</string>
+    <string name="onboarding_role_adult_hint">Opens Settings in 1 tap (external web links still ask to confirm).</string>
+    <string name="onboarding_step2_voice_title">Check the Voice</string>
+    <string name="onboarding_step2_voice_subtitle">Tap below to hear the ready-to-use offline voice. You can also download a natural voice in the background.</string>
+    <string name="onboarding_tap_to_hear_button">Tap to Hear</string>
+    <string name="onboarding_voice_keep_system_title">Keep instant system voice</string>
+    <string name="onboarding_voice_keep_system_desc">Works right away with zero download.</string>
+    <string name="onboarding_voice_neural_bg_title">Download natural voice in background (Wi-Fi)</string>
+    <string name="onboarding_voice_neural_bg_desc">~%1$d MB · Downloads quietly while you use the board — no waiting.</string>
+    <string name="onboarding_voice_neural_already_installed">Already installed on this device — ready immediately.</string>
+    <string name="onboarding_voice_gender_female">Female Voice</string>
+    <string name="onboarding_voice_gender_male">Male Voice</string>
+    <string name="onboarding_step3_board_title">Board Size &amp; Screen Feel</string>
+    <string name="onboarding_step3_board_subtitle">Choose how many buttons to start with and pick a comfortable screen look.</string>
+    <string name="onboarding_screen_feel_title">Screen Feel</string>
+    <string name="onboarding_symbol_packs_note">Extra offline picture packs (Photorealistic, Cartoon, ARASAAC) are ready anytime in Settings.</string>
+
+    <string name="board_paging_off">Off (Page 1)</string>
+    <string name="board_paging_snap_desc">Flip cleanly one full page at a time with a clear page counter.</string>
+    <string name="board_paging_scroll_desc">Scroll smoothly up and down across all rows.</string>
+    <string name="board_paging_off_desc">Disables swiping on the board so accidental touches stay on Page 1. Extra pages stay safe and editable in Edit Mode.</string>
+    <string name="board_scroll_sensitivity_title">Swipe &amp; Scroll Sensitivity</string>
+    <string name="board_scroll_sensitivity_low">Low / Deliberate</string>
+    <string name="board_scroll_sensitivity_standard">Standard</string>
+    <string name="board_scroll_sensitivity_high">High / Light</string>
+    <string name="board_scroll_sensitivity_low_desc">Needs a deliberate swipe so unsteady or accidental touches do not flip pages.</string>
+    <string name="board_scroll_sensitivity_standard_desc">Balanced swipe feel for everyday use.</string>
+    <string name="board_scroll_sensitivity_high_desc">Responds to a lighter, shorter swipe for light-touch communicators.</string>
 </resources>

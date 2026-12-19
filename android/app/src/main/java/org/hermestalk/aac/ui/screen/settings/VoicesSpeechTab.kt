@@ -59,7 +59,10 @@ import org.hermestalk.aac.audio.SupertonicSpeakerPresets
 import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.audio.VoicePackUiState
+import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverLockPolicy
+import org.hermestalk.aac.ui.state.CaregiverTierPolicy
+import org.hermestalk.aac.ui.state.SettingCardId
 import org.hermestalk.aac.ui.state.VoiceEngineTabPolicy
 import java.util.Locale
 
@@ -113,6 +116,10 @@ fun VoicesSpeechTab(
     // T15 Fix: track which engine tab the caregiver is viewing and render ONLY that engine's panel.
     var viewedEngineId by remember { mutableStateOf<String?>(null) }
     val visibleEngineId = VoiceEngineTabPolicy.resolveVisiblePanel(viewedEngineId, activeEngineId)
+    val activeTier = CaregiverExperienceTier.fromPersisted(caregiverPreset)
+    val showFolderSounds = CaregiverTierPolicy.isVisibleInTier(SettingCardId.FOLDER_NAV_SOUND, activeTier)
+    val showDeviceAlerts = CaregiverTierPolicy.isVisibleInTier(SettingCardId.DEVICE_ALERTS, activeTier)
+    val showAdvancedAudio = CaregiverTierPolicy.isVisibleInTier(SettingCardId.DUAL_CHANNEL_AUDIO_PREVIEW, activeTier)
     val expandAdvancedByDefault = CaregiverLockPolicy.isAdvancedExpandedByDefault(caregiverPreset)
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -262,58 +269,68 @@ fun VoicesSpeechTab(
             )
         }
 
-        // 3. Sounds & Alerts Card (duplicate Enter Edit Mode button replaced by concise helper note)
-        SettingsSectionCard(
-            title = stringResource(R.string.settings_card_sounds_alerts)
-        ) {
-            SettingsSwitchRow(
-                title = stringResource(R.string.voice_folder_nav_sound_title),
-                subtitle = stringResource(R.string.voice_folder_nav_sound_desc),
-                checked = folderNavSoundEnabled,
-                onCheckedChange = onFolderNavSoundChange
-            )
-            SettingsRowDivider()
-            SettingsSwitchRow(
-                title = stringResource(R.string.board_device_alerts_title),
-                subtitle = stringResource(R.string.board_device_alerts_desc),
-                checked = deviceAlertsEnabled,
-                onCheckedChange = onDeviceAlertsEnabledChange
-            )
-            SettingsRowDivider()
-            SettingsHelperNoteRow(
-                text = stringResource(R.string.voice_custom_pronunciation_note)
-            )
+        // 3. Sounds & Alerts Card (Tier 2: Folder Sound & Pronunciation note; Tier 3: + Device Alerts)
+        if (showFolderSounds || showDeviceAlerts) {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_card_sounds_alerts)
+            ) {
+                if (showFolderSounds) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.voice_folder_nav_sound_title),
+                        subtitle = stringResource(R.string.voice_folder_nav_sound_desc),
+                        checked = folderNavSoundEnabled,
+                        onCheckedChange = onFolderNavSoundChange
+                    )
+                }
+                if (showDeviceAlerts) {
+                    if (showFolderSounds) SettingsRowDivider()
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.board_device_alerts_title),
+                        subtitle = stringResource(R.string.board_device_alerts_desc),
+                        checked = deviceAlertsEnabled,
+                        onCheckedChange = onDeviceAlertsEnabledChange
+                    )
+                }
+                if (showFolderSounds) {
+                    SettingsRowDivider()
+                    SettingsHelperNoteRow(
+                        text = stringResource(R.string.voice_custom_pronunciation_note)
+                    )
+                }
+            }
         }
 
-        // 4. Advanced / Clinical Accordion: Dual-Channel Audio Preview & Audio Cache
-        val context = LocalContext.current
-        val headsetConnected = remember(dualChannelAudioPreviewEnabled) {
-            DualChannelAudioRouter.hasConnectedHeadset(DualChannelAudioRouter.queryOutputDevices(context))
-        }
-        AdvancedSectionAccordion(
-            title = stringResource(R.string.settings_adv_audio_title),
-            initiallyExpanded = expandAdvancedByDefault
-        ) {
-            SettingsSwitchRow(
-                title = stringResource(R.string.voice_dual_channel_title),
-                subtitle = if (dualChannelAudioPreviewEnabled) {
-                    val statusRes = if (headsetConnected) {
-                        R.string.voice_dual_channel_status_connected
+        // 4. Tier 3 (Experienced / Pro): Dual-Channel Audio Preview & Audio Cache
+        if (showAdvancedAudio) {
+            val context = LocalContext.current
+            val headsetConnected = remember(dualChannelAudioPreviewEnabled) {
+                DualChannelAudioRouter.hasConnectedHeadset(DualChannelAudioRouter.queryOutputDevices(context))
+            }
+            AdvancedSectionAccordion(
+                title = stringResource(R.string.settings_adv_audio_title),
+                initiallyExpanded = expandAdvancedByDefault
+            ) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.voice_dual_channel_title),
+                    subtitle = if (dualChannelAudioPreviewEnabled) {
+                        val statusRes = if (headsetConnected) {
+                            R.string.voice_dual_channel_status_connected
+                        } else {
+                            R.string.voice_dual_channel_status_no_headset
+                        }
+                        "${stringResource(R.string.voice_dual_channel_desc)} ${stringResource(statusRes)}"
                     } else {
-                        R.string.voice_dual_channel_status_no_headset
-                    }
-                    "${stringResource(R.string.voice_dual_channel_desc)} ${stringResource(statusRes)}"
-                } else {
-                    stringResource(R.string.voice_dual_channel_desc)
-                },
-                checked = dualChannelAudioPreviewEnabled,
-                onCheckedChange = onDualChannelAudioPreviewChange
-            )
-            SettingsRowDivider()
-            AudioCacheSettingsCard(
-                cacheSizeBytes = cacheSizeBytes,
-                onClearAudioCache = onClearAudioCache
-            )
+                        stringResource(R.string.voice_dual_channel_desc)
+                    },
+                    checked = dualChannelAudioPreviewEnabled,
+                    onCheckedChange = onDualChannelAudioPreviewChange
+                )
+                SettingsRowDivider()
+                AudioCacheSettingsCard(
+                    cacheSizeBytes = cacheSizeBytes,
+                    onClearAudioCache = onClearAudioCache
+                )
+            }
         }
     }
 }

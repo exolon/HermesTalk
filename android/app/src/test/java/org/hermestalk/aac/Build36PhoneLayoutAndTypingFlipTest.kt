@@ -212,10 +212,10 @@ class Build36PhoneLayoutAndTypingFlipTest {
     }
 
     @Test
-    fun appChangelog_topEntryIsV171Build36() {
-        val top = AppChangelog.entries.first()
-        assertEquals("1.7.1", top.version)
-        assertEquals(36, top.buildNumber)
-        assertEquals(R.string.changelog_v171, top.summaryRes)
+    fun appChangelog_containsV171Build36() {
+        val build36 = AppChangelog.entries.first { it.buildNumber == 36 }
+        assertEquals("1.7.1", build36.version)
+        assertEquals(36, build36.buildNumber)
+        assertEquals(R.string.changelog_v171, build36.summaryRes)
     }
 }

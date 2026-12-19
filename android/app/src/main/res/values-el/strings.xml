@@ -901,4 +901,61 @@
     <string name="flip_banner_speak">Εκφώνηση</string>
     <string name="flip_banner_stop">Στοπ</string>
     <string name="flip_banner_rotate_back">Επιστροφή</string>
+
+    <!-- Build 37 (v1.7.2): Επίπεδα Εμπειρίας Φροντιστή, Οδηγός 4 Βημάτων, Κύλιση D02 & Διόρθωση 180° -->
+    <string name="changelog_v172">• Τρία Επίπεδα Εμπειρίας Φροντιστή: Επιλέξτε ανά πάσα στιγμή στην κορυφή των Ρυθμίσεων μεταξύ «Πρώτη φορά», «Κάποια εμπειρία» και «Έμπειρος / Επαγγελματίας». Τα μενού παραμένουν ήρεμα και καθαρά, ενώ η Αναζήτηση βρίσκει πάντα κάθε επιλογή με αλλαγή επιπέδου σε ένα πάτημα.\n• Ανανεωμένος Οδηγός Αρχικής Ρύθμισης 4 Βημάτων &amp; Απαλό Υπόλευκο: Ακούστε δοκιμή φωνής αμέσως, κατεβάστε προαιρετικά φυσική φωνή στο παρασκήνιο με Wi-Fi, επιλέξτε Παιδί ή Ανεξάρτητος Ενήλικας και δοκιμάστε τη νέα ξεκούραστη επιφάνεια «Απαλό Υπόλευκο».\n• Νέες Επιλογές Σελίδων &amp; Κύλισης Πίνακα: Απενεργοποιήστε τελείως το σύρσιμο για να μένει ο πίνακας στη Σελίδα 1, ρυθμίστε την ευαισθησία κύλισης (Χαμηλή, Κανονική, Υψηλή) και δείτε πιο καθαρή ένδειξη σελίδας όταν αλλάζει σελίδα.\n• Διόρθωση Κουμπιών στην Περιστροφή 180°: Τα κουμπιά Στοπ, Εκφώνηση και Επιστροφή παραμένουν πλέον όρθια προς εσάς στο κάτω μέρος της οθόνης, ενώ μόνο το μεγάλο μήνυμα γυρίζει 180° προς τον συνομιλητή.</string>
+
+    <string name="tier_switcher_label">Επίπεδο</string>
+    <string name="tier_first_time_short">Πρώτη φορά</string>
+    <string name="tier_some_experience_short">Κάποια εμπειρία</string>
+    <string name="tier_experienced_short">Έμπειρος</string>
+    <string name="tier_first_time_title">Πρώτη φορά</string>
+    <string name="tier_first_time_desc">Μόνο τα βασικά: γλώσσα, φωνή, εμφάνιση και εύκολη επεξεργασία λέξεων.</string>
+    <string name="tier_some_experience_title">Κάποια εμπειρία</string>
+    <string name="tier_some_experience_desc">Προσθέτει ρυθμίσεις κύλισης, πακέτα εικόνων, Εξερεύνηση, ρουτίνες, αντίγραφα και εκτύπωση PDF.</string>
+    <string name="tier_experienced_title">Έμπειρος / Επαγγελματίας</string>
+    <string name="tier_experienced_desc">Ξεκλειδώνει όλες τις ρυθμίσεις: αφή/χρόνος πατήματος, προστατευτικό πλέγμα, ακουστικά και κλείδωμα kiosk.</string>
+    <string name="tier_zero_side_effects_hint">Ελέγχει ποιες ρυθμίσεις εμφανίζονται. Η αλλαγή επιπέδου δεν μηδενίζει ποτέ όσα έχετε ήδη ενεργοποιήσει.</string>
+    <string name="tier_search_upgrade_some_experience">Διαθέσιμο σε Κάποια εμπειρία — Αλλαγή</string>
+    <string name="tier_search_upgrade_experienced">Διαθέσιμο σε Έμπειρος — Αλλαγή</string>
+
+    <string name="board_theme_screen_feel_desc">Επιλέξτε μια ξεκούραστη επιφάνεια οθόνης ή ακολουθήστε το θέμα της συσκευής.</string>
+    <string name="board_theme_crisp_white">Καθαρό Λευκό</string>
+    <string name="board_theme_soft_off_white">Απαλό Υπόλευκο</string>
+    <string name="board_theme_oled_short">Απόλυτο Μαύρο OLED</string>
+
+    <string name="onboarding_step1_v172_subtitle">Διαρκεί λιγότερο από 30 δευτερόλεπτα. Όλα αλλάζουν αργότερα στις Ρυθμίσεις.</string>
+    <string name="onboarding_lang_section_title">Γλώσσα Μενού</string>
+    <string name="onboarding_tier_section_title">Επίπεδο Εμπειρίας Φροντιστή</string>
+    <string name="onboarding_who_communicating_title">Ποιος επικοινωνεί;</string>
+    <string name="onboarding_role_child">Παιδί</string>
+    <string name="onboarding_role_adult">Ανεξάρτητος Ενήλικας</string>
+    <string name="onboarding_role_child_hint">Κρατά τις Ρυθμίσεις προστατευμένες με κράτημα 2 δευτερολέπτων.</string>
+    <string name="onboarding_role_adult_hint">Ανοίγει τις Ρυθμίσεις με 1 πάτημα (οι εξωτερικοί σύνδεσμοι ζητούν πάντα επιβεβαίωση).</string>
+    <string name="onboarding_step2_voice_title">Δοκιμή Φωνής</string>
+    <string name="onboarding_step2_voice_subtitle">Πατήστε παρακάτω για να ακούσετε τη φωνή εκτός σύνδεσης. Προαιρετικά μπορείτε να κατεβάσετε μια φυσική φωνή στο παρασκήνιο.</string>
+    <string name="onboarding_tap_to_hear_button">Πατήστε για ακρόαση</string>
+    <string name="onboarding_voice_keep_system_title">Διατήρηση άμεσης φωνής συστήματος</string>
+    <string name="onboarding_voice_keep_system_desc">Λειτουργεί αμέσως χωρίς καμία λήψη.</string>
+    <string name="onboarding_voice_neural_bg_title">Λήψη φυσικής φωνής στο παρασκήνιο (Wi-Fi)</string>
+    <string name="onboarding_voice_neural_bg_desc">~%1$d MB · Κατεβαίνει αθόρυβα όσο χρησιμοποιείτε τον πίνακα — χωρίς αναμονή.</string>
+    <string name="onboarding_voice_neural_already_installed">Είναι ήδη εγκατεστημένη στη συσκευή — έτοιμη αμέσως.</string>
+    <string name="onboarding_voice_gender_female">Γυναικεία φωνή</string>
+    <string name="onboarding_voice_gender_male">Ανδρική φωνή</string>
+    <string name="onboarding_step3_board_title">Μέγεθος Πίνακα &amp; Οθόνη</string>
+    <string name="onboarding_step3_board_subtitle">Επιλέξτε με πόσα κουμπιά θα ξεκινήσετε και μια ξεκούραστη εμφάνιση οθόνης.</string>
+    <string name="onboarding_screen_feel_title">Αίσθηση Οθόνης</string>
+    <string name="onboarding_symbol_packs_note">Επιπλέον πακέτα εικόνων εκτός σύνδεσης (Φωτορεαλιστικά, Καρτούν, ARASAAC) είναι διαθέσιμα όποτε θέλετε στις Ρυθμίσεις.</string>
+
+    <string name="board_paging_off">Κλειστό (Σελ. 1)</string>
+    <string name="board_paging_snap_desc">Αλλαγή σελίδας μία-μία με καθαρή ένδειξη σελίδας.</string>
+    <string name="board_paging_scroll_desc">Ομαλή συνεχής κύλιση πάνω-κάτω σε όλες τις σειρές.</string>
+    <string name="board_paging_off_desc">Απενεργοποιεί το σύρσιμο ώστε τα τυχαία αγγίγματα να μένουν στη Σελίδα 1. Οι υπόλοιπες σελίδες δεν διαγράφονται και παραμένουν προσβάσιμες στη Λειτουργία Επεξεργασίας.</string>
+    <string name="board_scroll_sensitivity_title">Ευαισθησία Κύλισης &amp; Συρσίματος</string>
+    <string name="board_scroll_sensitivity_low">Χαμηλή</string>
+    <string name="board_scroll_sensitivity_standard">Κανονική</string>
+    <string name="board_scroll_sensitivity_high">Υψηλή</string>
+    <string name="board_scroll_sensitivity_low_desc">Απαιτεί πιο σίγουρο σύρσιμο ώστε τα τυχαία αγγίγματα να μην αλλάζουν σελίδα.</string>
+    <string name="board_scroll_sensitivity_standard_desc">Ισορροπημένη αίσθηση συρσίματος για καθημερινή χρήση.</string>
+    <string name="board_scroll_sensitivity_high_desc">Ανταποκρίνεται σε πιο ελαφρύ, σύντομο σύρσιμο.</string>
 </resources>

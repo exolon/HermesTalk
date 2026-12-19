@@ -42,9 +42,11 @@ import org.hermestalk.aac.audio.SupertonicSpeakerPresets
 import org.hermestalk.aac.symbols.SymbolPackCatalog
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.ui.components.TouchActivationMode
+import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverLanguage
 import org.hermestalk.aac.ui.state.CaregiverLocaleHelper
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
+import org.hermestalk.aac.ui.state.CaregiverTierPolicy
 import org.hermestalk.aac.ui.state.LockdownStatus
 import java.util.Locale
 
@@ -133,6 +135,7 @@ internal fun rememberSettingsCategorySubtitles(
  */
 @Composable
 internal fun SettingsQuickActionsCard(
+    activeTier: CaregiverExperienceTier,
     isExploreMode: Boolean,
     onEnterEditMode: () -> Unit,
     onOpenBoardSwitcher: () -> Unit,
@@ -141,6 +144,9 @@ internal fun SettingsQuickActionsCard(
     onExploreModeChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val showSwitchBoard = CaregiverTierPolicy.showSwitchBoardQuickAction(activeTier)
+    val showExploreMode = CaregiverTierPolicy.showExploreModeQuickAction(activeTier)
+
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = settingsGroupedCardSurfaceColor(),
@@ -166,17 +172,19 @@ internal fun SettingsQuickActionsCard(
                 )
             }
 
-            // Compact 3-button row: Switch Board · Quick Add · Find Word
+            // Compact action row: Switch Board (Tier 2+) · Quick Add · Find Word
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                QuickActionMiniButton(
-                    icon = Icons.Rounded.SwapHoriz,
-                    label = stringResource(R.string.board_switcher_title),
-                    onClick = onOpenBoardSwitcher,
-                    modifier = Modifier.weight(1f)
-                )
+                if (showSwitchBoard) {
+                    QuickActionMiniButton(
+                        icon = Icons.Rounded.SwapHoriz,
+                        label = stringResource(R.string.board_switcher_title),
+                        onClick = onOpenBoardSwitcher,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
                 QuickActionMiniButton(
                     icon = Icons.Rounded.AddCircleOutline,
                     label = stringResource(R.string.quick_action_quick_add),
@@ -191,38 +199,40 @@ internal fun SettingsQuickActionsCard(
                 )
             }
 
-            SettingsRowDivider()
+            if (showExploreMode) {
+                SettingsRowDivider()
 
-            // Compact Explore Mode toggle row
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Switch) { onExploreModeChange(!isExploreMode) }
-                    .padding(horizontal = 2.dp, vertical = 2.dp)
-            ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier.weight(1f)
+                // Compact Explore Mode toggle row (Tier 2+)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Switch) { onExploreModeChange(!isExploreMode) }
+                        .padding(horizontal = 2.dp, vertical = 2.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.quick_action_explore_mode),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.quick_action_explore_mode_sub),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.quick_action_explore_mode),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.quick_action_explore_mode_sub),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Switch(
+                        checked = isExploreMode,
+                        onCheckedChange = onExploreModeChange
                     )
                 }
-                Switch(
-                    checked = isExploreMode,
-                    onCheckedChange = onExploreModeChange
-                )
             }
         }
     }

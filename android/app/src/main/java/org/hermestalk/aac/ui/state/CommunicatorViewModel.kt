@@ -25,6 +25,7 @@ import org.hermestalk.aac.audio.PocketVoicePresets
 import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SupertonicSpeakerPresets
 import org.hermestalk.aac.audio.TtsSpeaker
+import org.hermestalk.aac.audio.VoicePackStatus
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.UserProfile
@@ -273,7 +274,11 @@ class CommunicatorViewModel(
 
         if (initializeSpeechFromProfile) {
             val defaults = loaded.profile.defaults
-            val paging = if (rootBoard?.extHermesPagingMode == "vertical_scroll") PagingMode.VERTICAL_SCROLL else PagingMode.VERTICAL_SNAP
+            val paging = PagingMode.fromPersisted(
+                raw = loaded.profile.pagingMode,
+                boardFallbackRaw = rootBoard?.extHermesPagingMode
+            )
+            val scrollSensitivity = ScrollSensitivity.fromPersisted(loaded.profile.scrollSensitivity)
             val labelPos = if (defaults.textPosition == ObfButton.TextPosition.ABOVE) LabelPosition.ABOVE else LabelPosition.BELOW
             val rate = loaded.profile.tts.rate.coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE)
             val pitch = loaded.profile.tts.pitch.coerceIn(TtsSpeaker.MIN_SPEECH_PITCH, TtsSpeaker.MAX_SPEECH_PITCH)
@@ -327,12 +332,13 @@ class CommunicatorViewModel(
                     selectedEnglishVoiceName = loaded.profile.ttsEnglishVoiceName ?: state.selectedEnglishVoiceName,
                     settings = CaregiverRuntimeSettings(
                         pagingMode = paging,
+                        scrollSensitivity = scrollSensitivity,
                         labelPosition = labelPos,
                         speakOnTap = defaults.speakOnTap,
                         autoReturnEnabled = defaults.autoReturn,
                         themeMode = themeMode,
                         oledTrueBlack = loaded.profile.oledTrueBlack,
-                        caregiverPreset = loaded.profile.caregiverPreset,
+                        caregiverPreset = CaregiverExperienceTier.fromPersisted(loaded.profile.caregiverPreset).persistedValue,
                         hasUnlockedSettingsOnce = loaded.profile.hasUnlockedSettingsOnce,
                         fullScreenHideStatusBar = loaded.profile.fullScreenHideStatusBar,
                         folderNavSoundEnabled = loaded.profile.folderNavSoundEnabled,
@@ -861,6 +867,29 @@ class CommunicatorViewModel(
         if (_uiState.value.boardset?.profile?.activeStarterId == starterId) return
         switchStarterBoardset(starterId = starterId, autoApplyPackId = null)
     }
+
+    /**
+     * Kicks off optional natural neural voice download asynchronously in the background when
+     * advancing past Onboarding Step 2 so the communicator reaches the board immediately (F38).
+     */
+    fun startBackgroundNeuralVoiceFromOnboarding(packId: String, voiceId: String) {
+        when (packId) {
+            SpeechEngineId.POCKET_ENGLISH -> selectPocketEnglishVoice(voiceId)
+            SpeechEngineId.POCKET_GREEK -> selectPocketVoice(voiceId)
+        }
+        val state = _uiState.value
+        val packState = when (packId) {
+            SpeechEngineId.POCKET_ENGLISH -> state.pocketEnglishPackState
+            SpeechEngineId.POCKET_GREEK -> state.pocketPackState
+            SpeechEngineId.SUPERTONIC -> state.supertonicPackState
+            else -> null
+        }
+        if (packState?.isInstalled == true) {
+            selectSpeechEngine(packId)
+        } else if (packState?.status != VoicePackStatus.DOWNLOADING) {
+            startVoicePackDownload(packId)
+        }
+    }
     fun updateOnboardingPersonalWord(slotIndex: Int, word: String) {
         _uiState.update { state ->
             val updated = state.onboardingPersonalDrafts.mapIndexed { idx, draft ->
@@ -1306,12 +1335,17 @@ class CommunicatorViewModel(
     fun startFlexibleAppUpdate(activity: Activity): Boolean = appUpdateChecker.startFlexibleUpdate(activity)
     fun completeAppUpdate() = appUpdateChecker.completeUpdate()
     fun setPagingMode(mode: PagingMode) = settingsHandler.setPagingMode(mode)
+    fun setScrollSensitivity(sensitivity: ScrollSensitivity) = settingsHandler.setScrollSensitivity(sensitivity)
     fun setLabelPosition(position: LabelPosition) = settingsHandler.setLabelPosition(position)
     fun setSpeakOnTap(enabled: Boolean) = settingsHandler.setSpeakOnTap(enabled)
     fun setAutoReturnEnabled(enabled: Boolean) = settingsHandler.setAutoReturnEnabled(enabled)
     fun setThemeMode(mode: ThemeMode) = settingsHandler.setThemeMode(mode)
     fun setOledTrueBlack(enabled: Boolean) = settingsHandler.setOledTrueBlack(enabled)
+    fun applyScreenFeel(themeMode: ThemeMode, oledTrueBlack: Boolean) =
+        settingsHandler.applyScreenFeel(themeMode, oledTrueBlack)
     fun setCaregiverPreset(preset: String) = settingsHandler.setCaregiverPreset(preset)
+    fun setCaregiverExperienceTier(tier: CaregiverExperienceTier) =
+        settingsHandler.setCaregiverExperienceTier(tier)
     fun setFullScreenHideStatusBar(enabled: Boolean) = settingsHandler.setFullScreenHideStatusBar(enabled)
     fun setFolderNavSoundEnabled(enabled: Boolean) = settingsHandler.setFolderNavSoundEnabled(enabled)
     fun setKeyboardLayout(layout: GreekKeyboardLayout) = settingsHandler.setKeyboardLayout(layout)

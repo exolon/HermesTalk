@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,9 +41,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.hermestalk.aac.R
@@ -49,21 +54,53 @@ import org.hermestalk.aac.board.CommunicatorLayoutPolicy
 import org.hermestalk.aac.ui.state.StripItem
 
 /**
- * Fullscreen 180° partner-facing communication banner (F24 / F54 / T10).
+ * Pure layout orientation contract for the 180° partner-facing banner (F24 / F54 / T115):
+ * - ONLY the partner-facing message card (text + spoken-word highlight) rotates 180°.
+ * - The communicator's Stop / Speak and Rotate Back controls remain upright (0°) anchored
+ *   along the user's near side (bottom edge) of the screen.
+ */
+object FlippedBannerLayoutPolicy {
+    const val PARTNER_TEXT_ROTATION_DEGREES: Float = 180f
+    const val USER_CONTROLS_ROTATION_DEGREES: Float = 0f
+    const val CONTROLS_ANCHORED_AT_BOTTOM: Boolean = true
+
+    fun buildPartnerDisplayTokens(
+        stripLabels: List<String>,
+        composingWord: String
+    ): List<String> = buildList {
+        stripLabels.forEach { raw ->
+            val trimmed = raw.trim()
+            if (trimmed.isNotEmpty()) add(trimmed)
+        }
+        val draft = composingWord.trim()
+        if (draft.isNotEmpty()) add(draft)
+    }
+}
+
+/**
+ * Fullscreen 180° partner-facing communication banner (F24 / F54 / T10 / T115).
  * Seamlessly renders finalized Message Strip tokens AND any active composing word from Typing Mode,
- * auto-sizes high-contrast typography cleanly on both phones and tablets, handles system Back,
- * and returns directly to the active board or Typing Mode without disturbing the typed buffer.
+ * rotates ONLY the partner-facing sentence card (and live spoken highlight) 180°, keeps Stop/Speak
+ * and Rotate Back upright at the user's bottom edge with cutout & navigation bar insets,
+ * handles system Back, and returns directly to the active board or Typing Mode intact.
  */
 @Composable
 fun FlippedBannerOverlay(
     items: List<StripItem>,
     composingWord: String = "",
     isSpeaking: Boolean,
+    activeSpokenWordIndex: Int? = null,
     onReplay: () -> Unit,
     onStopSpeaking: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val displayTokens = remember(items, composingWord) {
+        FlippedBannerLayoutPolicy.buildPartnerDisplayTokens(
+            stripLabels = items.map { it.label },
+            composingWord = composingWord
+        )
+    }
     val fullSentence = remember(items, composingWord) {
         CommunicatorLayoutPolicy.buildPartnerFlipPhrase(
             stripLabels = items.map { it.label },
@@ -79,17 +116,17 @@ fun FlippedBannerOverlay(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding()
+            .statusBarsPadding()
+            .displayCutoutPadding()
+            .navigationBarsPadding()
             .padding(16.dp)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier
-                .fillMaxSize()
-                .rotate(180f)
+            modifier = Modifier.fillMaxSize()
         ) {
-            // Large tap-to-replay high-contrast sentence surface
+            // Partner-facing area: ONLY this card (text + spoken highlight) rotates 180° toward the partner
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surface,
@@ -98,6 +135,7 @@ fun FlippedBannerOverlay(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .rotate(FlippedBannerLayoutPolicy.PARTNER_TEXT_ROTATION_DEGREES)
                     .clickable {
                         if (isSpeaking) onStopSpeaking() else onReplay()
                     }
@@ -117,8 +155,41 @@ fun FlippedBannerOverlay(
                         mutableFloatStateOf(startingSp)
                     }
 
+                    val highlightBg = MaterialTheme.colorScheme.primaryContainer
+                    val highlightFg = MaterialTheme.colorScheme.onPrimaryContainer
+                    val annotatedSentence = remember(
+                        displayTokens,
+                        fullSentence,
+                        isSpeaking,
+                        activeSpokenWordIndex,
+                        highlightBg,
+                        highlightFg
+                    ) {
+                        if (!isSpeaking || activeSpokenWordIndex == null || displayTokens.isEmpty()) {
+                            buildAnnotatedString { append(fullSentence) }
+                        } else {
+                            buildAnnotatedString {
+                                displayTokens.forEachIndexed { idx, token ->
+                                    if (idx > 0) append(" ")
+                                    if (idx == activeSpokenWordIndex) {
+                                        withStyle(
+                                            SpanStyle(
+                                                background = highlightBg,
+                                                color = highlightFg
+                                            )
+                                        ) {
+                                            append(token)
+                                        }
+                                    } else {
+                                        append(token)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     Text(
-                        text = fullSentence,
+                        text = annotatedSentence,
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontSize = currentFontSizeSp.sp,
                             lineHeight = (currentFontSizeSp * 1.16f).sp,
@@ -139,11 +210,13 @@ fun FlippedBannerOverlay(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Explicit Speak / Stop and Rotate Back / Close controls inside the flipped view
+            // User-facing controls: upright (0°) and anchored along the user's near bottom edge (T115)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .rotate(FlippedBannerLayoutPolicy.USER_CONTROLS_ROTATION_DEGREES)
             ) {
                 if (isSpeaking) {
                     Button(

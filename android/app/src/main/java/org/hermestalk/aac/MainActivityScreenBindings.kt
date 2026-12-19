@@ -23,6 +23,7 @@ import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.ui.components.SquareImageCropperDialog
 import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.screen.CommunicatorScreen
+import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
 import org.hermestalk.aac.ui.state.CommunicatorUiState
 import org.hermestalk.aac.ui.state.CommunicatorViewModel
@@ -30,6 +31,7 @@ import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.state.PhotoCaptureDestination
+import org.hermestalk.aac.ui.state.ScrollSensitivity
 import org.hermestalk.aac.ui.state.StripItem
 import org.hermestalk.aac.ui.theme.ThemeMode
 
@@ -134,13 +136,18 @@ internal class MainActivityScreenBindings(
     val onCancelSymbolPackDownload: (String) -> Unit = viewModel::cancelSymbolPackDownload
     val onDeleteSymbolPack: (String) -> Unit = viewModel::deleteSymbolPack
     val onPagingModeChange: (PagingMode) -> Unit = viewModel::setPagingMode
+    val onScrollSensitivityChange: (ScrollSensitivity) -> Unit = viewModel::setScrollSensitivity
     val onLabelPositionChange: (LabelPosition) -> Unit = viewModel::setLabelPosition
     val onSpeakOnTapChange: (Boolean) -> Unit = viewModel::setSpeakOnTap
     val onAutoReturnChange: (Boolean) -> Unit = viewModel::setAutoReturnEnabled
     val onModelingHaloChange: (Boolean) -> Unit = viewModel::setModelingHaloEnabled
     val onThemeModeChange: (ThemeMode) -> Unit = viewModel::setThemeMode
     val onOledTrueBlackChange: (Boolean) -> Unit = viewModel::setOledTrueBlack
+    val onApplyScreenFeel: (ThemeMode, Boolean) -> Unit = viewModel::applyScreenFeel
     val onCaregiverPresetChange: (String) -> Unit = viewModel::setCaregiverPreset
+    val onCaregiverExperienceTierChange: (CaregiverExperienceTier) -> Unit = viewModel::setCaregiverExperienceTier
+    val onStartBackgroundNeuralVoiceFromOnboarding: (String, String) -> Unit =
+        viewModel::startBackgroundNeuralVoiceFromOnboarding
     val onFullScreenChange: (Boolean) -> Unit = viewModel::setFullScreenHideStatusBar
     val onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit = viewModel::setKeyboardLayout
     val onKeyboardModeChange: (GreekKeyboardMode) -> Unit = viewModel::setKeyboardMode
@@ -338,13 +345,17 @@ internal fun MainActivityCommunicatorHost(
         onCancelSymbolPackDownload = bindings.onCancelSymbolPackDownload,
         onDeleteSymbolPack = bindings.onDeleteSymbolPack,
         onPagingModeChange = bindings.onPagingModeChange,
+        onScrollSensitivityChange = bindings.onScrollSensitivityChange,
         onLabelPositionChange = bindings.onLabelPositionChange,
         onSpeakOnTapChange = bindings.onSpeakOnTapChange,
         onAutoReturnChange = bindings.onAutoReturnChange,
         onModelingHaloChange = bindings.onModelingHaloChange,
         onThemeModeChange = bindings.onThemeModeChange,
         onOledTrueBlackChange = bindings.onOledTrueBlackChange,
+        onApplyScreenFeel = bindings.onApplyScreenFeel,
         onCaregiverPresetChange = bindings.onCaregiverPresetChange,
+        onCaregiverExperienceTierChange = bindings.onCaregiverExperienceTierChange,
+        onStartBackgroundNeuralVoiceFromOnboarding = bindings.onStartBackgroundNeuralVoiceFromOnboarding,
         onFullScreenChange = bindings.onFullScreenChange,
         onKeyboardLayoutChange = bindings.onKeyboardLayoutChange,
         onKeyboardModeChange = bindings.onKeyboardModeChange,

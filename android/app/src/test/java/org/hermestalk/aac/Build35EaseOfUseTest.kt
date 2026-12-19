@@ -123,8 +123,8 @@ class Build35EaseOfUseTest {
     }
 
     @Test
-    fun onboardingPolicy_usesThreeStepsAndLanguageAwareVoiceSample() {
-        assertEquals(3, OnboardingPolicy.TOTAL_STEPS)
+    fun onboardingPolicy_usesFourStepsAndLanguageAwareVoiceSample() {
+        assertEquals(4, OnboardingPolicy.TOTAL_STEPS)
         assertEquals(OnboardingPolicy.VOICE_CHECK_SAMPLE_EL, OnboardingPolicy.sampleForLanguage(isEnglish = false))
         assertEquals(OnboardingPolicy.VOICE_CHECK_SAMPLE_EN, OnboardingPolicy.sampleForLanguage(isEnglish = true))
     }

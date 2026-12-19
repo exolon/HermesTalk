@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,11 +40,14 @@ import org.hermestalk.aac.symbols.SymbolPackId
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
+import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
+import org.hermestalk.aac.ui.state.CaregiverTierPolicy
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
+import org.hermestalk.aac.ui.state.ScrollSensitivity
 import org.hermestalk.aac.ui.state.SettingCardId
 import org.hermestalk.aac.ui.state.SettingsSearchEntry
 import org.hermestalk.aac.ui.state.VoiceEngineTabPolicy
@@ -76,6 +80,7 @@ internal fun SettingsSearchResultsList(
     backupFeedback: BackupFeedbackKind?,
     appUpdateState: AppUpdateState,
     onJumpToTab: (CaregiverSettingsTab) -> Unit,
+    onUpgradeTierAndNavigate: (CaregiverExperienceTier, SettingsSearchEntry) -> Unit = { _, entry -> onJumpToTab(entry.tab) },
     onOpenHelpGuide: () -> Unit = {},
     onOpenChangelog: () -> Unit = {},
     onOpenCreditsLicenses: () -> Unit = {},
@@ -104,6 +109,7 @@ internal fun SettingsSearchResultsList(
     onCancelSymbolPackDownload: (String) -> Unit,
     onDeleteSymbolPack: (String) -> Unit,
     onPagingModeChange: (PagingMode) -> Unit,
+    onScrollSensitivityChange: (ScrollSensitivity) -> Unit = {},
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
@@ -114,6 +120,10 @@ internal fun SettingsSearchResultsList(
     onPrivateModeChange: (Boolean) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
+    onApplyScreenFeel: (ThemeMode, Boolean) -> Unit = { mode, oled ->
+        onThemeModeChange(mode)
+        onOledTrueBlackChange(oled)
+    },
     onCaregiverPresetChange: (String) -> Unit = {},
     onFullScreenChange: (Boolean) -> Unit,
     onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
@@ -164,6 +174,8 @@ internal fun SettingsSearchResultsList(
 
     var viewedEngineId by remember { mutableStateOf<String?>(null) }
     val visibleEngineId = VoiceEngineTabPolicy.resolveVisiblePanel(viewedEngineId, settings.speechEngineId)
+    val activeTier = settings.caregiverTier
+    val isGreekLocale = LocalConfiguration.current.locales[0]?.language.equals("el", ignoreCase = true)
 
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -172,6 +184,18 @@ internal fun SettingsSearchResultsList(
         matches.forEach { entry ->
             val badgeRes = tabLabelResFor(entry.tab)
             val jump: () -> Unit = { onJumpToTab(entry.tab) }
+
+            if (CaregiverTierPolicy.isLockedInSearch(entry.id, activeTier)) {
+                val requiredTier = CaregiverTierPolicy.requiredTierFor(entry.id)
+                TierLockedSearchResultCard(
+                    entry = entry,
+                    isGreekLocale = isGreekLocale,
+                    requiredTier = requiredTier,
+                    tabBadgeRes = badgeRes,
+                    onUpgradeAndNavigate = { onUpgradeTierAndNavigate(requiredTier, entry) }
+                )
+                return@forEach
+            }
 
             when (entry.id) {
                 SettingCardId.ROUTINE_SWITCHER,
@@ -223,7 +247,10 @@ internal fun SettingsSearchResultsList(
                 SettingCardId.CAREGIVER_LANGUAGE -> CaregiverLanguageSettingsCard(badgeRes, jump)
                 SettingCardId.APPEARANCE_THEME -> AppearanceThemeSettingsCard(
                     themeMode = settings.themeMode,
+                    oledTrueBlack = settings.oledTrueBlack,
                     onThemeModeChange = onThemeModeChange,
+                    onOledTrueBlackChange = onOledTrueBlackChange,
+                    onApplyScreenFeel = onApplyScreenFeel,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
@@ -259,13 +286,15 @@ internal fun SettingsSearchResultsList(
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
-                SettingCardId.GRID_NAVIGATION -> SegmentedSettingsCard(
-                    title = stringResource(R.string.board_paging_title),
-                    leftLabel = stringResource(R.string.board_paging_snap),
-                    rightLabel = stringResource(R.string.board_paging_scroll),
-                    isLeftSelected = settings.pagingMode == PagingMode.VERTICAL_SNAP,
-                    onLeftSelected = { onPagingModeChange(PagingMode.VERTICAL_SNAP) },
-                    onRightSelected = { onPagingModeChange(PagingMode.VERTICAL_SCROLL) },
+                SettingCardId.GRID_NAVIGATION -> GridPagingModeSettingsRow(
+                    pagingMode = settings.pagingMode,
+                    onPagingModeChange = onPagingModeChange,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
+                SettingCardId.SCROLL_SENSITIVITY -> ScrollSensitivitySettingsRow(
+                    sensitivity = settings.scrollSensitivity,
+                    onSensitivityChange = onScrollSensitivityChange,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )

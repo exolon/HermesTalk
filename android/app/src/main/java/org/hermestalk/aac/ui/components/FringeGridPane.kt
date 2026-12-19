@@ -29,23 +29,21 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -55,15 +53,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -83,7 +87,9 @@ import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.ui.state.FolderTransitionDirection
 import org.hermestalk.aac.ui.state.LabelPosition
+import org.hermestalk.aac.ui.state.PagingGesturePolicy
 import org.hermestalk.aac.ui.state.PagingMode
+import org.hermestalk.aac.ui.state.ScrollSensitivity
 import org.hermestalk.aac.ui.theme.LocalFitzgeraldPalette
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.resolveTileAccent
@@ -114,6 +120,7 @@ fun FringeGridPane(
     styleCatalog: StyleCatalog,
     boardsetDir: File?,
     pagingMode: PagingMode,
+    scrollSensitivity: ScrollSensitivity = ScrollSensitivity.STANDARD,
     globalLabelPosition: LabelPosition,
     onTileTapped: (ObfButton) -> Unit,
     onNavigateBack: () -> Unit,
@@ -190,6 +197,7 @@ fun FringeGridPane(
             styleCatalog = styleCatalog,
             boardsetDir = boardsetDir,
             pagingMode = pagingMode,
+            scrollSensitivity = scrollSensitivity,
             globalLabelPosition = globalLabelPosition,
             onTileTapped = onTileTapped,
             onNavigateBack = onNavigateBack,
@@ -232,6 +240,7 @@ private fun FringeBoardBody(
     styleCatalog: StyleCatalog,
     boardsetDir: File?,
     pagingMode: PagingMode,
+    scrollSensitivity: ScrollSensitivity,
     globalLabelPosition: LabelPosition,
     onTileTapped: (ObfButton) -> Unit,
     onNavigateBack: () -> Unit,
@@ -301,7 +310,8 @@ private fun FringeBoardBody(
             val viewportWidthDp = maxWidth.value
 
             when (pagingMode) {
-                PagingMode.VERTICAL_SNAP -> {
+                PagingMode.VERTICAL_SNAP,
+                PagingMode.OFF_LOCKED_PAGE_1 -> {
                     val pages = remember(board, isEditMode) {
                         GridPagerSlicer.sliceGridIntoPages(
                             grid = board.grid,
@@ -309,8 +319,13 @@ private fun FringeBoardBody(
                             appendVirtualTrailingPageIfFull = isEditMode
                         )
                     }
-                    val snapGridWidthDp = if (pages.size > 1) {
-                        (viewportWidthDp - 17f).coerceAtLeast(1f)
+                    val showIndicator = PagingGesturePolicy.shouldShowSnapPageIndicator(
+                        pagingMode = pagingMode,
+                        pageCount = pages.size,
+                        isEditMode = isEditMode
+                    )
+                    val snapGridWidthDp = if (showIndicator) {
+                        (viewportWidthDp - PAGE_INDICATOR_RAIL_WIDTH_DP).coerceAtLeast(1f)
                     } else {
                         viewportWidthDp
                     }
@@ -335,6 +350,8 @@ private fun FringeBoardBody(
                         VerticalSnapBoardContent(
                             boardId = board.id,
                             pages = pages,
+                            pagingMode = pagingMode,
+                            scrollSensitivity = scrollSensitivity,
                             initialPageIndex = savedPageIndex,
                             fixedRowHeight = portraitRowHeightDp,
                             buttonMap = buttonMap,
@@ -386,6 +403,28 @@ private fun FringeBoardBody(
                     }
                     val rowHeight = scrollMetrics.rowHeightDp.dp
                     val gridState = key(board.id) { rememberLazyGridState() }
+                    val gestureConfig = remember(scrollSensitivity) { PagingGesturePolicy.configFor(scrollSensitivity) }
+                    val baseViewConfig = LocalViewConfiguration.current
+                    val scaledViewConfig = remember(baseViewConfig, gestureConfig.touchSlopMultiplier) {
+                        ScaledTouchSlopViewConfiguration(baseViewConfig, gestureConfig.touchSlopMultiplier)
+                    }
+                    val sensitivityConnection = remember(gestureConfig.continuousScrollScale) {
+                        object : NestedScrollConnection {
+                            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                                val scale = gestureConfig.continuousScrollScale
+                                if (scale >= 1f) return Offset.Zero
+                                val absorbedY = available.y * (1f - scale)
+                                return Offset(0f, absorbedY)
+                            }
+
+                            override suspend fun onPreFling(available: Velocity): Velocity {
+                                val scale = gestureConfig.continuousScrollScale
+                                if (scale >= 1f) return Velocity.Zero
+                                return Velocity(0f, available.y * (1f - scale))
+                            }
+                        }
+                    }
 
                     LaunchedEffect(scrollToPageRequest?.nonce, board.id) {
                         val req = scrollToPageRequest ?: return@LaunchedEffect
@@ -396,14 +435,17 @@ private fun FringeBoardBody(
                         }
                     }
 
-                    LazyVerticalGrid(
-                        state = gridState,
-                        columns = GridCells.Fixed(columns),
-                        horizontalArrangement = Arrangement.spacedBy(cellGap),
-                        verticalArrangement = Arrangement.spacedBy(cellGap),
-                        contentPadding = PaddingValues(bottom = 12.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
+                    CompositionLocalProvider(LocalViewConfiguration provides scaledViewConfig) {
+                        LazyVerticalGrid(
+                            state = gridState,
+                            columns = GridCells.Fixed(columns),
+                            horizontalArrangement = Arrangement.spacedBy(cellGap),
+                            verticalArrangement = Arrangement.spacedBy(cellGap),
+                            contentPadding = PaddingValues(bottom = 12.dp),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .nestedScroll(sensitivityConnection)
+                        ) {
                         itemsIndexed(
                             items = flatIds,
                             key = { index, id -> "${board.id}_${index}_${id ?: "empty"}" }
@@ -466,6 +508,7 @@ private fun FringeBoardBody(
                                     .then(cellDragMod)
                             )
                         }
+                    }
                     }
                 }
             }
@@ -569,6 +612,8 @@ private fun TintedFolderHeaderStrip(
 private fun VerticalSnapBoardContent(
     boardId: String,
     pages: List<BoardPage>,
+    pagingMode: PagingMode,
+    scrollSensitivity: ScrollSensitivity,
     initialPageIndex: Int,
     fixedRowHeight: Dp?,
     buttonMap: Map<String, ObfButton>,
@@ -598,7 +643,15 @@ private fun VerticalSnapBoardContent(
 ) {
     if (pages.isEmpty()) return
 
-    val clampedInitialPage = initialPageIndex.coerceIn(0, pages.lastIndex)
+    val allowUserPaging = PagingGesturePolicy.isUserPagingAllowed(pagingMode, isEditMode)
+    val showIndicator = PagingGesturePolicy.shouldShowSnapPageIndicator(pagingMode, pages.size, isEditMode)
+    val gestureConfig = remember(scrollSensitivity) { PagingGesturePolicy.configFor(scrollSensitivity) }
+    val clampedInitialPage = PagingGesturePolicy.resolveTargetPageIndex(
+        requestedPageIndex = initialPageIndex,
+        pageCount = pages.size,
+        pagingMode = pagingMode,
+        isEditMode = isEditMode
+    )
     val pagerState = rememberPagerState(
         initialPage = clampedInitialPage,
         pageCount = { pages.size }
@@ -606,16 +659,33 @@ private fun VerticalSnapBoardContent(
     val scope = rememberCoroutineScope()
     val dragController = LocalEditModeDragController.current
     val density = LocalDensity.current
+    val baseViewConfig = LocalViewConfiguration.current
+    val scaledViewConfig = remember(baseViewConfig, gestureConfig.touchSlopMultiplier) {
+        ScaledTouchSlopViewConfiguration(baseViewConfig, gestureConfig.touchSlopMultiplier)
+    }
     var pagerRootBounds by remember(boardId) { mutableStateOf(Rect.Zero) }
 
     LaunchedEffect(pagerState.currentPage) {
         onPageChanged(pagerState.currentPage)
     }
 
-    LaunchedEffect(scrollToPageRequest?.nonce, boardId, pages.size) {
+    // D02: When paging is turned Off outside Edit Mode, anchor cleanly on Page 1 without deleting Page 2+ tiles
+    LaunchedEffect(pagingMode, isEditMode) {
+        if (pagingMode == PagingMode.OFF_LOCKED_PAGE_1 && !isEditMode && pagerState.currentPage != 0) {
+            pagerState.scrollToPage(0)
+        }
+    }
+
+    LaunchedEffect(scrollToPageRequest?.nonce, boardId, pages.size, pagingMode, isEditMode) {
         val req = scrollToPageRequest ?: return@LaunchedEffect
         if (req.boardId == boardId) {
-            pagerState.animateScrollToPage(req.pageIndex.coerceIn(0, pages.lastIndex))
+            val target = PagingGesturePolicy.resolveTargetPageIndex(
+                requestedPageIndex = req.pageIndex,
+                pageCount = pages.size,
+                pagingMode = pagingMode,
+                isEditMode = isEditMode
+            )
+            pagerState.animateScrollToPage(target)
         }
     }
 
@@ -647,16 +717,23 @@ private fun VerticalSnapBoardContent(
         }
     }
 
+    val pagerFlingBehavior = PagerDefaults.flingBehavior(
+        state = pagerState,
+        snapPositionalThreshold = gestureConfig.snapPositionalThreshold
+    )
+
     Row(modifier = Modifier.fillMaxSize()) {
-        VerticalPager(
-            state = pagerState,
-            pageSpacing = cellGap,
-            userScrollEnabled = activeFringeDrag == null,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .onGloballyPositioned { coords -> pagerRootBounds = coords.boundsInRoot() }
-        ) { pageIndex ->
+        CompositionLocalProvider(LocalViewConfiguration provides scaledViewConfig) {
+            VerticalPager(
+                state = pagerState,
+                pageSpacing = cellGap,
+                flingBehavior = pagerFlingBehavior,
+                userScrollEnabled = allowUserPaging && activeFringeDrag == null,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .onGloballyPositioned { coords -> pagerRootBounds = coords.boundsInRoot() }
+            ) { pageIndex ->
             val page = pages[pageIndex]
             Column(
                 verticalArrangement = Arrangement.spacedBy(cellGap),
@@ -738,79 +815,32 @@ private fun VerticalSnapBoardContent(
                 }
             }
         }
+        }
 
-        if (pages.size > 1) {
+        if (showIndicator) {
             val canGoPrev = pagerState.currentPage > 0
             val canGoNext = pagerState.currentPage < pages.lastIndex
-            val goPrevPage: () -> Unit = {
-                if (canGoPrev) scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
-            }
-            val goNextPage: () -> Unit = {
-                if (canGoNext) scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
-            }
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .padding(start = 6.dp, end = 2.dp)
-            ) {
-                GazeHoverDwellBox(
-                    targetId = "nav:page_prev",
-                    enabled = canGoPrev && !isEditMode,
-                    isDestructive = false,
-                    isReducedMotion = isReducedMotion,
-                    cornerRadiusDp = 16.dp,
-                    onDwellActivate = goPrevPage
-                ) {
-                    IconButton(
-                        onClick = goPrevPage,
-                        enabled = canGoPrev,
-                        modifier = Modifier.size(30.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowUp,
-                            contentDescription = stringResource(R.string.nav_page_prev_cd),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+            FringePageIndicatorRail(
+                boardId = boardId,
+                currentPage = pagerState.currentPage,
+                pageCount = pages.size,
+                isEditMode = isEditMode,
+                isReducedMotion = isReducedMotion,
+                onGoPrev = {
+                    if (canGoPrev) scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+                },
+                onGoNext = {
+                    if (canGoNext) scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
                 }
-                repeat(pages.size) { index ->
-                    val isCurrent = pagerState.currentPage == index
-                    Box(
-                        modifier = Modifier
-                            .size(width = 7.dp, height = if (isCurrent) 20.dp else 7.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (isCurrent) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.outline
-                                }
-                            )
-                    )
-                }
-                GazeHoverDwellBox(
-                    targetId = "nav:page_next",
-                    enabled = canGoNext && !isEditMode,
-                    isDestructive = false,
-                    isReducedMotion = isReducedMotion,
-                    cornerRadiusDp = 16.dp,
-                    onDwellActivate = goNextPage
-                ) {
-                    IconButton(
-                        onClick = goNextPage,
-                        enabled = canGoNext,
-                        modifier = Modifier.size(30.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = stringResource(R.string.nav_page_next_cd),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
+            )
         }
     }
+}
+
+private class ScaledTouchSlopViewConfiguration(
+    private val delegate: ViewConfiguration,
+    private val touchSlopMultiplier: Float
+) : ViewConfiguration by delegate {
+    override val touchSlop: Float
+        get() = (delegate.touchSlop * touchSlopMultiplier).coerceAtLeast(2f)
 }

@@ -9,11 +9,14 @@ import org.hermestalk.aac.R
 import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.state.CaregiverLockPolicy
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
+import org.hermestalk.aac.ui.state.CaregiverTierPolicy
+import org.hermestalk.aac.ui.state.SettingCardId
 
 /**
- * Touch & Access Caregiver Settings screen:
- * - Touch & Tap Card: Touch Activation Mode and Speak on Tap.
- * - Advanced / Clinical Accordion: Eye-Tracker & Head-Mouse Hover / Dwell.
+ * Touch & Access Caregiver Settings screen (tier-filtered per Q23 / F84):
+ * - Tier 2 (Some Experience): Speak on Tap.
+ * - Tier 3 (Experienced / Pro): + Touch Activation Modes (On Tap / Release / First Touched / Hold time)
+ *   and Eye-Tracker & Head-Mouse Hover / Dwell.
  */
 @Composable
 fun TouchAccessTab(
@@ -25,6 +28,9 @@ fun TouchAccessTab(
     onHoverDwellActivationChange: (Boolean) -> Unit,
     onHoverDwellDurationChange: (Int) -> Unit
 ) {
+    val tier = settings.caregiverTier
+    val showTouchActivation = CaregiverTierPolicy.isVisibleInTier(SettingCardId.TOUCH_ACTIVATION, tier)
+    val showHoverGaze = CaregiverTierPolicy.isVisibleInTier(SettingCardId.HOVER_GAZE_POINTER, tier)
     val expandAdvancedByDefault = CaregiverLockPolicy.isAdvancedExpandedByDefault(settings.caregiverPreset)
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -32,13 +38,15 @@ fun TouchAccessTab(
             title = stringResource(R.string.settings_card_touch_tap),
             isFirstSection = true
         ) {
-            TouchActivationSettingsCard(
-                mode = settings.touchActivationMode,
-                holdDurationMs = settings.touchHoldDurationMs,
-                onModeChange = onTouchActivationModeChange,
-                onHoldDurationChange = onTouchHoldDurationChange
-            )
-            SettingsRowDivider()
+            if (showTouchActivation) {
+                TouchActivationSettingsCard(
+                    mode = settings.touchActivationMode,
+                    holdDurationMs = settings.touchHoldDurationMs,
+                    onModeChange = onTouchActivationModeChange,
+                    onHoldDurationChange = onTouchHoldDurationChange
+                )
+                SettingsRowDivider()
+            }
             SettingsSwitchRow(
                 title = stringResource(R.string.board_speak_on_tap_title),
                 subtitle = stringResource(R.string.board_speak_on_tap_desc),
@@ -47,18 +55,20 @@ fun TouchAccessTab(
             )
         }
 
-        AdvancedSectionAccordion(
-            title = stringResource(R.string.settings_adv_gaze_title),
-            initiallyExpanded = expandAdvancedByDefault
-        ) {
-            HoverGazeSettingsCard(
-                hoverHighlightEnabled = settings.pointerHoverHighlightEnabled,
-                hoverDwellEnabled = settings.hoverDwellActivationEnabled,
-                hoverDwellDurationMs = settings.hoverDwellDurationMs,
-                onHoverHighlightChange = onPointerHoverHighlightChange,
-                onHoverDwellChange = onHoverDwellActivationChange,
-                onHoverDwellDurationChange = onHoverDwellDurationChange
-            )
+        if (showHoverGaze) {
+            AdvancedSectionAccordion(
+                title = stringResource(R.string.settings_adv_gaze_title),
+                initiallyExpanded = expandAdvancedByDefault
+            ) {
+                HoverGazeSettingsCard(
+                    hoverHighlightEnabled = settings.pointerHoverHighlightEnabled,
+                    hoverDwellEnabled = settings.hoverDwellActivationEnabled,
+                    hoverDwellDurationMs = settings.hoverDwellDurationMs,
+                    onHoverHighlightChange = onPointerHoverHighlightChange,
+                    onHoverDwellChange = onHoverDwellActivationChange,
+                    onHoverDwellDurationChange = onHoverDwellDurationChange
+                )
+            }
         }
     }
 }

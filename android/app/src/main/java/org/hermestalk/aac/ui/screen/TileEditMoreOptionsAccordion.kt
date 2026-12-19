@@ -72,6 +72,7 @@ internal fun TileEditMoreOptionsAccordion(
     onSelectCustomColorHex: (String) -> Unit,
     stayInFolder: Boolean,
     onStayInFolderChange: (Boolean) -> Unit,
+    showAdvancedActions: Boolean = true,
     actionType: TileActionType,
     onActionTypeChange: (TileActionType) -> Unit,
     selectedSoundEffect: ExpressiveSoundEffect,
@@ -199,7 +200,7 @@ internal fun TileEditMoreOptionsAccordion(
                         }
                     }
 
-                    if (!target.isFolder) {
+                    if (!target.isFolder && showAdvancedActions) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = stringResource(R.string.tile_action_type_title),

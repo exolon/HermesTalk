@@ -33,6 +33,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -64,20 +65,25 @@ import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.symbols.SymbolPackCatalog
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
+import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverLanguage
 import org.hermestalk.aac.ui.state.CaregiverLocaleHelper
 import org.hermestalk.aac.ui.state.CaregiverLockPolicy
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
+import org.hermestalk.aac.ui.state.CaregiverTierPolicy
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.PagingMode
+import org.hermestalk.aac.ui.state.ScrollSensitivity
+import org.hermestalk.aac.ui.state.SettingCardId
+import org.hermestalk.aac.ui.theme.ScreenFeelPreset
 import org.hermestalk.aac.ui.theme.ThemeMode
 
 /**
- * Boards & Display Caregiver Settings screen:
- * - Boards & Symbols Card: Boards drill-down + Symbol Libraries drill-down.
- * - Layout & Theme Card: Label Position, Grid Navigation, Auto-Return, Modeling Halo,
- *   Appearance (+ OLED True Black), and On-Screen Keyboard.
- * - Advanced / Clinical Accordion: Keyguard-Ready Fixed Geometry.
+ * Boards & Display Caregiver Settings screen (tier-filtered per Q23 / F84 / D02 / D09):
+ * - Tier 1 (First-Time): Starter Boards Manager + Screen Feel (Auto / Crisp White / Soft Off-White / Dark / OLED).
+ * - Tier 2 (Some Experience): + Symbol Libraries, Label Position, 3-Mode Paging + Scroll Sensitivity,
+ *   Auto-Return, Modeling Halo, and Keyboard settings.
+ * - Tier 3 (Experienced / Pro): + Keyguard Fixed Geometry.
  */
 @Composable
 fun BoardsVocabularyTab(
@@ -89,15 +95,21 @@ fun BoardsVocabularyTab(
     onKeyguardFixedGeometryChange: (Boolean) -> Unit,
     onLabelPositionChange: (LabelPosition) -> Unit,
     onPagingModeChange: (PagingMode) -> Unit,
+    onScrollSensitivityChange: (ScrollSensitivity) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
     onModelingHaloChange: (Boolean) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
+    onApplyScreenFeel: (ThemeMode, Boolean) -> Unit,
     onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
     onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
     onKeyboardSpeakOnSpaceChange: (Boolean) -> Unit,
     onKeyboardUppercaseKeycapsChange: (Boolean) -> Unit
 ) {
+    val tier = settings.caregiverTier
+    val showSymbolLibraries = CaregiverTierPolicy.isVisibleInTier(SettingCardId.SYMBOL_LIBRARIES, tier)
+    val showTier2Layout = CaregiverTierPolicy.isVisibleInTier(SettingCardId.GRID_NAVIGATION, tier)
+    val showKeyguard = CaregiverTierPolicy.isVisibleInTier(SettingCardId.KEYGUARD_FIXED_GEOMETRY, tier)
     val installedPackCount = remember(symbolPacks) {
         SymbolPackCatalog.ALL_PACKS.count { symbolPacks.isInstalled(it.packId) }
     }
@@ -116,118 +128,221 @@ fun BoardsVocabularyTab(
                 icon = Icons.Rounded.Dashboard,
                 onClick = onOpenBoardsManager
             )
-            SettingsRowDivider()
-            SettingsNavRow(
-                title = stringResource(R.string.symbols_nav_title),
-                valueSubtitle = stringResource(R.string.symbols_nav_installed_count, installedPackCount),
-                hintSubtitle = stringResource(R.string.symbols_nav_hint),
-                icon = Icons.Rounded.Collections,
-                onClick = onOpenSymbolLibraries
-            )
+            if (showSymbolLibraries) {
+                SettingsRowDivider()
+                SettingsNavRow(
+                    title = stringResource(R.string.symbols_nav_title),
+                    valueSubtitle = stringResource(R.string.symbols_nav_installed_count, installedPackCount),
+                    hintSubtitle = stringResource(R.string.symbols_nav_hint),
+                    icon = Icons.Rounded.Collections,
+                    onClick = onOpenSymbolLibraries
+                )
+            }
         }
 
-        // 2. Layout & Theme Card
+        // 2. Layout & Screen Feel Card
         SettingsSectionCard(
             title = stringResource(R.string.settings_card_layout_theme)
         ) {
-            SettingsSegmentedRow(
-                title = stringResource(R.string.board_label_position_title),
-                options = listOf(
-                    stringResource(R.string.board_label_below) to (settings.labelPosition == LabelPosition.BELOW),
-                    stringResource(R.string.board_label_above) to (settings.labelPosition == LabelPosition.ABOVE)
-                ),
-                onOptionSelected = { idx ->
-                    onLabelPositionChange(if (idx == 0) LabelPosition.BELOW else LabelPosition.ABOVE)
-                }
-            )
-            SettingsRowDivider()
-            SettingsSegmentedRow(
-                title = stringResource(R.string.board_paging_title),
-                options = listOf(
-                    stringResource(R.string.board_paging_snap) to (settings.pagingMode == PagingMode.VERTICAL_SNAP),
-                    stringResource(R.string.board_paging_scroll) to (settings.pagingMode == PagingMode.VERTICAL_SCROLL)
-                ),
-                onOptionSelected = { idx ->
-                    onPagingModeChange(if (idx == 0) PagingMode.VERTICAL_SNAP else PagingMode.VERTICAL_SCROLL)
-                }
-            )
-            SettingsRowDivider()
-            SettingsSwitchRow(
-                title = stringResource(R.string.board_auto_return_title),
-                subtitle = stringResource(R.string.board_auto_return_desc),
-                checked = settings.autoReturnEnabled,
-                onCheckedChange = onAutoReturnChange
-            )
-            SettingsRowDivider()
-            SettingsSwitchRow(
-                title = stringResource(R.string.board_modeling_halo_title),
-                subtitle = stringResource(R.string.board_modeling_halo_desc),
-                checked = settings.modelingHaloEnabled,
-                onCheckedChange = onModelingHaloChange
-            )
-            SettingsRowDivider()
             AppearanceThemeSettingsCard(
                 themeMode = settings.themeMode,
-                onThemeModeChange = onThemeModeChange
+                oledTrueBlack = settings.oledTrueBlack,
+                onThemeModeChange = onThemeModeChange,
+                onOledTrueBlackChange = onOledTrueBlackChange,
+                onApplyScreenFeel = onApplyScreenFeel
             )
-            if (settings.themeMode != ThemeMode.LIGHT) {
+            if (showTier2Layout) {
+                SettingsRowDivider()
+                SettingsSegmentedRow(
+                    title = stringResource(R.string.board_label_position_title),
+                    options = listOf(
+                        stringResource(R.string.board_label_below) to (settings.labelPosition == LabelPosition.BELOW),
+                        stringResource(R.string.board_label_above) to (settings.labelPosition == LabelPosition.ABOVE)
+                    ),
+                    onOptionSelected = { idx ->
+                        onLabelPositionChange(if (idx == 0) LabelPosition.BELOW else LabelPosition.ABOVE)
+                    }
+                )
+                SettingsRowDivider()
+                GridPagingModeSettingsRow(
+                    pagingMode = settings.pagingMode,
+                    onPagingModeChange = onPagingModeChange
+                )
+                if (settings.pagingMode != PagingMode.OFF_LOCKED_PAGE_1) {
+                    SettingsRowDivider()
+                    ScrollSensitivitySettingsRow(
+                        sensitivity = settings.scrollSensitivity,
+                        onSensitivityChange = onScrollSensitivityChange
+                    )
+                }
                 SettingsRowDivider()
                 SettingsSwitchRow(
-                    title = stringResource(R.string.board_theme_oled_title),
-                    subtitle = stringResource(R.string.board_theme_oled_desc),
-                    checked = settings.oledTrueBlack,
-                    onCheckedChange = onOledTrueBlackChange
+                    title = stringResource(R.string.board_auto_return_title),
+                    subtitle = stringResource(R.string.board_auto_return_desc),
+                    checked = settings.autoReturnEnabled,
+                    onCheckedChange = onAutoReturnChange
+                )
+                SettingsRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.board_modeling_halo_title),
+                    subtitle = stringResource(R.string.board_modeling_halo_desc),
+                    checked = settings.modelingHaloEnabled,
+                    onCheckedChange = onModelingHaloChange
+                )
+                SettingsRowDivider()
+                SettingsSegmentedRow(
+                    title = stringResource(R.string.board_keyboard_layout_title),
+                    options = listOf(
+                        "QWERTY" to (settings.keyboardLayout == GreekKeyboardLayout.QWERTY),
+                        "ΑΒΓ (ABC)" to (settings.keyboardLayout == GreekKeyboardLayout.ABC)
+                    ),
+                    onOptionSelected = { idx ->
+                        onKeyboardLayoutChange(if (idx == 0) GreekKeyboardLayout.QWERTY else GreekKeyboardLayout.ABC)
+                    }
+                )
+                SettingsRowDivider()
+                SettingsSegmentedRow(
+                    title = stringResource(R.string.board_keyboard_mode_title),
+                    options = listOf(
+                        stringResource(R.string.keyboard_mode_typing_short) to (settings.keyboardMode == GreekKeyboardMode.TYPING),
+                        stringResource(R.string.keyboard_mode_learning_short) to (settings.keyboardMode == GreekKeyboardMode.LEARNING)
+                    ),
+                    onOptionSelected = { idx ->
+                        onKeyboardModeChange(if (idx == 0) GreekKeyboardMode.TYPING else GreekKeyboardMode.LEARNING)
+                    }
+                )
+                SettingsRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.board_keyboard_speak_space_title),
+                    subtitle = stringResource(R.string.board_keyboard_speak_space_desc),
+                    checked = settings.keyboardSpeakWordOnSpace,
+                    onCheckedChange = onKeyboardSpeakOnSpaceChange
+                )
+                SettingsRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.board_keyboard_uppercase_title),
+                    subtitle = stringResource(R.string.board_keyboard_uppercase_desc),
+                    checked = settings.keyboardUppercaseKeycaps,
+                    onCheckedChange = onKeyboardUppercaseKeycapsChange
                 )
             }
-            SettingsRowDivider()
-            SettingsSegmentedRow(
-                title = stringResource(R.string.board_keyboard_layout_title),
-                options = listOf(
-                    "QWERTY" to (settings.keyboardLayout == GreekKeyboardLayout.QWERTY),
-                    "ΑΒΓ (ABC)" to (settings.keyboardLayout == GreekKeyboardLayout.ABC)
-                ),
-                onOptionSelected = { idx ->
-                    onKeyboardLayoutChange(if (idx == 0) GreekKeyboardLayout.QWERTY else GreekKeyboardLayout.ABC)
-                }
-            )
-            SettingsRowDivider()
-            SettingsSegmentedRow(
-                title = stringResource(R.string.board_keyboard_mode_title),
-                options = listOf(
-                    stringResource(R.string.keyboard_mode_typing_short) to (settings.keyboardMode == GreekKeyboardMode.TYPING),
-                    stringResource(R.string.keyboard_mode_learning_short) to (settings.keyboardMode == GreekKeyboardMode.LEARNING)
-                ),
-                onOptionSelected = { idx ->
-                    onKeyboardModeChange(if (idx == 0) GreekKeyboardMode.TYPING else GreekKeyboardMode.LEARNING)
-                }
-            )
-            SettingsRowDivider()
-            SettingsSwitchRow(
-                title = stringResource(R.string.board_keyboard_speak_space_title),
-                subtitle = stringResource(R.string.board_keyboard_speak_space_desc),
-                checked = settings.keyboardSpeakWordOnSpace,
-                onCheckedChange = onKeyboardSpeakOnSpaceChange
-            )
-            SettingsRowDivider()
-            SettingsSwitchRow(
-                title = stringResource(R.string.board_keyboard_uppercase_title),
-                subtitle = stringResource(R.string.board_keyboard_uppercase_desc),
-                checked = settings.keyboardUppercaseKeycaps,
-                onCheckedChange = onKeyboardUppercaseKeycapsChange
-            )
         }
 
-        // 3. Advanced / Clinical Accordion: Keyguard-Ready Fixed Geometry (duplicate tip removed)
-        AdvancedSectionAccordion(
-            title = stringResource(R.string.settings_adv_keyguard_title),
-            initiallyExpanded = expandAdvancedByDefault
-        ) {
-            SettingsSwitchRow(
-                title = stringResource(R.string.board_keyguard_fixed_title),
-                subtitle = stringResource(R.string.board_keyguard_fixed_desc),
-                checked = settings.keyguardFixedGeometry,
-                onCheckedChange = onKeyguardFixedGeometryChange
+        // 3. Tier 3 (Experienced / Pro): Keyguard-Ready Fixed Geometry
+        if (showKeyguard) {
+            AdvancedSectionAccordion(
+                title = stringResource(R.string.settings_adv_keyguard_title),
+                initiallyExpanded = expandAdvancedByDefault
+            ) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.board_keyguard_fixed_title),
+                    subtitle = stringResource(R.string.board_keyguard_fixed_desc),
+                    checked = settings.keyguardFixedGeometry,
+                    onCheckedChange = onKeyguardFixedGeometryChange
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun GridPagingModeSettingsRow(
+    pagingMode: PagingMode,
+    onPagingModeChange: (PagingMode) -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Text(
+            text = stringResource(R.string.board_paging_title),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(
+                when (pagingMode) {
+                    PagingMode.VERTICAL_SNAP -> R.string.board_paging_snap_desc
+                    PagingMode.VERTICAL_SCROLL -> R.string.board_paging_scroll_desc
+                    PagingMode.OFF_LOCKED_PAGE_1 -> R.string.board_paging_off_desc
+                }
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            val options = listOf(
+                PagingMode.VERTICAL_SNAP to R.string.board_paging_snap,
+                PagingMode.VERTICAL_SCROLL to R.string.board_paging_scroll,
+                PagingMode.OFF_LOCKED_PAGE_1 to R.string.board_paging_off
             )
+            options.forEachIndexed { idx, (mode, labelRes) ->
+                SegmentedButton(
+                    selected = pagingMode == mode,
+                    onClick = { onPagingModeChange(mode) },
+                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                    icon = {}
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ScrollSensitivitySettingsRow(
+    sensitivity: ScrollSensitivity,
+    onSensitivityChange: (ScrollSensitivity) -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Text(
+            text = stringResource(R.string.board_scroll_sensitivity_title),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(
+                when (sensitivity) {
+                    ScrollSensitivity.LOW -> R.string.board_scroll_sensitivity_low_desc
+                    ScrollSensitivity.STANDARD -> R.string.board_scroll_sensitivity_standard_desc
+                    ScrollSensitivity.HIGH -> R.string.board_scroll_sensitivity_high_desc
+                }
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            val options = listOf(
+                ScrollSensitivity.LOW to R.string.board_scroll_sensitivity_low,
+                ScrollSensitivity.STANDARD to R.string.board_scroll_sensitivity_standard,
+                ScrollSensitivity.HIGH to R.string.board_scroll_sensitivity_high
+            )
+            options.forEachIndexed { idx, (value, labelRes) ->
+                SegmentedButton(
+                    selected = sensitivity == value,
+                    onClick = { onSensitivityChange(value) },
+                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                    icon = {}
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }
@@ -404,11 +519,17 @@ internal fun CaregiverAutoRelockSettingsCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AppearanceThemeSettingsCard(
     themeMode: ThemeMode,
+    oledTrueBlack: Boolean = false,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onOledTrueBlackChange: (Boolean) -> Unit = {},
+    onApplyScreenFeel: (ThemeMode, Boolean) -> Unit = { mode, oled ->
+        onThemeModeChange(mode)
+        onOledTrueBlackChange(oled)
+    },
     @StringRes tabBadgeRes: Int? = null,
     onJumpToTab: (() -> Unit)? = null
 ) {
@@ -418,28 +539,41 @@ internal fun AppearanceThemeSettingsCard(
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface
         )
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            val themeOptions = listOf(
-                ThemeMode.AUTO to R.string.board_theme_auto,
-                ThemeMode.LIGHT to R.string.board_theme_light,
-                ThemeMode.DARK to R.string.board_theme_dark
+        Text(
+            text = stringResource(R.string.board_theme_screen_feel_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            FilterChip(
+                selected = themeMode == ThemeMode.AUTO,
+                onClick = { onApplyScreenFeel(ThemeMode.AUTO, oledTrueBlack) },
+                label = { Text(stringResource(R.string.board_theme_auto)) }
             )
-            themeOptions.forEachIndexed { idx, (mode, labelRes) ->
-                SegmentedButton(
-                    selected = themeMode == mode,
-                    onClick = { onThemeModeChange(mode) },
-                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = themeOptions.size)
-                ) {
-                    Text(
-                        text = stringResource(labelRes),
-                        style = MaterialTheme.typography.labelMedium,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        softWrap = true,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+            FilterChip(
+                selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.CRISP_WHITE,
+                onClick = { onApplyScreenFeel(ThemeMode.LIGHT, false) },
+                label = { Text(stringResource(R.string.board_theme_crisp_white)) }
+            )
+            FilterChip(
+                selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.SOFT_OFF_WHITE,
+                onClick = { onApplyScreenFeel(ThemeMode.SOFT_LIGHT, false) },
+                label = { Text(stringResource(R.string.board_theme_soft_off_white)) }
+            )
+            FilterChip(
+                selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.DARK,
+                onClick = { onApplyScreenFeel(ThemeMode.DARK, false) },
+                label = { Text(stringResource(R.string.board_theme_dark)) }
+            )
+            FilterChip(
+                selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.OLED_BLACK,
+                onClick = { onApplyScreenFeel(ThemeMode.DARK, true) },
+                label = { Text(stringResource(R.string.board_theme_oled_short)) }
+            )
         }
     }
 }

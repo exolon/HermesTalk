@@ -107,9 +107,9 @@ object CaregiverLockPolicy {
         lockState.topBarUiState == TopBarLockUiState.HOLD_TO_UNLOCK
 
     /**
-     * Pure JVM policy mapping Caregiver Preset Tier (`beginner` | `growing` | `therapist`)
+     * Pure JVM policy mapping Caregiver Experience Tier (or legacy preset key)
      * to whether Advanced / Clinical accordions start expanded by default.
      */
     fun isAdvancedExpandedByDefault(caregiverPreset: String): Boolean =
-        caregiverPreset.trim().equals("therapist", ignoreCase = true)
+        CaregiverExperienceTier.fromPersisted(caregiverPreset) == CaregiverExperienceTier.EXPERIENCED
 }

@@ -44,9 +44,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
+import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
+import org.hermestalk.aac.ui.state.CaregiverTierPolicy
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
+import org.hermestalk.aac.ui.theme.LocalSoftLightTheme
+import org.hermestalk.aac.ui.theme.SoftLightSurface
 
 internal data class SettingsNavItem(
     val tab: CaregiverSettingsTab,
@@ -159,6 +163,7 @@ internal fun SettingsPillSearchBar(
     val containerColor = when {
         isOled -> SettingsOledPalette.SelectedPill
         LocalIsDarkTheme.current -> MaterialTheme.colorScheme.surfaceContainerLow
+        LocalSoftLightTheme.current -> SoftLightSurface
         else -> Color(0xFFFFFFFF)
     }
     val unfocusedBorder = settingsGroupedCardBorderColor()
@@ -209,6 +214,7 @@ internal fun SettingsPillSearchBar(
 @Composable
 internal fun TwoPaneCategoryList(
     selectedTab: CaregiverSettingsTab,
+    activeTier: CaregiverExperienceTier,
     isSearchActive: Boolean,
     showIconBadges: Boolean,
     subtitles: SettingsCategorySubtitles,
@@ -217,12 +223,15 @@ internal fun TwoPaneCategoryList(
 ) {
     val isDark = LocalIsDarkTheme.current
     val isOled = LocalOledTrueBlack.current
+    val visibleItems = SETTINGS_NAV_ITEMS.filter {
+        CaregiverTierPolicy.isTabVisibleInTier(it.tab, activeTier)
+    }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = modifier.fillMaxWidth()
     ) {
-        SETTINGS_NAV_ITEMS.forEach { item ->
+        visibleItems.forEach { item ->
             val isSelected = !isSearchActive && selectedTab == item.tab
             val label = stringResource(item.labelRes)
             val liveSub = subtitles.subtitleFor(item.tab)
@@ -300,12 +309,16 @@ internal fun TwoPaneCategoryList(
  */
 @Composable
 internal fun CompactCategoryDrillDownList(
+    activeTier: CaregiverExperienceTier,
     showIconBadges: Boolean,
     subtitles: SettingsCategorySubtitles,
     onSelectTab: (CaregiverSettingsTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
+    val visibleItems = SETTINGS_NAV_ITEMS.filter {
+        CaregiverTierPolicy.isTabVisibleInTier(it.tab, activeTier)
+    }
 
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -314,7 +327,7 @@ internal fun CompactCategoryDrillDownList(
         modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            SETTINGS_NAV_ITEMS.forEachIndexed { index, item ->
+            visibleItems.forEachIndexed { index, item ->
                 if (index > 0) SettingsRowDivider()
                 val label = stringResource(item.labelRes)
                 val liveSub = subtitles.subtitleFor(item.tab)

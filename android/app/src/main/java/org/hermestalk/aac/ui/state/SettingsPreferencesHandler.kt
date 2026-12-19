@@ -26,8 +26,15 @@ internal class SettingsPreferencesHandler(
     private val ttsSpeaker: TtsSpeaker,
     private val saveProfile: suspend (UserProfile) -> Unit
 ) {
-    fun setPagingMode(mode: PagingMode) =
-        uiState.update { it.copy(settings = it.settings.copy(pagingMode = mode)) }
+    fun setPagingMode(mode: PagingMode) = persistProfileUpdate(
+        transformProfile = { it.copy(pagingMode = mode.persistedValue) },
+        transformState = { it.copy(settings = it.settings.copy(pagingMode = mode)) }
+    )
+
+    fun setScrollSensitivity(sensitivity: ScrollSensitivity) = persistProfileUpdate(
+        transformProfile = { it.copy(scrollSensitivity = sensitivity.persistedValue) },
+        transformState = { it.copy(settings = it.settings.copy(scrollSensitivity = sensitivity)) }
+    )
 
     fun setLabelPosition(position: LabelPosition) =
         uiState.update { it.copy(settings = it.settings.copy(labelPosition = position)) }
@@ -48,15 +55,47 @@ internal class SettingsPreferencesHandler(
         transformState = { it.copy(settings = it.settings.copy(oledTrueBlack = enabled)) }
     )
 
-    fun setCaregiverPreset(preset: String) {
-        val safePreset = when (preset.lowercase()) {
-            "growing" -> "growing"
-            "therapist" -> "therapist"
-            else -> "beginner"
+    fun applyScreenFeel(themeMode: ThemeMode, oledTrueBlack: Boolean) = persistProfileUpdate(
+        transformProfile = {
+            it.copy(
+                themeMode = themeMode.persistedValue,
+                legacyDarkTheme = null,
+                oledTrueBlack = oledTrueBlack
+            )
+        },
+        transformState = {
+            it.copy(
+                settings = it.settings.copy(
+                    themeMode = themeMode,
+                    oledTrueBlack = oledTrueBlack
+                )
+            )
         }
+    )
+
+    fun setCaregiverPreset(preset: String) {
+        val safeTier = CaregiverExperienceTier.fromPersisted(preset)
+        setCaregiverExperienceTier(safeTier)
+    }
+
+    /**
+     * Non-destructive tier switch (Q23 / F84): updates ONLY the displayed settings tier
+     * and redirects the active settings tab only if that tab is hidden in the target tier.
+     * Never resets or disables any feature the user already enabled.
+     */
+    fun setCaregiverExperienceTier(tier: CaregiverExperienceTier) {
         persistProfileUpdate(
-            transformProfile = { it.copy(caregiverPreset = safePreset) },
-            transformState = { it.copy(settings = it.settings.copy(caregiverPreset = safePreset)) }
+            transformProfile = { it.copy(caregiverPreset = tier.persistedValue) },
+            transformState = { state ->
+                val safeTab = CaregiverTierPolicy.resolveVisibleTab(
+                    currentTab = state.caregiverSettingsTab,
+                    activeTier = tier
+                )
+                state.copy(
+                    caregiverSettingsTab = safeTab,
+                    settings = state.settings.copy(caregiverPreset = tier.persistedValue)
+                )
+            }
         )
     }
 

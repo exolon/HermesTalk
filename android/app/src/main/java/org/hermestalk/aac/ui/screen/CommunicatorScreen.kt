@@ -122,6 +122,7 @@ import org.hermestalk.aac.ui.components.TouchActivationConfig
 import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.components.rememberDeviceAlertStatus
 import org.hermestalk.aac.ui.screen.settings.CaregiverSettingsScreen
+import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverLockPolicy
 import org.hermestalk.aac.ui.state.CaregiverLockState
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
@@ -130,6 +131,7 @@ import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.MessageStripHoldPolicy
 import org.hermestalk.aac.ui.state.PagingMode
+import org.hermestalk.aac.ui.state.ScrollSensitivity
 import org.hermestalk.aac.ui.state.StripItem
 import org.hermestalk.aac.ui.state.TopBarLockUiState
 import org.hermestalk.aac.ui.state.rememberSystemReducedMotion
@@ -226,13 +228,20 @@ fun CommunicatorScreen(
     onCancelSymbolPackDownload: (String) -> Unit,
     onDeleteSymbolPack: (String) -> Unit,
     onPagingModeChange: (PagingMode) -> Unit,
+    onScrollSensitivityChange: (ScrollSensitivity) -> Unit = {},
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
     onModelingHaloChange: (Boolean) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
+    onApplyScreenFeel: (ThemeMode, Boolean) -> Unit = { mode, oled ->
+        onThemeModeChange(mode)
+        onOledTrueBlackChange(oled)
+    },
     onCaregiverPresetChange: (String) -> Unit = {},
+    onCaregiverExperienceTierChange: (CaregiverExperienceTier) -> Unit = { onCaregiverPresetChange(it.persistedValue) },
+    onStartBackgroundNeuralVoiceFromOnboarding: (packId: String, voiceId: String) -> Unit = { _, _ -> },
     onFullScreenChange: (Boolean) -> Unit,
     onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
     onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
@@ -780,6 +789,7 @@ fun CommunicatorScreen(
                                         styleCatalog = boardset.styles,
                                         boardsetDir = boardset.boardsetDir,
                                         pagingMode = uiState.settings.pagingMode,
+                                        scrollSensitivity = uiState.settings.scrollSensitivity,
                                         globalLabelPosition = uiState.settings.labelPosition,
                                         onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
                                         onNavigateBack = onNavigateBack,
@@ -891,6 +901,7 @@ fun CommunicatorScreen(
                                         styleCatalog = boardset.styles,
                                         boardsetDir = boardset.boardsetDir,
                                         pagingMode = uiState.settings.pagingMode,
+                                        scrollSensitivity = uiState.settings.scrollSensitivity,
                                         globalLabelPosition = uiState.settings.labelPosition,
                                         onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
                                         onNavigateBack = onNavigateBack,
@@ -973,6 +984,7 @@ fun CommunicatorScreen(
                                         styleCatalog = boardset.styles,
                                         boardsetDir = boardset.boardsetDir,
                                         pagingMode = uiState.settings.pagingMode,
+                                        scrollSensitivity = uiState.settings.scrollSensitivity,
                                         globalLabelPosition = uiState.settings.labelPosition,
                                         onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
                                         onNavigateBack = onNavigateBack,
@@ -1022,6 +1034,7 @@ fun CommunicatorScreen(
                 items = uiState.stripState.items,
                 composingWord = activeComposingWord,
                 isSpeaking = uiState.isSpeaking,
+                activeSpokenWordIndex = uiState.activeSpokenWordIndex,
                 onReplay = effectiveReplayFlipBanner,
                 onStopSpeaking = onStopSpeaking,
                 onDismiss = onDismissFlipBanner
@@ -1110,6 +1123,7 @@ fun CommunicatorScreen(
                 onUndoBatchSymbolApply = onUndoBatchSymbolApply,
                 onDismissBatchApplySummary = onDismissBatchApplySummary,
                 onPagingModeChange = onPagingModeChange,
+                onScrollSensitivityChange = onScrollSensitivityChange,
                 onLabelPositionChange = onLabelPositionChange,
                 onSpeakOnTapChange = onSpeakOnTapChange,
                 onAutoReturnChange = onAutoReturnChange,
@@ -1120,6 +1134,7 @@ fun CommunicatorScreen(
                 onPrivateModeChange = onPrivateModeChange,
                 onThemeModeChange = onThemeModeChange,
                 onOledTrueBlackChange = onOledTrueBlackChange,
+                onApplyScreenFeel = onApplyScreenFeel,
                 onCaregiverPresetChange = onCaregiverPresetChange,
                 onFullScreenChange = onFullScreenChange,
                 onKeyboardLayoutChange = onKeyboardLayoutChange,
@@ -1216,6 +1231,7 @@ fun CommunicatorScreen(
                 boardsetDir = boardset?.boardsetDir,
                 symbolOverride = editOverride,
                 inlineSymbolSuggestions = uiState.tileEditInlineSymbols,
+                caregiverTier = uiState.settings.caregiverTier,
                 isRecordingAudio = isRecordingTileAudio,
                 micPermissionDenied = micPermissionDenied,
                 onStartVoiceRecording = onStartTileVoiceRecording,
@@ -1265,9 +1281,20 @@ fun CommunicatorScreen(
         if (uiState.isOnboardingOpen && boardset != null) {
             OnboardingWizardDialog(
                 currentStarterId = boardset.profile.activeStarterId,
+                activeTier = uiState.settings.caregiverTier,
+                requireCaregiverLock = uiState.settings.requireCaregiverLock,
+                themeMode = uiState.settings.themeMode,
+                oledTrueBlack = uiState.settings.oledTrueBlack,
                 voiceStatus = uiState.voiceStatus,
+                pocketGreekPackState = uiState.pocketPackState,
+                pocketEnglishPackState = uiState.pocketEnglishPackState,
+                isPocketRamEligible = uiState.isPocketRamEligible,
                 personalDrafts = uiState.onboardingPersonalDrafts,
                 boardsetDir = boardset.boardsetDir,
+                onSelectCaregiverTier = onCaregiverExperienceTierChange,
+                onRequireCaregiverLockChange = onRequireCaregiverLockChange,
+                onApplyScreenFeel = onApplyScreenFeel,
+                onStartBackgroundNeuralVoice = onStartBackgroundNeuralVoiceFromOnboarding,
                 onSelectStarterLevel = onSelectOnboardingStarterLevel,
                 onTestOnboardingVoice = onTestOnboardingVoice,
                 onRestoreBackupFromOnboarding = onRestoreBackupFromOnboarding,

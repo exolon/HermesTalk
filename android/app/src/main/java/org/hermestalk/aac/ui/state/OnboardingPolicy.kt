@@ -1,18 +1,64 @@
 package org.hermestalk.aac.ui.state
 
+import org.hermestalk.aac.audio.SpeechEngineId
+import org.hermestalk.aac.audio.VoicePackCatalog
+
 /**
- * Pure first-run Setup Wizard visibility & language-sample policy (F38 / U01 / U08).
+ * Who is communicating (Step 1 of Setup Wizard, mirrored 1:1 to `requireCaregiverLock`, F72 / Q30):
+ * - [CHILD]: Default. Keeps the 2-second Caregiver Lock ON.
+ * - [INDEPENDENT_ADULT]: Turns Caregiver Lock OFF while keeping outbound web links confirmation-gated.
+ */
+enum class OnboardingCommunicatorRole(val requireCaregiverLock: Boolean) {
+    CHILD(requireCaregiverLock = true),
+    INDEPENDENT_ADULT(requireCaregiverLock = false);
+
+    companion object {
+        fun fromRequireLock(requireCaregiverLock: Boolean): OnboardingCommunicatorRole =
+            if (requireCaregiverLock) CHILD else INDEPENDENT_ADULT
+    }
+}
+
+/**
+ * Non-blocking Step 2 voice upgrade choice (F38 / F82).
+ */
+enum class OnboardingVoiceUpgradeChoice {
+    KEEP_SYSTEM,
+    BACKGROUND_NEURAL
+}
+
+enum class OnboardingVoiceGender {
+    FEMALE,
+    MALE
+}
+
+data class OnboardingNeuralPlan(
+    val packId: String,
+    val voiceId: String,
+    val approxSizeMb: Int,
+    val showSoftRamWarning: Boolean
+)
+
+/**
+ * Pure first-run Setup Wizard visibility, step-count, role-lock, and neural voice download policy (F38 / U01 / U08).
  *
- * - Compressed to 3 plain-language steps (Language & Voice -> Board Size -> Optional 3-Tile Personalization).
+ * - 4 fast, skippable steps mirrored 1:1 in Caregiver Settings (zero wizard-only state):
+ *   1. Language, Caregiver Experience Tier & Who is Communicating (Child / Independent Adult)
+ *   2. Live Voice Check & optional non-blocking background neural voice download (Wi-Fi)
+ *   3. Board Size (3x3 / 4x5 / 5x6) + Restore .obz + Screen Feel (Crisp White / Soft Off-White / Dark / OLED)
+ *   4. Optional 3-Tile Personalization (Name, Food, Toy) -> live board
  * - Fresh installs create `UserProfile(onboardingCompleted = false)` -> wizard opens once on launch.
- * - Existing users upgrading from prior versions have `onboardingCompleted = true` -> never interrupts upgrades.
- * - Caregivers can re-open the wizard anytime from Caregiver Settings -> App & Guide.
+ * - Existing users upgrading from prior versions have `onboardingCompleted = true` -> never interrupts upgrades (T53).
  */
 object OnboardingPolicy {
 
-    const val TOTAL_STEPS: Int = 3
+    const val TOTAL_STEPS: Int = 4
     const val VOICE_CHECK_SAMPLE_EL = "Γεια σου! Είμαι έτοιμος να μιλήσω."
     const val VOICE_CHECK_SAMPLE_EN = "Hello! I am ready to talk."
+
+    const val GREEK_NEURAL_FEMALE_VOICE_ID = "athina"
+    const val GREEK_NEURAL_MALE_VOICE_ID = "kostas"
+    const val ENGLISH_NEURAL_FEMALE_VOICE_ID = "fantine"
+    const val ENGLISH_NEURAL_MALE_VOICE_ID = "alba"
 
     fun sampleForLanguage(isEnglish: Boolean): String =
         if (isEnglish) VOICE_CHECK_SAMPLE_EN else VOICE_CHECK_SAMPLE_EL
@@ -21,4 +67,32 @@ object OnboardingPolicy {
         onboardingCompleted: Boolean,
         hasExistingBoardset: Boolean = true
     ): Boolean = !onboardingCompleted && !hasExistingBoardset || !onboardingCompleted
+
+    fun resolveBackgroundNeuralPlan(
+        isEnglish: Boolean,
+        gender: OnboardingVoiceGender,
+        isPocketRamEligible: Boolean
+    ): OnboardingNeuralPlan = if (isEnglish) {
+        OnboardingNeuralPlan(
+            packId = SpeechEngineId.POCKET_ENGLISH,
+            voiceId = if (gender == OnboardingVoiceGender.FEMALE) {
+                ENGLISH_NEURAL_FEMALE_VOICE_ID
+            } else {
+                ENGLISH_NEURAL_MALE_VOICE_ID
+            },
+            approxSizeMb = VoicePackCatalog.POCKET_ENGLISH_PACK.approxSizeMb,
+            showSoftRamWarning = !isPocketRamEligible
+        )
+    } else {
+        OnboardingNeuralPlan(
+            packId = SpeechEngineId.POCKET_GREEK,
+            voiceId = if (gender == OnboardingVoiceGender.FEMALE) {
+                GREEK_NEURAL_FEMALE_VOICE_ID
+            } else {
+                GREEK_NEURAL_MALE_VOICE_ID
+            },
+            approxSizeMb = VoicePackCatalog.POCKET_GREEK_PACK.approxSizeMb,
+            showSoftRamWarning = !isPocketRamEligible
+        )
+    }
 }

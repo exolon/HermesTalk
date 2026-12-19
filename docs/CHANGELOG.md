@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-19 (Build 37)
+
+### Added
+- **Three Caregiver Experience Tiers & Search-Through Discovery (`Q23`, `F84`, `U17`, `CaregiverExperienceTier`, `CaregiverTierPolicy`, `CaregiverTierSwitcherBar`, `CaregiverSettingsScreen`, `SettingsSearchResultsList`):** Replaced legacy presets with three explicit Caregiver Experience Tiers (`First-Time User` / `Πρώτη φορά`, `Some AAC Experience` / `Κάποια εμπειρία`, `Experienced / Professional` / `Έμπειρος / Επαγγελματίας`), completely decoupled from board grid size, controlled via a persistent top-of-Settings switcher on both tablet two-pane and phone single-pane layouts with zero side effects on active user features. Cross-tab bilingual Settings Search (`F68`) continues indexing every setting across all tiers and surfaces a 1-tap upgrade pill (`Available in Some Experience / Experienced — Switch`) that switches tiers non-destructively and navigates directly to the target setting.
+- **Soft Off-White Low-Glare Surface (`D09` prep, `Color`, `Theme`, `BoardDisplayTab`, `SettingsSectionComponents`, `OnboardingStep3BoardAndTheme`):** Added a calm **Soft Off-White / Warm Cream** light surface (`#F7F4EC` canvas, `#EFECE3` elevated surface, dark charcoal text) alongside Crisp White, Dark, and True Black OLED, mirrored 1:1 between Caregiver Settings and the Setup Wizard.
+- **Athena's Paging Controls, Scroll Sensitivity & Upgraded Snap-Paging Indicator (`D02`, `PagingGesturePolicy`, `FringePageIndicatorRail`, `FringeGridPane`, `BoardDisplayTab`, `UserProfile`):** Upgraded fringe-grid paging to 3 persisted modes (**Snap-Paging**, **Continuous Vertical Scroll**, and **Off / Lock to Page 1**, which disables swiping on the live board without deleting Page 2+ tiles while keeping all pages editable in Edit Mode), added a 3-step **Swipe & Scroll Sensitivity** control (**Low / Deliberate**, **Standard**, **High / Light**) wired into both Snap-Paging thresholds and Continuous Scroll touch slop/resistance, and upgraded multi-page Snap-Paging with a high-contrast `1 / N` counter pill, distinct active/inactive dots, and a calm Reduced-Motion-aware page-change pulse.
+
+### Changed
+- **Refreshed 4-Step First-Run Setup Wizard (`F38`, `U01`, `U08`, `OnboardingPolicy`, `OnboardingWizardDialog`, `OnboardingStep1LanguageTier`, `OnboardingStep2VoiceCheck`, `OnboardingStep3BoardAndTheme`):** Updated onboarding into 4 fast, skippable steps mirrored 1:1 in Settings (1. Language, Caregiver Experience Tier, and Child vs. Independent Adult lock mode; 2. Live voice check + conditional offline TTS installer + non-blocking background neural voice download with Female/Male choice, exact pack size, and `F82` soft RAM warning; 3. Visual starter grid picker `3×3`/`4×5`/`5×6` + `.obz` restore + Screen Feel chips; 4. Optional 3-tile personalization), while preserving automatic onboarding skip on upgrades (`T53`).
+
+### Fixed
+- **180° Partner Flip Control Orientation & Placement (`T115`, `F24`, `F54`, `FlippedBannerOverlay`, `CommunicatorScreen`):** Fixed the 180° partner banner so ONLY the large partner-facing message card (including live spoken-word highlight) rotates 180°, keeping **Stop**, **Speak**, and **Rotate Back** upright (`0°`) anchored along the user's bottom edge with `navigationBarsPadding` and `displayCutoutPadding` across both Typing Mode and the main Message Strip while keeping the keyboard and typed + symbol buffer intact on return.
+
 ## [1.7.1] - 2026-12-18 (Build 36)
 
 ### Added

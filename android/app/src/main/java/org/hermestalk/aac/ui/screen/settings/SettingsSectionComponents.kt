@@ -50,15 +50,19 @@ import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
+import org.hermestalk.aac.ui.theme.LocalSoftLightTheme
+import org.hermestalk.aac.ui.theme.SoftLightCanvasBackground
+import org.hermestalk.aac.ui.theme.SoftLightSurface
 
 /**
  * Calibrated page canvas behind grouped [SettingsSectionCard] surfaces so cards pop cleanly
- * against a subtly tinted backdrop in Light, Dark, and OLED True Black themes.
+ * against a subtly tinted backdrop in Crisp Light, Soft Off-White, Dark, and OLED True Black themes.
  */
 @Composable
 internal fun settingsGroupedPageCanvasColor(): Color = when {
     LocalOledTrueBlack.current -> SettingsOledPalette.Canvas
     LocalIsDarkTheme.current -> Color(0xFF0E1218)
+    LocalSoftLightTheme.current -> SoftLightCanvasBackground
     else -> Color(0xFFF3F6FA)
 }
 
@@ -66,6 +70,7 @@ internal fun settingsGroupedPageCanvasColor(): Color = when {
 internal fun settingsGroupedCardSurfaceColor(): Color = when {
     LocalOledTrueBlack.current -> SettingsOledPalette.Container
     LocalIsDarkTheme.current -> MaterialTheme.colorScheme.surfaceContainerLow
+    LocalSoftLightTheme.current -> SoftLightSurface
     else -> Color(0xFFFFFFFF)
 }
 
