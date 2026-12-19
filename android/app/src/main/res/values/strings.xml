@@ -886,7 +886,8 @@
     <string name="onboarding_personal_pick_photo_cd">Choose photo from gallery</string>
     <string name="onboarding_personal_clear_photo_cd">Remove selected photo</string>
     <string name="onboarding_skip_and_start">Skip &amp; Start Talking</string>
-    <string name="onboarding_save_and_start">Save &amp; Start Talking</string>
+    <string name="onboarding_save_and_start">Save &amp; Start</string>
+    <string name="onboarding_finish_start">Finish &amp; Start</string>
 
     <string name="empty_board_add_first_word">Add First Word</string>
     <string name="history_empty_back_to_board">Back to Board</string>

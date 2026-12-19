@@ -887,6 +887,7 @@
     <string name="onboarding_personal_clear_photo_cd">Αφαίρεση φωτογραφίας</string>
     <string name="onboarding_skip_and_start">Παράλειψη &amp; Έναρξη</string>
     <string name="onboarding_save_and_start">Αποθήκευση &amp; Έναρξη</string>
+    <string name="onboarding_finish_start">Τέλος &amp; Έναρξη</string>
 
     <string name="empty_board_add_first_word">Προσθήκη πρώτης λέξης</string>
     <string name="history_empty_back_to_board">Επιστροφή στον πίνακα</string>

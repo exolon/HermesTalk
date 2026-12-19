@@ -136,4 +136,20 @@ object CaregiverTierPolicy {
 
     fun showAdvancedTileActionsInEditor(activeTier: CaregiverExperienceTier): Boolean =
         activeTier.isAtLeast(CaregiverExperienceTier.EXPERIENCED)
+
+    /**
+     * Placement contract for the 3-tier Caregiver Experience switcher (T116 / U17):
+     * Kept out of the global top chrome and placed directly at the top of the Options list/table
+     * (above the first setting card in the right-hand detail pane on tablet two-pane, and at the
+     * top of both the category list and detail options view on phone single-pane).
+     */
+    const val SHOW_TIER_SWITCHER_IN_TOP_CHROME: Boolean = false
+
+    fun shouldShowTierSwitcherInDetailOptionsHeader(isInSubView: Boolean): Boolean = !isInSubView
+
+    fun shouldShowTierSwitcherInCompactRootOptionsHeader(
+        useTwoPane: Boolean,
+        isCompactDetailOpen: Boolean,
+        isSearchActive: Boolean
+    ): Boolean = !useTwoPane && !isCompactDetailOpen && !isSearchActive
 }

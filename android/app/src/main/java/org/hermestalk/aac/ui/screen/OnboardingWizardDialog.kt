@@ -1,12 +1,16 @@
 package org.hermestalk.aac.ui.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -19,14 +23,17 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -57,18 +65,21 @@ import org.hermestalk.aac.ui.state.OnboardingCommunicatorRole
 import org.hermestalk.aac.ui.state.OnboardingPolicy
 import org.hermestalk.aac.ui.state.OnboardingVoiceGender
 import org.hermestalk.aac.ui.state.OnboardingVoiceUpgradeChoice
+import org.hermestalk.aac.ui.state.rememberDialogBottomInsetsDp
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.ThemeMode
 import java.io.File
 
 /**
- * Refreshed 4-step bilingual First-Run Setup Wizard (F38 / U01 / U08):
+ * Refreshed 4-step bilingual First-Run Setup Wizard (F38 / U01 / U08 / T111):
  * 1. Language, Caregiver Experience Tier & Who is Communicating (Child / Independent Adult)
  * 2. Live Voice Check & Optional Non-Blocking Background Neural Voice Download
  * 3. Board Size (3x3 / 4x5 / 5x6) + Restore .obz + Screen Feel (Crisp White / Soft Off-White / Dark / OLED)
  * 4. Optional 3-Tile Personalization (Name, Food, Toy) -> Live Board
  *
- * Every single choice is mirrored 1:1 in Caregiver Settings with zero wizard-only state.
+ * Uses a Material 3 [Scaffold] with a persistently pinned top header and bottom Back / Next / Finish
+ * bar padded safely above navigation bars and IME (via [rememberDialogBottomInsetsDp]) so navigation
+ * buttons never clip or push off-screen on compact phones in portrait or landscape.
  */
 @Composable
 fun OnboardingWizardDialog(
@@ -104,6 +115,7 @@ fun OnboardingWizardDialog(
     var voiceUpgradeChoice by rememberSaveable { mutableStateOf(OnboardingVoiceUpgradeChoice.KEEP_SYSTEM) }
     var voiceGender by rememberSaveable { mutableStateOf(OnboardingVoiceGender.FEMALE) }
 
+    val navState = OnboardingPolicy.navStateFor(step)
     val isEnglishSelected = selectedLanguage == CaregiverLanguage.ENGLISH
     val selectedRole = OnboardingCommunicatorRole.fromRequireLock(requireCaregiverLock)
     val neuralPlan = remember(isEnglishSelected, voiceGender, isPocketRamEligible) {
@@ -120,8 +132,20 @@ fun OnboardingWizardDialog(
     }
     val hasAnyPersonalWord = personalDrafts.any { it.word.isNotBlank() }
 
+    val advanceStep: () -> Unit = {
+        if (OnboardingPolicy.shouldTriggerBackgroundNeuralOnNext(navState.clampedStepIndex, voiceUpgradeChoice)) {
+            onStartBackgroundNeuralVoice(neuralPlan.packId, neuralPlan.voiceId)
+        }
+        step = navState.next().clampedStepIndex
+    }
+    val goBackStep: () -> Unit = {
+        step = navState.back().clampedStepIndex
+    }
+
     Dialog(
-        onDismissRequest = onSkip,
+        onDismissRequest = {
+            if (navState.showBackButton) goBackStep() else onSkip()
+        },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false
@@ -132,151 +156,197 @@ fun OnboardingWizardDialog(
             hideStatusBar = false,
             isDarkTheme = LocalIsDarkTheme.current
         )
-        Surface(
-            color = MaterialTheme.colorScheme.background,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(horizontal = 24.dp, vertical = 18.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+        BackHandler(enabled = navState.showBackButton) {
+            goBackStep()
+        }
+
+        val (safeNavBottomDp, safeImeBottomDp) = rememberDialogBottomInsetsDp()
+        val pinnedBottomInset = maxOf(safeNavBottomDp, safeImeBottomDp)
+        val scrollState = rememberScrollState()
+
+        LaunchedEffect(navState.clampedStepIndex) {
+            scrollState.scrollTo(0)
+        }
+
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets.safeDrawing.only(
+                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+            ),
+            topBar = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                            )
+                        )
+                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.onboarding_step_counter,
+                                navState.stepNumber,
+                                navState.totalSteps
+                            ),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        TextButton(onClick = onSkip) {
+                            Text(stringResource(R.string.onboarding_skip))
+                        }
+                    }
+
+                    LinearProgressIndicator(
+                        progress = { navState.progressFraction },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                    )
+                }
+            },
+            bottomBar = {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 3.dp,
+                    shadowElevation = 6.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = stringResource(
-                            R.string.onboarding_step_counter,
-                            step + 1,
-                            OnboardingPolicy.TOTAL_STEPS
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    TextButton(onClick = onSkip) {
-                        Text(stringResource(R.string.onboarding_skip))
-                    }
-                }
-
-                LinearProgressIndicator(
-                    progress = { (step + 1).toFloat() / OnboardingPolicy.TOTAL_STEPS.toFloat() },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp)
-                )
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = 12.dp)
-                ) {
-                    when (step) {
-                        0 -> OnboardingStep1LanguageTier(
-                            selectedLanguage = selectedLanguage,
-                            selectedTier = activeTier,
-                            selectedRole = selectedRole,
-                            onSelectLanguage = { lang ->
-                                selectedLanguage = lang
-                                CaregiverLocaleHelper.applySelection(lang)
-                            },
-                            onSelectTier = onSelectCaregiverTier,
-                            onSelectRole = { role ->
-                                onRequireCaregiverLockChange(role.requireCaregiverLock)
-                            }
-                        )
-
-                        1 -> OnboardingStep2VoiceCheck(
-                            voiceStatus = voiceStatus,
-                            voiceUpgradeChoice = voiceUpgradeChoice,
-                            voiceGender = voiceGender,
-                            neuralPlan = neuralPlan,
-                            isNeuralPackAlreadyInstalled = isNeuralPackInstalled,
-                            onTestVoice = { onTestOnboardingVoice(isEnglishSelected) },
-                            onSelectVoiceUpgradeChoice = { voiceUpgradeChoice = it },
-                            onSelectVoiceGender = { voiceGender = it }
-                        )
-
-                        2 -> OnboardingStep3BoardAndTheme(
-                            selectedStarterId = chosenStarterId,
-                            themeMode = themeMode,
-                            oledTrueBlack = oledTrueBlack,
-                            onSelectStarterId = { id ->
-                                chosenStarterId = id
-                                onSelectStarterLevel(id)
-                            },
-                            onSelectScreenFeel = { preset ->
-                                onApplyScreenFeel(preset.themeMode, preset.oledTrueBlack)
-                            },
-                            onRestoreBackup = onRestoreBackupFromOnboarding
-                        )
-
-                        else -> OnboardingPersonalizeStep(
-                            drafts = personalDrafts,
-                            boardsetDir = boardsetDir,
-                            onWordChanged = onPersonalWordChanged,
-                            onPickPhoto = onPersonalPickPhoto,
-                            onClearPhoto = onPersonalClearPhoto
-                        )
-                    }
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp)
-                ) {
-                    if (step > 0) {
-                        OutlinedButton(onClick = { step -= 1 }) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.onboarding_back))
-                        }
-                    } else {
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
-
-                    if (step < OnboardingPolicy.TOTAL_STEPS - 1) {
-                        Button(
-                            onClick = {
-                                if (step == 1 && voiceUpgradeChoice == OnboardingVoiceUpgradeChoice.BACKGROUND_NEURAL) {
-                                    onStartBackgroundNeuralVoice(neuralPlan.packId, neuralPlan.voiceId)
-                                }
-                                step += 1
-                            }
-                        ) {
-                            Text(stringResource(R.string.onboarding_next))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
-                        }
-                    } else if (hasAnyPersonalWord) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                            )
+                            .padding(bottom = pinnedBottomInset)
+                    ) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 12.dp)
                         ) {
-                            TextButton(onClick = onSkip) {
-                                Text(stringResource(R.string.onboarding_skip_and_start))
+                            if (navState.showBackButton) {
+                                OutlinedButton(
+                                    onClick = goBackStep,
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.onboarding_back))
+                                }
+                            } else {
+                                Spacer(modifier = Modifier.width(8.dp))
                             }
-                            Button(onClick = onCompleteWithPersonalizations) {
-                                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.onboarding_save_and_start))
+
+                            if (navState.showNextButton) {
+                                Button(
+                                    onClick = advanceStep,
+                                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp)
+                                ) {
+                                    Text(stringResource(R.string.onboarding_next))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            } else {
+                                Button(
+                                    onClick = if (hasAnyPersonalWord) onCompleteWithPersonalizations else onSkip,
+                                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        stringResource(
+                                            if (hasAnyPersonalWord) {
+                                                R.string.onboarding_save_and_start
+                                            } else {
+                                                R.string.onboarding_finish_start
+                                            }
+                                        )
+                                    )
+                                }
                             }
-                        }
-                    } else {
-                        Button(onClick = onSkip) {
-                            Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.onboarding_skip_and_start))
                         }
                     }
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        ) { innerPadding ->
+            Column(
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
+            ) {
+                when (navState.clampedStepIndex) {
+                    0 -> OnboardingStep1LanguageTier(
+                        selectedLanguage = selectedLanguage,
+                        selectedTier = activeTier,
+                        selectedRole = selectedRole,
+                        onSelectLanguage = { lang ->
+                            selectedLanguage = lang
+                            CaregiverLocaleHelper.applySelection(lang)
+                        },
+                        onSelectTier = onSelectCaregiverTier,
+                        onSelectRole = { role ->
+                            onRequireCaregiverLockChange(role.requireCaregiverLock)
+                        }
+                    )
+
+                    1 -> OnboardingStep2VoiceCheck(
+                        voiceStatus = voiceStatus,
+                        voiceUpgradeChoice = voiceUpgradeChoice,
+                        voiceGender = voiceGender,
+                        neuralPlan = neuralPlan,
+                        isNeuralPackAlreadyInstalled = isNeuralPackInstalled,
+                        onTestVoice = { onTestOnboardingVoice(isEnglishSelected) },
+                        onSelectVoiceUpgradeChoice = { voiceUpgradeChoice = it },
+                        onSelectVoiceGender = { voiceGender = it }
+                    )
+
+                    2 -> OnboardingStep3BoardAndTheme(
+                        selectedStarterId = chosenStarterId,
+                        themeMode = themeMode,
+                        oledTrueBlack = oledTrueBlack,
+                        onSelectStarterId = { id ->
+                            chosenStarterId = id
+                            onSelectStarterLevel(id)
+                        },
+                        onSelectScreenFeel = { preset ->
+                            onApplyScreenFeel(preset.themeMode, preset.oledTrueBlack)
+                        },
+                        onRestoreBackup = onRestoreBackupFromOnboarding
+                    )
+
+                    else -> OnboardingPersonalizeStep(
+                        drafts = personalDrafts,
+                        boardsetDir = boardsetDir,
+                        onWordChanged = onPersonalWordChanged,
+                        onPickPhoto = onPersonalPickPhoto,
+                        onClearPhoto = onPersonalClearPhoto
+                    )
                 }
             }
         }

@@ -506,20 +506,16 @@ fun CaregiverSettingsScreen(
                     HorizontalDivider(color = dividerColor)
 
                     val activeTier = settings.caregiverTier
-                    CaregiverTierSwitcherBar(
-                        activeTier = activeTier,
-                        isShortLandscapePhone = isShortLandscapePhone,
-                        onSelectTier = { targetTier ->
-                            onCaregiverPresetChange(targetTier.persistedValue)
-                            if (!CaregiverTierPolicy.isTabVisibleInTier(selectedTab, targetTier)) {
-                                onSelectTab(CaregiverSettingsTab.BOARDS_DISPLAY)
-                                if (!useTwoPane) {
-                                    isCompactDetailOpen = false
-                                }
+                    val onSelectExperienceTier: (CaregiverExperienceTier) -> Unit = { targetTier ->
+                        onCaregiverPresetChange(targetTier.persistedValue)
+                        if (!CaregiverTierPolicy.isTabVisibleInTier(selectedTab, targetTier)) {
+                            onSelectTab(CaregiverSettingsTab.BOARDS_DISPLAY)
+                            if (!useTwoPane) {
+                                isCompactDetailOpen = false
                             }
                         }
-                    )
-                    HorizontalDivider(color = dividerColor)
+                    }
+                    val isInDetailSubView = inBoardsSubView || inSymbolsSubView || inAppGuideSubView
 
                     val settingsBanners: @Composable () -> Unit = {
                         if (showWhatsNewBanner) {
@@ -787,6 +783,14 @@ fun CaregiverSettingsScreen(
                                         }
                                     }
                                     settingsBanners()
+                                    if (CaregiverTierPolicy.shouldShowTierSwitcherInDetailOptionsHeader(isInDetailSubView)) {
+                                        CaregiverTierSwitcherBar(
+                                            activeTier = activeTier,
+                                            isShortLandscapePhone = isShortLandscapePhone,
+                                            onSelectTier = onSelectExperienceTier,
+                                            modifier = Modifier.padding(top = 6.dp, bottom = 10.dp)
+                                        )
+                                    }
                                     when (selectedTab) {
                                         CaregiverSettingsTab.BOARDS_DISPLAY -> when {
                                             isBoardsManagerOpen -> BoardsManagerScreen(
@@ -1064,6 +1068,18 @@ fun CaregiverSettingsScreen(
                             if (isSearchActive) {
                                 searchResultsView()
                             } else {
+                                if (CaregiverTierPolicy.shouldShowTierSwitcherInCompactRootOptionsHeader(
+                                        useTwoPane = useTwoPane,
+                                        isCompactDetailOpen = isCompactDetailOpen,
+                                        isSearchActive = isSearchActive
+                                    )
+                                ) {
+                                    CaregiverTierSwitcherBar(
+                                        activeTier = activeTier,
+                                        isShortLandscapePhone = isShortLandscapePhone,
+                                        onSelectTier = onSelectExperienceTier
+                                    )
+                                }
                                 CompactCategoryDrillDownList(
                                     activeTier = activeTier,
                                     showIconBadges = showCategoryIconBadges,

@@ -39,6 +39,28 @@ data class OnboardingNeuralPlan(
 )
 
 /**
+ * Pure JVM navigation bar contract for the 4-step Onboarding Wizard (T111 / U08).
+ * Guarantees a persistent bottom bar with Back hidden on Step 1, visible on Steps 2–4,
+ * Next on Steps 1–3, and Finish/Start on Step 4.
+ */
+data class OnboardingStepNavState(
+    val stepIndex: Int,
+    val totalSteps: Int = OnboardingPolicy.TOTAL_STEPS
+) {
+    val clampedStepIndex: Int = stepIndex.coerceIn(0, (totalSteps - 1).coerceAtLeast(0))
+    val stepNumber: Int = clampedStepIndex + 1
+    val showBackButton: Boolean = clampedStepIndex > 0
+    val isFinalStep: Boolean = clampedStepIndex >= totalSteps - 1
+    val showNextButton: Boolean = !isFinalStep
+    val showFinishButton: Boolean = isFinalStep
+    val progressFraction: Float = stepNumber.toFloat() / totalSteps.coerceAtLeast(1).toFloat()
+
+    fun next(): OnboardingStepNavState = copy(stepIndex = (clampedStepIndex + 1).coerceAtMost(totalSteps - 1))
+
+    fun back(): OnboardingStepNavState = copy(stepIndex = (clampedStepIndex - 1).coerceAtLeast(0))
+}
+
+/**
  * Pure first-run Setup Wizard visibility, step-count, role-lock, and neural voice download policy (F38 / U01 / U08).
  *
  * - 4 fast, skippable steps mirrored 1:1 in Caregiver Settings (zero wizard-only state):
@@ -67,6 +89,14 @@ object OnboardingPolicy {
         onboardingCompleted: Boolean,
         hasExistingBoardset: Boolean = true
     ): Boolean = !onboardingCompleted && !hasExistingBoardset || !onboardingCompleted
+
+    fun shouldTriggerBackgroundNeuralOnNext(
+        currentStepIndex: Int,
+        voiceUpgradeChoice: OnboardingVoiceUpgradeChoice
+    ): Boolean = currentStepIndex == 1 && voiceUpgradeChoice == OnboardingVoiceUpgradeChoice.BACKGROUND_NEURAL
+
+    fun navStateFor(stepIndex: Int): OnboardingStepNavState =
+        OnboardingStepNavState(stepIndex = stepIndex, totalSteps = TOTAL_STEPS)
 
     fun resolveBackgroundNeuralPlan(
         isEnglish: Boolean,

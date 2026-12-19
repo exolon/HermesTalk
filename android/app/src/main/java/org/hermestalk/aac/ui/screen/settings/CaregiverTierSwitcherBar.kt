@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -38,8 +39,9 @@ import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.SettingsSearchEntry
 
 /**
- * Persistent compact 3-option Caregiver Experience Tier switcher pinned at the top of
- * Caregiver Settings on both tablet two-pane and phone single-pane layouts (Q23 / F84 / U17).
+ * Obvious Options-list header card for the 3-tier Caregiver Experience switcher (T116 / Q23 / F84 / U17).
+ * Placed directly at the top of the Options detail pane (above the first setting card on tablet two-pane
+ * and phone detail views) and at the top of the phone category options list — never buried in top chrome.
  * Switching levels controls ONLY visible cards and NEVER resets user settings.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,43 +57,74 @@ internal fun CaregiverTierSwitcherBar(
         CaregiverExperienceTier.SOME_EXPERIENCE to R.string.tier_some_experience_short,
         CaregiverExperienceTier.EXPERIENCED to R.string.tier_experienced_short
     )
+    val activeDescRes = when (activeTier) {
+        CaregiverExperienceTier.FIRST_TIME -> R.string.tier_first_time_desc
+        CaregiverExperienceTier.SOME_EXPERIENCE -> R.string.tier_some_experience_desc
+        CaregiverExperienceTier.EXPERIENCED -> R.string.tier_experienced_desc
+    }
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = if (isShortLandscapePhone) 12.dp else 16.dp,
-                vertical = if (isShortLandscapePhone) 4.dp else 8.dp
-            )
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = settingsGroupedCardSurfaceColor(),
+        border = BorderStroke(1.25.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)),
+        modifier = modifier.fillMaxWidth()
     ) {
-        if (!isShortLandscapePhone) {
-            Text(
-                text = stringResource(R.string.tier_switcher_label),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
-            options.forEachIndexed { idx, (tier, labelRes) ->
-                SegmentedButton(
-                    selected = activeTier == tier,
-                    onClick = { onSelectTier(tier) },
-                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
-                    icon = {}
-                ) {
-                    Text(
-                        text = stringResource(labelRes),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = if (activeTier == tier) FontWeight.SemiBold else FontWeight.Medium
-                        ),
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(if (isShortLandscapePhone) 6.dp else 8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = 14.dp,
+                    vertical = if (isShortLandscapePhone) 8.dp else 12.dp
+                )
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Tune,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = stringResource(R.string.onboarding_tier_section_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            if (!isShortLandscapePhone) {
+                Text(
+                    text = stringResource(activeDescRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                options.forEachIndexed { idx, (tier, labelRes) ->
+                    SegmentedButton(
+                        selected = activeTier == tier,
+                        onClick = { onSelectTier(tier) },
+                        shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                        icon = {}
+                    ) {
+                        Text(
+                            text = stringResource(labelRes),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (activeTier == tier) FontWeight.SemiBold else FontWeight.Medium
+                            ),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

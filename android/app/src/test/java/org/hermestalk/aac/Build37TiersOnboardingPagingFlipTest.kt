@@ -30,6 +30,7 @@ import org.hermestalk.aac.ui.state.CommunicatorViewModel
 import org.hermestalk.aac.ui.state.OnboardingCommunicatorRole
 import org.hermestalk.aac.ui.state.OnboardingPolicy
 import org.hermestalk.aac.ui.state.OnboardingVoiceGender
+import org.hermestalk.aac.ui.state.OnboardingVoiceUpgradeChoice
 import org.hermestalk.aac.ui.state.PagingGesturePolicy
 import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.state.ScrollSensitivity
@@ -381,6 +382,76 @@ class Build37TiersOnboardingPagingFlipTest {
         assertEquals(PagingMode.OFF_LOCKED_PAGE_1, PagingMode.fromPersisted(decoded.pagingMode))
         assertEquals(ScrollSensitivity.LOW, ScrollSensitivity.fromPersisted(decoded.scrollSensitivity))
         assertEquals(ThemeMode.SOFT_LIGHT, ThemeMode.fromPersisted(decoded.themeMode))
+    }
+
+    @Test
+    fun t111_onboardingNavigationButtonsAdvanceThroughAllFourStepsAndTriggerNeuralOnStep2() {
+        val step1 = OnboardingPolicy.navStateFor(0)
+        assertEquals(1, step1.stepNumber)
+        assertFalse("Back must be hidden on Step 1", step1.showBackButton)
+        assertTrue("Next must be visible on Step 1", step1.showNextButton)
+        assertFalse(step1.showFinishButton)
+        assertEquals(0.25f, step1.progressFraction, 0.001f)
+        assertEquals(0, step1.back().clampedStepIndex)
+
+        val step2 = step1.next()
+        assertEquals(2, step2.stepNumber)
+        assertTrue("Back must be visible on Step 2", step2.showBackButton)
+        assertTrue("Next must be visible on Step 2", step2.showNextButton)
+        assertFalse(step2.showFinishButton)
+        assertTrue(
+            "Background neural voice download triggers on Step 2 Next when selected",
+            OnboardingPolicy.shouldTriggerBackgroundNeuralOnNext(step2.clampedStepIndex, OnboardingVoiceUpgradeChoice.BACKGROUND_NEURAL)
+        )
+        assertFalse(
+            OnboardingPolicy.shouldTriggerBackgroundNeuralOnNext(step2.clampedStepIndex, OnboardingVoiceUpgradeChoice.KEEP_SYSTEM)
+        )
+        assertFalse(
+            OnboardingPolicy.shouldTriggerBackgroundNeuralOnNext(step1.clampedStepIndex, OnboardingVoiceUpgradeChoice.BACKGROUND_NEURAL)
+        )
+
+        val step3 = step2.next()
+        assertEquals(3, step3.stepNumber)
+        assertTrue("Back must be visible on Step 3", step3.showBackButton)
+        assertTrue("Next must be visible on Step 3", step3.showNextButton)
+        assertFalse(step3.showFinishButton)
+
+        val step4 = step3.next()
+        assertEquals(4, step4.stepNumber)
+        assertTrue("Back must be visible on Step 4", step4.showBackButton)
+        assertFalse("Next must switch to Finish/Start on Step 4", step4.showNextButton)
+        assertTrue("Finish/Start must be visible on Step 4", step4.showFinishButton)
+        assertEquals(1.0f, step4.progressFraction, 0.001f)
+        assertEquals(3, step4.next().clampedStepIndex)
+        assertEquals(2, step4.back().clampedStepIndex)
+    }
+
+    @Test
+    fun t116_tierSwitcherPlacedInOptionsHeaderNotTopChrome() {
+        assertFalse(CaregiverTierPolicy.SHOW_TIER_SWITCHER_IN_TOP_CHROME)
+        assertTrue(CaregiverTierPolicy.shouldShowTierSwitcherInDetailOptionsHeader(isInSubView = false))
+        assertFalse(CaregiverTierPolicy.shouldShowTierSwitcherInDetailOptionsHeader(isInSubView = true))
+        assertTrue(
+            CaregiverTierPolicy.shouldShowTierSwitcherInCompactRootOptionsHeader(
+                useTwoPane = false,
+                isCompactDetailOpen = false,
+                isSearchActive = false
+            )
+        )
+        assertFalse(
+            CaregiverTierPolicy.shouldShowTierSwitcherInCompactRootOptionsHeader(
+                useTwoPane = true,
+                isCompactDetailOpen = false,
+                isSearchActive = false
+            )
+        )
+        assertFalse(
+            CaregiverTierPolicy.shouldShowTierSwitcherInCompactRootOptionsHeader(
+                useTwoPane = false,
+                isCompactDetailOpen = false,
+                isSearchActive = true
+            )
+        )
     }
 
     @Test
