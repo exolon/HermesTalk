@@ -855,7 +855,8 @@ class CommunicatorViewModel(
         _uiState.update {
             it.copy(
                 onboardingPersonalDrafts = OnboardingPersonalizer.defaultDrafts(),
-                isFirstRunLockCoachmarkDismissedInSession = false
+                isFirstRunLockCoachmarkDismissedInSession = false,
+                postWizardRevealNonce = it.postWizardRevealNonce + 1L
             )
         }
         settingsHandler.markOnboardingCompleted()
@@ -955,10 +956,19 @@ class CommunicatorViewModel(
         } else {
             _uiState.update { it.copy(onboardingPersonalDrafts = OnboardingPersonalizer.defaultDrafts()) }
         }
+        _uiState.update { it.copy(postWizardRevealNonce = it.postWizardRevealNonce + 1L) }
         settingsHandler.markOnboardingCompleted()
     }
     fun openBackupRestoreFromOnboarding() {
-        skipOnboarding()
+        onboardingSymbolSearchJobs.values.forEach { it.cancel() }
+        onboardingSymbolSearchJobs.clear()
+        _uiState.update {
+            it.copy(
+                onboardingPersonalDrafts = OnboardingPersonalizer.defaultDrafts(),
+                isFirstRunLockCoachmarkDismissedInSession = false
+            )
+        }
+        settingsHandler.markOnboardingCompleted()
         openCaregiverSheet(CaregiverSettingsTab.BACKUP_PRINT)
     }
 

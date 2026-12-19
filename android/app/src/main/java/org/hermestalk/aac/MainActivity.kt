@@ -288,7 +288,8 @@ class MainActivity : AppCompatActivity() {
             val resolvedDark = uiState.settings.themeMode.resolveDarkTheme(systemDark)
             val shouldHideStatusBar = SystemBarVisibilityPolicy.shouldHideStatusBar(
                 fullScreenEnabled = uiState.settings.fullScreenHideStatusBar,
-                isCaregiverSettingsOpen = uiState.isCaregiverSheetOpen
+                isCaregiverSettingsOpen = uiState.isCaregiverSheetOpen,
+                isOnboardingOpen = uiState.isOnboardingOpen
             )
             ApplySystemBarsEffect(
                 hideStatusBar = shouldHideStatusBar,

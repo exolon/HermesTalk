@@ -1,21 +1,24 @@
 package org.hermestalk.aac.ui.screen
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -28,7 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,11 +44,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import org.hermestalk.aac.R
 import org.hermestalk.aac.audio.GreekVoiceStatus
 import org.hermestalk.aac.audio.SpeechEngineId
@@ -56,30 +57,27 @@ import org.hermestalk.aac.data.repository.OnboardingPersonalDraft
 import org.hermestalk.aac.ui.screen.onboarding.OnboardingStep1LanguageTier
 import org.hermestalk.aac.ui.screen.onboarding.OnboardingStep2VoiceCheck
 import org.hermestalk.aac.ui.screen.onboarding.OnboardingStep3BoardAndTheme
-import org.hermestalk.aac.ui.state.ApplySystemBarsEffect
 import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverLanguage
 import org.hermestalk.aac.ui.state.CaregiverLocaleHelper
-import org.hermestalk.aac.ui.state.EdgeToEdgeDialogWindowEffect
 import org.hermestalk.aac.ui.state.OnboardingCommunicatorRole
 import org.hermestalk.aac.ui.state.OnboardingPolicy
+import org.hermestalk.aac.ui.state.OnboardingViewportLayoutPolicy
 import org.hermestalk.aac.ui.state.OnboardingVoiceGender
 import org.hermestalk.aac.ui.state.OnboardingVoiceUpgradeChoice
-import org.hermestalk.aac.ui.state.rememberDialogBottomInsetsDp
-import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.ThemeMode
 import java.io.File
 
 /**
  * Refreshed 4-step bilingual First-Run Setup Wizard (F38 / U01 / U08 / T111):
- * 1. Language, Caregiver Experience Tier & Who is Communicating (Child / Independent Adult)
- * 2. Live Voice Check & Optional Non-Blocking Background Neural Voice Download
- * 3. Board Size (3x3 / 4x5 / 5x6) + Restore .obz + Screen Feel (Crisp White / Soft Off-White / Dark / OLED)
- * 4. Optional 3-Tile Personalization (Name, Food, Toy) -> Live Board
+ * Rendered directly as a full-screen modal overlay inside MainActivity's edge-to-edge window
+ * (eliminating OEM Android Dialog window-sizing & bottom-inset clipping on phones) with
+ * `safeDrawingPadding()` and a strict 3-slot bounded Column:
+ * 1. Pinned Top Header (`Step X of 4`, `Skip`, progress bar) — never scrolls.
+ * 2. Scrollable Middle Body (`weight(1f).verticalScroll(...)`) — only this region scrolls.
+ * 3. Pinned Bottom Action Bar (`>= 48.dp` targets: `Previous` on Steps 2–4, `Next` on 1–3, `Finish` on 4).
  *
- * Uses a Material 3 [Scaffold] with a persistently pinned top header and bottom Back / Next / Finish
- * bar padded safely above navigation bars and IME (via [rememberDialogBottomInsetsDp]) so navigation
- * buttons never clip or push off-screen on compact phones in portrait or landscape.
+ * Every user selection is preserved across Previous/Next navigation and mirrored 1:1 in Settings.
  */
 @Composable
 fun OnboardingWizardDialog(
@@ -108,8 +106,8 @@ fun OnboardingWizardDialog(
     onSkip: () -> Unit
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
-    var selectedLanguage by remember { mutableStateOf(CaregiverLocaleHelper.currentSelection()) }
-    var chosenStarterId by remember(currentStarterId) {
+    var selectedLanguage by rememberSaveable { mutableStateOf(CaregiverLocaleHelper.currentSelection()) }
+    var chosenStarterId by rememberSaveable(currentStarterId) {
         mutableStateOf(GreekStarterCatalog.normalizeId(currentStarterId))
     }
     var voiceUpgradeChoice by rememberSaveable { mutableStateOf(OnboardingVoiceUpgradeChoice.KEEP_SYSTEM) }
@@ -141,48 +139,57 @@ fun OnboardingWizardDialog(
     val goBackStep: () -> Unit = {
         step = navState.back().clampedStepIndex
     }
+    val finishWizard: () -> Unit = {
+        if (hasAnyPersonalWord) onCompleteWithPersonalizations() else onSkip()
+    }
 
-    Dialog(
-        onDismissRequest = {
-            if (navState.showBackButton) goBackStep() else onSkip()
-        },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
+    BackHandler(enabled = true) {
+        if (navState.showBackButton) goBackStep() else onSkip()
+    }
+
+    val scrollState = rememberScrollState()
+    LaunchedEffect(navState.clampedStepIndex) {
+        scrollState.scrollTo(0)
+    }
+
+    // Full-screen modal surface inside MainActivity's edge-to-edge window with guaranteed safeDrawingPadding
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .pointerInput(Unit) {
+                // Consume all background pointer events so underlying board tiles cannot be tapped
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent()
+                    }
+                }
+            }
+            .safeDrawingPadding()
     ) {
-        EdgeToEdgeDialogWindowEffect()
-        ApplySystemBarsEffect(
-            hideStatusBar = false,
-            isDarkTheme = LocalIsDarkTheme.current
-        )
-        BackHandler(enabled = navState.showBackButton) {
-            goBackStep()
-        }
+        BoxWithConstraints(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            val isCompactHeight = maxHeight.value < OnboardingViewportLayoutPolicy.COMPACT_HEIGHT_THRESHOLD_DP
+            val headerVerticalPad = if (isCompactHeight) 6.dp else 10.dp
+            val bottomBarVerticalPad = if (isCompactHeight) 8.dp else 12.dp
+            val horizontalPad = if (maxWidth >= 600.dp) 28.dp else 18.dp
 
-        val (safeNavBottomDp, safeImeBottomDp) = rememberDialogBottomInsetsDp()
-        val pinnedBottomInset = maxOf(safeNavBottomDp, safeImeBottomDp)
-        val scrollState = rememberScrollState()
-
-        LaunchedEffect(navState.clampedStepIndex) {
-            scrollState.scrollTo(0)
-        }
-
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            contentWindowInsets = WindowInsets.safeDrawing.only(
-                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-            ),
-            topBar = {
+            // Strict 3-slot bounded Column: Pinned Top Header + Scrollable Middle Body + Pinned Bottom Action Bar
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .heightIn(max = maxHeight)
+            ) {
+                // Slot 1: Pinned Top Header (never scrolls)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(
-                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-                            )
-                        )
-                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                        .padding(horizontal = horizontalPad, vertical = headerVerticalPad)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -198,7 +205,10 @@ fun OnboardingWizardDialog(
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.primary
                         )
-                        TextButton(onClick = onSkip) {
+                        TextButton(
+                            onClick = onSkip,
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
                             Text(stringResource(R.string.onboarding_skip))
                         }
                     }
@@ -210,34 +220,86 @@ fun OnboardingWizardDialog(
                             .padding(top = 4.dp)
                     )
                 }
-            },
-            bottomBar = {
+
+                // Slot 2: Scrollable Middle Body (ONLY this region scrolls)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 10.dp else 14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(scrollState)
+                        .padding(horizontal = horizontalPad, vertical = if (isCompactHeight) 8.dp else 12.dp)
+                ) {
+                    when (navState.clampedStepIndex) {
+                        0 -> OnboardingStep1LanguageTier(
+                            selectedLanguage = selectedLanguage,
+                            selectedTier = activeTier,
+                            selectedRole = selectedRole,
+                            onSelectLanguage = { lang ->
+                                selectedLanguage = lang
+                                CaregiverLocaleHelper.applySelection(lang)
+                            },
+                            onSelectTier = onSelectCaregiverTier,
+                            onSelectRole = { role ->
+                                onRequireCaregiverLockChange(role.requireCaregiverLock)
+                            }
+                        )
+
+                        1 -> OnboardingStep2VoiceCheck(
+                            voiceStatus = voiceStatus,
+                            voiceUpgradeChoice = voiceUpgradeChoice,
+                            voiceGender = voiceGender,
+                            neuralPlan = neuralPlan,
+                            isNeuralPackAlreadyInstalled = isNeuralPackInstalled,
+                            onTestVoice = { onTestOnboardingVoice(isEnglishSelected) },
+                            onSelectVoiceUpgradeChoice = { voiceUpgradeChoice = it },
+                            onSelectVoiceGender = { voiceGender = it }
+                        )
+
+                        2 -> OnboardingStep3BoardAndTheme(
+                            selectedStarterId = chosenStarterId,
+                            themeMode = themeMode,
+                            oledTrueBlack = oledTrueBlack,
+                            onSelectStarterId = { id ->
+                                chosenStarterId = id
+                                onSelectStarterLevel(id)
+                            },
+                            onSelectScreenFeel = { preset ->
+                                onApplyScreenFeel(preset.themeMode, preset.oledTrueBlack)
+                            },
+                            onRestoreBackup = onRestoreBackupFromOnboarding
+                        )
+
+                        else -> OnboardingPersonalizeStep(
+                            drafts = personalDrafts,
+                            boardsetDir = boardsetDir,
+                            onWordChanged = onPersonalWordChanged,
+                            onPickPhoto = onPersonalPickPhoto,
+                            onClearPhoto = onPersonalClearPhoto
+                        )
+                    }
+                }
+
+                // Slot 3: Pinned Bottom Action Bar (never scrolls; >= 48dp touch targets; safe above system bars)
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 3.dp,
-                    shadowElevation = 6.dp,
+                    tonalElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .windowInsetsPadding(
-                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
-                            )
-                            .padding(bottom = pinnedBottomInset)
-                    ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Row(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 12.dp)
+                                .padding(horizontal = horizontalPad, vertical = bottomBarVerticalPad)
                         ) {
                             if (navState.showBackButton) {
                                 OutlinedButton(
                                     onClick = goBackStep,
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -245,7 +307,7 @@ fun OnboardingWizardDialog(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(stringResource(R.string.onboarding_back))
+                                    Text(stringResource(R.string.onboarding_previous))
                                 }
                             } else {
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -254,7 +316,8 @@ fun OnboardingWizardDialog(
                             if (navState.showNextButton) {
                                 Button(
                                     onClick = advanceStep,
-                                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp)
+                                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                 ) {
                                     Text(stringResource(R.string.onboarding_next))
                                     Spacer(modifier = Modifier.width(6.dp))
@@ -266,8 +329,9 @@ fun OnboardingWizardDialog(
                                 }
                             } else {
                                 Button(
-                                    onClick = if (hasAnyPersonalWord) onCompleteWithPersonalizations else onSkip,
-                                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp)
+                                    onClick = finishWizard,
+                                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Check,
@@ -275,78 +339,11 @@ fun OnboardingWizardDialog(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        stringResource(
-                                            if (hasAnyPersonalWord) {
-                                                R.string.onboarding_save_and_start
-                                            } else {
-                                                R.string.onboarding_finish_start
-                                            }
-                                        )
-                                    )
+                                    Text(stringResource(R.string.onboarding_finish_action))
                                 }
                             }
                         }
                     }
-                }
-            },
-            modifier = Modifier.fillMaxSize()
-        ) { innerPadding ->
-            Column(
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 20.dp, vertical = 14.dp)
-            ) {
-                when (navState.clampedStepIndex) {
-                    0 -> OnboardingStep1LanguageTier(
-                        selectedLanguage = selectedLanguage,
-                        selectedTier = activeTier,
-                        selectedRole = selectedRole,
-                        onSelectLanguage = { lang ->
-                            selectedLanguage = lang
-                            CaregiverLocaleHelper.applySelection(lang)
-                        },
-                        onSelectTier = onSelectCaregiverTier,
-                        onSelectRole = { role ->
-                            onRequireCaregiverLockChange(role.requireCaregiverLock)
-                        }
-                    )
-
-                    1 -> OnboardingStep2VoiceCheck(
-                        voiceStatus = voiceStatus,
-                        voiceUpgradeChoice = voiceUpgradeChoice,
-                        voiceGender = voiceGender,
-                        neuralPlan = neuralPlan,
-                        isNeuralPackAlreadyInstalled = isNeuralPackInstalled,
-                        onTestVoice = { onTestOnboardingVoice(isEnglishSelected) },
-                        onSelectVoiceUpgradeChoice = { voiceUpgradeChoice = it },
-                        onSelectVoiceGender = { voiceGender = it }
-                    )
-
-                    2 -> OnboardingStep3BoardAndTheme(
-                        selectedStarterId = chosenStarterId,
-                        themeMode = themeMode,
-                        oledTrueBlack = oledTrueBlack,
-                        onSelectStarterId = { id ->
-                            chosenStarterId = id
-                            onSelectStarterLevel(id)
-                        },
-                        onSelectScreenFeel = { preset ->
-                            onApplyScreenFeel(preset.themeMode, preset.oledTrueBlack)
-                        },
-                        onRestoreBackup = onRestoreBackupFromOnboarding
-                    )
-
-                    else -> OnboardingPersonalizeStep(
-                        drafts = personalDrafts,
-                        boardsetDir = boardsetDir,
-                        onWordChanged = onPersonalWordChanged,
-                        onPickPhoto = onPersonalPickPhoto,
-                        onClearPhoto = onPersonalClearPhoto
-                    )
                 }
             }
         }

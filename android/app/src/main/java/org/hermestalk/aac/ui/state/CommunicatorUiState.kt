@@ -246,6 +246,8 @@ data class CommunicatorUiState(
     val learningSpotlightPulseNonce: Long = 0L,
     val activeTileCountdowns: Map<String, TileCountdownState> = emptyMap(),
     val isOnboardingOpen: Boolean = false,
+    // In-memory one-shot reveal trigger incremented ONLY on wizard Finish/Skip (never persisted; 0 on cold start/upgrade).
+    val postWizardRevealNonce: Long = 0L,
     val onboardingPersonalDrafts: List<OnboardingPersonalDraft> = OnboardingPersonalizer.defaultDrafts(),
     val pendingPhotoCrop: PendingPhotoCropTarget? = null,
     val pendingCroppedSharedPhotoPath: String? = null,

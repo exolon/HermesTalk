@@ -505,6 +505,7 @@ private fun FringeBoardBody(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(rowHeight)
+                                    .postWizardRevealSlot(2 + rowIdx)
                                     .then(cellDragMod)
                             )
                         }
@@ -752,7 +753,7 @@ private fun VerticalSnapBoardContent(
                     }
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(cellGap),
-                        modifier = rowModifier
+                        modifier = rowModifier.postWizardRevealSlot(2 + localRowIdx)
                     ) {
                         rowIds.forEachIndexed { colIdx, buttonId ->
                             val button = buttonId?.let { buttonMap[it] }

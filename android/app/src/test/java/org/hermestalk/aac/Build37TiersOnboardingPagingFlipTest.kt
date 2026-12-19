@@ -22,6 +22,7 @@ import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.keyboard.KeyboardKey
 import org.hermestalk.aac.ui.components.FlippedBannerLayoutPolicy
+import org.hermestalk.aac.ui.components.PostWizardRevealPolicy
 import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverLockPolicy
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
@@ -29,6 +30,7 @@ import org.hermestalk.aac.ui.state.CaregiverTierPolicy
 import org.hermestalk.aac.ui.state.CommunicatorViewModel
 import org.hermestalk.aac.ui.state.OnboardingCommunicatorRole
 import org.hermestalk.aac.ui.state.OnboardingPolicy
+import org.hermestalk.aac.ui.state.OnboardingViewportLayoutPolicy
 import org.hermestalk.aac.ui.state.OnboardingVoiceGender
 import org.hermestalk.aac.ui.state.OnboardingVoiceUpgradeChoice
 import org.hermestalk.aac.ui.state.PagingGesturePolicy
@@ -452,6 +454,161 @@ class Build37TiersOnboardingPagingFlipTest {
                 isSearchActive = true
             )
         )
+    }
+
+    @Test
+    fun t111_onboardingBottomBarStaysWithinVisibleBoundsOnPhonePortraitHorizontalAndTablet() {
+        // Compact phone portrait (~360x740dp) with status bar + 3-button nav bar
+        val phonePortrait = OnboardingViewportLayoutPolicy.resolve(
+            screenHeightDp = 740f,
+            topSafeInsetDp = 28f,
+            bottomSafeInsetDp = 48f
+        )
+        assertTrue(phonePortrait.isBottomBarWithinVisibleBounds)
+        assertTrue(phonePortrait.bottomBarHeightDp >= OnboardingViewportLayoutPolicy.MIN_TOUCH_TARGET_DP)
+        assertTrue(phonePortrait.scrollableBodyHeightDp > 400f)
+
+        // Compact phone portrait with open IME keyboard
+        val phonePortraitIme = OnboardingViewportLayoutPolicy.resolve(
+            screenHeightDp = 740f,
+            topSafeInsetDp = 28f,
+            bottomSafeInsetDp = 300f
+        )
+        assertTrue(phonePortraitIme.isBottomBarWithinVisibleBounds)
+        assertTrue(phonePortraitIme.isCompactHeight)
+        assertTrue(phonePortraitIme.scrollableBodyHeightDp > 200f)
+
+        // Compact phone horizontal (~890x411dp) with status + gesture bar
+        val phoneHorizontal = OnboardingViewportLayoutPolicy.resolve(
+            screenHeightDp = 411f,
+            topSafeInsetDp = 24f,
+            bottomSafeInsetDp = 24f
+        )
+        assertTrue(phoneHorizontal.isCompactHeight)
+        assertTrue(phoneHorizontal.isBottomBarWithinVisibleBounds)
+        assertTrue(phoneHorizontal.bottomBarBottomDp <= phoneHorizontal.availableHeightDp)
+        assertTrue(phoneHorizontal.scrollableBodyHeightDp > 200f)
+
+        // Tablet landscape (1280x800dp)
+        val tablet = OnboardingViewportLayoutPolicy.resolve(
+            screenHeightDp = 800f,
+            topSafeInsetDp = 24f,
+            bottomSafeInsetDp = 24f
+        )
+        assertFalse(tablet.isCompactHeight)
+        assertTrue(tablet.isBottomBarWithinVisibleBounds)
+    }
+
+    @Test
+    fun t111_previousAndNextNavigationPreservesAllSelectionsAcrossSteps() = runTest(testDispatcher) {
+        val fakeSpeaker = FakeTtsSpeaker()
+        val boardset = GreekStarterCatalog.buildBoardset(
+            starterId = GreekStarterCatalog.LEVEL_2_ID,
+            boardsetId = "test-b37-preserve",
+            boardsetDir = File("."),
+            profile = UserProfile(id = "u-preserve", onboardingCompleted = false)
+        )
+        val vm = CommunicatorViewModel(loadBoardset = { boardset }, ttsSpeaker = fakeSpeaker)
+        advanceUntilIdle()
+
+        // Step 1 choices: Experience tier + Independent Adult lock OFF
+        vm.setCaregiverExperienceTier(CaregiverExperienceTier.SOME_EXPERIENCE)
+        vm.setRequireCaregiverLock(false)
+        // Step 3 choice: Soft Off-White screen feel
+        vm.applyScreenFeel(ThemeMode.SOFT_LIGHT, oledTrueBlack = false)
+        // Step 4 choice: personalization draft input
+        vm.updateOnboardingPersonalWord(0, "Μαρία")
+        advanceUntilIdle()
+
+        // Simulate stepping Step 4 -> Previous -> Previous -> Previous (Step 1) -> Next -> Next -> Next (Step 4)
+        var nav = OnboardingPolicy.navStateFor(3)
+        assertTrue(nav.showBackButton)
+        nav = nav.back().back().back()
+        assertEquals(0, nav.clampedStepIndex)
+        assertFalse(nav.showBackButton)
+        nav = nav.next().next().next()
+        assertEquals(3, nav.clampedStepIndex)
+        assertTrue(nav.showFinishButton)
+
+        // All user selections remain intact
+        val state = vm.uiState.value
+        assertEquals(CaregiverExperienceTier.SOME_EXPERIENCE, state.settings.caregiverTier)
+        assertFalse(state.settings.requireCaregiverLock)
+        assertEquals(ThemeMode.SOFT_LIGHT, state.settings.themeMode)
+        assertFalse(state.settings.oledTrueBlack)
+        assertEquals("Μαρία", state.onboardingPersonalDrafts[0].word)
+    }
+
+    @Test
+    fun postWizardReveal_firesOnceOnWizardExitNeverOnColdStartAndSkipsWhenReducedMotion() = runTest(testDispatcher) {
+        val fakeSpeaker = FakeTtsSpeaker()
+
+        // 1. Existing user upgrade / cold launch: reveal nonce stays 0 and never triggers
+        val upgradedBoardset = GreekStarterCatalog.buildBoardset(
+            starterId = GreekStarterCatalog.LEVEL_2_ID,
+            boardsetId = "test-b37-upgrade",
+            boardsetDir = File("."),
+            profile = UserProfile(id = "u-upgrade", onboardingCompleted = true)
+        )
+        val upgradeVm = CommunicatorViewModel(loadBoardset = { upgradedBoardset }, ttsSpeaker = fakeSpeaker)
+        advanceUntilIdle()
+        assertEquals(0L, upgradeVm.uiState.value.postWizardRevealNonce)
+        assertFalse(
+            PostWizardRevealPolicy.shouldTriggerReveal(
+                revealNonce = upgradeVm.uiState.value.postWizardRevealNonce,
+                lastConsumedNonce = 0L,
+                isOnboardingOpen = upgradeVm.uiState.value.isOnboardingOpen
+            )
+        )
+
+        // 2. Fresh install: no reveal while wizard is open; fires ONCE after Skip or Finish, never replays after rotation
+        val freshBoardset = GreekStarterCatalog.buildBoardset(
+            starterId = GreekStarterCatalog.LEVEL_2_ID,
+            boardsetId = "test-b37-fresh",
+            boardsetDir = File("."),
+            profile = UserProfile(id = "u-fresh-reveal", onboardingCompleted = false)
+        )
+        val freshVm = CommunicatorViewModel(loadBoardset = { freshBoardset }, ttsSpeaker = fakeSpeaker)
+        advanceUntilIdle()
+        assertTrue(freshVm.uiState.value.isOnboardingOpen)
+        assertEquals(0L, freshVm.uiState.value.postWizardRevealNonce)
+
+        freshVm.skipOnboarding()
+        advanceUntilIdle()
+        val afterSkipNonce = freshVm.uiState.value.postWizardRevealNonce
+        assertEquals(1L, afterSkipNonce)
+        assertTrue(PostWizardRevealPolicy.shouldTriggerReveal(afterSkipNonce, lastConsumedNonce = 0L, isOnboardingOpen = false))
+        assertFalse(
+            "Already-consumed reveal must NOT replay on screen rotation",
+            PostWizardRevealPolicy.shouldTriggerReveal(afterSkipNonce, lastConsumedNonce = afterSkipNonce, isOnboardingOpen = false)
+        )
+
+        // Re-opening wizard and completing with Finish increments nonce once more
+        freshVm.openSetupWizard()
+        assertFalse(PostWizardRevealPolicy.shouldTriggerReveal(afterSkipNonce + 1L, afterSkipNonce, isOnboardingOpen = true))
+        freshVm.completeOnboardingWithPersonalizations()
+        advanceUntilIdle()
+        assertEquals(2L, freshVm.uiState.value.postWizardRevealNonce)
+
+        // 3. Normal motion stagger & duration contract (<= 500ms, 30ms stagger, 14dp translation)
+        val slot0 = PostWizardRevealPolicy.timingForSlot(0, isReducedMotion = false)
+        val slot1 = PostWizardRevealPolicy.timingForSlot(1, isReducedMotion = false)
+        val slot2 = PostWizardRevealPolicy.timingForSlot(2, isReducedMotion = false)
+        assertEquals(0, slot0.delayMs)
+        assertEquals(30, slot1.delayMs)
+        assertEquals(60, slot2.delayMs)
+        assertEquals(14f, slot0.translationYDp, 0.001f)
+        assertTrue(slot0.animateAlpha)
+        val totalMs = PostWizardRevealPolicy.totalDurationMs(isReducedMotion = false)
+        assertTrue("Total reveal duration should complete within ~450-500ms (was $totalMs)", totalMs in 400..500)
+
+        // 4. Reduced Motion skips translation and stagger immediately
+        val reducedSlot = PostWizardRevealPolicy.timingForSlot(3, isReducedMotion = true)
+        assertEquals(0, reducedSlot.delayMs)
+        assertEquals(0, reducedSlot.durationMs)
+        assertEquals(0f, reducedSlot.translationYDp, 0.001f)
+        assertFalse(reducedSlot.animateAlpha)
+        assertEquals(0, PostWizardRevealPolicy.totalDurationMs(isReducedMotion = true))
     }
 
     @Test

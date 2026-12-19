@@ -53,6 +53,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -109,6 +110,7 @@ import org.hermestalk.aac.ui.components.FringeGridPane
 import org.hermestalk.aac.ui.components.GreekKeyboardPane
 import org.hermestalk.aac.ui.components.HistoryFavoritesSheet
 import org.hermestalk.aac.ui.components.HoverDwellConfig
+import org.hermestalk.aac.ui.components.LocalPostWizardRevealState
 import org.hermestalk.aac.ui.components.MessageStrip
 import org.hermestalk.aac.ui.components.PageScrollRequest
 import org.hermestalk.aac.ui.components.PhoneLandscapeTopChrome
@@ -120,7 +122,9 @@ import org.hermestalk.aac.ui.components.ProvideHoverDwellHost
 import org.hermestalk.aac.ui.components.ShareMessageSheet
 import org.hermestalk.aac.ui.components.TouchActivationConfig
 import org.hermestalk.aac.ui.components.TouchActivationMode
+import org.hermestalk.aac.ui.components.postWizardRevealSlot
 import org.hermestalk.aac.ui.components.rememberDeviceAlertStatus
+import org.hermestalk.aac.ui.components.rememberPostWizardRevealState
 import org.hermestalk.aac.ui.screen.settings.CaregiverSettingsScreen
 import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverLockPolicy
@@ -345,7 +349,13 @@ fun CommunicatorScreen(
     val currentBoard = uiState.currentBoard
     val pinnedCore = uiState.pinnedCoreBoard
     val currentFolderTile = uiState.currentFolderTile
-    val isReducedMotion = rememberSystemReducedMotion()
+    val isReducedMotion = rememberSystemReducedMotion() ||
+        (boardset?.profile?.accessFlags?.reducedMotion == true)
+    val postWizardRevealState = rememberPostWizardRevealState(
+        revealNonce = uiState.postWizardRevealNonce,
+        isOnboardingOpen = uiState.isOnboardingOpen,
+        isReducedMotion = isReducedMotion
+    )
     val holdDurationMs = boardset?.profile?.lock?.holdMs ?: 2000
     val clearHoldDurationMs = MessageStripHoldPolicy.resolveClearHoldDurationMs(
         activationMode = uiState.settings.touchActivationMode,
@@ -427,11 +437,13 @@ fun CommunicatorScreen(
     ProvideGridTouchCoordinator {
     ProvideHoverDwellHost(
         config = activeHoverConfig,
-        enabled = !uiState.isEditMode && !uiState.isCaregiverSheetOpen && !uiState.isBannerFlipped
+        enabled = !uiState.isEditMode && !uiState.isCaregiverSheetOpen && !uiState.isBannerFlipped && !uiState.isOnboardingOpen
     ) {
     ProvideEditModeDragController(isEditMode = uiState.isEditMode) {
+    CompositionLocalProvider(LocalPostWizardRevealState provides postWizardRevealState) {
+    Box(modifier = modifier.fillMaxSize()) {
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
@@ -600,7 +612,8 @@ fun CommunicatorScreen(
                                         onOpenRoutineSwitcher = onOpenRoutineSwitcher,
                                         onRelock = onRelockCaregiverSession
                                     )
-                                }
+                                },
+                                modifier = Modifier.postWizardRevealSlot(0)
                             )
                         }
 
@@ -648,14 +661,17 @@ fun CommunicatorScreen(
                                         onOpenRoutineSwitcher = onOpenRoutineSwitcher,
                                         onRelock = onRelockCaregiverSession
                                     )
-                                }
+                                },
+                                modifier = Modifier.postWizardRevealSlot(0)
                             )
                         }
 
                         CommunicatorFormFactor.TABLET -> {
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .postWizardRevealSlot(0)
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -855,7 +871,9 @@ fun CommunicatorScreen(
                                             onResetTileCountdown = onResetTileCountdown,
                                             onReorderTile = onReorderTile,
                                             onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
-                                            modifier = Modifier.fillMaxWidth()
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .postWizardRevealSlot(1)
                                         )
                                     }
                                 }
@@ -888,7 +906,9 @@ fun CommunicatorScreen(
                                             onResetTileCountdown = onResetTileCountdown,
                                             onReorderTile = onReorderTile,
                                             onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
-                                            modifier = Modifier.fillMaxWidth()
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .postWizardRevealSlot(1)
                                         )
                                         Spacer(modifier = Modifier.height(layoutSpec.paneSpacingDp.dp))
                                     }
@@ -972,6 +992,7 @@ fun CommunicatorScreen(
                                             modifier = Modifier
                                                 .weight(coreRailWeight)
                                                 .fillMaxHeight()
+                                                .postWizardRevealSlot(1)
                                         )
                                         Spacer(modifier = Modifier.width(layoutSpec.paneSpacingDp.dp))
                                     }
@@ -1278,34 +1299,6 @@ fun CommunicatorScreen(
             )
         }
 
-        if (uiState.isOnboardingOpen && boardset != null) {
-            OnboardingWizardDialog(
-                currentStarterId = boardset.profile.activeStarterId,
-                activeTier = uiState.settings.caregiverTier,
-                requireCaregiverLock = uiState.settings.requireCaregiverLock,
-                themeMode = uiState.settings.themeMode,
-                oledTrueBlack = uiState.settings.oledTrueBlack,
-                voiceStatus = uiState.voiceStatus,
-                pocketGreekPackState = uiState.pocketPackState,
-                pocketEnglishPackState = uiState.pocketEnglishPackState,
-                isPocketRamEligible = uiState.isPocketRamEligible,
-                personalDrafts = uiState.onboardingPersonalDrafts,
-                boardsetDir = boardset.boardsetDir,
-                onSelectCaregiverTier = onCaregiverExperienceTierChange,
-                onRequireCaregiverLockChange = onRequireCaregiverLockChange,
-                onApplyScreenFeel = onApplyScreenFeel,
-                onStartBackgroundNeuralVoice = onStartBackgroundNeuralVoiceFromOnboarding,
-                onSelectStarterLevel = onSelectOnboardingStarterLevel,
-                onTestOnboardingVoice = onTestOnboardingVoice,
-                onRestoreBackupFromOnboarding = onRestoreBackupFromOnboarding,
-                onPersonalWordChanged = onOnboardingPersonalWordChanged,
-                onPersonalPickPhoto = onOnboardingPersonalPickPhoto,
-                onPersonalClearPhoto = onOnboardingPersonalClearPhoto,
-                onCompleteWithPersonalizations = onCompleteOnboarding,
-                onSkip = onSkipOnboarding
-            )
-        }
-
         if (uiState.symbolPicker.isOpen) {
             val target = uiState.symbolPicker.editingTarget
             val hasCustomOverride = target != null && uiState.tileSymbolOverrides.containsKey(
@@ -1361,6 +1354,36 @@ fun CommunicatorScreen(
                 onDismiss = onDismissQuickAddWord
             )
         }
+    }
+
+    if (uiState.isOnboardingOpen && boardset != null) {
+        OnboardingWizardDialog(
+            currentStarterId = boardset.profile.activeStarterId,
+            activeTier = uiState.settings.caregiverTier,
+            requireCaregiverLock = uiState.settings.requireCaregiverLock,
+            themeMode = uiState.settings.themeMode,
+            oledTrueBlack = uiState.settings.oledTrueBlack,
+            voiceStatus = uiState.voiceStatus,
+            pocketGreekPackState = uiState.pocketPackState,
+            pocketEnglishPackState = uiState.pocketEnglishPackState,
+            isPocketRamEligible = uiState.isPocketRamEligible,
+            personalDrafts = uiState.onboardingPersonalDrafts,
+            boardsetDir = boardset.boardsetDir,
+            onSelectCaregiverTier = onCaregiverExperienceTierChange,
+            onRequireCaregiverLockChange = onRequireCaregiverLockChange,
+            onApplyScreenFeel = onApplyScreenFeel,
+            onStartBackgroundNeuralVoice = onStartBackgroundNeuralVoiceFromOnboarding,
+            onSelectStarterLevel = onSelectOnboardingStarterLevel,
+            onTestOnboardingVoice = onTestOnboardingVoice,
+            onRestoreBackupFromOnboarding = onRestoreBackupFromOnboarding,
+            onPersonalWordChanged = onOnboardingPersonalWordChanged,
+            onPersonalPickPhoto = onOnboardingPersonalPickPhoto,
+            onPersonalClearPhoto = onOnboardingPersonalClearPhoto,
+            onCompleteWithPersonalizations = onCompleteOnboarding,
+            onSkip = onSkipOnboarding
+        )
+    }
+    }
     }
     }
     }

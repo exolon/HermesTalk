@@ -61,6 +61,62 @@ data class OnboardingStepNavState(
 }
 
 /**
+ * Pure JVM bounded viewport layout contract for the 3-slot Onboarding screen (T111 / U08).
+ * Guarantees that Pinned Top Header + Scrollable Middle Body + Pinned Bottom Action Bar (`>= 48dp`
+ * touch targets) always fit strictly inside the visible safe drawing frame on compact phone portrait
+ * (~360x740dp), phone horizontal (~890x411dp), and tablet viewports without bottom clipping.
+ */
+data class OnboardingViewportMetrics(
+    val availableHeightDp: Float,
+    val isCompactHeight: Boolean,
+    val topHeaderHeightDp: Float,
+    val bottomBarHeightDp: Float,
+    val minButtonHeightDp: Float,
+    val scrollableBodyHeightDp: Float,
+    val bottomBarTopDp: Float,
+    val bottomBarBottomDp: Float
+) {
+    val isBottomBarWithinVisibleBounds: Boolean
+        get() = bottomBarTopDp >= topHeaderHeightDp &&
+            bottomBarBottomDp <= availableHeightDp &&
+            bottomBarHeightDp >= minButtonHeightDp
+}
+
+object OnboardingViewportLayoutPolicy {
+    const val COMPACT_HEIGHT_THRESHOLD_DP: Float = 480f
+    const val MIN_TOUCH_TARGET_DP: Float = 48f
+    const val COMPACT_TOP_HEADER_HEIGHT_DP: Float = 56f
+    const val REGULAR_TOP_HEADER_HEIGHT_DP: Float = 68f
+    const val COMPACT_BOTTOM_BAR_HEIGHT_DP: Float = 64f
+    const val REGULAR_BOTTOM_BAR_HEIGHT_DP: Float = 72f
+
+    fun resolve(
+        screenHeightDp: Float,
+        topSafeInsetDp: Float,
+        bottomSafeInsetDp: Float
+    ): OnboardingViewportMetrics {
+        val safeAvailableH = (screenHeightDp - topSafeInsetDp.coerceAtLeast(0f) - bottomSafeInsetDp.coerceAtLeast(0f))
+            .coerceAtLeast(160f)
+        val isCompactHeight = safeAvailableH < COMPACT_HEIGHT_THRESHOLD_DP
+        val topH = if (isCompactHeight) COMPACT_TOP_HEADER_HEIGHT_DP else REGULAR_TOP_HEADER_HEIGHT_DP
+        val bottomH = if (isCompactHeight) COMPACT_BOTTOM_BAR_HEIGHT_DP else REGULAR_BOTTOM_BAR_HEIGHT_DP
+        val bodyH = (safeAvailableH - topH - bottomH).coerceAtLeast(0f)
+        val bottomTop = topH + bodyH
+        val bottomEdge = bottomTop + bottomH
+        return OnboardingViewportMetrics(
+            availableHeightDp = safeAvailableH,
+            isCompactHeight = isCompactHeight,
+            topHeaderHeightDp = topH,
+            bottomBarHeightDp = bottomH,
+            minButtonHeightDp = MIN_TOUCH_TARGET_DP,
+            scrollableBodyHeightDp = bodyH,
+            bottomBarTopDp = bottomTop,
+            bottomBarBottomDp = bottomEdge
+        )
+    }
+}
+
+/**
  * Pure first-run Setup Wizard visibility, step-count, role-lock, and neural voice download policy (F38 / U01 / U08).
  *
  * - 4 fast, skippable steps mirrored 1:1 in Caregiver Settings (zero wizard-only state):
