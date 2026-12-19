@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.R
+import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
 
 /**
@@ -116,6 +117,7 @@ internal fun CaregiverPresetSettingsCard(
     @StringRes tabBadgeRes: Int? = null,
     onJumpToTab: (() -> Unit)? = null
 ) {
+    val activeTier = CaregiverExperienceTier.fromPersisted(selectedPreset)
     SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
         Text(
             text = stringResource(R.string.general_caregiver_preset_title),
@@ -123,21 +125,22 @@ internal fun CaregiverPresetSettingsCard(
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            text = stringResource(R.string.general_caregiver_preset_advanced_hint),
+            text = stringResource(R.string.tier_zero_side_effects_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         val options = listOf(
-            "beginner" to R.string.general_preset_beginner,
-            "growing" to R.string.general_preset_growing,
-            "therapist" to R.string.general_preset_therapist
+            CaregiverExperienceTier.FIRST_TIME to R.string.tier_first_time_short,
+            CaregiverExperienceTier.SOME_EXPERIENCE to R.string.tier_some_experience_short,
+            CaregiverExperienceTier.EXPERIENCED to R.string.tier_experienced_short
         )
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            options.forEachIndexed { idx, (presetKey, labelRes) ->
+            options.forEachIndexed { idx, (tier, labelRes) ->
                 SegmentedButton(
-                    selected = selectedPreset.equals(presetKey, ignoreCase = true),
-                    onClick = { onSelectPreset(presetKey) },
-                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size)
+                    selected = activeTier == tier,
+                    onClick = { onSelectPreset(tier.persistedValue) },
+                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                    icon = {}
                 ) {
                     Text(
                         text = stringResource(labelRes),

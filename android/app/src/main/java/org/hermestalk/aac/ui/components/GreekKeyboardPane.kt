@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.SpaceBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -68,6 +69,8 @@ fun GreekKeyboardPane(
     isPortrait: Boolean,
     keyboardLanguage: KeyboardLanguage = KeyboardLanguage.GREEK,
     isReducedMotion: Boolean = false,
+    canFlipBanner: Boolean = false,
+    onToggleFlipBanner: () -> Unit = {},
     onKeyPressed: (KeyboardKey) -> Unit,
     onSpacePressed: () -> Unit,
     onSpeakAll: () -> Unit,
@@ -144,6 +147,9 @@ fun GreekKeyboardPane(
                         layout = layout,
                         mode = mode,
                         keyboardLanguage = keyboardLanguage,
+                        showFlipButton = mode == GreekKeyboardMode.TYPING,
+                        canFlipBanner = canFlipBanner,
+                        onToggleFlipBanner = onToggleFlipBanner,
                         onToggleLanguage = onToggleLanguage,
                         onToggleLayout = onToggleLayout,
                         onToggleMode = onToggleMode,
@@ -194,10 +200,13 @@ fun GreekKeyboardPane(
                             layout = layout,
                             mode = mode,
                             keyboardLanguage = keyboardLanguage,
+                            showFlipButton = false,
+                            canFlipBanner = false,
+                            onToggleFlipBanner = {},
                             onToggleLanguage = onToggleLanguage,
                             onToggleLayout = onToggleLayout,
                             onToggleMode = onToggleMode,
-                            barHeight = 40.dp
+                            barHeight = if (isTablet) 40.dp else 36.dp
                         )
                         KeyboardKeyGrid(
                             rows = rows,
@@ -217,8 +226,9 @@ fun GreekKeyboardPane(
                 }
             } else {
                 // Landscape Typing Mode: 100% full screen width, clean top bar + prediction/quick-phrases strip
+                val isCompactLandscapePhone = !isTablet
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactLandscapePhone) 4.dp else 6.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     KeyboardCompactControlsBar(
@@ -226,15 +236,19 @@ fun GreekKeyboardPane(
                         layout = layout,
                         mode = mode,
                         keyboardLanguage = keyboardLanguage,
+                        showFlipButton = true,
+                        canFlipBanner = canFlipBanner,
+                        onToggleFlipBanner = onToggleFlipBanner,
                         onToggleLanguage = onToggleLanguage,
                         onToggleLayout = onToggleLayout,
                         onToggleMode = onToggleMode,
-                        barHeight = 42.dp
+                        barHeight = if (isCompactLandscapePhone) 36.dp else 42.dp
                     )
                     LandscapeSuggestionsOrQuickPhrasesStrip(
                         draftWord = draftState.draftWord,
                         suggestions = suggestions,
                         quickPhrases = quickPhrases,
+                        stripHeight = if (isCompactLandscapePhone) 40.dp else 48.dp,
                         onSuggestionTapped = onSuggestionTapped,
                         onQuickPhraseTapped = onQuickPhraseTapped
                     )
@@ -244,7 +258,7 @@ fun GreekKeyboardPane(
                         uppercaseKeycaps = uppercaseKeycaps,
                         keycapFontSizeSp = keycapSp,
                         fixedRowHeight = null,
-                        rowSpacing = 6.dp,
+                        rowSpacing = if (isCompactLandscapePhone) 4.dp else 6.dp,
                         onKeyPressed = onKeyPressed,
                         onSpacePressed = onSpacePressed,
                         onSpeakAll = onSpeakAll,
@@ -366,6 +380,7 @@ private fun LandscapeSuggestionsOrQuickPhrasesStrip(
     draftWord: String,
     suggestions: List<String>,
     quickPhrases: List<String>,
+    stripHeight: Dp = 48.dp,
     onSuggestionTapped: (String) -> Unit,
     onQuickPhraseTapped: (String) -> Unit
 ) {
@@ -374,7 +389,7 @@ private fun LandscapeSuggestionsOrQuickPhrasesStrip(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(stripHeight)
             .horizontalScroll(rememberScrollState())
     ) {
         if (draftWord.isEmpty()) {
@@ -451,6 +466,9 @@ private fun KeyboardCompactControlsBar(
     layout: GreekKeyboardLayout,
     mode: GreekKeyboardMode,
     keyboardLanguage: KeyboardLanguage,
+    showFlipButton: Boolean = false,
+    canFlipBanner: Boolean = false,
+    onToggleFlipBanner: () -> Unit = {},
     onToggleLanguage: () -> Unit,
     onToggleLayout: () -> Unit,
     onToggleMode: () -> Unit,
@@ -458,7 +476,7 @@ private fun KeyboardCompactControlsBar(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
             .fillMaxWidth()
             .height(barHeight)
@@ -481,7 +499,7 @@ private fun KeyboardCompactControlsBar(
             ) {
                 Box(
                     contentAlignment = Alignment.CenterStart,
-                    modifier = Modifier.padding(horizontal = 12.dp)
+                    modifier = Modifier.padding(horizontal = 10.dp)
                 ) {
                     Text(
                         text = draftWord.ifEmpty { stringResource(R.string.keyboard_draft_placeholder) },
@@ -502,10 +520,33 @@ private fun KeyboardCompactControlsBar(
             Spacer(modifier = Modifier.weight(1f))
         }
 
+        // Direct 180° Partner Flip trigger inside Typing Mode (F24 + F54; hidden in Stage 1 Learning Mode per F63)
+        if (showFlipButton) {
+            FilledTonalButton(
+                onClick = onToggleFlipBanner,
+                enabled = canFlipBanner,
+                shape = RoundedCornerShape(999.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                modifier = Modifier.fillMaxHeight()
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ScreenRotation,
+                    contentDescription = stringResource(R.string.flip_banner_button_cd),
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = stringResource(R.string.flip_banner_typing_chip),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1
+                )
+            }
+        }
+
         FilledTonalButton(
             onClick = onToggleLanguage,
             shape = RoundedCornerShape(999.dp),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
             modifier = Modifier.fillMaxHeight()
         ) {
             Text(
@@ -519,7 +560,7 @@ private fun KeyboardCompactControlsBar(
             FilledTonalButton(
                 onClick = onToggleLayout,
                 shape = RoundedCornerShape(999.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                 modifier = Modifier.fillMaxHeight()
             ) {
                 Text(
@@ -533,7 +574,7 @@ private fun KeyboardCompactControlsBar(
         FilledTonalButton(
             onClick = onToggleMode,
             shape = RoundedCornerShape(999.dp),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
             modifier = Modifier.fillMaxHeight()
         ) {
             Text(

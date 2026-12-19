@@ -84,6 +84,8 @@ import org.hermestalk.aac.ui.components.AppPickerDialog
 import org.hermestalk.aac.ui.components.LocalSymbolBitmapLoader
 import org.hermestalk.aac.ui.components.SymbolImage
 import org.hermestalk.aac.ui.components.TileVoiceRecorderCard
+import org.hermestalk.aac.ui.state.CaregiverExperienceTier
+import org.hermestalk.aac.ui.state.CaregiverTierPolicy
 import org.hermestalk.aac.ui.state.EditingTileTarget
 import org.hermestalk.aac.ui.state.TileEditFormState
 import org.hermestalk.aac.ui.theme.FitzgeraldPresets
@@ -106,6 +108,7 @@ fun TileEditSheet(
     boardsetDir: File? = null,
     symbolOverride: TileSymbolOverride? = null,
     inlineSymbolSuggestions: List<SymbolSearchHit> = emptyList(),
+    caregiverTier: CaregiverExperienceTier = CaregiverExperienceTier.EXPERIENCED,
     onLabelChangedForSymbols: (String) -> Unit = {},
     onQuickSelectInlineSymbol: (SymbolSearchHit) -> Unit = {},
     isRecordingAudio: Boolean = false,
@@ -433,6 +436,9 @@ fun TileEditSheet(
                 },
                 stayInFolder = stayInFolder,
                 onStayInFolderChange = { stayInFolder = it },
+                showAdvancedActions = CaregiverTierPolicy.showAdvancedTileActionsInEditor(caregiverTier) ||
+                    target.tileActionType != TileActionType.SPEAK_TEXT ||
+                    target.countdownSeconds != null,
                 actionType = actionType,
                 onActionTypeChange = { actionType = it },
                 selectedSoundEffect = selectedSoundEffect,

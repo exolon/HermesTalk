@@ -53,6 +53,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -68,6 +69,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,10 +79,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.R
 import org.hermestalk.aac.board.BoardDragRegion
+import org.hermestalk.aac.board.CommunicatorFormFactor
+import org.hermestalk.aac.board.CommunicatorLayoutPolicy
 import org.hermestalk.aac.board.ExpressiveSoundEffect
 import org.hermestalk.aac.board.GridCellCoord
-import org.hermestalk.aac.board.GridGeometryPolicy
 import org.hermestalk.aac.board.GuidedPathwayState
+import org.hermestalk.aac.board.PinnedCorePlacement
 import org.hermestalk.aac.board.SystemMacroType
 import org.hermestalk.aac.board.TileActionType
 import org.hermestalk.aac.board.TileDragReorderMode
@@ -106,8 +110,11 @@ import org.hermestalk.aac.ui.components.FringeGridPane
 import org.hermestalk.aac.ui.components.GreekKeyboardPane
 import org.hermestalk.aac.ui.components.HistoryFavoritesSheet
 import org.hermestalk.aac.ui.components.HoverDwellConfig
+import org.hermestalk.aac.ui.components.LocalPostWizardRevealState
 import org.hermestalk.aac.ui.components.MessageStrip
 import org.hermestalk.aac.ui.components.PageScrollRequest
+import org.hermestalk.aac.ui.components.PhoneLandscapeTopChrome
+import org.hermestalk.aac.ui.components.PhonePortraitTopChrome
 import org.hermestalk.aac.ui.components.PinnedCorePane
 import org.hermestalk.aac.ui.components.ProvideEditModeDragController
 import org.hermestalk.aac.ui.components.ProvideGridTouchCoordinator
@@ -115,8 +122,12 @@ import org.hermestalk.aac.ui.components.ProvideHoverDwellHost
 import org.hermestalk.aac.ui.components.ShareMessageSheet
 import org.hermestalk.aac.ui.components.TouchActivationConfig
 import org.hermestalk.aac.ui.components.TouchActivationMode
+import org.hermestalk.aac.ui.components.postWizardRevealSlot
 import org.hermestalk.aac.ui.components.rememberDeviceAlertStatus
+import org.hermestalk.aac.ui.components.rememberPostWizardRevealState
 import org.hermestalk.aac.ui.screen.settings.CaregiverSettingsScreen
+import org.hermestalk.aac.ui.state.CaregiverExperienceTier
+import org.hermestalk.aac.ui.state.OnboardingVoicePreviewAction
 import org.hermestalk.aac.ui.state.CaregiverLockPolicy
 import org.hermestalk.aac.ui.state.CaregiverLockState
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
@@ -125,6 +136,7 @@ import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.MessageStripHoldPolicy
 import org.hermestalk.aac.ui.state.PagingMode
+import org.hermestalk.aac.ui.state.ScrollSensitivity
 import org.hermestalk.aac.ui.state.StripItem
 import org.hermestalk.aac.ui.state.TopBarLockUiState
 import org.hermestalk.aac.ui.state.rememberSystemReducedMotion
@@ -147,6 +159,7 @@ fun CommunicatorScreen(
     onClearStripTokenSelection: () -> Unit = {},
     onToggleFlipBanner: () -> Unit,
     onDismissFlipBanner: () -> Unit,
+    onReplayFlipBanner: () -> Unit = onSpeakStrip,
     onPlayAttentionChime: () -> Unit,
     onOpenHistorySheet: () -> Unit,
     onCloseHistorySheet: () -> Unit,
@@ -220,13 +233,20 @@ fun CommunicatorScreen(
     onCancelSymbolPackDownload: (String) -> Unit,
     onDeleteSymbolPack: (String) -> Unit,
     onPagingModeChange: (PagingMode) -> Unit,
+    onScrollSensitivityChange: (ScrollSensitivity) -> Unit = {},
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
     onModelingHaloChange: (Boolean) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
+    onApplyScreenFeel: (ThemeMode, Boolean) -> Unit = { mode, oled ->
+        onThemeModeChange(mode)
+        onOledTrueBlackChange(oled)
+    },
     onCaregiverPresetChange: (String) -> Unit = {},
+    onCaregiverExperienceTierChange: (CaregiverExperienceTier) -> Unit = { onCaregiverPresetChange(it.persistedValue) },
+    onStartBackgroundNeuralVoiceFromOnboarding: (packId: String, voiceId: String) -> Unit = { _, _ -> },
     onFullScreenChange: (Boolean) -> Unit,
     onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
     onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
@@ -246,7 +266,7 @@ fun CommunicatorScreen(
     onDismissSharedPhotoDialog: () -> Unit,
     onRunSetupWizard: () -> Unit,
     onSelectOnboardingStarterLevel: (String) -> Unit,
-    onTestOnboardingVoice: (isEnglish: Boolean) -> Unit,
+    onPreviewOnboardingVoice: (OnboardingVoicePreviewAction) -> Unit = {},
     onRestoreBackupFromOnboarding: () -> Unit = {},
     onOnboardingPersonalWordChanged: (slotIndex: Int, word: String) -> Unit = { _, _ -> },
     onOnboardingPersonalPickPhoto: (slotIndex: Int) -> Unit = {},
@@ -330,7 +350,13 @@ fun CommunicatorScreen(
     val currentBoard = uiState.currentBoard
     val pinnedCore = uiState.pinnedCoreBoard
     val currentFolderTile = uiState.currentFolderTile
-    val isReducedMotion = rememberSystemReducedMotion()
+    val isReducedMotion = rememberSystemReducedMotion() ||
+        (boardset?.profile?.accessFlags?.reducedMotion == true)
+    val postWizardRevealState = rememberPostWizardRevealState(
+        revealNonce = uiState.postWizardRevealNonce,
+        isOnboardingOpen = uiState.isOnboardingOpen,
+        isReducedMotion = isReducedMotion
+    )
     val holdDurationMs = boardset?.profile?.lock?.holdMs ?: 2000
     val clearHoldDurationMs = MessageStripHoldPolicy.resolveClearHoldDurationMs(
         activationMode = uiState.settings.touchActivationMode,
@@ -387,19 +413,38 @@ fun CommunicatorScreen(
     val pathwayFringeTileId = uiState.guidedPathway?.highlightedFringeButtonId(currentBoard?.id)
     val isAnySpotlightActive = uiState.guidedPathway != null && !uiState.isEditMode
     val lockState = uiState.caregiverLockState
-    val resolvedGeometry = GridGeometryPolicy.resolve(
+    val configuration = LocalConfiguration.current
+    val layoutSpec = CommunicatorLayoutPolicy.resolve(
+        smallestScreenWidthDp = configuration.smallestScreenWidthDp,
+        screenWidthDp = configuration.screenWidthDp,
+        screenHeightDp = configuration.screenHeightDp,
         keyguardFixedGeometry = uiState.settings.keyguardFixedGeometry,
         boardLayoutGeometry = currentBoard?.extHermesLayoutGeometry
     )
+    val activeComposingWord = if (uiState.isKeyboardOpen && !uiState.isEditMode) {
+        uiState.keyboardDraft.draftWord
+    } else {
+        ""
+    }
+    val canFlipPartnerBanner = CommunicatorLayoutPolicy.canFlipPartnerBanner(
+        stripLabels = uiState.stripState.items.map { it.label },
+        composingWord = activeComposingWord
+    )
+    val effectiveReplayFlipBanner: () -> Unit = {
+        speakAlertRefreshNonce += 1L
+        onReplayFlipBanner()
+    }
 
     ProvideGridTouchCoordinator {
     ProvideHoverDwellHost(
         config = activeHoverConfig,
-        enabled = !uiState.isEditMode && !uiState.isCaregiverSheetOpen && !uiState.isBannerFlipped
+        enabled = !uiState.isEditMode && !uiState.isCaregiverSheetOpen && !uiState.isBannerFlipped && !uiState.isOnboardingOpen
     ) {
     ProvideEditModeDragController(isEditMode = uiState.isEditMode) {
+    CompositionLocalProvider(LocalPostWizardRevealState provides postWizardRevealState) {
+    Box(modifier = modifier.fillMaxSize()) {
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
@@ -442,7 +487,7 @@ fun CommunicatorScreen(
             }
 
             else -> {
-                val outerPadding = resolvedGeometry.outerPaddingDp.dp
+                val outerPadding = layoutSpec.outerPaddingDp.dp
 
                 Column(
                     modifier = Modifier
@@ -500,12 +545,11 @@ fun CommunicatorScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    // Responsive Top Bar:
-                    // - Stage 1 Keyboard Learning Mode (F63): hide Message Strip completely and show a minimal
-                    //   utility bar (Back to Board, Switch to Typing Mode, Caregiver Lock).
-                    // - Compact phones (<600dp): clean two-tier bar (Row 1 = wide Message Strip + Speak/Backspace;
-                    //   Row 2 = slim 40dp utility strip with Clear/Undo, History, Chime, Flip, Keyboard, Explore, Lock)
-                    // - Tablets & wide screens (>=600dp): single-row bar preserving existing tablet ergonomics.
+                    // Responsive Top Bar (F85):
+                    // - Stage 1 Keyboard Learning Mode (F63): minimal LearningModeTopBar (hides Message Strip).
+                    // - PHONE_PORTRAIT (sw < 600dp, portrait): 60dp Message Strip + 48dp accessible utility row.
+                    // - PHONE_LANDSCAPE (sw < 600dp, landscape): ultra-compact single-row 54dp top chrome.
+                    // - TABLET (sw >= 600dp): unchanged single-row 88dp tablet ergonomics.
                     val isLearningModeActive = uiState.isKeyboardOpen &&
                         !uiState.isEditMode &&
                         uiState.settings.keyboardMode == GreekKeyboardMode.LEARNING
@@ -524,77 +568,111 @@ fun CommunicatorScreen(
                             onOpenRoutineSwitcher = onOpenRoutineSwitcher,
                             onRelockCaregiverSession = onRelockCaregiverSession
                         )
-                    } else BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val isCompactPhone = maxWidth < 600.dp
-                        val activeComposingWord = if (uiState.isKeyboardOpen && !uiState.isEditMode) {
-                            uiState.keyboardDraft.draftWord
-                        } else {
-                            ""
+                    } else when (layoutSpec.formFactor) {
+                        CommunicatorFormFactor.PHONE_PORTRAIT -> {
+                            PhonePortraitTopChrome(
+                                stripState = uiState.stripState,
+                                isSpeaking = uiState.isSpeaking,
+                                activeSpokenWordIndex = uiState.activeSpokenWordIndex,
+                                boardsetDir = boardset.boardsetDir,
+                                composingWord = activeComposingWord,
+                                holdToClearDurationMs = clearHoldDurationMs,
+                                isReducedMotion = isReducedMotion,
+                                isPrivateMode = uiState.isPrivateMode,
+                                showShareButton = uiState.settings.showStripShareButton,
+                                isEditMode = uiState.isEditMode,
+                                isKeyboardOpen = uiState.isKeyboardOpen,
+                                isExploreMode = uiState.isExploreMode,
+                                onSpeak = effectiveSpeakStrip,
+                                onStopSpeaking = onStopSpeaking,
+                                onBackspace = onBackspace,
+                                onClear = onClearStrip,
+                                onUndoClear = onUndoClear,
+                                onToggleSelectToken = onToggleSelectStripToken,
+                                onRemoveTokenAt = onRemoveStripTokenAt,
+                                onClearTokenSelection = onClearStripTokenSelection,
+                                onToggleFlip = onToggleFlipBanner,
+                                onOpenHistory = onOpenHistorySheet,
+                                onPlayChime = onPlayAttentionChime,
+                                onShareMessage = { showShareMessageSheet = true },
+                                onToggleKeyboard = onToggleKeyboard,
+                                exploreChipContent = {
+                                    ExploreModeIndicatorChip(onTurnOff = { onExploreModeChange(false) })
+                                },
+                                caregiverLockContent = {
+                                    CaregiverTopBarAccessControl(
+                                        lockState = lockState,
+                                        holdDurationMs = holdDurationMs,
+                                        compact = true,
+                                        phoneAccessibleTarget = true,
+                                        showFirstRunLockPointer = uiState.shouldShowFirstRunLockPointer,
+                                        dismissLockHintNonce = lastBoardDownNonce,
+                                        onDismissFirstRunLockPointer = onDismissFirstRunLockTip,
+                                        onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
+                                        onOpenSettingsDirect = onOpenCaregiverSheet,
+                                        onOpenRoutineSwitcher = onOpenRoutineSwitcher,
+                                        onRelock = onRelockCaregiverSession
+                                    )
+                                },
+                                modifier = Modifier.postWizardRevealSlot(0)
+                            )
                         }
 
-                        if (isCompactPhone) {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                MessageStrip(
-                                    stripState = uiState.stripState,
-                                    isSpeaking = uiState.isSpeaking,
-                                    activeSpokenWordIndex = uiState.activeSpokenWordIndex,
-                                    boardsetDir = boardset.boardsetDir,
-                                    onSpeak = effectiveSpeakStrip,
-                                    onStopSpeaking = onStopSpeaking,
-                                    onBackspace = onBackspace,
-                                    onClear = onClearStrip,
-                                    onUndoClear = onUndoClear,
-                                    onToggleFlipBanner = onToggleFlipBanner,
-                                    onPlayAttentionChime = onPlayAttentionChime,
-                                    onOpenHistorySheet = onOpenHistorySheet,
-                                    onToggleSelectToken = onToggleSelectStripToken,
-                                    onRemoveTokenAt = onRemoveStripTokenAt,
-                                    onClearTokenSelection = onClearStripTokenSelection,
-                                    holdToClearDurationMs = clearHoldDurationMs,
-                                    isReducedMotion = isReducedMotion,
-                                    isPrivateMode = uiState.isPrivateMode,
-                                    showShareButton = uiState.settings.showStripShareButton,
-                                    onShareMessage = { showShareMessageSheet = true },
-                                    isCompactPhone = true,
-                                    composingWord = activeComposingWord,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                        CommunicatorFormFactor.PHONE_LANDSCAPE -> {
+                            PhoneLandscapeTopChrome(
+                                stripState = uiState.stripState,
+                                isSpeaking = uiState.isSpeaking,
+                                activeSpokenWordIndex = uiState.activeSpokenWordIndex,
+                                boardsetDir = boardset.boardsetDir,
+                                composingWord = activeComposingWord,
+                                holdToClearDurationMs = clearHoldDurationMs,
+                                isReducedMotion = isReducedMotion,
+                                isPrivateMode = uiState.isPrivateMode,
+                                showShareButton = uiState.settings.showStripShareButton,
+                                isEditMode = uiState.isEditMode,
+                                isKeyboardOpen = uiState.isKeyboardOpen,
+                                isExploreMode = uiState.isExploreMode,
+                                onSpeak = effectiveSpeakStrip,
+                                onStopSpeaking = onStopSpeaking,
+                                onBackspace = onBackspace,
+                                onClear = onClearStrip,
+                                onUndoClear = onUndoClear,
+                                onToggleSelectToken = onToggleSelectStripToken,
+                                onRemoveTokenAt = onRemoveStripTokenAt,
+                                onClearTokenSelection = onClearStripTokenSelection,
+                                onToggleFlip = onToggleFlipBanner,
+                                onOpenHistory = onOpenHistorySheet,
+                                onPlayChime = onPlayAttentionChime,
+                                onShareMessage = { showShareMessageSheet = true },
+                                onToggleKeyboard = onToggleKeyboard,
+                                exploreChipContent = {
+                                    ExploreModeIndicatorChip(onTurnOff = { onExploreModeChange(false) })
+                                },
+                                caregiverLockContent = {
+                                    CaregiverTopBarAccessControl(
+                                        lockState = lockState,
+                                        holdDurationMs = holdDurationMs,
+                                        compact = true,
+                                        phoneAccessibleTarget = true,
+                                        showFirstRunLockPointer = uiState.shouldShowFirstRunLockPointer,
+                                        dismissLockHintNonce = lastBoardDownNonce,
+                                        onDismissFirstRunLockPointer = onDismissFirstRunLockTip,
+                                        onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
+                                        onOpenSettingsDirect = onOpenCaregiverSheet,
+                                        onOpenRoutineSwitcher = onOpenRoutineSwitcher,
+                                        onRelock = onRelockCaregiverSession
+                                    )
+                                },
+                                modifier = Modifier.postWizardRevealSlot(0)
+                            )
+                        }
 
-                                CompactPhoneUtilityStrip(
-                                    stripHasContent = uiState.stripState.items.isNotEmpty() || activeComposingWord.isNotEmpty(),
-                                    stripHasItems = uiState.stripState.items.isNotEmpty(),
-                                    canUndoClear = uiState.stripState.canUndoClear,
-                                    isEditMode = uiState.isEditMode,
-                                    isKeyboardOpen = uiState.isKeyboardOpen,
-                                    isExploreMode = uiState.isExploreMode,
-                                    isPrivateMode = uiState.isPrivateMode,
-                                    showShareButton = uiState.settings.showStripShareButton,
-                                    lockState = lockState,
-                                    holdDurationMs = holdDurationMs,
-                                    showFirstRunLockPointer = uiState.shouldShowFirstRunLockPointer,
-                                    dismissLockHintNonce = lastBoardDownNonce,
-                                    onDismissFirstRunLockPointer = onDismissFirstRunLockTip,
-                                    onClear = onClearStrip,
-                                    onUndoClear = onUndoClear,
-                                    onOpenHistory = onOpenHistorySheet,
-                                    onPlayChime = onPlayAttentionChime,
-                                    onToggleFlip = onToggleFlipBanner,
-                                    onShareMessage = { showShareMessageSheet = true },
-                                    onToggleKeyboard = onToggleKeyboard,
-                                    onTurnOffExploreMode = { onExploreModeChange(false) },
-                                    onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
-                                    onOpenCaregiverSheet = onOpenCaregiverSheet,
-                                    onOpenRoutineSwitcher = onOpenRoutineSwitcher,
-                                    onRelockCaregiverSession = onRelockCaregiverSession
-                                )
-                            }
-                        } else {
+                        CommunicatorFormFactor.TABLET -> {
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .postWizardRevealSlot(0)
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -623,6 +701,7 @@ fun CommunicatorScreen(
                                         showShareButton = uiState.settings.showStripShareButton,
                                         onShareMessage = { showShareMessageSheet = true },
                                         isCompactPhone = false,
+                                        stripHeightDp = layoutSpec.messageStripHeightDp,
                                         composingWord = activeComposingWord,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -670,7 +749,7 @@ fun CommunicatorScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(layoutSpec.topChromeBottomSpacingDp.dp))
 
                     BoxWithConstraints(
                         modifier = Modifier
@@ -702,9 +781,11 @@ fun CommunicatorScreen(
                                 isPortrait = isPortrait,
                                 keyboardLanguage = uiState.keyboardLanguage,
                                 isReducedMotion = isReducedMotion,
+                                canFlipBanner = canFlipPartnerBanner,
+                                onToggleFlipBanner = onToggleFlipBanner,
                                 onKeyPressed = onKeyboardKeyPressed,
                                 onSpacePressed = onKeyboardSpacePressed,
-                                onSpeakAll = onSpeakStrip,
+                                onSpeakAll = effectiveSpeakStrip,
                                 onSuggestionTapped = onAutocompleteSuggestionTapped,
                                 onQuickPhraseTapped = onQuickPhraseTapped,
                                 onReplayLearningLetter = onReplayLearningLetter,
@@ -713,161 +794,256 @@ fun CommunicatorScreen(
                                 onToggleLanguage = onToggleKeyboardLanguage,
                                 modifier = Modifier.fillMaxSize()
                             )
-                        } else if (isPortrait) {
-                            // Portrait ergonomics: compact horizontal Pinned Core strip above full-width Fringe Grid
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                if (pinnedCore != null) {
-                                    PinnedCorePane(
-                                        coreBoard = pinnedCore,
+                        } else when (layoutSpec.pinnedCorePlacement) {
+                            PinnedCorePlacement.BOTTOM_DOCK -> {
+                                // Phone portrait (F85): 100%-width Fringe Grid above fixed thumb-zone Pinned Core dock
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    FringeGridPane(
+                                        board = currentBoard,
+                                        isAtHome = uiState.isAtHome,
+                                        savedPageIndex = uiState.currentBoardPageIndex,
                                         manifest = boardset.manifest,
                                         styleCatalog = boardset.styles,
                                         boardsetDir = boardset.boardsetDir,
+                                        pagingMode = uiState.settings.pagingMode,
+                                        scrollSensitivity = uiState.settings.scrollSensitivity,
                                         globalLabelPosition = uiState.settings.labelPosition,
-                                        onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
-                                        isHorizontalStrip = true,
+                                        onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
+                                        onNavigateBack = onNavigateBack,
+                                        onPageChanged = { pageIdx ->
+                                            onBoardPageChanged(currentBoard.id, pageIdx)
+                                        },
+                                        isPortrait = true,
                                         tileSymbolOverrides = uiState.tileSymbolOverrides,
                                         tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                         isEditMode = uiState.isEditMode,
                                         isExploreMode = uiState.isExploreMode,
+                                        onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
+                                        folderAccentStyleId = currentFolderTile?.extHermesStyleId,
+                                        folderBorderColorHex = currentFolderTile?.borderColor,
+                                        folderTransitionDirection = uiState.folderTransitionDirection,
+                                        autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
                                         modelingHaloTileId = uiState.modelingHaloTileId,
-                                        pathwaySpotlightTileId = pathwayCoreTileId,
+                                        pathwaySpotlightTileId = pathwayFringeTileId,
                                         isAnySpotlightActive = isAnySpotlightActive,
-                                        isReducedMotion = isReducedMotion,
+                                        showQuickAddInFolderHeader = uiState.isCaregiverSessionUnlocked,
                                         touchConfig = activeTouchConfig,
-                                        fixedCellGapDp = resolvedGeometry.cellGapDp,
-                                        fixedPanePaddingDp = resolvedGeometry.corePanePaddingDp,
+                                        isReducedMotion = isReducedMotion,
+                                        scrollToPageRequest = effectiveScrollRequest,
+                                        fixedCellGapDp = layoutSpec.cellGapDp,
                                         activeTileCountdowns = uiState.activeTileCountdowns,
                                         onResetTileCountdown = onResetTileCountdown,
                                         onReorderTile = onReorderTile,
-                                        onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    Spacer(modifier = Modifier.height(resolvedGeometry.paneSpacingDp.dp))
-                                }
-
-                                FringeGridPane(
-                                    board = currentBoard,
-                                    isAtHome = uiState.isAtHome,
-                                    savedPageIndex = uiState.currentBoardPageIndex,
-                                    manifest = boardset.manifest,
-                                    styleCatalog = boardset.styles,
-                                    boardsetDir = boardset.boardsetDir,
-                                    pagingMode = uiState.settings.pagingMode,
-                                    globalLabelPosition = uiState.settings.labelPosition,
-                                    onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
-                                    onNavigateBack = onNavigateBack,
-                                    onPageChanged = { pageIdx ->
-                                        onBoardPageChanged(currentBoard.id, pageIdx)
-                                    },
-                                    isPortrait = true,
-                                    tileSymbolOverrides = uiState.tileSymbolOverrides,
-                                    tileVisibilityOverrides = uiState.tileVisibilityOverrides,
-                                    isEditMode = uiState.isEditMode,
-                                    isExploreMode = uiState.isExploreMode,
-                                    onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
-                                    folderAccentStyleId = currentFolderTile?.extHermesStyleId,
-                                    folderBorderColorHex = currentFolderTile?.borderColor,
-                                    folderTransitionDirection = uiState.folderTransitionDirection,
-                                    autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
-                                    modelingHaloTileId = uiState.modelingHaloTileId,
-                                    pathwaySpotlightTileId = pathwayFringeTileId,
-                                    isAnySpotlightActive = isAnySpotlightActive,
-                                    showQuickAddInFolderHeader = uiState.isCaregiverSessionUnlocked,
-                                    touchConfig = activeTouchConfig,
-                                    isReducedMotion = isReducedMotion,
-                                    scrollToPageRequest = effectiveScrollRequest,
-                                    fixedCellGapDp = resolvedGeometry.cellGapDp,
-                                    activeTileCountdowns = uiState.activeTileCountdowns,
-                                    onResetTileCountdown = onResetTileCountdown,
-                                    onReorderTile = onReorderTile,
-                                    onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
-                                    canEnterEditDirectly = uiState.caregiverLockState.canOpenSettingsDirectly,
-                                    caregiverHoldDurationMs = holdDurationMs,
-                                    onEnterEditModeDirectly = onEnterEditMode,
-                                    onHoldUnlockAndEnterEditMode = onUnlockAndEnterEditMode,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxWidth()
-                                )
-                            }
-                        } else {
-                            // Wide/horizontal layout unchanged: Pinned Core (left) + Fringe Grid (right)
-                            Row(modifier = Modifier.fillMaxSize()) {
-                                if (pinnedCore != null) {
-                                    PinnedCorePane(
-                                        coreBoard = pinnedCore,
-                                        manifest = boardset.manifest,
-                                        styleCatalog = boardset.styles,
-                                        boardsetDir = boardset.boardsetDir,
-                                        globalLabelPosition = uiState.settings.labelPosition,
-                                        onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
-                                        isHorizontalStrip = false,
-                                        tileSymbolOverrides = uiState.tileSymbolOverrides,
-                                        tileVisibilityOverrides = uiState.tileVisibilityOverrides,
-                                        isEditMode = uiState.isEditMode,
-                                        isExploreMode = uiState.isExploreMode,
-                                        modelingHaloTileId = uiState.modelingHaloTileId,
-                                        pathwaySpotlightTileId = pathwayCoreTileId,
-                                        isAnySpotlightActive = isAnySpotlightActive,
-                                        isReducedMotion = isReducedMotion,
-                                        touchConfig = activeTouchConfig,
-                                        fixedCellGapDp = resolvedGeometry.cellGapDp,
-                                        fixedPanePaddingDp = resolvedGeometry.corePanePaddingDp,
-                                        activeTileCountdowns = uiState.activeTileCountdowns,
-                                        onResetTileCountdown = onResetTileCountdown,
-                                        onReorderTile = onReorderTile,
-                                        onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
+                                        onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
+                                        canEnterEditDirectly = uiState.caregiverLockState.canOpenSettingsDirectly,
+                                        caregiverHoldDurationMs = holdDurationMs,
+                                        onEnterEditModeDirectly = onEnterEditMode,
+                                        onHoldUnlockAndEnterEditMode = onUnlockAndEnterEditMode,
                                         modifier = Modifier
-                                            .weight(0.32f)
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                    )
+
+                                    if (pinnedCore != null) {
+                                        Spacer(modifier = Modifier.height(layoutSpec.paneSpacingDp.dp))
+                                        PinnedCorePane(
+                                            coreBoard = pinnedCore,
+                                            manifest = boardset.manifest,
+                                            styleCatalog = boardset.styles,
+                                            boardsetDir = boardset.boardsetDir,
+                                            globalLabelPosition = uiState.settings.labelPosition,
+                                            onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
+                                            isHorizontalStrip = true,
+                                            isPhoneBottomDock = true,
+                                            phoneDockSingleRow = layoutSpec.pinnedCoreDockSingleRow,
+                                            phoneDockRowHeightDp = layoutSpec.pinnedCoreDockRowHeightDp,
+                                            tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                            tileVisibilityOverrides = uiState.tileVisibilityOverrides,
+                                            isEditMode = uiState.isEditMode,
+                                            isExploreMode = uiState.isExploreMode,
+                                            modelingHaloTileId = uiState.modelingHaloTileId,
+                                            pathwaySpotlightTileId = pathwayCoreTileId,
+                                            isAnySpotlightActive = isAnySpotlightActive,
+                                            isReducedMotion = isReducedMotion,
+                                            touchConfig = activeTouchConfig,
+                                            fixedCellGapDp = layoutSpec.cellGapDp,
+                                            fixedPanePaddingDp = layoutSpec.corePanePaddingDp,
+                                            activeTileCountdowns = uiState.activeTileCountdowns,
+                                            onResetTileCountdown = onResetTileCountdown,
+                                            onReorderTile = onReorderTile,
+                                            onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .postWizardRevealSlot(1)
+                                        )
+                                    }
+                                }
+                            }
+
+                            PinnedCorePlacement.TOP_STRIP -> {
+                                // Tablet portrait: unchanged horizontal Pinned Core strip above full-width Fringe Grid
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    if (pinnedCore != null) {
+                                        PinnedCorePane(
+                                            coreBoard = pinnedCore,
+                                            manifest = boardset.manifest,
+                                            styleCatalog = boardset.styles,
+                                            boardsetDir = boardset.boardsetDir,
+                                            globalLabelPosition = uiState.settings.labelPosition,
+                                            onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
+                                            isHorizontalStrip = true,
+                                            tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                            tileVisibilityOverrides = uiState.tileVisibilityOverrides,
+                                            isEditMode = uiState.isEditMode,
+                                            isExploreMode = uiState.isExploreMode,
+                                            modelingHaloTileId = uiState.modelingHaloTileId,
+                                            pathwaySpotlightTileId = pathwayCoreTileId,
+                                            isAnySpotlightActive = isAnySpotlightActive,
+                                            isReducedMotion = isReducedMotion,
+                                            touchConfig = activeTouchConfig,
+                                            fixedCellGapDp = layoutSpec.cellGapDp,
+                                            fixedPanePaddingDp = layoutSpec.corePanePaddingDp,
+                                            activeTileCountdowns = uiState.activeTileCountdowns,
+                                            onResetTileCountdown = onResetTileCountdown,
+                                            onReorderTile = onReorderTile,
+                                            onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .postWizardRevealSlot(1)
+                                        )
+                                        Spacer(modifier = Modifier.height(layoutSpec.paneSpacingDp.dp))
+                                    }
+
+                                    FringeGridPane(
+                                        board = currentBoard,
+                                        isAtHome = uiState.isAtHome,
+                                        savedPageIndex = uiState.currentBoardPageIndex,
+                                        manifest = boardset.manifest,
+                                        styleCatalog = boardset.styles,
+                                        boardsetDir = boardset.boardsetDir,
+                                        pagingMode = uiState.settings.pagingMode,
+                                        scrollSensitivity = uiState.settings.scrollSensitivity,
+                                        globalLabelPosition = uiState.settings.labelPosition,
+                                        onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
+                                        onNavigateBack = onNavigateBack,
+                                        onPageChanged = { pageIdx ->
+                                            onBoardPageChanged(currentBoard.id, pageIdx)
+                                        },
+                                        isPortrait = true,
+                                        tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                        tileVisibilityOverrides = uiState.tileVisibilityOverrides,
+                                        isEditMode = uiState.isEditMode,
+                                        isExploreMode = uiState.isExploreMode,
+                                        onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
+                                        folderAccentStyleId = currentFolderTile?.extHermesStyleId,
+                                        folderBorderColorHex = currentFolderTile?.borderColor,
+                                        folderTransitionDirection = uiState.folderTransitionDirection,
+                                        autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
+                                        modelingHaloTileId = uiState.modelingHaloTileId,
+                                        pathwaySpotlightTileId = pathwayFringeTileId,
+                                        isAnySpotlightActive = isAnySpotlightActive,
+                                        showQuickAddInFolderHeader = uiState.isCaregiverSessionUnlocked,
+                                        touchConfig = activeTouchConfig,
+                                        isReducedMotion = isReducedMotion,
+                                        scrollToPageRequest = effectiveScrollRequest,
+                                        fixedCellGapDp = layoutSpec.cellGapDp,
+                                        activeTileCountdowns = uiState.activeTileCountdowns,
+                                        onResetTileCountdown = onResetTileCountdown,
+                                        onReorderTile = onReorderTile,
+                                        onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
+                                        canEnterEditDirectly = uiState.caregiverLockState.canOpenSettingsDirectly,
+                                        caregiverHoldDurationMs = holdDurationMs,
+                                        onEnterEditModeDirectly = onEnterEditMode,
+                                        onHoldUnlockAndEnterEditMode = onUnlockAndEnterEditMode,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                    )
+                                }
+                            }
+
+                            PinnedCorePlacement.LEFT_RAIL -> {
+                                // Tablet landscape (0.32f rail) & Phone landscape (0.26f rail): Pinned Core (left) + Fringe Grid (right)
+                                val coreRailWeight = layoutSpec.pinnedCoreRailWeight
+                                Row(modifier = Modifier.fillMaxSize()) {
+                                    if (pinnedCore != null) {
+                                        PinnedCorePane(
+                                            coreBoard = pinnedCore,
+                                            manifest = boardset.manifest,
+                                            styleCatalog = boardset.styles,
+                                            boardsetDir = boardset.boardsetDir,
+                                            globalLabelPosition = uiState.settings.labelPosition,
+                                            onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
+                                            isHorizontalStrip = false,
+                                            tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                            tileVisibilityOverrides = uiState.tileVisibilityOverrides,
+                                            isEditMode = uiState.isEditMode,
+                                            isExploreMode = uiState.isExploreMode,
+                                            modelingHaloTileId = uiState.modelingHaloTileId,
+                                            pathwaySpotlightTileId = pathwayCoreTileId,
+                                            isAnySpotlightActive = isAnySpotlightActive,
+                                            isReducedMotion = isReducedMotion,
+                                            touchConfig = activeTouchConfig,
+                                            fixedCellGapDp = layoutSpec.cellGapDp,
+                                            fixedPanePaddingDp = layoutSpec.corePanePaddingDp,
+                                            activeTileCountdowns = uiState.activeTileCountdowns,
+                                            onResetTileCountdown = onResetTileCountdown,
+                                            onReorderTile = onReorderTile,
+                                            onEmptySlotTapped = { r, c -> onEmptySlotTapped(pinnedCore.id, r, c) },
+                                            modifier = Modifier
+                                                .weight(coreRailWeight)
+                                                .fillMaxHeight()
+                                                .postWizardRevealSlot(1)
+                                        )
+                                        Spacer(modifier = Modifier.width(layoutSpec.paneSpacingDp.dp))
+                                    }
+
+                                    FringeGridPane(
+                                        board = currentBoard,
+                                        isAtHome = uiState.isAtHome,
+                                        savedPageIndex = uiState.currentBoardPageIndex,
+                                        manifest = boardset.manifest,
+                                        styleCatalog = boardset.styles,
+                                        boardsetDir = boardset.boardsetDir,
+                                        pagingMode = uiState.settings.pagingMode,
+                                        scrollSensitivity = uiState.settings.scrollSensitivity,
+                                        globalLabelPosition = uiState.settings.labelPosition,
+                                        onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
+                                        onNavigateBack = onNavigateBack,
+                                        onPageChanged = { pageIdx ->
+                                            onBoardPageChanged(currentBoard.id, pageIdx)
+                                        },
+                                        isPortrait = false,
+                                        tileSymbolOverrides = uiState.tileSymbolOverrides,
+                                        tileVisibilityOverrides = uiState.tileVisibilityOverrides,
+                                        isEditMode = uiState.isEditMode,
+                                        isExploreMode = uiState.isExploreMode,
+                                        onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
+                                        folderAccentStyleId = currentFolderTile?.extHermesStyleId,
+                                        folderBorderColorHex = currentFolderTile?.borderColor,
+                                        folderTransitionDirection = uiState.folderTransitionDirection,
+                                        autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
+                                        modelingHaloTileId = uiState.modelingHaloTileId,
+                                        pathwaySpotlightTileId = pathwayFringeTileId,
+                                        isAnySpotlightActive = isAnySpotlightActive,
+                                        showQuickAddInFolderHeader = uiState.isCaregiverSessionUnlocked,
+                                        touchConfig = activeTouchConfig,
+                                        isReducedMotion = isReducedMotion,
+                                        scrollToPageRequest = effectiveScrollRequest,
+                                        fixedCellGapDp = layoutSpec.cellGapDp,
+                                        activeTileCountdowns = uiState.activeTileCountdowns,
+                                        onResetTileCountdown = onResetTileCountdown,
+                                        onReorderTile = onReorderTile,
+                                        onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
+                                        canEnterEditDirectly = uiState.caregiverLockState.canOpenSettingsDirectly,
+                                        caregiverHoldDurationMs = holdDurationMs,
+                                        onEnterEditModeDirectly = onEnterEditMode,
+                                        onHoldUnlockAndEnterEditMode = onUnlockAndEnterEditMode,
+                                        modifier = Modifier
+                                            .weight(if (pinnedCore != null) 1f - coreRailWeight else 1f)
                                             .fillMaxHeight()
                                     )
-                                    Spacer(modifier = Modifier.width(resolvedGeometry.paneSpacingDp.dp))
                                 }
-
-                                FringeGridPane(
-                                    board = currentBoard,
-                                    isAtHome = uiState.isAtHome,
-                                    savedPageIndex = uiState.currentBoardPageIndex,
-                                    manifest = boardset.manifest,
-                                    styleCatalog = boardset.styles,
-                                    boardsetDir = boardset.boardsetDir,
-                                    pagingMode = uiState.settings.pagingMode,
-                                    globalLabelPosition = uiState.settings.labelPosition,
-                                    onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
-                                    onNavigateBack = onNavigateBack,
-                                    onPageChanged = { pageIdx ->
-                                        onBoardPageChanged(currentBoard.id, pageIdx)
-                                    },
-                                    isPortrait = false,
-                                    tileSymbolOverrides = uiState.tileSymbolOverrides,
-                                    tileVisibilityOverrides = uiState.tileVisibilityOverrides,
-                                    isEditMode = uiState.isEditMode,
-                                    isExploreMode = uiState.isExploreMode,
-                                    onEmptySlotTapped = { r, c -> onEmptySlotTapped(currentBoard.id, r, c) },
-                                    folderAccentStyleId = currentFolderTile?.extHermesStyleId,
-                                    folderBorderColorHex = currentFolderTile?.borderColor,
-                                    folderTransitionDirection = uiState.folderTransitionDirection,
-                                    autoReturnHighlightedTileId = uiState.autoReturnHighlightedTileId,
-                                    modelingHaloTileId = uiState.modelingHaloTileId,
-                                    pathwaySpotlightTileId = pathwayFringeTileId,
-                                    isAnySpotlightActive = isAnySpotlightActive,
-                                    showQuickAddInFolderHeader = uiState.isCaregiverSessionUnlocked,
-                                    touchConfig = activeTouchConfig,
-                                    isReducedMotion = isReducedMotion,
-                                    scrollToPageRequest = effectiveScrollRequest,
-                                    fixedCellGapDp = resolvedGeometry.cellGapDp,
-                                    activeTileCountdowns = uiState.activeTileCountdowns,
-                                    onResetTileCountdown = onResetTileCountdown,
-                                    onReorderTile = onReorderTile,
-                                    onQuickAddInFolder = { folderId -> onOpenQuickAddWord(folderId) },
-                                    canEnterEditDirectly = uiState.caregiverLockState.canOpenSettingsDirectly,
-                                    caregiverHoldDurationMs = holdDurationMs,
-                                    onEnterEditModeDirectly = onEnterEditMode,
-                                    onHoldUnlockAndEnterEditMode = onUnlockAndEnterEditMode,
-                                    modifier = Modifier
-                                        .weight(if (pinnedCore != null) 0.68f else 1f)
-                                        .fillMaxHeight()
-                                )
                             }
                         }
                     }
@@ -875,11 +1051,13 @@ fun CommunicatorScreen(
             }
         }
 
-        if (uiState.isBannerFlipped && uiState.stripState.items.isNotEmpty()) {
+        if (uiState.isBannerFlipped && canFlipPartnerBanner) {
             FlippedBannerOverlay(
                 items = uiState.stripState.items,
+                composingWord = activeComposingWord,
                 isSpeaking = uiState.isSpeaking,
-                onReplay = effectiveSpeakStrip,
+                activeSpokenWordIndex = uiState.activeSpokenWordIndex,
+                onReplay = effectiveReplayFlipBanner,
                 onStopSpeaking = onStopSpeaking,
                 onDismiss = onDismissFlipBanner
             )
@@ -967,6 +1145,7 @@ fun CommunicatorScreen(
                 onUndoBatchSymbolApply = onUndoBatchSymbolApply,
                 onDismissBatchApplySummary = onDismissBatchApplySummary,
                 onPagingModeChange = onPagingModeChange,
+                onScrollSensitivityChange = onScrollSensitivityChange,
                 onLabelPositionChange = onLabelPositionChange,
                 onSpeakOnTapChange = onSpeakOnTapChange,
                 onAutoReturnChange = onAutoReturnChange,
@@ -977,6 +1156,7 @@ fun CommunicatorScreen(
                 onPrivateModeChange = onPrivateModeChange,
                 onThemeModeChange = onThemeModeChange,
                 onOledTrueBlackChange = onOledTrueBlackChange,
+                onApplyScreenFeel = onApplyScreenFeel,
                 onCaregiverPresetChange = onCaregiverPresetChange,
                 onFullScreenChange = onFullScreenChange,
                 onKeyboardLayoutChange = onKeyboardLayoutChange,
@@ -1073,6 +1253,7 @@ fun CommunicatorScreen(
                 boardsetDir = boardset?.boardsetDir,
                 symbolOverride = editOverride,
                 inlineSymbolSuggestions = uiState.tileEditInlineSymbols,
+                caregiverTier = uiState.settings.caregiverTier,
                 isRecordingAudio = isRecordingTileAudio,
                 micPermissionDenied = micPermissionDenied,
                 onStartVoiceRecording = onStartTileVoiceRecording,
@@ -1116,23 +1297,6 @@ fun CommunicatorScreen(
                 onAssignToExistingTile = onAssignSharedPhotoToExistingTile,
                 onCreateNewTileWithPhoto = onCreateTileFromSharedPhoto,
                 onDismiss = onDismissSharedPhotoDialog
-            )
-        }
-
-        if (uiState.isOnboardingOpen && boardset != null) {
-            OnboardingWizardDialog(
-                currentStarterId = boardset.profile.activeStarterId,
-                voiceStatus = uiState.voiceStatus,
-                personalDrafts = uiState.onboardingPersonalDrafts,
-                boardsetDir = boardset.boardsetDir,
-                onSelectStarterLevel = onSelectOnboardingStarterLevel,
-                onTestOnboardingVoice = onTestOnboardingVoice,
-                onRestoreBackupFromOnboarding = onRestoreBackupFromOnboarding,
-                onPersonalWordChanged = onOnboardingPersonalWordChanged,
-                onPersonalPickPhoto = onOnboardingPersonalPickPhoto,
-                onPersonalClearPhoto = onOnboardingPersonalClearPhoto,
-                onCompleteWithPersonalizations = onCompleteOnboarding,
-                onSkip = onSkipOnboarding
             )
         }
 
@@ -1191,6 +1355,36 @@ fun CommunicatorScreen(
                 onDismiss = onDismissQuickAddWord
             )
         }
+    }
+
+    if (uiState.isOnboardingOpen && boardset != null) {
+        OnboardingWizardDialog(
+            currentStarterId = boardset.profile.activeStarterId,
+            activeTier = uiState.settings.caregiverTier,
+            requireCaregiverLock = uiState.settings.requireCaregiverLock,
+            themeMode = uiState.settings.themeMode,
+            oledTrueBlack = uiState.settings.oledTrueBlack,
+            voiceStatus = uiState.voiceStatus,
+            pocketGreekPackState = uiState.pocketPackState,
+            pocketEnglishPackState = uiState.pocketEnglishPackState,
+            isPocketRamEligible = uiState.isPocketRamEligible,
+            personalDrafts = uiState.onboardingPersonalDrafts,
+            boardsetDir = boardset.boardsetDir,
+            onSelectCaregiverTier = onCaregiverExperienceTierChange,
+            onRequireCaregiverLockChange = onRequireCaregiverLockChange,
+            onApplyScreenFeel = onApplyScreenFeel,
+            onStartBackgroundNeuralVoice = onStartBackgroundNeuralVoiceFromOnboarding,
+            onSelectStarterLevel = onSelectOnboardingStarterLevel,
+            onPreviewOnboardingVoice = onPreviewOnboardingVoice,
+            onRestoreBackupFromOnboarding = onRestoreBackupFromOnboarding,
+            onPersonalWordChanged = onOnboardingPersonalWordChanged,
+            onPersonalPickPhoto = onOnboardingPersonalPickPhoto,
+            onPersonalClearPhoto = onOnboardingPersonalClearPhoto,
+            onCompleteWithPersonalizations = onCompleteOnboarding,
+            onSkip = onSkipOnboarding
+        )
+    }
+    }
     }
     }
     }
@@ -1269,169 +1463,6 @@ private fun ExploreModeIndicatorChip(onTurnOff: () -> Unit) {
                 maxLines = 1
             )
         }
-    }
-}
-
-@Composable
-private fun CompactPhoneUtilityStrip(
-    stripHasContent: Boolean,
-    stripHasItems: Boolean,
-    canUndoClear: Boolean,
-    isEditMode: Boolean,
-    isKeyboardOpen: Boolean,
-    isExploreMode: Boolean,
-    isPrivateMode: Boolean,
-    showShareButton: Boolean,
-    lockState: CaregiverLockState,
-    holdDurationMs: Int,
-    showFirstRunLockPointer: Boolean = false,
-    dismissLockHintNonce: Long = 0L,
-    onDismissFirstRunLockPointer: () -> Unit = {},
-    onClear: () -> Unit,
-    onUndoClear: () -> Unit,
-    onOpenHistory: () -> Unit,
-    onPlayChime: () -> Unit,
-    onToggleFlip: () -> Unit,
-    onShareMessage: () -> Unit,
-    onToggleKeyboard: () -> Unit,
-    onTurnOffExploreMode: () -> Unit,
-    onHoldUnlocked: () -> Unit,
-    onOpenCaregiverSheet: () -> Unit,
-    onOpenRoutineSwitcher: () -> Unit = {},
-    onRelockCaregiverSession: () -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(40.dp)
-    ) {
-        if (canUndoClear) {
-            FilledTonalIconButton(
-                onClick = onUndoClear,
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                modifier = Modifier.size(38.dp)
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = "Αναίρεση", modifier = Modifier.size(19.dp))
-            }
-        } else {
-            FilledTonalIconButton(
-                onClick = onClear,
-                enabled = stripHasContent,
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-                modifier = Modifier.size(38.dp)
-            ) {
-                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Καθαρισμός", modifier = Modifier.size(19.dp))
-            }
-        }
-
-        Box(modifier = Modifier.size(38.dp)) {
-            FilledTonalIconButton(
-                onClick = onOpenHistory,
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.History,
-                    contentDescription = stringResource(
-                        if (isPrivateMode) R.string.strip_history_private_cd else R.string.strip_history_cd
-                    ),
-                    modifier = Modifier.size(19.dp)
-                )
-            }
-            if (isPrivateMode) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(4.dp)
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.tertiary)
-                )
-            }
-        }
-
-        FilledTonalIconButton(
-            onClick = onPlayChime,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-            ),
-            modifier = Modifier.size(38.dp)
-        ) {
-            Icon(Icons.Rounded.NotificationsActive, contentDescription = stringResource(R.string.strip_attention_chime_cd), modifier = Modifier.size(19.dp))
-        }
-
-        FilledTonalIconButton(
-            onClick = onToggleFlip,
-            enabled = stripHasItems,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-            modifier = Modifier.size(38.dp)
-        ) {
-            Icon(Icons.Rounded.ScreenRotation, contentDescription = "Περιστροφή 180°", modifier = Modifier.size(19.dp))
-        }
-
-        if (showShareButton) {
-            FilledTonalIconButton(
-                onClick = onShareMessage,
-                enabled = stripHasContent,
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-                modifier = Modifier.size(38.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Share,
-                    contentDescription = stringResource(R.string.strip_share_cd),
-                    modifier = Modifier.size(19.dp)
-                )
-            }
-        }
-
-        if (!isEditMode) {
-            FilledTonalIconButton(
-                onClick = onToggleKeyboard,
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-                colors = if (isKeyboardOpen) {
-                    IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                } else {
-                    IconButtonDefaults.filledTonalIconButtonColors()
-                },
-                modifier = Modifier.size(38.dp)
-            ) {
-                Icon(
-                    imageVector = if (isKeyboardOpen) Icons.Rounded.GridView else Icons.Rounded.Keyboard,
-                    contentDescription = stringResource(R.string.keyboard_toggle_cd),
-                    modifier = Modifier.size(19.dp)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        if (isExploreMode && !isEditMode) {
-            ExploreModeIndicatorChip(onTurnOff = onTurnOffExploreMode)
-        }
-
-        CaregiverTopBarAccessControl(
-            lockState = lockState,
-            holdDurationMs = holdDurationMs,
-            compact = true,
-            showFirstRunLockPointer = showFirstRunLockPointer,
-            dismissLockHintNonce = dismissLockHintNonce,
-            onDismissFirstRunLockPointer = onDismissFirstRunLockPointer,
-            onHoldUnlocked = onHoldUnlocked,
-            onOpenSettingsDirect = onOpenCaregiverSheet,
-            onOpenRoutineSwitcher = onOpenRoutineSwitcher,
-            onRelock = onRelockCaregiverSession
-        )
     }
 }
 
@@ -1651,6 +1682,7 @@ private fun CaregiverTopBarAccessControl(
     lockState: CaregiverLockState,
     holdDurationMs: Int,
     compact: Boolean,
+    phoneAccessibleTarget: Boolean = false,
     showFirstRunLockPointer: Boolean = false,
     dismissLockHintNonce: Long = 0L,
     onDismissFirstRunLockPointer: () -> Unit = {},
@@ -1659,6 +1691,7 @@ private fun CaregiverTopBarAccessControl(
     onOpenRoutineSwitcher: () -> Unit = {},
     onRelock: () -> Unit
 ) {
+    val accessibleButtonSize = if (phoneAccessibleTarget) 48.dp else if (compact) 38.dp else 44.dp
     when (lockState.topBarUiState) {
         TopBarLockUiState.HOLD_TO_UNLOCK -> {
             CaregiverHoldLockOverlayButton(
@@ -1667,13 +1700,19 @@ private fun CaregiverTopBarAccessControl(
                 dismissHintNonce = dismissLockHintNonce,
                 onUnlocked = onHoldUnlocked,
                 onDismissFirstRunPointer = onDismissFirstRunLockPointer,
-                modifier = if (compact) Modifier.size(38.dp) else Modifier
+                modifier = if (phoneAccessibleTarget) {
+                    Modifier.size(48.dp)
+                } else if (compact) {
+                    Modifier.size(38.dp)
+                } else {
+                    Modifier
+                }
             )
         }
 
         TopBarLockUiState.UNLOCKED_CONTROLS -> {
-            val pillHeight = if (compact) 38.dp else 44.dp
-            val iconSize = if (compact) 18.dp else 20.dp
+            val pillHeight = if (phoneAccessibleTarget) 44.dp else if (compact) 38.dp else 44.dp
+            val iconSize = if (compact && !phoneAccessibleTarget) 18.dp else 20.dp
             Surface(
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
                 color = Color(0xFFFEF3C7),
@@ -1687,7 +1726,7 @@ private fun CaregiverTopBarAccessControl(
                 ) {
                     IconButton(
                         onClick = onOpenRoutineSwitcher,
-                        modifier = Modifier.size(if (compact) 32.dp else 38.dp)
+                        modifier = Modifier.size(if (compact && !phoneAccessibleTarget) 32.dp else 38.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.SwapHoriz,
@@ -1698,7 +1737,7 @@ private fun CaregiverTopBarAccessControl(
                     }
                     IconButton(
                         onClick = onOpenSettingsDirect,
-                        modifier = Modifier.size(if (compact) 32.dp else 38.dp)
+                        modifier = Modifier.size(if (compact && !phoneAccessibleTarget) 32.dp else 38.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Settings,
@@ -1717,14 +1756,14 @@ private fun CaregiverTopBarAccessControl(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.padding(
                                 horizontal = if (compact) 8.dp else 10.dp,
-                                vertical = if (compact) 4.dp else 6.dp
+                                vertical = if (compact) 6.dp else 6.dp
                             )
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Lock,
                                 contentDescription = stringResource(R.string.caregiver_relock_cd),
                                 tint = Color.White,
-                                modifier = Modifier.size(if (compact) 15.dp else 16.dp)
+                                modifier = Modifier.size(if (compact && !phoneAccessibleTarget) 15.dp else 16.dp)
                             )
                             if (!compact) {
                                 Text(
@@ -1748,23 +1787,23 @@ private fun CaregiverTopBarAccessControl(
                 FilledTonalIconButton(
                     onClick = onOpenRoutineSwitcher,
                     shape = CircleShape,
-                    modifier = Modifier.size(if (compact) 38.dp else 44.dp)
+                    modifier = Modifier.size(accessibleButtonSize)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.SwapHoriz,
                         contentDescription = stringResource(R.string.board_switcher_title),
-                        modifier = Modifier.size(if (compact) 19.dp else 22.dp)
+                        modifier = Modifier.size(if (compact && !phoneAccessibleTarget) 19.dp else 22.dp)
                     )
                 }
                 FilledTonalIconButton(
                     onClick = onOpenSettingsDirect,
                     shape = CircleShape,
-                    modifier = Modifier.size(if (compact) 38.dp else 44.dp)
+                    modifier = Modifier.size(accessibleButtonSize)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Settings,
                         contentDescription = stringResource(R.string.settings_title),
-                        modifier = Modifier.size(if (compact) 19.dp else 22.dp)
+                        modifier = Modifier.size(if (compact && !phoneAccessibleTarget) 19.dp else 22.dp)
                     )
                 }
             }

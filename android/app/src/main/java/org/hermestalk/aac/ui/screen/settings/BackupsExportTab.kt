@@ -9,17 +9,18 @@ import org.hermestalk.aac.R
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
+import org.hermestalk.aac.ui.state.CaregiverTierPolicy
+import org.hermestalk.aac.ui.state.SettingCardId
 
 /**
- * Backup & Print Caregiver Settings screen:
- * - Backup & Restore Card: Export (.obz), Import/Restore (.obz/.obf), and Print / Export PDF.
- * - Sharing Card: Show Share Button on Message Strip.
- * - Reset Card: Reset to Default Board.
- * (Private Mode lives directly in the Sentence History sheet header where history resides.)
+ * Backup & Print Caregiver Settings screen (tier-filtered per Q23 / F84):
+ * - Tier 2+: Backup & Restore (.obz/.obf), Printable PDF Export, Message Strip Sharing, Reset Board.
+ * - Tier 3 (Experienced / Pro): + Session Private Mode toggle (also available inside Sentence History).
  */
 @Composable
 fun BackupsExportTab(
     settings: CaregiverRuntimeSettings,
+    isPrivateMode: Boolean,
     isBackupBusy: Boolean,
     isPdfExportBusy: Boolean,
     backupFeedback: BackupFeedbackKind?,
@@ -27,8 +28,11 @@ fun BackupsExportTab(
     onImportBackup: () -> Unit,
     onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
     onResetToDefaultBoard: () -> Unit,
-    onShowStripShareButtonChange: (Boolean) -> Unit
+    onShowStripShareButtonChange: (Boolean) -> Unit,
+    onPrivateModeChange: (Boolean) -> Unit
 ) {
+    val showPrivateMode = CaregiverTierPolicy.isVisibleInTier(SettingCardId.PRIVATE_MODE, settings.caregiverTier)
+
     Column(modifier = Modifier.fillMaxWidth()) {
         SettingsSectionCard(
             title = stringResource(R.string.settings_card_backup_restore),
@@ -56,6 +60,15 @@ fun BackupsExportTab(
                 checked = settings.showStripShareButton,
                 onCheckedChange = onShowStripShareButtonChange
             )
+            if (showPrivateMode) {
+                SettingsRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.private_mode_title),
+                    subtitle = stringResource(R.string.private_mode_settings_desc),
+                    checked = isPrivateMode,
+                    onCheckedChange = onPrivateModeChange
+                )
+            }
         }
 
         SettingsSectionCard(

@@ -41,6 +41,9 @@ fun PinnedCorePane(
     onTileTapped: (ObfButton) -> Unit,
     modifier: Modifier = Modifier,
     isHorizontalStrip: Boolean = false,
+    isPhoneBottomDock: Boolean = false,
+    phoneDockSingleRow: Boolean = true,
+    phoneDockRowHeightDp: Int = 68,
     tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
     tileVisibilityOverrides: Map<String, Boolean> = emptyMap(),
     isEditMode: Boolean = false,
@@ -76,8 +79,13 @@ fun PinnedCorePane(
                 )
                 .padding(panePadding)
         ) {
-            // Generous 1x6 core strip on wider portrait tablets; comfortable 2x3 strip on compact phones
-            val useSingleRow = maxWidth >= 540.dp || orderedIds.size <= 4
+            // Phone bottom thumb-zone dock (F85): 1x6 single row on >=340dp phones (2x3 fallback only <340dp).
+            // Tablet portrait top strip (unchanged): 1x6 on >=540dp tablets, 2x3 otherwise.
+            val useSingleRow = if (isPhoneBottomDock) {
+                phoneDockSingleRow || orderedIds.size <= 4
+            } else {
+                maxWidth >= 540.dp || orderedIds.size <= 4
+            }
             val stripColumns = if (useSingleRow) {
                 orderedIds.size.coerceAtLeast(1)
             } else {
@@ -86,7 +94,9 @@ fun PinnedCorePane(
             val stripRows = ((orderedIds.size + stripColumns - 1) / stripColumns).coerceAtLeast(1)
             val horizontalGaps = cellGap * (stripColumns - 1).coerceAtLeast(0)
             val tileWidth = ((maxWidth - horizontalGaps) / stripColumns.toFloat()).coerceAtLeast(48.dp)
-            val rowHeight = if (useSingleRow) {
+            val rowHeight = if (isPhoneBottomDock) {
+                phoneDockRowHeightDp.dp
+            } else if (useSingleRow) {
                 (tileWidth * 1.05f).coerceIn(112.dp, 138.dp)
             } else {
                 (tileWidth * 0.72f).coerceIn(76.dp, 96.dp)

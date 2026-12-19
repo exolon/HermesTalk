@@ -123,8 +123,8 @@ class Build35EaseOfUseTest {
     }
 
     @Test
-    fun onboardingPolicy_usesThreeStepsAndLanguageAwareVoiceSample() {
-        assertEquals(3, OnboardingPolicy.TOTAL_STEPS)
+    fun onboardingPolicy_usesFourStepsAndLanguageAwareVoiceSample() {
+        assertEquals(4, OnboardingPolicy.TOTAL_STEPS)
         assertEquals(OnboardingPolicy.VOICE_CHECK_SAMPLE_EL, OnboardingPolicy.sampleForLanguage(isEnglish = false))
         assertEquals(OnboardingPolicy.VOICE_CHECK_SAMPLE_EN, OnboardingPolicy.sampleForLanguage(isEnglish = true))
     }
@@ -198,11 +198,11 @@ class Build35EaseOfUseTest {
     }
 
     @Test
-    fun appChangelog_topEntryIsV170Build35() {
-        val top = AppChangelog.entries.first()
-        assertEquals("1.7.0", top.version)
-        assertEquals(35, top.buildNumber)
-        assertEquals(R.string.changelog_v170, top.summaryRes)
+    fun appChangelog_containsV170Build35() {
+        val build35 = AppChangelog.entries.first { it.buildNumber == 35 }
+        assertEquals("1.7.0", build35.version)
+        assertEquals(35, build35.buildNumber)
+        assertEquals(R.string.changelog_v170, build35.summaryRes)
     }
 
     @Test

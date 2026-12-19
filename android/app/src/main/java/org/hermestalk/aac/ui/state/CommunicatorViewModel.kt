@@ -25,6 +25,7 @@ import org.hermestalk.aac.audio.PocketVoicePresets
 import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SupertonicSpeakerPresets
 import org.hermestalk.aac.audio.TtsSpeaker
+import org.hermestalk.aac.audio.VoicePackStatus
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.UserProfile
@@ -52,6 +53,7 @@ import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.board.BoardDragRegion
 import org.hermestalk.aac.board.BoardWordFinder
+import org.hermestalk.aac.board.CommunicatorLayoutPolicy
 import org.hermestalk.aac.board.ExpressiveSoundEffect
 import org.hermestalk.aac.board.GridCellCoord
 import org.hermestalk.aac.board.SystemMacroFormatter
@@ -272,7 +274,11 @@ class CommunicatorViewModel(
 
         if (initializeSpeechFromProfile) {
             val defaults = loaded.profile.defaults
-            val paging = if (rootBoard?.extHermesPagingMode == "vertical_scroll") PagingMode.VERTICAL_SCROLL else PagingMode.VERTICAL_SNAP
+            val paging = PagingMode.fromPersisted(
+                raw = loaded.profile.pagingMode,
+                boardFallbackRaw = rootBoard?.extHermesPagingMode
+            )
+            val scrollSensitivity = ScrollSensitivity.fromPersisted(loaded.profile.scrollSensitivity)
             val labelPos = if (defaults.textPosition == ObfButton.TextPosition.ABOVE) LabelPosition.ABOVE else LabelPosition.BELOW
             val rate = loaded.profile.tts.rate.coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE)
             val pitch = loaded.profile.tts.pitch.coerceIn(TtsSpeaker.MIN_SPEECH_PITCH, TtsSpeaker.MAX_SPEECH_PITCH)
@@ -326,12 +332,13 @@ class CommunicatorViewModel(
                     selectedEnglishVoiceName = loaded.profile.ttsEnglishVoiceName ?: state.selectedEnglishVoiceName,
                     settings = CaregiverRuntimeSettings(
                         pagingMode = paging,
+                        scrollSensitivity = scrollSensitivity,
                         labelPosition = labelPos,
                         speakOnTap = defaults.speakOnTap,
                         autoReturnEnabled = defaults.autoReturn,
                         themeMode = themeMode,
                         oledTrueBlack = loaded.profile.oledTrueBlack,
-                        caregiverPreset = loaded.profile.caregiverPreset,
+                        caregiverPreset = CaregiverExperienceTier.fromPersisted(loaded.profile.caregiverPreset).persistedValue,
                         hasUnlockedSettingsOnce = loaded.profile.hasUnlockedSettingsOnce,
                         fullScreenHideStatusBar = loaded.profile.fullScreenHideStatusBar,
                         folderNavSoundEnabled = loaded.profile.folderNavSoundEnabled,
@@ -848,17 +855,64 @@ class CommunicatorViewModel(
         _uiState.update {
             it.copy(
                 onboardingPersonalDrafts = OnboardingPersonalizer.defaultDrafts(),
-                isFirstRunLockCoachmarkDismissedInSession = false
+                isFirstRunLockCoachmarkDismissedInSession = false,
+                postWizardRevealNonce = it.postWizardRevealNonce + 1L
             )
         }
         settingsHandler.markOnboardingCompleted()
     }
     fun testOnboardingVoice(isEnglish: Boolean = false) {
-        ttsSpeaker.speakWord(OnboardingPolicy.sampleForLanguage(isEnglish))
+        previewOnboardingVoice(
+            OnboardingVoicePreviewAction.PreviewSystem(
+                text = OnboardingPolicy.sampleForLanguage(isEnglish),
+                isEnglish = isEnglish
+            )
+        )
+    }
+
+    fun previewOnboardingVoice(action: OnboardingVoicePreviewAction) {
+        when (action) {
+            is OnboardingVoicePreviewAction.PreviewSystem ->
+                ttsSpeaker.previewSystemVoice(action.text, action.isEnglish)
+            is OnboardingVoicePreviewAction.PreviewInstalledNeural ->
+                ttsSpeaker.previewInstalledNeuralVoice(
+                    packId = action.packId,
+                    voiceId = action.voiceId,
+                    text = action.text,
+                    isEnglish = action.isEnglish
+                )
+            is OnboardingVoicePreviewAction.PreviewBundledClip ->
+                ttsSpeaker.previewBundledVoiceClip(action.clip)
+            is OnboardingVoicePreviewAction.PreviewSystemOnlyWithPendingNeuralNote ->
+                ttsSpeaker.previewSystemVoice(action.systemText, action.isEnglish)
+        }
     }
     fun selectOnboardingStarterLevel(starterId: String) {
         if (_uiState.value.boardset?.profile?.activeStarterId == starterId) return
         switchStarterBoardset(starterId = starterId, autoApplyPackId = null)
+    }
+
+    /**
+     * Kicks off optional natural neural voice download asynchronously in the background when
+     * advancing past Onboarding Step 2 so the communicator reaches the board immediately (F38).
+     */
+    fun startBackgroundNeuralVoiceFromOnboarding(packId: String, voiceId: String) {
+        when (packId) {
+            SpeechEngineId.POCKET_ENGLISH -> selectPocketEnglishVoice(voiceId)
+            SpeechEngineId.POCKET_GREEK -> selectPocketVoice(voiceId)
+        }
+        val state = _uiState.value
+        val packState = when (packId) {
+            SpeechEngineId.POCKET_ENGLISH -> state.pocketEnglishPackState
+            SpeechEngineId.POCKET_GREEK -> state.pocketPackState
+            SpeechEngineId.SUPERTONIC -> state.supertonicPackState
+            else -> null
+        }
+        if (packState?.isInstalled == true) {
+            selectSpeechEngine(packId)
+        } else if (packState?.status != VoicePackStatus.DOWNLOADING) {
+            startVoicePackDownload(packId)
+        }
     }
     fun updateOnboardingPersonalWord(slotIndex: Int, word: String) {
         _uiState.update { state ->
@@ -925,10 +979,19 @@ class CommunicatorViewModel(
         } else {
             _uiState.update { it.copy(onboardingPersonalDrafts = OnboardingPersonalizer.defaultDrafts()) }
         }
+        _uiState.update { it.copy(postWizardRevealNonce = it.postWizardRevealNonce + 1L) }
         settingsHandler.markOnboardingCompleted()
     }
     fun openBackupRestoreFromOnboarding() {
-        skipOnboarding()
+        onboardingSymbolSearchJobs.values.forEach { it.cancel() }
+        onboardingSymbolSearchJobs.clear()
+        _uiState.update {
+            it.copy(
+                onboardingPersonalDrafts = OnboardingPersonalizer.defaultDrafts(),
+                isFirstRunLockCoachmarkDismissedInSession = false
+            )
+        }
+        settingsHandler.markOnboardingCompleted()
         openCaregiverSheet(CaregiverSettingsTab.BACKUP_PRINT)
     }
 
@@ -1188,10 +1251,61 @@ class CommunicatorViewModel(
     }
     fun stopSpeaking() = ttsSpeaker.stop()
     fun toggleFlipBanner() {
-        val shouldOpen = !_uiState.value.isBannerFlipped
-        _uiState.update { it.copy(isBannerFlipped = shouldOpen) }
-        if (shouldOpen) speakStrip()
+        val state = _uiState.value
+        val shouldOpen = !state.isBannerFlipped
+        if (shouldOpen) {
+            val activeDraft = if (state.isKeyboardOpen && !state.isEditMode) {
+                state.keyboardDraft.draftWord
+            } else {
+                ""
+            }
+            val canFlip = CommunicatorLayoutPolicy.canFlipPartnerBanner(
+                stripLabels = state.stripState.items.map { it.label },
+                composingWord = activeDraft
+            )
+            if (!canFlip) return
+            _uiState.update { it.copy(isBannerFlipped = true) }
+            speakPartnerFlipBanner()
+        } else {
+            _uiState.update { it.copy(isBannerFlipped = false) }
+        }
     }
+
+    /**
+     * Speaks the full partner-facing 180° banner phrase (finalized strip tokens + any in-progress
+     * Typing Mode composing word) WITHOUT mutating `isKeyboardOpen` or `keyboardDraft` so rotating
+     * back restores the exact in-progress typed + symbol buffer intact (F24 + F54).
+     */
+    fun speakPartnerFlipBanner() {
+        val state = _uiState.value
+        val baseItems = state.stripState.items
+        val activeDraft = if (state.isKeyboardOpen && !state.isEditMode) {
+            state.keyboardDraft.draftWord.trim()
+        } else {
+            ""
+        }
+        val combinedItems = if (activeDraft.isNotEmpty()) {
+            baseItems + StripItem(
+                buttonId = "kb_draft_$activeDraft",
+                label = activeDraft,
+                vocalization = activeDraft
+            )
+        } else {
+            baseItems
+        }
+        if (combinedItems.isEmpty()) return
+        val joinedPhrase = combinedItems.joinToString(" ") { it.vocalization }
+        val structuredTokens = combinedItems.map { item ->
+            SpokenToken(
+                label = item.label,
+                spokenText = item.vocalization,
+                customAudioPath = item.soundPath
+            )
+        }
+        recordSpokenPhraseToHistory(joinedPhrase, structuredTokens)
+        ttsSpeaker.speakMixedSequence(combinedItems)
+    }
+
     fun dismissFlipBanner() = _uiState.update { it.copy(isBannerFlipped = false) }
     fun unlockCaregiverAndOpenSettings(initialTab: CaregiverSettingsTab = CaregiverSettingsTab.BOARDS_DISPLAY) {
         val nextLock = CaregiverLockPolicy.onHoldUnlockCompleted(_uiState.value.caregiverLockState)
@@ -1254,12 +1368,17 @@ class CommunicatorViewModel(
     fun startFlexibleAppUpdate(activity: Activity): Boolean = appUpdateChecker.startFlexibleUpdate(activity)
     fun completeAppUpdate() = appUpdateChecker.completeUpdate()
     fun setPagingMode(mode: PagingMode) = settingsHandler.setPagingMode(mode)
+    fun setScrollSensitivity(sensitivity: ScrollSensitivity) = settingsHandler.setScrollSensitivity(sensitivity)
     fun setLabelPosition(position: LabelPosition) = settingsHandler.setLabelPosition(position)
     fun setSpeakOnTap(enabled: Boolean) = settingsHandler.setSpeakOnTap(enabled)
     fun setAutoReturnEnabled(enabled: Boolean) = settingsHandler.setAutoReturnEnabled(enabled)
     fun setThemeMode(mode: ThemeMode) = settingsHandler.setThemeMode(mode)
     fun setOledTrueBlack(enabled: Boolean) = settingsHandler.setOledTrueBlack(enabled)
+    fun applyScreenFeel(themeMode: ThemeMode, oledTrueBlack: Boolean) =
+        settingsHandler.applyScreenFeel(themeMode, oledTrueBlack)
     fun setCaregiverPreset(preset: String) = settingsHandler.setCaregiverPreset(preset)
+    fun setCaregiverExperienceTier(tier: CaregiverExperienceTier) =
+        settingsHandler.setCaregiverExperienceTier(tier)
     fun setFullScreenHideStatusBar(enabled: Boolean) = settingsHandler.setFullScreenHideStatusBar(enabled)
     fun setFolderNavSoundEnabled(enabled: Boolean) = settingsHandler.setFolderNavSoundEnabled(enabled)
     fun setKeyboardLayout(layout: GreekKeyboardLayout) = settingsHandler.setKeyboardLayout(layout)

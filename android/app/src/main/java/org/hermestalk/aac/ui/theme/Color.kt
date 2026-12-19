@@ -15,6 +15,17 @@ val LightOnPrimaryContainer = Color(0xFF0A383A)
 val LightError = Color(0xFFC23B3B)
 val LightOutline = Color(0xFFD0D9E2)
 
+// Soft Off-White / Warm Cream Light Theme (D09 prep) — calm low-glare surface with dark charcoal high contrast
+val SoftLightCanvasBackground = Color(0xFFF7F4EC)
+val SoftLightSurface = Color(0xFFEFECE3)
+val SoftLightSurfaceVariant = Color(0xFFE5E1D5)
+val SoftLightOnSurface = Color(0xFF1E1D1A)
+val SoftLightOnSurfaceMuted = Color(0xFF545149)
+val SoftLightPrimary = Color(0xFF196466)
+val SoftLightPrimaryContainer = Color(0xFFD3EAEA)
+val SoftLightOnPrimaryContainer = Color(0xFF093335)
+val SoftLightOutline = Color(0xFFCCC6B8)
+
 // Dark Theme — calm low-glare slate with crisp legibility
 val DarkCanvasBackground = Color(0xFF10161C)
 val DarkSurface = Color(0xFF1A232C)

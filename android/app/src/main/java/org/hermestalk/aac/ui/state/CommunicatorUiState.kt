@@ -38,11 +38,6 @@ import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 import org.hermestalk.aac.update.AppUpdateState
 
-enum class PagingMode {
-    VERTICAL_SNAP,
-    VERTICAL_SCROLL
-}
-
 enum class LabelPosition {
     ABOVE,
     BELOW
@@ -172,12 +167,13 @@ data class SymbolPickerState(
 
 data class CaregiverRuntimeSettings(
     val pagingMode: PagingMode = PagingMode.VERTICAL_SNAP,
+    val scrollSensitivity: ScrollSensitivity = ScrollSensitivity.STANDARD,
     val labelPosition: LabelPosition = LabelPosition.BELOW,
     val speakOnTap: Boolean = true,
     val autoReturnEnabled: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.AUTO,
     val oledTrueBlack: Boolean = false,
-    val caregiverPreset: String = "beginner",
+    val caregiverPreset: String = CaregiverExperienceTier.FIRST_TIME.persistedValue,
     val hasUnlockedSettingsOnce: Boolean = true,
     val fullScreenHideStatusBar: Boolean = true,
     val folderNavSoundEnabled: Boolean = true,
@@ -204,7 +200,10 @@ data class CaregiverRuntimeSettings(
     val hoverDwellActivationEnabled: Boolean = false,
     val hoverDwellDurationMs: Int = HoverDwellConfig.DEFAULT_DWELL_MS,
     val hoverSaccadeGraceMs: Int = HoverDwellConfig.DEFAULT_SACCADE_GRACE_MS
-)
+) {
+    val caregiverTier: CaregiverExperienceTier
+        get() = CaregiverExperienceTier.fromPersisted(caregiverPreset)
+}
 
 data class CommunicatorUiState(
     val isLoading: Boolean = true,
@@ -247,6 +246,8 @@ data class CommunicatorUiState(
     val learningSpotlightPulseNonce: Long = 0L,
     val activeTileCountdowns: Map<String, TileCountdownState> = emptyMap(),
     val isOnboardingOpen: Boolean = false,
+    // In-memory one-shot reveal trigger incremented ONLY on wizard Finish/Skip (never persisted; 0 on cold start/upgrade).
+    val postWizardRevealNonce: Long = 0L,
     val onboardingPersonalDrafts: List<OnboardingPersonalDraft> = OnboardingPersonalizer.defaultDrafts(),
     val pendingPhotoCrop: PendingPhotoCropTarget? = null,
     val pendingCroppedSharedPhotoPath: String? = null,

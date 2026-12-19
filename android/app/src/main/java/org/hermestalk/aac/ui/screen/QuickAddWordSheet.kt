@@ -64,6 +64,7 @@ import org.hermestalk.aac.ui.components.LocalSymbolBitmapLoader
 import org.hermestalk.aac.ui.components.SymbolImage
 import org.hermestalk.aac.ui.state.EdgeToEdgeDialogWindowEffect
 import org.hermestalk.aac.ui.state.QuickAddWordState
+import org.hermestalk.aac.ui.state.rememberDialogBottomInsetsDp
 import org.hermestalk.aac.ui.theme.FitzgeraldPresets
 
 /**
@@ -97,6 +98,8 @@ fun QuickAddWordSheet(
         )
     ) {
         EdgeToEdgeDialogWindowEffect()
+        val (navBottomDp, imeBottomDp) = rememberDialogBottomInsetsDp()
+        val extraBottomClearance = maxOf(navBottomDp, imeBottomDp) + 16.dp
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -116,7 +119,12 @@ fun QuickAddWordSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(18.dp)
+                        .padding(
+                            start = 18.dp,
+                            end = 18.dp,
+                            top = 18.dp,
+                            bottom = 18.dp + extraBottomClearance
+                        )
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

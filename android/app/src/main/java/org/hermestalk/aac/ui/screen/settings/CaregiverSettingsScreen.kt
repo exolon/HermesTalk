@@ -91,14 +91,19 @@ import org.hermestalk.aac.ui.state.ApplySystemBarsEffect
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
 import org.hermestalk.aac.ui.state.BoardsManagerEventKind
 import org.hermestalk.aac.ui.state.BoardsManagerNotice
+import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
+import org.hermestalk.aac.ui.state.CaregiverTierPolicy
 import org.hermestalk.aac.ui.state.EdgeToEdgeDialogWindowEffect
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
+import org.hermestalk.aac.ui.state.ScrollSensitivity
+import org.hermestalk.aac.ui.state.SettingCardId
 import org.hermestalk.aac.ui.state.SettingsLayoutPolicy
 import org.hermestalk.aac.ui.state.SettingsSearchCatalog
+import org.hermestalk.aac.ui.state.SettingsSearchEntry
 import org.hermestalk.aac.ui.state.rememberDialogBottomInsetsDp
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
@@ -192,6 +197,7 @@ fun CaregiverSettingsScreen(
     onUndoBatchSymbolApply: () -> Unit,
     onDismissBatchApplySummary: () -> Unit,
     onPagingModeChange: (PagingMode) -> Unit,
+    onScrollSensitivityChange: (ScrollSensitivity) -> Unit = {},
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
@@ -202,6 +208,10 @@ fun CaregiverSettingsScreen(
     onPrivateModeChange: (Boolean) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
+    onApplyScreenFeel: (ThemeMode, Boolean) -> Unit = { mode, oled ->
+        onThemeModeChange(mode)
+        onOledTrueBlackChange(oled)
+    },
     onCaregiverPresetChange: (String) -> Unit = {},
     onFullScreenChange: (Boolean) -> Unit,
     onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
@@ -495,6 +505,18 @@ fun CaregiverSettingsScreen(
                     }
                     HorizontalDivider(color = dividerColor)
 
+                    val activeTier = settings.caregiverTier
+                    val onSelectExperienceTier: (CaregiverExperienceTier) -> Unit = { targetTier ->
+                        onCaregiverPresetChange(targetTier.persistedValue)
+                        if (!CaregiverTierPolicy.isTabVisibleInTier(selectedTab, targetTier)) {
+                            onSelectTab(CaregiverSettingsTab.BOARDS_DISPLAY)
+                            if (!useTwoPane) {
+                                isCompactDetailOpen = false
+                            }
+                        }
+                    }
+                    val isInDetailSubView = inBoardsSubView || inSymbolsSubView || inAppGuideSubView
+
                     val settingsBanners: @Composable () -> Unit = {
                         if (showWhatsNewBanner) {
                             CaregiverWhatsNewBanner(onDismiss = onDismissWhatsNewBanner)
@@ -549,6 +571,22 @@ fun CaregiverSettingsScreen(
                         }
                     }
 
+                    val onUpgradeTierAndNavigate: (CaregiverExperienceTier, SettingsSearchEntry) -> Unit = { targetTier, entry ->
+                        onCaregiverPresetChange(targetTier.persistedValue)
+                        when (entry.id) {
+                            SettingCardId.ROUTINE_SWITCHER, SettingCardId.STARTER_BOARDSET -> openBoardsManagerSubView()
+                            SettingCardId.SYMBOL_LIBRARIES, SettingCardId.BROWSE_SYMBOLS,
+                            SettingCardId.SYMBOL_PACK_ARASAAC, SettingCardId.SYMBOL_PACK_MULBERRY,
+                            SettingCardId.SYMBOL_PACK_PICOM_REALISTIC, SettingCardId.SYMBOL_PACK_PICOM_CARTOON,
+                            SettingCardId.SYMBOL_PACK_PICOM_CUTE -> openSymbolLibrariesSubView()
+                            SettingCardId.HANDBOOK_GUIDE -> openAppGuideSubView(AppGuideSubView.HELP_GUIDE)
+                            SettingCardId.VERSION_CHANGELOG -> openAppGuideSubView(AppGuideSubView.CHANGELOG)
+                            SettingCardId.LICENSES_CREDITS, SettingCardId.APP_UPDATES,
+                            SettingCardId.CONTRIBUTORS_TEAM, SettingCardId.QUOKKA_AUDIT -> openAppGuideSubView(AppGuideSubView.CREDITS_LICENSES)
+                            else -> onJumpToTabFromSearch(entry.tab)
+                        }
+                    }
+
                     val searchResultsView: @Composable () -> Unit = {
                         SettingsSearchResultsList(
                             matches = searchMatches,
@@ -572,6 +610,7 @@ fun CaregiverSettingsScreen(
                             backupFeedback = backupFeedback,
                             appUpdateState = appUpdateState,
                             onJumpToTab = onJumpToTabFromSearch,
+                            onUpgradeTierAndNavigate = onUpgradeTierAndNavigate,
                             onOpenHelpGuide = { openAppGuideSubView(AppGuideSubView.HELP_GUIDE) },
                             onOpenChangelog = { openAppGuideSubView(AppGuideSubView.CHANGELOG) },
                             onOpenCreditsLicenses = { openAppGuideSubView(AppGuideSubView.CREDITS_LICENSES) },
@@ -600,6 +639,7 @@ fun CaregiverSettingsScreen(
                             onCancelSymbolPackDownload = onCancelSymbolPackDownload,
                             onDeleteSymbolPack = onDeleteSymbolPack,
                             onPagingModeChange = onPagingModeChange,
+                            onScrollSensitivityChange = onScrollSensitivityChange,
                             onLabelPositionChange = onLabelPositionChange,
                             onSpeakOnTapChange = onSpeakOnTapChange,
                             onAutoReturnChange = onAutoReturnChange,
@@ -610,6 +650,7 @@ fun CaregiverSettingsScreen(
                             onPrivateModeChange = onPrivateModeChange,
                             onThemeModeChange = onThemeModeChange,
                             onOledTrueBlackChange = onOledTrueBlackChange,
+                            onApplyScreenFeel = onApplyScreenFeel,
                             onCaregiverPresetChange = onCaregiverPresetChange,
                             onFullScreenChange = onFullScreenChange,
                             onKeyboardLayoutChange = onKeyboardLayoutChange,
@@ -742,6 +783,14 @@ fun CaregiverSettingsScreen(
                                         }
                                     }
                                     settingsBanners()
+                                    if (CaregiverTierPolicy.shouldShowTierSwitcherInDetailOptionsHeader(isInDetailSubView)) {
+                                        CaregiverTierSwitcherBar(
+                                            activeTier = activeTier,
+                                            isShortLandscapePhone = isShortLandscapePhone,
+                                            onSelectTier = onSelectExperienceTier,
+                                            modifier = Modifier.padding(top = 6.dp, bottom = 10.dp)
+                                        )
+                                    }
                                     when (selectedTab) {
                                         CaregiverSettingsTab.BOARDS_DISPLAY -> when {
                                             isBoardsManagerOpen -> BoardsManagerScreen(
@@ -778,10 +827,12 @@ fun CaregiverSettingsScreen(
                                                 onKeyguardFixedGeometryChange = onKeyguardFixedGeometryChange,
                                                 onLabelPositionChange = onLabelPositionChange,
                                                 onPagingModeChange = onPagingModeChange,
+                                                onScrollSensitivityChange = onScrollSensitivityChange,
                                                 onAutoReturnChange = onAutoReturnChange,
                                                 onModelingHaloChange = onModelingHaloChange,
                                                 onThemeModeChange = onThemeModeChange,
                                                 onOledTrueBlackChange = onOledTrueBlackChange,
+                                                onApplyScreenFeel = onApplyScreenFeel,
                                                 onKeyboardLayoutChange = onKeyboardLayoutChange,
                                                 onKeyboardModeChange = onKeyboardModeChange,
                                                 onKeyboardSpeakOnSpaceChange = onKeyboardSpeakOnSpaceChange,
@@ -859,6 +910,7 @@ fun CaregiverSettingsScreen(
 
                                         CaregiverSettingsTab.BACKUP_PRINT -> BackupsExportTab(
                                             settings = settings,
+                                            isPrivateMode = isPrivateMode,
                                             isBackupBusy = isBackupBusy,
                                             isPdfExportBusy = isPdfExportBusy,
                                             backupFeedback = backupFeedback,
@@ -866,7 +918,8 @@ fun CaregiverSettingsScreen(
                                             onImportBackup = onImportBackup,
                                             onExportPdf = onExportPdf,
                                             onResetToDefaultBoard = onResetToDefaultBoard,
-                                            onShowStripShareButtonChange = onShowStripShareButtonChange
+                                            onShowStripShareButtonChange = onShowStripShareButtonChange,
+                                            onPrivateModeChange = onPrivateModeChange
                                         )
 
                                         CaregiverSettingsTab.APP_GUIDE -> when (appGuideSubView) {
@@ -927,6 +980,7 @@ fun CaregiverSettingsScreen(
                                         )
                                 ) {
                                     SettingsQuickActionsCard(
+                                        activeTier = activeTier,
                                         isExploreMode = isExploreMode,
                                         onEnterEditMode = onEnterEditMode,
                                         onOpenBoardSwitcher = onOpenRoutineSwitcher,
@@ -940,6 +994,7 @@ fun CaregiverSettingsScreen(
                                     )
                                     TwoPaneCategoryList(
                                         selectedTab = selectedTab,
+                                        activeTier = activeTier,
                                         isSearchActive = isSearchActive,
                                         showIconBadges = showCategoryIconBadges,
                                         subtitles = categorySubtitles,
@@ -998,6 +1053,7 @@ fun CaregiverSettingsScreen(
                         ) {
                             settingsBanners()
                             SettingsQuickActionsCard(
+                                activeTier = activeTier,
                                 isExploreMode = isExploreMode,
                                 onEnterEditMode = onEnterEditMode,
                                 onOpenBoardSwitcher = onOpenRoutineSwitcher,
@@ -1012,7 +1068,20 @@ fun CaregiverSettingsScreen(
                             if (isSearchActive) {
                                 searchResultsView()
                             } else {
+                                if (CaregiverTierPolicy.shouldShowTierSwitcherInCompactRootOptionsHeader(
+                                        useTwoPane = useTwoPane,
+                                        isCompactDetailOpen = isCompactDetailOpen,
+                                        isSearchActive = isSearchActive
+                                    )
+                                ) {
+                                    CaregiverTierSwitcherBar(
+                                        activeTier = activeTier,
+                                        isShortLandscapePhone = isShortLandscapePhone,
+                                        onSelectTier = onSelectExperienceTier
+                                    )
+                                }
                                 CompactCategoryDrillDownList(
+                                    activeTier = activeTier,
                                     showIconBadges = showCategoryIconBadges,
                                     subtitles = categorySubtitles,
                                     onSelectTab = { tab ->

@@ -21,8 +21,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 object SystemBarVisibilityPolicy {
     fun shouldHideStatusBar(
         fullScreenEnabled: Boolean,
-        isCaregiverSettingsOpen: Boolean
-    ): Boolean = fullScreenEnabled && !isCaregiverSettingsOpen
+        isCaregiverSettingsOpen: Boolean,
+        isOnboardingOpen: Boolean = false
+    ): Boolean = fullScreenEnabled && !isCaregiverSettingsOpen && !isOnboardingOpen
 }
 
 /**

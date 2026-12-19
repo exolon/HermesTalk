@@ -97,10 +97,33 @@ fun MessageStrip(
     showShareButton: Boolean = false,
     onShareMessage: () -> Unit = {},
     isCompactPhone: Boolean = false,
+    isUltraCompactLandscape: Boolean = false,
+    stripHeightDp: Int? = null,
     modifier: Modifier = Modifier,
     composingWord: String = ""
 ) {
     val hasContent = stripState.items.isNotEmpty() || composingWord.isNotEmpty()
+    val effectiveHeightDp = stripHeightDp ?: when {
+        isUltraCompactLandscape -> 54
+        isCompactPhone -> 60
+        else -> 88
+    }
+    val actionButtonHeight = when {
+        isUltraCompactLandscape -> 44.dp
+        isCompactPhone -> 48.dp
+        else -> 56.dp
+    }
+    val secondaryIconSize = when {
+        isUltraCompactLandscape -> 44.dp
+        else -> 52.dp
+    }
+    val chipHeight = when {
+        isUltraCompactLandscape -> 42.dp
+        isCompactPhone -> 46.dp
+        else -> 66.dp
+    }
+    val verticalPad = if (isUltraCompactLandscape || isCompactPhone) 4.dp else 8.dp
+    val horizontalPad = if (isUltraCompactLandscape || isCompactPhone) 8.dp else 12.dp
     val listState = rememberLazyListState()
     LaunchedEffect(stripState.items.size, composingWord.isNotEmpty()) {
         val total = stripState.items.size + if (composingWord.isNotEmpty()) 1 else 0
@@ -110,19 +133,19 @@ fun MessageStrip(
     }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(if (isUltraCompactLandscape || isCompactPhone) 14.dp else 16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         shadowElevation = 2.dp,
         modifier = modifier
             .fillMaxWidth()
-            .height(if (isCompactPhone) 72.dp else 88.dp)
+            .height(effectiveHeightDp.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .padding(horizontal = horizontalPad, vertical = verticalPad)
         ) {
             Box(
                 contentAlignment = Alignment.CenterStart,
@@ -165,6 +188,8 @@ fun MessageStrip(
                                 isHighlighted = isHighlighted,
                                 isSelected = isSelected,
                                 boardsetDir = boardsetDir,
+                                chipHeight = chipHeight,
+                                isCompact = isCompactPhone || isUltraCompactLandscape,
                                 onToggleSelect = { onToggleSelectToken(index) },
                                 onRemove = { onRemoveTokenAt(index) }
                             )
@@ -220,13 +245,13 @@ fun MessageStrip(
                                 contentColor = MaterialTheme.colorScheme.onPrimary
                             ),
                             shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                            modifier = Modifier.height(56.dp)
+                            contentPadding = PaddingValues(horizontal = if (isUltraCompactLandscape) 10.dp else 14.dp, vertical = 0.dp),
+                            modifier = Modifier.height(actionButtonHeight)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Stop,
                                 contentDescription = "Στοπ",
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(if (isUltraCompactLandscape) 20.dp else 24.dp)
                             )
                         }
                     }
@@ -243,13 +268,13 @@ fun MessageStrip(
                             onClick = onSpeak,
                             enabled = hasContent,
                             shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                            modifier = Modifier.height(56.dp)
+                            contentPadding = PaddingValues(horizontal = if (isUltraCompactLandscape) 10.dp else 14.dp, vertical = 0.dp),
+                            modifier = Modifier.height(actionButtonHeight)
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                                 contentDescription = "Εκφώνηση",
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(if (isUltraCompactLandscape) 20.dp else 24.dp)
                             )
                         }
                     }
@@ -266,6 +291,7 @@ fun MessageStrip(
                 ) {
                     HoldToClearBackspaceButton(
                         enabled = hasContent,
+                        buttonSize = actionButtonHeight,
                         holdToClearDurationMs = holdToClearDurationMs,
                         isReducedMotion = isReducedMotion,
                         onBackspace = onBackspace,
@@ -292,19 +318,21 @@ fun MessageStrip(
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                 ),
                                 shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                modifier = Modifier.height(56.dp)
+                                contentPadding = PaddingValues(horizontal = if (isUltraCompactLandscape) 8.dp else 12.dp, vertical = 0.dp),
+                                modifier = Modifier.height(actionButtonHeight)
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.Undo,
                                     contentDescription = "Αναίρεση καθαρισμού",
                                     modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "Αναίρεση",
-                                    style = MaterialTheme.typography.labelMedium
-                                )
+                                if (!isUltraCompactLandscape) {
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Αναίρεση",
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
                             }
                         }
                     } else {
@@ -321,12 +349,12 @@ fun MessageStrip(
                                 onClick = onClear,
                                 enabled = hasContent,
                                 shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.size(52.dp)
+                                modifier = Modifier.size(secondaryIconSize)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.DeleteOutline,
                                     contentDescription = "Καθαρισμός",
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(if (isUltraCompactLandscape) 20.dp else 22.dp)
                                 )
                             }
                         }
@@ -334,20 +362,20 @@ fun MessageStrip(
 
                     FilledTonalIconButton(
                         onClick = onToggleFlipBanner,
-                        enabled = stripState.items.isNotEmpty(),
+                        enabled = hasContent,
                         shape = RoundedCornerShape(12.dp),
                         colors = IconButtonDefaults.filledTonalIconButtonColors(),
-                        modifier = Modifier.size(52.dp)
+                        modifier = Modifier.size(secondaryIconSize)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.ScreenRotation,
-                            contentDescription = "Περιστροφή 180°",
-                            modifier = Modifier.size(22.dp)
+                            contentDescription = stringResource(R.string.flip_banner_button_cd),
+                            modifier = Modifier.size(if (isUltraCompactLandscape) 20.dp else 22.dp)
                         )
                     }
 
                     // Sentence History ("Say Again") & Favorite Phrases button (F05) + Private Mode dot (F70a)
-                    Box(modifier = Modifier.size(52.dp)) {
+                    Box(modifier = Modifier.size(secondaryIconSize)) {
                         FilledTonalIconButton(
                             onClick = onOpenHistorySheet,
                             shape = RoundedCornerShape(12.dp),
@@ -359,7 +387,7 @@ fun MessageStrip(
                                 contentDescription = stringResource(
                                     if (isPrivateMode) R.string.strip_history_private_cd else R.string.strip_history_cd
                                 ),
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(if (isUltraCompactLandscape) 20.dp else 22.dp)
                             )
                         }
                         if (isPrivateMode) {
@@ -380,12 +408,12 @@ fun MessageStrip(
                             enabled = hasContent,
                             shape = RoundedCornerShape(12.dp),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(),
-                            modifier = Modifier.size(52.dp)
+                            modifier = Modifier.size(secondaryIconSize)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Share,
                                 contentDescription = stringResource(R.string.strip_share_cd),
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(if (isUltraCompactLandscape) 20.dp else 22.dp)
                             )
                         }
                     }
@@ -398,12 +426,12 @@ fun MessageStrip(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                         ),
-                        modifier = Modifier.size(52.dp)
+                        modifier = Modifier.size(secondaryIconSize)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.NotificationsActive,
                             contentDescription = stringResource(R.string.strip_attention_chime_cd),
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(if (isUltraCompactLandscape) 20.dp else 22.dp)
                         )
                     }
                 }
@@ -421,6 +449,7 @@ fun MessageStrip(
 @Composable
 private fun HoldToClearBackspaceButton(
     enabled: Boolean,
+    buttonSize: androidx.compose.ui.unit.Dp = 56.dp,
     holdToClearDurationMs: Int,
     isReducedMotion: Boolean,
     onBackspace: () -> Unit,
@@ -453,7 +482,7 @@ private fun HoldToClearBackspaceButton(
         shape = RoundedCornerShape(12.dp),
         color = containerColor,
         modifier = Modifier
-            .size(56.dp)
+            .size(buttonSize)
             .semantics(mergeDescendants = true) {
                 contentDescription = cdText
                 if (enabled) {
@@ -536,6 +565,8 @@ private fun StripWordChip(
     isHighlighted: Boolean,
     isSelected: Boolean,
     boardsetDir: File?,
+    chipHeight: androidx.compose.ui.unit.Dp = 66.dp,
+    isCompact: Boolean = false,
     onToggleSelect: () -> Unit,
     onRemove: () -> Unit
 ) {
@@ -552,18 +583,18 @@ private fun StripWordChip(
 
     Surface(
         onClick = onToggleSelect,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(if (isCompact) 10.dp else 12.dp),
         color = containerColor,
         border = border,
-        modifier = Modifier.height(66.dp)
+        modifier = Modifier.height(chipHeight)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(
-                start = 13.dp,
-                end = if (isSelected) 8.dp else 13.dp,
-                top = 6.dp,
-                bottom = 6.dp
+                start = if (isCompact) 9.dp else 13.dp,
+                end = if (isSelected) 6.dp else if (isCompact) 9.dp else 13.dp,
+                top = if (isCompact) 3.dp else 6.dp,
+                bottom = if (isCompact) 3.dp else 6.dp
             )
         ) {
             if (item.imagePath != null || item.symbolOverride != null) {
@@ -573,14 +604,14 @@ private fun StripWordChip(
                     boardsetDir = boardsetDir,
                     isFolder = false,
                     symbolOverride = item.symbolOverride,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(if (isCompact) 28.dp else 40.dp)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(if (isCompact) 5.dp else 8.dp))
             }
             Text(
                 text = item.label,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = 18.sp,
+                    fontSize = if (isCompact) 15.sp else 18.sp,
                     fontWeight = if (isHighlighted || isSelected) FontWeight.Bold else FontWeight.SemiBold
                 ),
                 color = if (isHighlighted || isSelected) {
