@@ -64,6 +64,7 @@ import org.hermestalk.aac.ui.state.OnboardingCommunicatorRole
 import org.hermestalk.aac.ui.state.OnboardingPolicy
 import org.hermestalk.aac.ui.state.OnboardingViewportLayoutPolicy
 import org.hermestalk.aac.ui.state.OnboardingVoiceGender
+import org.hermestalk.aac.ui.state.OnboardingVoicePreviewAction
 import org.hermestalk.aac.ui.state.OnboardingVoiceUpgradeChoice
 import org.hermestalk.aac.ui.theme.ThemeMode
 import java.io.File
@@ -97,7 +98,7 @@ fun OnboardingWizardDialog(
     onApplyScreenFeel: (ThemeMode, Boolean) -> Unit,
     onStartBackgroundNeuralVoice: (packId: String, voiceId: String) -> Unit,
     onSelectStarterLevel: (String) -> Unit,
-    onTestOnboardingVoice: (isEnglish: Boolean) -> Unit,
+    onPreviewOnboardingVoice: (OnboardingVoicePreviewAction) -> Unit,
     onRestoreBackupFromOnboarding: () -> Unit,
     onPersonalWordChanged: (slotIndex: Int, word: String) -> Unit,
     onPersonalPickPhoto: (slotIndex: Int) -> Unit,
@@ -245,16 +246,34 @@ fun OnboardingWizardDialog(
                             }
                         )
 
-                        1 -> OnboardingStep2VoiceCheck(
-                            voiceStatus = voiceStatus,
-                            voiceUpgradeChoice = voiceUpgradeChoice,
-                            voiceGender = voiceGender,
-                            neuralPlan = neuralPlan,
-                            isNeuralPackAlreadyInstalled = isNeuralPackInstalled,
-                            onTestVoice = { onTestOnboardingVoice(isEnglishSelected) },
-                            onSelectVoiceUpgradeChoice = { voiceUpgradeChoice = it },
-                            onSelectVoiceGender = { voiceGender = it }
-                        )
+                        1 -> {
+                            val previewAction = remember(
+                                isEnglishSelected,
+                                voiceUpgradeChoice,
+                                voiceGender,
+                                isNeuralPackInstalled,
+                                isPocketRamEligible
+                            ) {
+                                OnboardingPolicy.resolveVoicePreviewAction(
+                                    isEnglish = isEnglishSelected,
+                                    voiceUpgradeChoice = voiceUpgradeChoice,
+                                    voiceGender = voiceGender,
+                                    isNeuralPackInstalled = isNeuralPackInstalled,
+                                    isPocketRamEligible = isPocketRamEligible
+                                )
+                            }
+                            OnboardingStep2VoiceCheck(
+                                voiceStatus = voiceStatus,
+                                voiceUpgradeChoice = voiceUpgradeChoice,
+                                voiceGender = voiceGender,
+                                neuralPlan = neuralPlan,
+                                isNeuralPackAlreadyInstalled = isNeuralPackInstalled,
+                                previewAction = previewAction,
+                                onTestVoice = { onPreviewOnboardingVoice(previewAction) },
+                                onSelectVoiceUpgradeChoice = { voiceUpgradeChoice = it },
+                                onSelectVoiceGender = { voiceGender = it }
+                            )
+                        }
 
                         2 -> OnboardingStep3BoardAndTheme(
                             selectedStarterId = chosenStarterId,

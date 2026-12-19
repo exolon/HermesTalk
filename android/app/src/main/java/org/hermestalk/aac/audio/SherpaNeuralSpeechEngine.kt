@@ -123,7 +123,9 @@ class SherpaNeuralSpeechEngine(
         language: String = SpeechLanguageRouter.LANG_GREEK,
         overridePackId: String? = null,
         preferredDevice: AudioDeviceInfo? = null,
-        audioAttributesOverride: AudioAttributes? = null
+        audioAttributesOverride: AudioAttributes? = null,
+        overrideVoiceKey: String? = null,
+        allowRuntimeFallback: Boolean = true
     ) {
         val cleaned = text.trim()
         if (cleaned.isEmpty()) {
@@ -136,7 +138,9 @@ class SherpaNeuralSpeechEngine(
             language = SpeechLanguageRouter.normalizeLanguage(language),
             targetPackId = overridePackId?.takeIf { SpeechEngineId.isNeural(it) } ?: activePackId,
             preferredDevice = preferredDevice,
-            audioAttributesOverride = audioAttributesOverride
+            audioAttributesOverride = audioAttributesOverride,
+            overrideVoiceKey = overrideVoiceKey,
+            allowRuntimeFallback = allowRuntimeFallback
         )
     }
 
@@ -216,12 +220,14 @@ class SherpaNeuralSpeechEngine(
         language: String,
         targetPackId: String,
         preferredDevice: AudioDeviceInfo? = null,
-        audioAttributesOverride: AudioAttributes? = null
+        audioAttributesOverride: AudioAttributes? = null,
+        overrideVoiceKey: String? = null,
+        allowRuntimeFallback: Boolean = true
     ) {
         activeSpeakJob?.cancel()
         pcmPlayer.stop()
 
-        val targetVoiceKey = currentVoiceKeyFor(targetPackId)
+        val targetVoiceKey = overrideVoiceKey?.takeIf { it.isNotBlank() } ?: currentVoiceKeyFor(targetPackId)
         val utteranceId = UUID.randomUUID().toString()
 
         activeSpeakJob = scope.launch(Dispatchers.IO) {
@@ -250,7 +256,7 @@ class SherpaNeuralSpeechEngine(
                 val elapsedMs = ((System.nanoTime() - tStart) / 1_000_000L).coerceAtLeast(1L)
                 if (audioToPlay == null) {
                     _state.update { it.copy(isSpeaking = false, activeWordIndex = null) }
-                    if (SpeechEngineId.isPocket(targetPackId)) {
+                    if (allowRuntimeFallback && SpeechEngineId.isPocket(targetPackId)) {
                         onRuntimeEngineFailure(targetPackId, language, fullText, wordCount)
                     }
                     return@launch
@@ -286,7 +292,7 @@ class SherpaNeuralSpeechEngine(
                 throw cancel
             } catch (_: Throwable) {
                 pcmPlayer.stop()
-                if (SpeechEngineId.isPocket(targetPackId)) {
+                if (allowRuntimeFallback && SpeechEngineId.isPocket(targetPackId)) {
                     onRuntimeEngineFailure(targetPackId, language, fullText, wordCount)
                 }
             } finally {

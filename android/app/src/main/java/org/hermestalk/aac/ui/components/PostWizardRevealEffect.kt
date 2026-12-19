@@ -23,22 +23,30 @@ import kotlinx.coroutines.launch
  * Pure JVM timing and trigger policy for the one-shot post-wizard board reveal animation:
  * - Fires ONLY once when exiting the Onboarding Wizard (Finish or Skip), never on cold launches,
  *   upgrades, or screen rotations.
- * - Calm staggered entrance (`alpha: 0f -> 1f`, `translationY: 14dp -> 0dp`, `FastOutSlowInEasing`,
- *   30 ms stagger across Message Strip, Pinned Core, and visible fringe rows, completing in <= 470 ms).
- * - Respects Reduced Motion (app setting + OS animator scale): skips translation and stagger immediately.
+ * - Starts after a brief [START_DELAY_MS] (150 ms) once the Onboarding overlay is removed so the
+ *   entrance does not play underneath the wizard exit.
+ * - Calm, clearly visible staggered entrance (~920–1,080 ms total across 3x3 / 4x5 / 5x6 boards):
+ *   - Per-band duration: 450 ms with `FastOutSlowInEasing`
+ *   - Stagger step: 80 ms between bands (Message Strip -> Pinned Core -> visible fringe rows)
+ *   - Motion: `alpha: 0f -> 1f`, `translationY: 24.dp -> 0.dp`, `scale: 0.96f -> 1f`
+ * - Respects Reduced Motion (app toggle F59 + OS animator scale): skips translation, scale, and
+ *   stagger immediately with zero motion.
  */
 data class PostWizardRevealSlotTiming(
     val delayMs: Int,
     val durationMs: Int,
     val translationYDp: Float,
+    val initialScale: Float,
     val animateAlpha: Boolean
 )
 
 object PostWizardRevealPolicy {
-    const val STAGGER_MS: Int = 30
-    const val SLOT_DURATION_MS: Int = 260
-    const val INITIAL_TRANSLATION_Y_DP: Float = 14f
-    const val MAX_STAGGER_SLOTS: Int = 8
+    const val START_DELAY_MS: Int = 150
+    const val STAGGER_MS: Int = 80
+    const val SLOT_DURATION_MS: Int = 450
+    const val INITIAL_TRANSLATION_Y_DP: Float = 24f
+    const val INITIAL_SCALE: Float = 0.96f
+    const val MAX_STAGGER_SLOTS: Int = 7
 
     fun shouldTriggerReveal(
         revealNonce: Long,
@@ -55,14 +63,16 @@ object PostWizardRevealPolicy {
                 delayMs = 0,
                 durationMs = 0,
                 translationYDp = 0f,
+                initialScale = 1f,
                 animateAlpha = false
             )
         }
         val clampedSlot = slotIndex.coerceIn(0, MAX_STAGGER_SLOTS - 1)
         return PostWizardRevealSlotTiming(
-            delayMs = clampedSlot * STAGGER_MS,
+            delayMs = START_DELAY_MS + (clampedSlot * STAGGER_MS),
             durationMs = SLOT_DURATION_MS,
             translationYDp = INITIAL_TRANSLATION_Y_DP,
+            initialScale = INITIAL_SCALE,
             animateAlpha = true
         )
     }
@@ -73,7 +83,7 @@ object PostWizardRevealPolicy {
     ): Int {
         if (isReducedMotion) return 0
         val clampedCount = slotCount.coerceIn(1, MAX_STAGGER_SLOTS)
-        return ((clampedCount - 1) * STAGGER_MS) + SLOT_DURATION_MS
+        return START_DELAY_MS + ((clampedCount - 1) * STAGGER_MS) + SLOT_DURATION_MS
     }
 }
 
@@ -94,6 +104,9 @@ val LocalPostWizardRevealState = compositionLocalOf { PostWizardRevealState.Idle
 /**
  * Manages the one-shot reveal lifecycle across recompositions and survives screen rotation via
  * [rememberSaveable] so rotating the device never replays an already-consumed reveal.
+ *
+ * Arms immediately on the first composition frame after `!isOnboardingOpen` via
+ * `effectiveActiveNonce` so bands start hidden during the 150 ms start delay without any 1-frame flash.
  */
 @Composable
 fun rememberPostWizardRevealState(
@@ -103,6 +116,11 @@ fun rememberPostWizardRevealState(
 ): PostWizardRevealState {
     var lastConsumedNonce by rememberSaveable { mutableLongStateOf(0L) }
     var activeNonce by remember { mutableLongStateOf(0L) }
+    val isPendingTrigger = PostWizardRevealPolicy.shouldTriggerReveal(
+        revealNonce = revealNonce,
+        lastConsumedNonce = lastConsumedNonce,
+        isOnboardingOpen = isOnboardingOpen
+    )
 
     LaunchedEffect(revealNonce, isOnboardingOpen, isReducedMotion) {
         if (PostWizardRevealPolicy.shouldTriggerReveal(revealNonce, lastConsumedNonce, isOnboardingOpen)) {
@@ -111,7 +129,7 @@ fun rememberPostWizardRevealState(
                 activeNonce = 0L
             } else {
                 activeNonce = revealNonce
-                val totalMs = PostWizardRevealPolicy.totalDurationMs(isReducedMotion = false).toLong() + 40L
+                val totalMs = PostWizardRevealPolicy.totalDurationMs(isReducedMotion = false).toLong() + 60L
                 delay(totalMs)
                 if (activeNonce == revealNonce) {
                     activeNonce = 0L
@@ -120,8 +138,9 @@ fun rememberPostWizardRevealState(
         }
     }
 
+    val effectiveActiveNonce = if (isPendingTrigger && !isReducedMotion) revealNonce else activeNonce
     return PostWizardRevealState(
-        activeNonce = activeNonce,
+        activeNonce = effectiveActiveNonce,
         isReducedMotion = isReducedMotion
     )
 }
@@ -137,12 +156,15 @@ fun Modifier.postWizardRevealSlot(slotIndex: Int): Modifier = composed {
     val timing = remember(slotIndex, revealState.isReducedMotion) {
         PostWizardRevealPolicy.timingForSlot(slotIndex, revealState.isReducedMotion)
     }
-    if (!timing.animateAlpha && timing.translationYDp == 0f) return@composed this
+    if (!timing.animateAlpha && timing.translationYDp == 0f && timing.initialScale == 1f) {
+        return@composed this
+    }
 
     val density = LocalDensity.current
     val initialTranslationPx = with(density) { timing.translationYDp.dp.toPx() }
     val alphaAnim = remember(revealState.activeNonce, slotIndex) { Animatable(0f) }
     val translationAnim = remember(revealState.activeNonce, slotIndex) { Animatable(initialTranslationPx) }
+    val scaleAnim = remember(revealState.activeNonce, slotIndex) { Animatable(timing.initialScale) }
 
     LaunchedEffect(revealState.activeNonce, slotIndex) {
         val spec = tween<Float>(
@@ -152,10 +174,13 @@ fun Modifier.postWizardRevealSlot(slotIndex: Int): Modifier = composed {
         )
         launch { alphaAnim.animateTo(1f, animationSpec = spec) }
         launch { translationAnim.animateTo(0f, animationSpec = spec) }
+        launch { scaleAnim.animateTo(1f, animationSpec = spec) }
     }
 
     this.graphicsLayer {
         alpha = alphaAnim.value
         translationY = translationAnim.value
+        scaleX = scaleAnim.value
+        scaleY = scaleAnim.value
     }
 }

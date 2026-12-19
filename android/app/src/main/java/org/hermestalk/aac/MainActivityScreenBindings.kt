@@ -24,6 +24,7 @@ import org.hermestalk.aac.ui.components.SquareImageCropperDialog
 import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.screen.CommunicatorScreen
 import org.hermestalk.aac.ui.state.CaregiverExperienceTier
+import org.hermestalk.aac.ui.state.OnboardingVoicePreviewAction
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
 import org.hermestalk.aac.ui.state.CommunicatorUiState
 import org.hermestalk.aac.ui.state.CommunicatorViewModel
@@ -167,7 +168,7 @@ internal class MainActivityScreenBindings(
     val onDismissSharedPhotoDialog: () -> Unit = viewModel::dismissSharedPhotoDialog
     val onRunSetupWizard: () -> Unit = viewModel::openSetupWizard
     val onSelectOnboardingStarterLevel: (String) -> Unit = viewModel::selectOnboardingStarterLevel
-    val onTestOnboardingVoice: (Boolean) -> Unit = viewModel::testOnboardingVoice
+    val onPreviewOnboardingVoice: (OnboardingVoicePreviewAction) -> Unit = viewModel::previewOnboardingVoice
     val onRestoreBackupFromOnboarding: () -> Unit = {
         viewModel.openBackupRestoreFromOnboarding()
         onImportBackup()
@@ -375,7 +376,7 @@ internal fun MainActivityCommunicatorHost(
         onDismissSharedPhotoDialog = bindings.onDismissSharedPhotoDialog,
         onRunSetupWizard = bindings.onRunSetupWizard,
         onSelectOnboardingStarterLevel = bindings.onSelectOnboardingStarterLevel,
-        onTestOnboardingVoice = bindings.onTestOnboardingVoice,
+        onPreviewOnboardingVoice = bindings.onPreviewOnboardingVoice,
         onRestoreBackupFromOnboarding = bindings.onRestoreBackupFromOnboarding,
         onOnboardingPersonalWordChanged = bindings.onOnboardingPersonalWordChanged,
         onOnboardingPersonalPickPhoto = bindings.onOnboardingPersonalPickPhoto,

@@ -1,5 +1,6 @@
 package org.hermestalk.aac.ui.state
 
+import org.hermestalk.aac.audio.BundledVoicePreviewClip
 import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.VoicePackCatalog
 
@@ -37,6 +38,37 @@ data class OnboardingNeuralPlan(
     val approxSizeMb: Int,
     val showSoftRamWarning: Boolean
 )
+
+/**
+ * Pure JVM routing contract for Step 2 "Tap to Hear" previews so System, Installed Neural
+ * Female/Male, and Pre-Download Neural choices each route honestly and distinctly without
+ * ever silently falling back to Android System TTS under a Female or Male selection.
+ */
+sealed interface OnboardingVoicePreviewAction {
+    data class PreviewSystem(
+        val text: String,
+        val isEnglish: Boolean
+    ) : OnboardingVoicePreviewAction
+
+    data class PreviewInstalledNeural(
+        val packId: String,
+        val voiceId: String,
+        val gender: OnboardingVoiceGender,
+        val text: String,
+        val isEnglish: Boolean
+    ) : OnboardingVoicePreviewAction
+
+    data class PreviewBundledClip(
+        val clip: BundledVoicePreviewClip,
+        val voiceId: String,
+        val gender: OnboardingVoiceGender
+    ) : OnboardingVoicePreviewAction
+
+    data class PreviewSystemOnlyWithPendingNeuralNote(
+        val systemText: String,
+        val isEnglish: Boolean
+    ) : OnboardingVoicePreviewAction
+}
 
 /**
  * Pure JVM navigation bar contract for the 4-step Onboarding Wizard (T111 / U08).
@@ -153,6 +185,52 @@ object OnboardingPolicy {
 
     fun navStateFor(stepIndex: Int): OnboardingStepNavState =
         OnboardingStepNavState(stepIndex = stepIndex, totalSteps = TOTAL_STEPS)
+
+    fun resolveVoicePreviewAction(
+        isEnglish: Boolean,
+        voiceUpgradeChoice: OnboardingVoiceUpgradeChoice,
+        voiceGender: OnboardingVoiceGender,
+        isNeuralPackInstalled: Boolean,
+        isPocketRamEligible: Boolean = true
+    ): OnboardingVoicePreviewAction {
+        val sampleText = sampleForLanguage(isEnglish)
+        if (voiceUpgradeChoice == OnboardingVoiceUpgradeChoice.KEEP_SYSTEM) {
+            return OnboardingVoicePreviewAction.PreviewSystem(
+                text = sampleText,
+                isEnglish = isEnglish
+            )
+        }
+        val plan = resolveBackgroundNeuralPlan(
+            isEnglish = isEnglish,
+            gender = voiceGender,
+            isPocketRamEligible = isPocketRamEligible
+        )
+        if (isNeuralPackInstalled) {
+            return OnboardingVoicePreviewAction.PreviewInstalledNeural(
+                packId = plan.packId,
+                voiceId = plan.voiceId,
+                gender = voiceGender,
+                text = sampleText,
+                isEnglish = isEnglish
+            )
+        }
+        if (!isEnglish) {
+            val clip = if (voiceGender == OnboardingVoiceGender.FEMALE) {
+                BundledVoicePreviewClip.POCKET_GREEK_FEMALE
+            } else {
+                BundledVoicePreviewClip.POCKET_GREEK_MALE
+            }
+            return OnboardingVoicePreviewAction.PreviewBundledClip(
+                clip = clip,
+                voiceId = plan.voiceId,
+                gender = voiceGender
+            )
+        }
+        return OnboardingVoicePreviewAction.PreviewSystemOnlyWithPendingNeuralNote(
+            systemText = sampleText,
+            isEnglish = true
+        )
+    }
 
     fun resolveBackgroundNeuralPlan(
         isEnglish: Boolean,

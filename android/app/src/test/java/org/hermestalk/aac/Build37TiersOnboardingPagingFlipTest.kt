@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.encodeToString
+import org.hermestalk.aac.audio.BundledVoicePreviewClip
 import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SpeechState
 import org.hermestalk.aac.audio.TtsSpeaker
@@ -32,6 +33,7 @@ import org.hermestalk.aac.ui.state.OnboardingCommunicatorRole
 import org.hermestalk.aac.ui.state.OnboardingPolicy
 import org.hermestalk.aac.ui.state.OnboardingViewportLayoutPolicy
 import org.hermestalk.aac.ui.state.OnboardingVoiceGender
+import org.hermestalk.aac.ui.state.OnboardingVoicePreviewAction
 import org.hermestalk.aac.ui.state.OnboardingVoiceUpgradeChoice
 import org.hermestalk.aac.ui.state.PagingGesturePolicy
 import org.hermestalk.aac.ui.state.PagingMode
@@ -590,25 +592,142 @@ class Build37TiersOnboardingPagingFlipTest {
         advanceUntilIdle()
         assertEquals(2L, freshVm.uiState.value.postWizardRevealNonce)
 
-        // 3. Normal motion stagger & duration contract (<= 500ms, 30ms stagger, 14dp translation)
+        // 3. Normal motion staged start delay (150ms), 75–90ms stagger, 420–480ms per band, 24dp Y, 0.96f scale (~900–1100ms total)
         val slot0 = PostWizardRevealPolicy.timingForSlot(0, isReducedMotion = false)
         val slot1 = PostWizardRevealPolicy.timingForSlot(1, isReducedMotion = false)
         val slot2 = PostWizardRevealPolicy.timingForSlot(2, isReducedMotion = false)
-        assertEquals(0, slot0.delayMs)
-        assertEquals(30, slot1.delayMs)
-        assertEquals(60, slot2.delayMs)
-        assertEquals(14f, slot0.translationYDp, 0.001f)
+        assertEquals(150, PostWizardRevealPolicy.START_DELAY_MS)
+        assertTrue(PostWizardRevealPolicy.STAGGER_MS in 75..90)
+        assertTrue(PostWizardRevealPolicy.SLOT_DURATION_MS in 420..480)
+        assertEquals(150, slot0.delayMs)
+        assertEquals(150 + PostWizardRevealPolicy.STAGGER_MS, slot1.delayMs)
+        assertEquals(150 + 2 * PostWizardRevealPolicy.STAGGER_MS, slot2.delayMs)
+        assertEquals(24f, slot0.translationYDp, 0.001f)
+        assertEquals(0.96f, slot0.initialScale, 0.001f)
         assertTrue(slot0.animateAlpha)
-        val totalMs = PostWizardRevealPolicy.totalDurationMs(isReducedMotion = false)
-        assertTrue("Total reveal duration should complete within ~450-500ms (was $totalMs)", totalMs in 400..500)
+        val total3x3 = PostWizardRevealPolicy.totalDurationMs(slotCount = 5, isReducedMotion = false)
+        val total4x5 = PostWizardRevealPolicy.totalDurationMs(slotCount = 6, isReducedMotion = false)
+        val total5x6 = PostWizardRevealPolicy.totalDurationMs(slotCount = 7, isReducedMotion = false)
+        assertTrue("3x3 total reveal should be 900–1100ms (was $total3x3)", total3x3 in 900..1100)
+        assertTrue("4x5 total reveal should be 900–1100ms (was $total4x5)", total4x5 in 900..1100)
+        assertTrue("5x6 total reveal should be 900–1100ms (was $total5x6)", total5x6 in 900..1100)
 
-        // 4. Reduced Motion skips translation and stagger immediately
+        // 4. Reduced Motion skips translation, scale, and stagger immediately
         val reducedSlot = PostWizardRevealPolicy.timingForSlot(3, isReducedMotion = true)
         assertEquals(0, reducedSlot.delayMs)
         assertEquals(0, reducedSlot.durationMs)
         assertEquals(0f, reducedSlot.translationYDp, 0.001f)
+        assertEquals(1f, reducedSlot.initialScale, 0.001f)
         assertFalse(reducedSlot.animateAlpha)
         assertEquals(0, PostWizardRevealPolicy.totalDurationMs(isReducedMotion = true))
+    }
+
+    @Test
+    fun onboardingStep2_voicePreviewRoutesDistinctlyAcrossSystemInstalledAndBundledClips() = runTest(testDispatcher) {
+        // 1. System voice option always routes to Android System TTS
+        val elSystem = OnboardingPolicy.resolveVoicePreviewAction(
+            isEnglish = false,
+            voiceUpgradeChoice = OnboardingVoiceUpgradeChoice.KEEP_SYSTEM,
+            voiceGender = OnboardingVoiceGender.FEMALE,
+            isNeuralPackInstalled = true
+        )
+        assertTrue(elSystem is OnboardingVoicePreviewAction.PreviewSystem)
+        assertEquals(OnboardingPolicy.VOICE_CHECK_SAMPLE_EL, (elSystem as OnboardingVoicePreviewAction.PreviewSystem).text)
+        assertFalse(elSystem.isEnglish)
+
+        // 2. Installed Greek neural pack routes directly to Female (athina) or Male (kostas) presets
+        val elInstalledFemale = OnboardingPolicy.resolveVoicePreviewAction(
+            isEnglish = false,
+            voiceUpgradeChoice = OnboardingVoiceUpgradeChoice.BACKGROUND_NEURAL,
+            voiceGender = OnboardingVoiceGender.FEMALE,
+            isNeuralPackInstalled = true
+        )
+        assertTrue(elInstalledFemale is OnboardingVoicePreviewAction.PreviewInstalledNeural)
+        assertEquals(SpeechEngineId.POCKET_GREEK, (elInstalledFemale as OnboardingVoicePreviewAction.PreviewInstalledNeural).packId)
+        assertEquals("athina", elInstalledFemale.voiceId)
+
+        val elInstalledMale = OnboardingPolicy.resolveVoicePreviewAction(
+            isEnglish = false,
+            voiceUpgradeChoice = OnboardingVoiceUpgradeChoice.BACKGROUND_NEURAL,
+            voiceGender = OnboardingVoiceGender.MALE,
+            isNeuralPackInstalled = true
+        )
+        assertTrue(elInstalledMale is OnboardingVoicePreviewAction.PreviewInstalledNeural)
+        assertEquals(SpeechEngineId.POCKET_GREEK, (elInstalledMale as OnboardingVoicePreviewAction.PreviewInstalledNeural).packId)
+        assertEquals("kostas", elInstalledMale.voiceId)
+
+        // 3. Not-yet-installed Greek neural routes to bundled offline Female vs Male clips (never silent system fallback)
+        val elBundledFemale = OnboardingPolicy.resolveVoicePreviewAction(
+            isEnglish = false,
+            voiceUpgradeChoice = OnboardingVoiceUpgradeChoice.BACKGROUND_NEURAL,
+            voiceGender = OnboardingVoiceGender.FEMALE,
+            isNeuralPackInstalled = false
+        )
+        assertTrue(elBundledFemale is OnboardingVoicePreviewAction.PreviewBundledClip)
+        assertEquals(BundledVoicePreviewClip.POCKET_GREEK_FEMALE, (elBundledFemale as OnboardingVoicePreviewAction.PreviewBundledClip).clip)
+        assertEquals("athina", elBundledFemale.voiceId)
+
+        val elBundledMale = OnboardingPolicy.resolveVoicePreviewAction(
+            isEnglish = false,
+            voiceUpgradeChoice = OnboardingVoiceUpgradeChoice.BACKGROUND_NEURAL,
+            voiceGender = OnboardingVoiceGender.MALE,
+            isNeuralPackInstalled = false
+        )
+        assertTrue(elBundledMale is OnboardingVoicePreviewAction.PreviewBundledClip)
+        assertEquals(BundledVoicePreviewClip.POCKET_GREEK_MALE, (elBundledMale as OnboardingVoicePreviewAction.PreviewBundledClip).clip)
+        assertEquals("kostas", elBundledMale.voiceId)
+
+        // 4. English neural installed vs not-yet-installed honest note
+        val enInstalledMale = OnboardingPolicy.resolveVoicePreviewAction(
+            isEnglish = true,
+            voiceUpgradeChoice = OnboardingVoiceUpgradeChoice.BACKGROUND_NEURAL,
+            voiceGender = OnboardingVoiceGender.MALE,
+            isNeuralPackInstalled = true
+        )
+        assertTrue(enInstalledMale is OnboardingVoicePreviewAction.PreviewInstalledNeural)
+        assertEquals(SpeechEngineId.POCKET_ENGLISH, (enInstalledMale as OnboardingVoicePreviewAction.PreviewInstalledNeural).packId)
+        assertEquals("alba", enInstalledMale.voiceId)
+
+        val enNotInstalled = OnboardingPolicy.resolveVoicePreviewAction(
+            isEnglish = true,
+            voiceUpgradeChoice = OnboardingVoiceUpgradeChoice.BACKGROUND_NEURAL,
+            voiceGender = OnboardingVoiceGender.FEMALE,
+            isNeuralPackInstalled = false
+        )
+        assertTrue(enNotInstalled is OnboardingVoicePreviewAction.PreviewSystemOnlyWithPendingNeuralNote)
+
+        // 5. ViewModel dispatches each action to the exact distinct TtsSpeaker preview method
+        val fakeSpeaker = FakeTtsSpeaker()
+        val boardset = GreekStarterCatalog.buildBoardset(
+            starterId = GreekStarterCatalog.LEVEL_2_ID,
+            boardsetId = "test-b37-preview-routing",
+            boardsetDir = File("."),
+            profile = UserProfile(id = "u-preview", onboardingCompleted = false)
+        )
+        val vm = CommunicatorViewModel(loadBoardset = { boardset }, ttsSpeaker = fakeSpeaker)
+        advanceUntilIdle()
+
+        vm.previewOnboardingVoice(elSystem)
+        vm.previewOnboardingVoice(elInstalledFemale)
+        vm.previewOnboardingVoice(elInstalledMale)
+        vm.previewOnboardingVoice(elBundledFemale)
+        vm.previewOnboardingVoice(elBundledMale)
+
+        assertEquals(listOf(OnboardingPolicy.VOICE_CHECK_SAMPLE_EL to false), fakeSpeaker.systemPreviews)
+        assertEquals(
+            listOf(
+                Triple(SpeechEngineId.POCKET_GREEK, "athina", OnboardingPolicy.VOICE_CHECK_SAMPLE_EL),
+                Triple(SpeechEngineId.POCKET_GREEK, "kostas", OnboardingPolicy.VOICE_CHECK_SAMPLE_EL)
+            ),
+            fakeSpeaker.installedNeuralPreviews
+        )
+        assertEquals(
+            listOf(
+                BundledVoicePreviewClip.POCKET_GREEK_FEMALE,
+                BundledVoicePreviewClip.POCKET_GREEK_MALE
+            ),
+            fakeSpeaker.bundledClipPreviews
+        )
     }
 
     @Test
@@ -624,8 +743,20 @@ class Build37TiersOnboardingPagingFlipTest {
         override val speechState: StateFlow<SpeechState> = _state
         val spokenWords = mutableListOf<String>()
         val startedDownloadPackIds = mutableListOf<String>()
+        val systemPreviews = mutableListOf<Pair<String, Boolean>>()
+        val installedNeuralPreviews = mutableListOf<Triple<String, String, String>>()
+        val bundledClipPreviews = mutableListOf<BundledVoicePreviewClip>()
 
         override fun speakWord(text: String) { spokenWords += text }
+        override fun previewSystemVoice(text: String, isEnglish: Boolean) {
+            systemPreviews += (text to isEnglish)
+        }
+        override fun previewInstalledNeuralVoice(packId: String, voiceId: String, text: String, isEnglish: Boolean) {
+            installedNeuralPreviews += Triple(packId, voiceId, text)
+        }
+        override fun previewBundledVoiceClip(clip: BundledVoicePreviewClip) {
+            bundledClipPreviews += clip
+        }
         override fun speakSequence(words: List<String>) { spokenWords += words.joinToString(" ") }
         override fun stop() = Unit
         override fun setPreferredVoice(voiceName: String?) = Unit

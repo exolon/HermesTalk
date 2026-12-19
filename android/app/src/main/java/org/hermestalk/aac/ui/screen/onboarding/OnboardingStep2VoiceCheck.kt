@@ -39,6 +39,7 @@ import org.hermestalk.aac.R
 import org.hermestalk.aac.audio.GreekVoiceStatus
 import org.hermestalk.aac.ui.state.OnboardingNeuralPlan
 import org.hermestalk.aac.ui.state.OnboardingVoiceGender
+import org.hermestalk.aac.ui.state.OnboardingVoicePreviewAction
 import org.hermestalk.aac.ui.state.OnboardingVoiceUpgradeChoice
 
 /**
@@ -56,6 +57,7 @@ internal fun OnboardingStep2VoiceCheck(
     voiceGender: OnboardingVoiceGender,
     neuralPlan: OnboardingNeuralPlan,
     isNeuralPackAlreadyInstalled: Boolean,
+    previewAction: OnboardingVoicePreviewAction,
     onTestVoice: () -> Unit,
     onSelectVoiceUpgradeChoice: (OnboardingVoiceUpgradeChoice) -> Unit,
     onSelectVoiceGender: (OnboardingVoiceGender) -> Unit
@@ -63,6 +65,23 @@ internal fun OnboardingStep2VoiceCheck(
     val context = LocalContext.current
     val needsOfflineVoiceInstall = voiceStatus == GreekVoiceStatus.MISSING_DATA ||
         voiceStatus == GreekVoiceStatus.ONLINE_ONLY
+    val previewButtonLabelRes = when (previewAction) {
+        is OnboardingVoicePreviewAction.PreviewSystem,
+        is OnboardingVoicePreviewAction.PreviewSystemOnlyWithPendingNeuralNote ->
+            R.string.onboarding_tap_to_hear_system
+        is OnboardingVoicePreviewAction.PreviewInstalledNeural ->
+            if (previewAction.gender == OnboardingVoiceGender.FEMALE) {
+                R.string.onboarding_tap_to_hear_female
+            } else {
+                R.string.onboarding_tap_to_hear_male
+            }
+        is OnboardingVoicePreviewAction.PreviewBundledClip ->
+            if (previewAction.gender == OnboardingVoiceGender.FEMALE) {
+                R.string.onboarding_tap_to_hear_female
+            } else {
+                R.string.onboarding_tap_to_hear_male
+            }
+    }
 
     Text(
         text = stringResource(R.string.onboarding_step2_voice_title),
@@ -92,7 +111,7 @@ internal fun OnboardingStep2VoiceCheck(
             ) {
                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.onboarding_tap_to_hear_button))
+                Text(stringResource(previewButtonLabelRes))
             }
 
             if (needsOfflineVoiceInstall) {
@@ -177,7 +196,11 @@ internal fun OnboardingStep2VoiceCheck(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = stringResource(R.string.onboarding_voice_neural_bg_title),
+                        text = if (isNeuralPackAlreadyInstalled) {
+                            stringResource(R.string.onboarding_voice_neural_installed_title)
+                        } else {
+                            stringResource(R.string.onboarding_voice_neural_bg_title)
+                        },
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -215,6 +238,24 @@ internal fun OnboardingStep2VoiceCheck(
                             )
                         }
                     }
+                }
+
+                when (previewAction) {
+                    is OnboardingVoicePreviewAction.PreviewBundledClip -> {
+                        Text(
+                            text = stringResource(R.string.onboarding_voice_ai_sample_attribution),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    is OnboardingVoicePreviewAction.PreviewSystemOnlyWithPendingNeuralNote -> {
+                        Text(
+                            text = stringResource(R.string.onboarding_voice_preview_after_download),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    else -> Unit
                 }
 
                 if (neuralPlan.showSoftRamWarning && !isNeuralPackAlreadyInstalled) {

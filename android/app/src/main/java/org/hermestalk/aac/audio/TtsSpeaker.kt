@@ -73,12 +73,28 @@ data class SpeechState(
     val cacheSizeBytes: Long = 0L
 )
 
+enum class BundledVoicePreviewClip {
+    POCKET_GREEK_FEMALE,
+    POCKET_GREEK_MALE
+}
+
 interface TtsSpeaker {
     val speechState: StateFlow<SpeechState>
 
     fun speakWord(text: String)
 
     fun speakWord(text: String, purpose: PlaybackPurpose) = speakWord(text)
+
+    fun previewSystemVoice(text: String, isEnglish: Boolean = false) = speakWord(text)
+
+    fun previewInstalledNeuralVoice(
+        packId: String,
+        voiceId: String,
+        text: String,
+        isEnglish: Boolean = false
+    ) = speakWord(text)
+
+    fun previewBundledVoiceClip(clip: BundledVoicePreviewClip) {}
 
     fun speakSequence(words: List<String>)
 

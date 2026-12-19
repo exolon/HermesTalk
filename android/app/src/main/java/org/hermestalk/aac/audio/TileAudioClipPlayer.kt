@@ -1,8 +1,10 @@
 package org.hermestalk.aac.audio
 
+import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.MediaPlayer
+import androidx.annotation.RawRes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +55,54 @@ class TileAudioClipPlayer(
                     runCatching { setPreferredDevice(preferredDevice) }
                 }
                 setDataSource(audioFile.absolutePath)
+                setOnCompletionListener { player ->
+                    releasePlayer(player, utteranceId)
+                    onFinished()
+                }
+                setOnErrorListener { player, _, _ ->
+                    releasePlayer(player, utteranceId)
+                    onFinished()
+                    true
+                }
+                prepare()
+                start()
+            }
+            synchronized(lock) {
+                activePlayer = mp
+                activeUtteranceId = utteranceId
+            }
+            true
+        }.getOrDefault(false)
+
+        if (!started) {
+            _isPlaying.value = false
+            focusLifecycle.onSpeakDispatchFailed(utteranceId)
+            onFinished()
+        }
+    }
+
+    fun playRawResource(
+        context: Context,
+        @RawRes rawResId: Int,
+        preferredDevice: AudioDeviceInfo? = null,
+        audioAttributesOverride: AudioAttributes? = null,
+        onFinished: () -> Unit = {}
+    ) {
+        stop()
+        val utteranceId = "raw_preview_${UUID.randomUUID()}"
+        focusLifecycle.onSpeechStarting(utteranceId)
+        _isPlaying.value = true
+
+        val started = runCatching {
+            val afd = context.resources.openRawResourceFd(rawResId) ?: return@runCatching false
+            val mp = MediaPlayer().apply {
+                setAudioAttributes(audioAttributesOverride ?: speechAudioAttributes)
+                if (preferredDevice != null) {
+                    runCatching { setPreferredDevice(preferredDevice) }
+                }
+                afd.use { descriptor ->
+                    setDataSource(descriptor.fileDescriptor, descriptor.startOffset, descriptor.length)
+                }
                 setOnCompletionListener { player ->
                     releasePlayer(player, utteranceId)
                     onFinished()

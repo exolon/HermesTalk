@@ -47,7 +47,6 @@ class SpeechCoordinator(
 
     private val audioCache = UtteranceAudioCache(File(appContext.filesDir, "tts_cache"))
     private val voicePackManager = VoicePackManager(appContext.filesDir, coordinatorScope)
-
     private val _requestedEngineId = MutableStateFlow(SpeechEngineId.SYSTEM)
     private val _neuralSpeakerId = MutableStateFlow(0)
     private val _pocketVoiceId = MutableStateFlow(PocketVoicePresets.DEFAULT_VOICE_ID)
@@ -58,26 +57,13 @@ class SpeechCoordinator(
     private val _pocketFallbackNotice = MutableStateFlow<PocketFallbackNotice?>(null)
     private var mixedPlaybackJob: Job? = null
     private val _speechState = MutableStateFlow(
-        SpeechState(
-            isPocketRamEligible = isPocketRamEligible,
-            cacheSizeBytes = _cacheSizeBytes.value
-        )
+        SpeechState(isPocketRamEligible = isPocketRamEligible, cacheSizeBytes = _cacheSizeBytes.value)
     )
     override val speechState: StateFlow<SpeechState> = _speechState.asStateFlow()
-
-    private val tileAudioPlayer = TileAudioClipPlayer(
-        speechAudioAttributes = speechAudioAttributes,
-        focusLifecycle = focusLifecycle
-    )
-
-    @Volatile
-    private var prewarmCoreBoard: ObfBoard? = null
-
-    @Volatile
-    private var prewarmHomeBoard: ObfBoard? = null
-
-    @Volatile
-    private var activeBoardLocale: String? = null
+    private val tileAudioPlayer = TileAudioClipPlayer(speechAudioAttributes, focusLifecycle)
+    @Volatile private var prewarmCoreBoard: ObfBoard? = null
+    @Volatile private var prewarmHomeBoard: ObfBoard? = null
+    @Volatile private var activeBoardLocale: String? = null
 
     private val systemEngine: AndroidSystemSpeechEngine = AndroidSystemSpeechEngine(
         context = appContext,
@@ -105,11 +91,27 @@ class SpeechCoordinator(
         }
     )
 
-    private val mixedRunHelper: MixedRunPlaybackHelper = MixedRunPlaybackHelper(
+    private val mixedRunHelper = MixedRunPlaybackHelper(
         scope = coordinatorScope,
         systemEngine = systemEngine,
         neuralEngine = neuralEngine,
         onActiveWordIndex = { _mixedActiveWordIndex.value = it }
+    )
+
+    private val previewPlayer = OnboardingVoicePreviewPlayer(
+        appContext = appContext,
+        speechAudioAttributes = speechAudioAttributes,
+        systemEngine = systemEngine,
+        neuralEngine = neuralEngine,
+        tileAudioPlayer = tileAudioPlayer,
+        voicePackManager = voicePackManager,
+        onPreparePlayback = {
+            cancelMixedPlayback()
+            tileAudioPlayer.stop()
+            expressiveSoundPlayer.stop()
+            prewarmWorker.onForegroundSpeechStarted()
+        },
+        onFinished = { prewarmWorker.onForegroundSpeechEnded() }
     )
 
     init {
@@ -143,6 +145,11 @@ class SpeechCoordinator(
     }
 
     override fun speakWord(text: String) = speakWord(text, PlaybackPurpose.TILE_TAP_PREVIEW)
+
+    override fun previewSystemVoice(text: String, isEnglish: Boolean) = previewPlayer.previewSystemVoice(text, isEnglish)
+    override fun previewInstalledNeuralVoice(packId: String, voiceId: String, text: String, isEnglish: Boolean) =
+        previewPlayer.previewInstalledNeuralVoice(packId, voiceId, text, isEnglish)
+    override fun previewBundledVoiceClip(clip: BundledVoicePreviewClip) = previewPlayer.previewBundledVoiceClip(clip)
 
     override fun speakWord(text: String, purpose: PlaybackPurpose) {
         cancelMixedPlayback()
@@ -421,26 +428,17 @@ class SpeechCoordinator(
         }
     }
 
-    private fun resolveEffectiveEngineId(requested: String): String =
-        SpeechEngineId.resolveEffectiveEngineId(
-            requestedEngineId = requested,
-            isSupertonicInstalled = voicePackManager.isPackInstalled(SpeechEngineId.SUPERTONIC),
-            isPocketInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_GREEK),
-            isPocketRamEligible = isPocketRamEligible,
-            isPocketEnglishInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_ENGLISH),
-            pocketRuntimeFallbackActive = _pocketFallbackNotice.value != null
-        )
+    private fun resolveEffectiveEngineId(requested: String): String = SpeechEngineId.resolveEffectiveEngineId(
+        requested, voicePackManager.isPackInstalled(SpeechEngineId.SUPERTONIC),
+        voicePackManager.isPackInstalled(SpeechEngineId.POCKET_GREEK), isPocketRamEligible,
+        voicePackManager.isPackInstalled(SpeechEngineId.POCKET_ENGLISH), _pocketFallbackNotice.value != null
+    )
 
-    private fun resolveRouteForLanguage(language: String): SpeechRoute =
-        SpeechLanguageRouter.resolveRoute(
-            requestedEngineId = _requestedEngineId.value,
-            language = language,
-            isSupertonicInstalled = voicePackManager.isPackInstalled(SpeechEngineId.SUPERTONIC),
-            isPocketInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_GREEK),
-            isPocketRamEligible = isPocketRamEligible,
-            isPocketEnglishInstalled = voicePackManager.isPackInstalled(SpeechEngineId.POCKET_ENGLISH),
-            pocketRuntimeFallbackActive = _pocketFallbackNotice.value != null
-        )
+    private fun resolveRouteForLanguage(language: String): SpeechRoute = SpeechLanguageRouter.resolveRoute(
+        _requestedEngineId.value, language, voicePackManager.isPackInstalled(SpeechEngineId.SUPERTONIC),
+        voicePackManager.isPackInstalled(SpeechEngineId.POCKET_GREEK), isPocketRamEligible,
+        voicePackManager.isPackInstalled(SpeechEngineId.POCKET_ENGLISH), _pocketFallbackNotice.value != null
+    )
 
     private fun resolveAudioOutputRoute(purpose: PlaybackPurpose): AudioOutputRoute {
         if (!dualChannelAudioPreviewEnabled) return AudioOutputRoute.DEFAULT

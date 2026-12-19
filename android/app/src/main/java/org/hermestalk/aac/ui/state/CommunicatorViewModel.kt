@@ -862,7 +862,30 @@ class CommunicatorViewModel(
         settingsHandler.markOnboardingCompleted()
     }
     fun testOnboardingVoice(isEnglish: Boolean = false) {
-        ttsSpeaker.speakWord(OnboardingPolicy.sampleForLanguage(isEnglish))
+        previewOnboardingVoice(
+            OnboardingVoicePreviewAction.PreviewSystem(
+                text = OnboardingPolicy.sampleForLanguage(isEnglish),
+                isEnglish = isEnglish
+            )
+        )
+    }
+
+    fun previewOnboardingVoice(action: OnboardingVoicePreviewAction) {
+        when (action) {
+            is OnboardingVoicePreviewAction.PreviewSystem ->
+                ttsSpeaker.previewSystemVoice(action.text, action.isEnglish)
+            is OnboardingVoicePreviewAction.PreviewInstalledNeural ->
+                ttsSpeaker.previewInstalledNeuralVoice(
+                    packId = action.packId,
+                    voiceId = action.voiceId,
+                    text = action.text,
+                    isEnglish = action.isEnglish
+                )
+            is OnboardingVoicePreviewAction.PreviewBundledClip ->
+                ttsSpeaker.previewBundledVoiceClip(action.clip)
+            is OnboardingVoicePreviewAction.PreviewSystemOnlyWithPendingNeuralNote ->
+                ttsSpeaker.previewSystemVoice(action.systemText, action.isEnglish)
+        }
     }
     fun selectOnboardingStarterLevel(starterId: String) {
         if (_uiState.value.boardset?.profile?.activeStarterId == starterId) return

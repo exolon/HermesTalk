@@ -127,6 +127,7 @@ import org.hermestalk.aac.ui.components.rememberDeviceAlertStatus
 import org.hermestalk.aac.ui.components.rememberPostWizardRevealState
 import org.hermestalk.aac.ui.screen.settings.CaregiverSettingsScreen
 import org.hermestalk.aac.ui.state.CaregiverExperienceTier
+import org.hermestalk.aac.ui.state.OnboardingVoicePreviewAction
 import org.hermestalk.aac.ui.state.CaregiverLockPolicy
 import org.hermestalk.aac.ui.state.CaregiverLockState
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
@@ -265,7 +266,7 @@ fun CommunicatorScreen(
     onDismissSharedPhotoDialog: () -> Unit,
     onRunSetupWizard: () -> Unit,
     onSelectOnboardingStarterLevel: (String) -> Unit,
-    onTestOnboardingVoice: (isEnglish: Boolean) -> Unit,
+    onPreviewOnboardingVoice: (OnboardingVoicePreviewAction) -> Unit = {},
     onRestoreBackupFromOnboarding: () -> Unit = {},
     onOnboardingPersonalWordChanged: (slotIndex: Int, word: String) -> Unit = { _, _ -> },
     onOnboardingPersonalPickPhoto: (slotIndex: Int) -> Unit = {},
@@ -1374,7 +1375,7 @@ fun CommunicatorScreen(
             onApplyScreenFeel = onApplyScreenFeel,
             onStartBackgroundNeuralVoice = onStartBackgroundNeuralVoiceFromOnboarding,
             onSelectStarterLevel = onSelectOnboardingStarterLevel,
-            onTestOnboardingVoice = onTestOnboardingVoice,
+            onPreviewOnboardingVoice = onPreviewOnboardingVoice,
             onRestoreBackupFromOnboarding = onRestoreBackupFromOnboarding,
             onPersonalWordChanged = onOnboardingPersonalWordChanged,
             onPersonalPickPhoto = onOnboardingPersonalPickPhoto,
