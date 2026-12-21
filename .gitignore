@@ -72,11 +72,12 @@ tools/tts-eval/pocket-export/release-v1/
 !android/app/src/main/res/raw/sfx_*.wav
 
 # =============================================================================
-# Offline Symbol Pack Packager (tools/symbol-packs/)
+# Offline Symbol Pack Packager (tools/symbol-packs/) & Lexicon Cache
 # =============================================================================
 tools/symbol-packs/.venv/
 tools/symbol-packs/.cache/
 tools/symbol-packs/dist/
+tools/.lexicon-cache/
 *.sqlite
 *.sqlite-*
 

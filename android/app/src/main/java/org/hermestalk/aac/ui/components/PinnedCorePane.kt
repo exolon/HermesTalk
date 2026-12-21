@@ -29,6 +29,7 @@ import org.hermestalk.aac.data.repository.GridPagerSlicer
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.ui.state.LabelPosition
+import org.hermestalk.aac.ui.state.TileAnchorBounds
 import java.io.File
 
 @Composable
@@ -39,6 +40,7 @@ fun PinnedCorePane(
     boardsetDir: File?,
     globalLabelPosition: LabelPosition,
     onTileTapped: (ObfButton) -> Unit,
+    onTileLongPressed: ((ObfButton, TileAnchorBounds?) -> Unit)? = null,
     modifier: Modifier = Modifier,
     isHorizontalStrip: Boolean = false,
     isPhoneBottomDock: Boolean = false,
@@ -153,6 +155,7 @@ fun PinnedCorePane(
                                 boardsetDir = boardsetDir,
                                 globalLabelPosition = globalLabelPosition,
                                 onTap = onTileTapped,
+                                onLongPress = onTileLongPressed,
                                 symbolOverride = symbolOverride,
                                 isHidden = isHidden,
                                 isEditMode = isEditMode,
@@ -242,6 +245,7 @@ fun PinnedCorePane(
                         boardsetDir = boardsetDir,
                         globalLabelPosition = globalLabelPosition,
                         onTap = onTileTapped,
+                        onLongPress = onTileLongPressed,
                         symbolOverride = symbolOverride,
                         isHidden = isHidden,
                         isEditMode = isEditMode,

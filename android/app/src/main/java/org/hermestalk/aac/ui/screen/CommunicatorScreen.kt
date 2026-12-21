@@ -69,6 +69,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -122,6 +124,8 @@ import org.hermestalk.aac.ui.components.ProvideHoverDwellHost
 import org.hermestalk.aac.ui.components.ShareMessageSheet
 import org.hermestalk.aac.ui.components.TouchActivationConfig
 import org.hermestalk.aac.ui.components.TouchActivationMode
+import org.hermestalk.aac.language.el.GreekWordFormsProvider
+import org.hermestalk.aac.ui.components.WordFormsPopover
 import org.hermestalk.aac.ui.components.postWizardRevealSlot
 import org.hermestalk.aac.ui.components.rememberDeviceAlertStatus
 import org.hermestalk.aac.ui.components.rememberPostWizardRevealState
@@ -138,9 +142,11 @@ import org.hermestalk.aac.ui.state.MessageStripHoldPolicy
 import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.state.ScrollSensitivity
 import org.hermestalk.aac.ui.state.StripItem
+import org.hermestalk.aac.ui.state.TileAnchorBounds
 import org.hermestalk.aac.ui.state.TopBarLockUiState
 import org.hermestalk.aac.ui.state.rememberSystemReducedMotion
 import org.hermestalk.aac.ui.theme.ThemeMode
+import kotlin.math.roundToInt
 
 @Composable
 fun CommunicatorScreen(
@@ -289,6 +295,11 @@ fun CommunicatorScreen(
     onSpeechPitchChange: (Float) -> Unit,
     onResetSpeechTuning: () -> Unit,
     onDualChannelAudioPreviewChange: (Boolean) -> Unit = {},
+    onSmartGreekGrammarChange: (Boolean) -> Unit = {},
+    onLongPressWordFormsChange: (Boolean) -> Unit = {},
+    onTileLongPressed: (ObfButton, ObfBoard, Boolean, TileAnchorBounds?) -> Unit = { _, _, _, _ -> },
+    onSelectWordForm: (String) -> Unit = {},
+    onDismissWordFormsPopover: () -> Unit = {},
     onTestGreekVoice: () -> Unit,
     onTestEnglishVoice: () -> Unit = {},
     onDismissWhatsNewBanner: () -> Unit = {},
@@ -368,6 +379,7 @@ fun CommunicatorScreen(
     var lastBoardInteractionNonce by remember { mutableLongStateOf(0L) }
     var lastBoardDownNonce by remember { mutableLongStateOf(0L) }
     var showShareMessageSheet by remember { mutableStateOf(false) }
+    var boardViewportBounds by remember { mutableStateOf<TileAnchorBounds?>(null) }
 
     // Q30 follow-up: Optional Caregiver Inactivity Auto-Relock Timer.
     // Resets on any board touch and pauses while Caregiver Settings or Edit Mode is open.
@@ -755,6 +767,15 @@ fun CommunicatorScreen(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
+                            .onGloballyPositioned { coords ->
+                                val rect = coords.boundsInWindow()
+                                boardViewportBounds = TileAnchorBounds(
+                                    left = rect.left.roundToInt(),
+                                    top = rect.top.roundToInt(),
+                                    right = rect.right.roundToInt(),
+                                    bottom = rect.bottom.roundToInt()
+                                )
+                            }
                     ) {
                         val isPortrait = maxHeight > maxWidth
                         val isKeyboardActive = uiState.isKeyboardOpen && !uiState.isEditMode
@@ -809,6 +830,16 @@ fun CommunicatorScreen(
                                         scrollSensitivity = uiState.settings.scrollSensitivity,
                                         globalLabelPosition = uiState.settings.labelPosition,
                                         onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
+                                        onTileLongPressed = if (GreekWordFormsProvider.isLongPressPopoverAllowed(
+                                                uiState.settings.longPressWordFormsEnabled,
+                                                uiState.settings.touchActivationMode,
+                                                uiState.isEditMode
+                                            )
+                                        ) {
+                                            { btn, bounds -> onTileLongPressed(btn, currentBoard, false, bounds) }
+                                        } else {
+                                            null
+                                        },
                                         onNavigateBack = onNavigateBack,
                                         onPageChanged = { pageIdx ->
                                             onBoardPageChanged(currentBoard.id, pageIdx)
@@ -853,6 +884,16 @@ fun CommunicatorScreen(
                                             boardsetDir = boardset.boardsetDir,
                                             globalLabelPosition = uiState.settings.labelPosition,
                                             onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
+                                            onTileLongPressed = if (GreekWordFormsProvider.isLongPressPopoverAllowed(
+                                                    uiState.settings.longPressWordFormsEnabled,
+                                                    uiState.settings.touchActivationMode,
+                                                    uiState.isEditMode
+                                                )
+                                            ) {
+                                                { btn, bounds -> onTileLongPressed(btn, pinnedCore, true, bounds) }
+                                            } else {
+                                                null
+                                            },
                                             isHorizontalStrip = true,
                                             isPhoneBottomDock = true,
                                             phoneDockSingleRow = layoutSpec.pinnedCoreDockSingleRow,
@@ -891,6 +932,16 @@ fun CommunicatorScreen(
                                             boardsetDir = boardset.boardsetDir,
                                             globalLabelPosition = uiState.settings.labelPosition,
                                             onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
+                                            onTileLongPressed = if (GreekWordFormsProvider.isLongPressPopoverAllowed(
+                                                    uiState.settings.longPressWordFormsEnabled,
+                                                    uiState.settings.touchActivationMode,
+                                                    uiState.isEditMode
+                                                )
+                                            ) {
+                                                { btn, bounds -> onTileLongPressed(btn, pinnedCore, true, bounds) }
+                                            } else {
+                                                null
+                                            },
                                             isHorizontalStrip = true,
                                             tileSymbolOverrides = uiState.tileSymbolOverrides,
                                             tileVisibilityOverrides = uiState.tileVisibilityOverrides,
@@ -925,6 +976,16 @@ fun CommunicatorScreen(
                                         scrollSensitivity = uiState.settings.scrollSensitivity,
                                         globalLabelPosition = uiState.settings.labelPosition,
                                         onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
+                                        onTileLongPressed = if (GreekWordFormsProvider.isLongPressPopoverAllowed(
+                                                uiState.settings.longPressWordFormsEnabled,
+                                                uiState.settings.touchActivationMode,
+                                                uiState.isEditMode
+                                            )
+                                        ) {
+                                            { btn, bounds -> onTileLongPressed(btn, currentBoard, false, bounds) }
+                                        } else {
+                                            null
+                                        },
                                         onNavigateBack = onNavigateBack,
                                         onPageChanged = { pageIdx ->
                                             onBoardPageChanged(currentBoard.id, pageIdx)
@@ -974,6 +1035,16 @@ fun CommunicatorScreen(
                                             boardsetDir = boardset.boardsetDir,
                                             globalLabelPosition = uiState.settings.labelPosition,
                                             onTileTapped = { btn -> onTileTapped(btn, pinnedCore, true) },
+                                            onTileLongPressed = if (GreekWordFormsProvider.isLongPressPopoverAllowed(
+                                                    uiState.settings.longPressWordFormsEnabled,
+                                                    uiState.settings.touchActivationMode,
+                                                    uiState.isEditMode
+                                                )
+                                            ) {
+                                                { btn, bounds -> onTileLongPressed(btn, pinnedCore, true, bounds) }
+                                            } else {
+                                                null
+                                            },
                                             isHorizontalStrip = false,
                                             tileSymbolOverrides = uiState.tileSymbolOverrides,
                                             tileVisibilityOverrides = uiState.tileVisibilityOverrides,
@@ -1009,6 +1080,16 @@ fun CommunicatorScreen(
                                         scrollSensitivity = uiState.settings.scrollSensitivity,
                                         globalLabelPosition = uiState.settings.labelPosition,
                                         onTileTapped = { btn -> onTileTapped(btn, currentBoard, false) },
+                                        onTileLongPressed = if (GreekWordFormsProvider.isLongPressPopoverAllowed(
+                                                uiState.settings.longPressWordFormsEnabled,
+                                                uiState.settings.touchActivationMode,
+                                                uiState.isEditMode
+                                            )
+                                        ) {
+                                            { btn, bounds -> onTileLongPressed(btn, currentBoard, false, bounds) }
+                                        } else {
+                                            null
+                                        },
                                         onNavigateBack = onNavigateBack,
                                         onPageChanged = { pageIdx ->
                                             onBoardPageChanged(currentBoard.id, pageIdx)
@@ -1180,6 +1261,8 @@ fun CommunicatorScreen(
                 onSpeechPitchChange = onSpeechPitchChange,
                 onResetSpeechTuning = onResetSpeechTuning,
                 onDualChannelAudioPreviewChange = onDualChannelAudioPreviewChange,
+                onSmartGreekGrammarChange = onSmartGreekGrammarChange,
+                onLongPressWordFormsChange = onLongPressWordFormsChange,
                 onTestGreekVoice = onTestGreekVoice,
                 onTestEnglishVoice = onTestEnglishVoice,
                 showWhatsNewBanner = uiState.showWhatsNewBanner,
@@ -1189,6 +1272,17 @@ fun CommunicatorScreen(
                 onStartUpdateDownload = onStartUpdateDownload,
                 onCompleteAppUpdate = onCompleteAppUpdate,
                 onOpenExternalUrl = onOpenExternalUrl
+            )
+        }
+
+        uiState.wordFormsPopoverTarget?.let { popover ->
+            WordFormsPopover(
+                baseLabel = popover.button.label,
+                options = popover.options,
+                tileAnchorBounds = popover.anchorBounds,
+                safeViewportBounds = boardViewportBounds,
+                onSelectForm = onSelectWordForm,
+                onDismiss = onDismissWordFormsPopover
             )
         }
 

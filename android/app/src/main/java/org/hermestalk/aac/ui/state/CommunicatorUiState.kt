@@ -27,6 +27,7 @@ import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.keyboard.KeyboardDraftState
 import org.hermestalk.aac.keyboard.KeyboardLanguage
+import org.hermestalk.aac.language.el.GreekWordFormOption
 import org.hermestalk.aac.symbols.BatchApplyProgress
 import org.hermestalk.aac.symbols.BatchApplySummary
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
@@ -165,6 +166,14 @@ data class SymbolPickerState(
         get() = purpose == SymbolPickerPurpose.BROWSE_ONLY
 }
 
+data class WordFormsPopoverState(
+    val sourceBoard: ObfBoard,
+    val button: ObfButton,
+    val isFromCorePane: Boolean,
+    val options: List<GreekWordFormOption>,
+    val anchorBounds: TileAnchorBounds? = null
+)
+
 data class CaregiverRuntimeSettings(
     val pagingMode: PagingMode = PagingMode.VERTICAL_SNAP,
     val scrollSensitivity: ScrollSensitivity = ScrollSensitivity.STANDARD,
@@ -196,6 +205,8 @@ data class CaregiverRuntimeSettings(
     val pocketVoiceId: String = PocketVoicePresets.DEFAULT_VOICE_ID,
     val pocketEnglishVoiceId: String = PocketEnglishVoicePresets.DEFAULT_VOICE_ID,
     val dualChannelAudioPreviewEnabled: Boolean = false,
+    val smartGreekGrammarEnabled: Boolean = true,
+    val longPressWordFormsEnabled: Boolean = false,
     val pointerHoverHighlightEnabled: Boolean = true,
     val hoverDwellActivationEnabled: Boolean = false,
     val hoverDwellDurationMs: Int = HoverDwellConfig.DEFAULT_DWELL_MS,
@@ -245,6 +256,7 @@ data class CommunicatorUiState(
     val lastLearningLetter: Char? = null,
     val learningSpotlightPulseNonce: Long = 0L,
     val activeTileCountdowns: Map<String, TileCountdownState> = emptyMap(),
+    val wordFormsPopoverTarget: WordFormsPopoverState? = null,
     val isOnboardingOpen: Boolean = false,
     // In-memory one-shot reveal trigger incremented ONLY on wizard Finish/Skip (never persisted; 0 on cold start/upgrade).
     val postWizardRevealNonce: Long = 0L,

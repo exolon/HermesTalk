@@ -57,6 +57,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -77,11 +79,13 @@ import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.ui.state.LabelPosition
+import org.hermestalk.aac.ui.state.TileAnchorBounds
 import org.hermestalk.aac.ui.theme.LocalFitzgeraldPalette
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 import org.hermestalk.aac.ui.theme.resolveTileAccent
 import java.io.File
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -106,6 +110,7 @@ fun AacTile(
     tileKey: String = button?.id.orEmpty(),
     countdownState: TileCountdownState? = null,
     onResetCountdown: (() -> Unit)? = null,
+    onLongPress: ((ObfButton, TileAnchorBounds?) -> Unit)? = null,
     isDragSource: Boolean = false,
     isDragTargetHovered: Boolean = false,
     onEmptySlotTap: (() -> Unit)? = null
@@ -140,6 +145,20 @@ fun AacTile(
     val isStandardPressed by interactionSource.collectIsPressedAsState()
     var isMotorPressed by remember(tileKey) { mutableStateOf(false) }
     var holdProgress by remember(tileKey) { mutableFloatStateOf(0f) }
+    var tileWindowBounds by remember(tileKey) { mutableStateOf<TileAnchorBounds?>(null) }
+    val trackBoundsModifier = if (!isEditMode && onLongPress != null && !button.isFolder) {
+        Modifier.onGloballyPositioned { coords ->
+            val rect = coords.boundsInWindow()
+            tileWindowBounds = TileAnchorBounds(
+                left = rect.left.roundToInt(),
+                top = rect.top.roundToInt(),
+                right = rect.right.roundToInt(),
+                bottom = rect.bottom.roundToInt()
+            )
+        }
+    } else {
+        Modifier
+    }
     val coordinatorHovered = LocalGridTouchCoordinator.current?.hoveredTileKey == tileKey &&
         touchConfig.mode == TouchActivationMode.ON_RELEASE
     val isPressed = isStandardPressed || isMotorPressed || coordinatorHovered
@@ -654,6 +673,7 @@ fun AacTile(
                 else -> 1.5.dp
             },
             modifier = modifier
+                .then(trackBoundsModifier)
                 .zIndex(if (isPathwaySpotlight) 10f else 0f)
                 .alpha(spotlightScrimAlpha)
                 .scale(scale)
@@ -669,10 +689,10 @@ fun AacTile(
                     interactionSource = interactionSource,
                     indication = null,
                     onClick = { onTap(button) },
-                    onLongClick = if (button.isCountdownTile && onResetCountdown != null) {
-                        { onResetCountdown() }
-                    } else {
-                        null
+                    onLongClick = when {
+                        button.isCountdownTile && onResetCountdown != null -> ({ onResetCountdown() })
+                        !button.isFolder && onLongPress != null -> ({ onLongPress(button, tileWindowBounds) })
+                        else -> null
                     }
                 )
                 .semantics {
@@ -694,6 +714,7 @@ fun AacTile(
                 else -> 1.5.dp
             },
             modifier = modifier
+                .then(trackBoundsModifier)
                 .zIndex(if (isPathwaySpotlight) 10f else 0f)
                 .alpha(spotlightScrimAlpha)
                 .scale(scale)
@@ -711,7 +732,14 @@ fun AacTile(
                     enabled = true,
                     onActivate = { onTap(button) },
                     onPressedChange = { isMotorPressed = it },
-                    onHoldProgressChange = { holdProgress = it }
+                    onHoldProgressChange = { holdProgress = it },
+                    onLongPress = if (!button.isFolder && onLongPress != null &&
+                        touchConfig.mode != TouchActivationMode.TOUCH_AND_HOLD
+                    ) {
+                        { onLongPress(button, tileWindowBounds) }
+                    } else {
+                        null
+                    }
                 )
                 .semantics {
                     role = Role.Button

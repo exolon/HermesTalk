@@ -42,8 +42,14 @@ import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.keyboard.KeyAudioProvider
 import org.hermestalk.aac.keyboard.KeyboardKey
+import org.hermestalk.aac.audio.MixedSpeechSequencer
 import org.hermestalk.aac.keyboard.KeyboardLanguage
 import org.hermestalk.aac.keyboard.TtsGreekLetterAudioProvider
+import org.hermestalk.aac.language.el.GreekLexiconLookup
+import org.hermestalk.aac.language.el.GreekPhraseInflector
+import org.hermestalk.aac.language.el.GreekWordFormsProvider
+import org.hermestalk.aac.language.el.InflectedPhraseResult
+import org.hermestalk.aac.language.el.PhraseTileInput
 import org.hermestalk.aac.symbols.BatchApplyOptions
 import org.hermestalk.aac.symbols.SymbolBitmapLoader
 import org.hermestalk.aac.symbols.SymbolLibraryController
@@ -93,7 +99,8 @@ class CommunicatorViewModel(
     private val deleteOrphanedAudioFile: (String) -> Unit = {},
     private val appUpdateChecker: AppUpdateChecker = NoOpAppUpdateChecker(),
     private val currentVersionCode: Int = BuildConfig.VERSION_CODE,
-    private val batteryPercentProvider: () -> Int = { 100 }
+    private val batteryPercentProvider: () -> Int = { 100 },
+    private val greekLexicon: GreekLexiconLookup = GreekLexiconLookup.Empty
 ) : ViewModel() {
 
     private var pendingAutoReturnJob: Job? = null
@@ -102,6 +109,9 @@ class CommunicatorViewModel(
     private val onboardingSymbolSearchJobs = mutableMapOf<Int, Job>()
     private val countdownLabelByKey = mutableMapOf<String, String>()
     private var pathwayScrollNonce: Long = 0L
+    private val greekPhraseInflector = GreekPhraseInflector(greekLexicon)
+    @Volatile
+    private var activeSpokenTokenToTileMap: List<Int> = emptyList()
 
     private val _uiState = MutableStateFlow(CommunicatorUiState())
     val uiState: StateFlow<CommunicatorUiState> = _uiState.asStateFlow()
@@ -208,10 +218,16 @@ class CommunicatorViewModel(
     private fun observeSpeechState() {
         viewModelScope.launch {
             ttsSpeaker.speechState.collect { speech ->
+                if (!speech.isSpeaking) {
+                    activeSpokenTokenToTileMap = emptyList()
+                }
+                val mappedWordIndex = speech.activeWordIndex?.let { rawIdx ->
+                    activeSpokenTokenToTileMap.getOrNull(rawIdx) ?: rawIdx
+                }
                 _uiState.update { state ->
                     state.copy(
                         isSpeaking = speech.isSpeaking,
-                        activeSpokenWordIndex = speech.activeWordIndex,
+                        activeSpokenWordIndex = mappedWordIndex,
                         voiceStatus = speech.voiceStatus,
                         availableGreekVoices = speech.availableVoices,
                         selectedVoiceName = speech.selectedVoiceName ?: state.selectedVoiceName,
@@ -361,6 +377,8 @@ class CommunicatorViewModel(
                         pocketVoiceId = pocketVoice,
                         pocketEnglishVoiceId = pocketEnglishVoice,
                         dualChannelAudioPreviewEnabled = loaded.profile.dualChannelAudioPreviewEnabled,
+                        smartGreekGrammarEnabled = defaults.autoInflect,
+                        longPressWordFormsEnabled = loaded.profile.longPressWordFormsEnabled,
                         pointerHoverHighlightEnabled = loaded.profile.pointerHoverHighlightEnabled,
                         hoverDwellActivationEnabled = loaded.profile.hoverDwellActivationEnabled,
                         hoverDwellDurationMs = HoverDwellConfig.sanitizeDwellDurationMs(loaded.profile.hoverDwellDurationMs),
@@ -483,6 +501,99 @@ class CommunicatorViewModel(
             symbolOverride = tileOverride,
             soundPath = soundPath
         )
+        appendStripItemAndFinishTap(
+            item = item,
+            button = button,
+            isFromCorePane = isFromCorePane,
+            spokenText = effectiveSpoken,
+            soundPath = soundPath
+        )
+    }
+
+    /**
+     * Opt-in Long-Press Word Forms popover trigger (D03) guarded by the hard `F65` safety check:
+     * never opens in Edit Mode or when Hold-Delay (`TOUCH_AND_HOLD`) activation is active.
+     */
+    fun onTileLongPressed(
+        button: ObfButton,
+        sourceBoard: ObfBoard,
+        isFromCorePane: Boolean,
+        anchorBounds: TileAnchorBounds? = null
+    ) {
+        val state = _uiState.value
+        if (!GreekWordFormsProvider.isLongPressPopoverAllowed(
+                longPressWordFormsEnabled = state.settings.longPressWordFormsEnabled,
+                touchActivationMode = state.settings.touchActivationMode,
+                isEditMode = state.isEditMode
+            )
+        ) {
+            return
+        }
+        val isHidden = TileSymbolOverrideStore.isTileHidden(button, sourceBoard.id, state.tileVisibilityOverrides)
+        if ((isHidden && !state.isExploreMode) || button.isFolder || button.isCountdownTile ||
+            button.isSoundEffectTile || button.isSystemMacroTile || button.isLaunchApp
+        ) {
+            return
+        }
+        val options = GreekWordFormsProvider.formsForWord(button.spokenText, greekLexicon)
+        if (options.isEmpty()) return
+        _uiState.update {
+            it.copy(
+                wordFormsPopoverTarget = WordFormsPopoverState(
+                    sourceBoard = sourceBoard,
+                    button = button,
+                    isFromCorePane = isFromCorePane,
+                    options = options,
+                    anchorBounds = anchorBounds
+                )
+            )
+        }
+    }
+
+    fun dismissWordFormsPopover() {
+        _uiState.update { it.copy(wordFormsPopoverTarget = null) }
+    }
+
+    fun onWordFormSelected(form: String) {
+        val cleanForm = form.trim()
+        val state = _uiState.value
+        val target = state.wordFormsPopoverTarget ?: return
+        _uiState.update { it.copy(wordFormsPopoverTarget = null) }
+        if (cleanForm.isEmpty()) return
+        val boardset = state.boardset ?: return
+        val sourceBoard = target.sourceBoard
+        val button = target.button
+        val imagePath = button.imageId?.let { id ->
+            sourceBoard.images.firstOrNull { it.id == id }?.path ?: boardset.manifest.paths.images[id]
+        }
+        val tileOverride = state.tileSymbolOverrides[TileSymbolOverrideStore.keyFor(sourceBoard.id, button.id)]
+        val item = StripItem(
+            buttonId = button.id,
+            label = cleanForm,
+            vocalization = cleanForm,
+            imageId = button.imageId,
+            imagePath = imagePath,
+            symbolOverride = tileOverride,
+            soundPath = null,
+            lockedInflectedForm = cleanForm
+        )
+        appendStripItemAndFinishTap(
+            item = item,
+            button = button,
+            isFromCorePane = target.isFromCorePane,
+            spokenText = cleanForm,
+            soundPath = null
+        )
+    }
+
+    private fun appendStripItemAndFinishTap(
+        item: StripItem,
+        button: ObfButton,
+        isFromCorePane: Boolean,
+        spokenText: String,
+        soundPath: String?
+    ) {
+        val state = _uiState.value
         val currentBoard = state.currentBoard
         val shouldReturn = currentBoard != null && AutoReturnPolicy.shouldAutoReturn(
             currentBoard = currentBoard,
@@ -502,7 +613,7 @@ class CommunicatorViewModel(
                 )
             }
             if (shouldSpeakOnTap) {
-                playTileVoiceOrTts(soundPath, effectiveSpoken)
+                playTileVoiceOrTts(soundPath, spokenText)
             }
             scheduleAutoReturnDwell()
         } else {
@@ -512,7 +623,7 @@ class CommunicatorViewModel(
                 )
             }
             if (shouldSpeakOnTap) {
-                playTileVoiceOrTts(soundPath, effectiveSpoken)
+                playTileVoiceOrTts(soundPath, spokenText)
             }
         }
     }
@@ -1163,16 +1274,53 @@ class CommunicatorViewModel(
         keyboardHandler.commitPendingDraftBeforeSpeak()
         val items = _uiState.value.stripState.items
         if (items.isNotEmpty()) {
-            val joinedPhrase = items.joinToString(" ") { it.vocalization }
-            val structuredTokens = items.map { item ->
-                SpokenToken(
-                    label = item.label,
-                    spokenText = item.vocalization,
-                    customAudioPath = item.soundPath
+            speakInflectedItems(items)
+        }
+    }
+
+    private fun inflectStripItems(items: List<StripItem>): InflectedPhraseResult {
+        val state = _uiState.value
+        val boardLocale = state.currentBoard?.locale
+        return greekPhraseInflector.inflect(
+            tiles = items.map { item ->
+                PhraseTileInput(
+                    text = item.vocalization,
+                    languageHint = boardLocale,
+                    hasCustomAudio = !item.soundPath.isNullOrBlank(),
+                    lockedInflectedForm = item.lockedInflectedForm
                 )
+            },
+            autoInflectEnabled = state.settings.smartGreekGrammarEnabled
+        )
+    }
+
+    private fun speakInflectedItems(items: List<StripItem>) {
+        val inflected = inflectStripItems(items)
+        val phraseForHistory = inflected.spokenText.ifBlank { items.joinToString(" ") { it.vocalization } }
+        val structuredTokens = items.mapIndexed { idx, item ->
+            SpokenToken(
+                label = item.label,
+                spokenText = inflected.perTileSpokenText.getOrNull(idx)?.ifBlank { item.vocalization } ?: item.vocalization,
+                customAudioPath = item.soundPath
+            )
+        }
+        recordSpokenPhraseToHistory(phraseForHistory, structuredTokens)
+        if (!MixedSpeechSequencer.hasCustomAudio(items)) {
+            activeSpokenTokenToTileMap = inflected.tokenToSourceTileIndex
+            ttsSpeaker.speakSequence(inflected.spokenTokens)
+        } else {
+            activeSpokenTokenToTileMap = items.indices.toList()
+            val adaptedItems = items.mapIndexed { idx, item ->
+                if (!item.soundPath.isNullOrBlank()) {
+                    item
+                } else {
+                    item.copy(
+                        vocalization = inflected.perTileSpokenText.getOrNull(idx)?.ifBlank { item.vocalization }
+                            ?: item.vocalization
+                    )
+                }
             }
-            recordSpokenPhraseToHistory(joinedPhrase, structuredTokens)
-            ttsSpeaker.speakMixedSequence(items)
+            ttsSpeaker.speakMixedSequence(adaptedItems)
         }
     }
     fun playAttentionChime() = folderSoundPlayer.playAttentionChime()
@@ -1294,16 +1442,7 @@ class CommunicatorViewModel(
             baseItems
         }
         if (combinedItems.isEmpty()) return
-        val joinedPhrase = combinedItems.joinToString(" ") { it.vocalization }
-        val structuredTokens = combinedItems.map { item ->
-            SpokenToken(
-                label = item.label,
-                spokenText = item.vocalization,
-                customAudioPath = item.soundPath
-            )
-        }
-        recordSpokenPhraseToHistory(joinedPhrase, structuredTokens)
-        ttsSpeaker.speakMixedSequence(combinedItems)
+        speakInflectedItems(combinedItems)
     }
 
     fun dismissFlipBanner() = _uiState.update { it.copy(isBannerFlipped = false) }
@@ -1397,6 +1536,8 @@ class CommunicatorViewModel(
     fun setRequireCaregiverLock(required: Boolean) = settingsHandler.setRequireCaregiverLock(required)
     fun setCaregiverAutoRelockMinutes(minutes: Int) = settingsHandler.setCaregiverAutoRelockMinutes(minutes)
     fun setDualChannelAudioPreviewEnabled(enabled: Boolean) = settingsHandler.setDualChannelAudioPreviewEnabled(enabled)
+    fun setSmartGreekGrammarEnabled(enabled: Boolean) = settingsHandler.setSmartGreekGrammarEnabled(enabled)
+    fun setLongPressWordFormsEnabled(enabled: Boolean) = settingsHandler.setLongPressWordFormsEnabled(enabled)
     fun setPointerHoverHighlightEnabled(enabled: Boolean) = settingsHandler.setPointerHoverHighlightEnabled(enabled)
     fun setHoverDwellActivationEnabled(enabled: Boolean) = settingsHandler.setHoverDwellActivationEnabled(enabled)
     fun setHoverDwellDurationMs(durationMs: Int) = settingsHandler.setHoverDwellDurationMs(durationMs)
@@ -1431,6 +1572,7 @@ class CommunicatorViewModel(
         ttsSpeaker.shutdown()
         folderSoundPlayer.release()
         symbolLibrary?.shutdown()
+        greekLexicon.close()
         appUpdateChecker.release()
         super.onCleared()
     }
@@ -1511,7 +1653,8 @@ class CommunicatorViewModel(
             deleteOrphanedAudioFile: (String) -> Unit = {},
             appUpdateChecker: AppUpdateChecker = NoOpAppUpdateChecker(),
             currentVersionCode: Int = BuildConfig.VERSION_CODE,
-            batteryPercentProvider: () -> Int = { 100 }
+            batteryPercentProvider: () -> Int = { 100 },
+            greekLexicon: GreekLexiconLookup = GreekLexiconLookup.Empty
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = CommunicatorViewModel(
@@ -1532,7 +1675,8 @@ class CommunicatorViewModel(
                 deleteOrphanedAudioFile = deleteOrphanedAudioFile,
                 appUpdateChecker = appUpdateChecker,
                 currentVersionCode = currentVersionCode,
-                batteryPercentProvider = batteryPercentProvider
+                batteryPercentProvider = batteryPercentProvider,
+                greekLexicon = greekLexicon
             ) as T
 
             @Suppress("UNCHECKED_CAST")
@@ -1554,7 +1698,8 @@ class CommunicatorViewModel(
                 deleteOrphanedAudioFile = deleteOrphanedAudioFile,
                 appUpdateChecker = appUpdateChecker,
                 currentVersionCode = currentVersionCode,
-                batteryPercentProvider = batteryPercentProvider
+                batteryPercentProvider = batteryPercentProvider,
+                greekLexicon = greekLexicon
             ) as T
         }
     }

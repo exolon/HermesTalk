@@ -34,6 +34,7 @@ data class UserProfile(
     @SerialName("keyguard_fixed_geometry") val keyguardFixedGeometry: Boolean = false,
     @SerialName("caregiver_auto_relock_minutes") val caregiverAutoRelockMinutes: Int = 0,
     @SerialName("dual_channel_audio_preview") val dualChannelAudioPreviewEnabled: Boolean = false,
+    @SerialName("long_press_word_forms_enabled") val longPressWordFormsEnabled: Boolean = false,
     @SerialName("pointer_hover_highlight_enabled") val pointerHoverHighlightEnabled: Boolean = true,
     @SerialName("hover_dwell_activation_enabled") val hoverDwellActivationEnabled: Boolean = false,
     @SerialName("hover_dwell_duration_ms") val hoverDwellDurationMs: Int = 1000,

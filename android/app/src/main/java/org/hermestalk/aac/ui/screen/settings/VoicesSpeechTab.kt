@@ -59,6 +59,8 @@ import org.hermestalk.aac.audio.SupertonicSpeakerPresets
 import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.audio.VoicePackUiState
+import org.hermestalk.aac.language.el.GreekWordFormsProvider
+import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverLockPolicy
 import org.hermestalk.aac.ui.state.CaregiverTierPolicy
@@ -90,6 +92,9 @@ fun VoicesSpeechTab(
     speechRate: Float,
     speechPitch: Float,
     dualChannelAudioPreviewEnabled: Boolean = false,
+    smartGreekGrammarEnabled: Boolean = true,
+    longPressWordFormsEnabled: Boolean = false,
+    touchActivationMode: TouchActivationMode = TouchActivationMode.ON_TAP,
     folderNavSoundEnabled: Boolean = true,
     deviceAlertsEnabled: Boolean = true,
     onSelectVoice: (String) -> Unit,
@@ -107,6 +112,8 @@ fun VoicesSpeechTab(
     onSpeechPitchChange: (Float) -> Unit,
     onResetSpeechTuning: () -> Unit,
     onDualChannelAudioPreviewChange: (Boolean) -> Unit = {},
+    onSmartGreekGrammarChange: (Boolean) -> Unit = {},
+    onLongPressWordFormsChange: (Boolean) -> Unit = {},
     onFolderNavSoundChange: (Boolean) -> Unit = {},
     onDeviceAlertsEnabledChange: (Boolean) -> Unit = {},
     onEnterEditMode: () -> Unit = {},
@@ -118,6 +125,8 @@ fun VoicesSpeechTab(
     val visibleEngineId = VoiceEngineTabPolicy.resolveVisiblePanel(viewedEngineId, activeEngineId)
     val activeTier = CaregiverExperienceTier.fromPersisted(caregiverPreset)
     val showFolderSounds = CaregiverTierPolicy.isVisibleInTier(SettingCardId.FOLDER_NAV_SOUND, activeTier)
+    val showSmartGreekGrammar = CaregiverTierPolicy.isVisibleInTier(SettingCardId.SMART_GREEK_GRAMMAR, activeTier)
+    val showLongPressWordForms = CaregiverTierPolicy.isVisibleInTier(SettingCardId.LONG_PRESS_WORD_FORMS, activeTier)
     val showDeviceAlerts = CaregiverTierPolicy.isVisibleInTier(SettingCardId.DEVICE_ALERTS, activeTier)
     val showAdvancedAudio = CaregiverTierPolicy.isVisibleInTier(SettingCardId.DUAL_CHANNEL_AUDIO_PREVIEW, activeTier)
     val expandAdvancedByDefault = CaregiverLockPolicy.isAdvancedExpandedByDefault(caregiverPreset)
@@ -267,6 +276,36 @@ fun VoicesSpeechTab(
                 onSpeechPitchChange = onSpeechPitchChange,
                 onResetSpeechTuning = onResetSpeechTuning
             )
+        }
+
+        // 2b. Greek Grammar & Word Forms Card (Tier 2: Smart Greek Grammar; Tier 3: + Long-Press Word Forms)
+        if (showSmartGreekGrammar || showLongPressWordForms) {
+            val isLongPressPausedByHoldMode = GreekWordFormsProvider.isSuppressedByTouchMode(touchActivationMode)
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_card_greek_grammar)
+            ) {
+                if (showSmartGreekGrammar) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.voice_smart_greek_grammar_title),
+                        subtitle = stringResource(R.string.voice_smart_greek_grammar_desc),
+                        checked = smartGreekGrammarEnabled,
+                        onCheckedChange = onSmartGreekGrammarChange
+                    )
+                }
+                if (showLongPressWordForms) {
+                    if (showSmartGreekGrammar) SettingsRowDivider()
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.voice_long_press_word_forms_title),
+                        subtitle = if (isLongPressPausedByHoldMode) {
+                            "${stringResource(R.string.voice_long_press_word_forms_desc)} ${stringResource(R.string.voice_long_press_word_forms_dwell_paused)}"
+                        } else {
+                            stringResource(R.string.voice_long_press_word_forms_desc)
+                        },
+                        checked = longPressWordFormsEnabled,
+                        onCheckedChange = onLongPressWordFormsChange
+                    )
+                }
+            }
         }
 
         // 3. Sounds & Alerts Card (Tier 2: Folder Sound & Pronunciation note; Tier 3: + Device Alerts)
