@@ -25,23 +25,27 @@ object GreekWordFormsProvider {
     }
 
     /**
-     * Builds 4–6 high-frequency Greek inflected forms for a verb or noun tile,
-     * or returns an empty list for folders, non-Greek words, or invariable tokens.
+     * Builds 4–6 high-frequency Greek inflected forms strictly for words resolved as inflectable
+     * verbs or nouns in the bundled SQLite lexicon (including curated starter overrides).
+     *
+     * Returns an empty list for invariables, closed words, unknown words, proper nicknames,
+     * multi-word/non-Greek tokens, or anything that would rely on deterministic suffix guessing.
      */
     fun formsForWord(
         rawWord: String,
         lexicon: GreekLexiconLookup
     ): List<GreekWordFormOption> {
         val trimmed = rawWord.trim()
-        if (!GreekMorphologyNormalizer.isSingleGreekWord(trimmed)) return emptyList()
+        if (GreekInvariables.isInvariable(trimmed)) return emptyList()
+        if (lexicon.lookupClosedWord(trimmed) != null) return emptyList()
 
-        // Prefer verb forms when the tile is a Greek verb
-        val verb = lexicon.lookupVerb(trimmed) ?: GreekFallbackRules.inferConservativeVerb(trimmed)
+        // Prefer verb forms when the tile is an inflectable verb in the bundled SQLite lexicon
+        val verb = lexicon.lookupVerb(trimmed)
         if (verb != null) {
             return buildVerbForms(verb)
         }
 
-        val noun = lexicon.lookupNoun(trimmed) ?: GreekFallbackRules.inferConservativeNoun(trimmed)
+        val noun = lexicon.lookupNoun(trimmed)
         if (noun != null) {
             return buildNounForms(noun)
         }

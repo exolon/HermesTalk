@@ -514,7 +514,12 @@ class CommunicatorViewModel(
      * Opt-in Long-Press Word Forms popover trigger (D03) guarded by the hard `F65` safety check:
      * never opens in Edit Mode or when Hold-Delay (`TOUCH_AND_HOLD`) activation is active.
      */
-    fun onTileLongPressed(button: ObfButton, sourceBoard: ObfBoard, isFromCorePane: Boolean) {
+    fun onTileLongPressed(
+        button: ObfButton,
+        sourceBoard: ObfBoard,
+        isFromCorePane: Boolean,
+        anchorBounds: TileAnchorBounds? = null
+    ) {
         val state = _uiState.value
         if (!GreekWordFormsProvider.isLongPressPopoverAllowed(
                 longPressWordFormsEnabled = state.settings.longPressWordFormsEnabled,
@@ -538,7 +543,8 @@ class CommunicatorViewModel(
                     sourceBoard = sourceBoard,
                     button = button,
                     isFromCorePane = isFromCorePane,
-                    options = options
+                    options = options,
+                    anchorBounds = anchorBounds
                 )
             )
         }

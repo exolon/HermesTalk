@@ -34,6 +34,7 @@ import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.state.PhotoCaptureDestination
 import org.hermestalk.aac.ui.state.ScrollSensitivity
 import org.hermestalk.aac.ui.state.StripItem
+import org.hermestalk.aac.ui.state.TileAnchorBounds
 import org.hermestalk.aac.ui.theme.ThemeMode
 
 /**
@@ -196,7 +197,7 @@ internal class MainActivityScreenBindings(
     val onDualChannelAudioPreviewChange: (Boolean) -> Unit = viewModel::setDualChannelAudioPreviewEnabled
     val onSmartGreekGrammarChange: (Boolean) -> Unit = viewModel::setSmartGreekGrammarEnabled
     val onLongPressWordFormsChange: (Boolean) -> Unit = viewModel::setLongPressWordFormsEnabled
-    val onTileLongPressed: (ObfButton, ObfBoard, Boolean) -> Unit = viewModel::onTileLongPressed
+    val onTileLongPressed: (ObfButton, ObfBoard, Boolean, TileAnchorBounds?) -> Unit = viewModel::onTileLongPressed
     val onSelectWordForm: (String) -> Unit = viewModel::onWordFormSelected
     val onDismissWordFormsPopover: () -> Unit = viewModel::dismissWordFormsPopover
     val onTestGreekVoice: () -> Unit = viewModel::testGreekVoice

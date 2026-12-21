@@ -15,8 +15,8 @@ import kotlin.coroutines.resume
 
 /**
  * Plays recorded per-tile audio clips (`.m4a` / `.wav`) using shared transient Audio Focus
- * (`AUDIOFOCUS_GAIN_TRANSIENT`) and supports both one-shot playback and sequential mixed-strip
- * playback via [playAndAwait] (F01).
+ * (`AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`) and `USAGE_MEDIA` / `CONTENT_TYPE_SPEECH` attributes,
+ * supporting both one-shot playback and sequential mixed-strip playback via [playAndAwait] (F01).
  */
 class TileAudioClipPlayer(
     private val speechAudioAttributes: AudioAttributes,

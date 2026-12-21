@@ -16,22 +16,23 @@ package org.hermestalk.aac.language.el
  * 6. Preserves tile order, English/foreign pass-through, `F01` custom audio slots, and locked
  *    long-press selections, while emitting an exact `tokenToSourceTileIndex` map for word highlighting.
  */
+internal data class AnalyzedPhraseTile(
+    val index: Int,
+    val input: PhraseTileInput,
+    val rawTrimmed: String,
+    val normKey: String,
+    val isGreekWord: Boolean,
+    val isLocked: Boolean,
+    val closedWord: GreekClosedWordEntry?,
+    val verb: GreekVerbEntry?,
+    val noun: GreekNounEntry?,
+    val adj: GreekAdjectiveEntry?,
+    val isInputPluralNoun: Boolean
+)
+
 class GreekPhraseInflector(
     private val lexicon: GreekLexiconLookup
 ) {
-    private data class AnalyzedTile(
-        val index: Int,
-        val input: PhraseTileInput,
-        val rawTrimmed: String,
-        val normKey: String,
-        val isGreekWord: Boolean,
-        val isLocked: Boolean,
-        val closedWord: GreekClosedWordEntry?,
-        val verb: GreekVerbEntry?,
-        val noun: GreekNounEntry?,
-        val adj: GreekAdjectiveEntry?,
-        val isInputPluralNoun: Boolean
-    )
 
     fun inflect(
         tiles: List<PhraseTileInput>,
@@ -227,6 +228,21 @@ class GreekPhraseInflector(
                 hasSeenVerb = true
                 expectSubjunctiveVerb = verb.isControl && hasUpcomingVerb(analyzed, i + 1)
                 hasExplicitParticleBeforeNext = false
+
+                // G47: Ditransitive transfer frame: <transfer_verb> + <inanimate_direct_object> + <animate_recipient>
+                if (!expectSubjunctiveVerb && GreekAgreementHelpers.isTransferVerb(verb)) {
+                    val ditransitive = GreekDitransitiveFrame.match(
+                        analyzed = analyzed,
+                        verbIdx = i,
+                        explicitArticles = EXPLICIT_ARTICLES,
+                        hasUpcomingVerb = { nextIdx -> hasUpcomingVerb(analyzed, nextIdx) }
+                    )
+                    if (ditransitive != null) {
+                        GreekDitransitiveFrame.apply(analyzed, ditransitive, perTileWords)
+                        i = ditransitive.recipientIdx + 1
+                        continue
+                    }
+                }
                 i++
                 continue
             }
@@ -297,7 +313,7 @@ class GreekPhraseInflector(
         )
     }
 
-    private fun analyzeTile(index: Int, input: PhraseTileInput): AnalyzedTile {
+    private fun analyzeTile(index: Int, input: PhraseTileInput): AnalyzedPhraseTile {
         val raw = input.text.trim()
         val isLocked = !input.lockedInflectedForm.isNullOrBlank()
         val isExplicitEnglish = input.languageHint?.lowercase()?.startsWith("en") == true
@@ -305,7 +321,10 @@ class GreekPhraseInflector(
         val norm = if (isGreekWord) GreekMorphologyNormalizer.normalizeKey(raw) else ""
 
         if (!isGreekWord || input.hasCustomAudio) {
-            return AnalyzedTile(index, input, raw, norm, false, isLocked, null, null, null, null, false)
+            return AnalyzedPhraseTile(index, input, raw, norm, false, isLocked, null, null, null, null, false)
+        }
+        if (GreekInvariables.isInvariableKey(norm)) {
+            return AnalyzedPhraseTile(index, input, raw, norm, true, isLocked, null, null, null, null, false)
         }
         val closed = lexicon.lookupClosedWord(raw)
         val verb = if (closed == null) lexicon.lookupVerb(raw) ?: GreekFallbackRules.inferConservativeVerb(raw) else null
@@ -320,7 +339,7 @@ class GreekPhraseInflector(
                 norm == GreekMorphologyNormalizer.normalizeKey(noun.accPl)) &&
             norm != GreekMorphologyNormalizer.normalizeKey(noun.nomSg)
 
-        return AnalyzedTile(index, input, raw, norm, true, isLocked, closed, verb, noun, adj, isPluralNoun)
+        return AnalyzedPhraseTile(index, input, raw, norm, true, isLocked, closed, verb, noun, adj, isPluralNoun)
     }
 
     private fun buildLiteralResult(tiles: List<PhraseTileInput>): InflectedPhraseResult {
@@ -344,7 +363,7 @@ class GreekPhraseInflector(
         )
     }
 
-    private fun findFollowingNounIndex(analyzed: List<AnalyzedTile>, startIdx: Int): Int? {
+    private fun findFollowingNounIndex(analyzed: List<AnalyzedPhraseTile>, startIdx: Int): Int? {
         var idx = startIdx
         while (idx < analyzed.size && idx <= startIdx + 2) {
             val cand = analyzed[idx]
@@ -359,7 +378,7 @@ class GreekPhraseInflector(
         return null
     }
 
-    private fun hasUpcomingVerb(analyzed: List<AnalyzedTile>, startIdx: Int): Boolean {
+    private fun hasUpcomingVerb(analyzed: List<AnalyzedPhraseTile>, startIdx: Int): Boolean {
         for (k in startIdx until analyzed.size) {
             val cand = analyzed[k]
             if (cand.input.hasCustomAudio) return false

@@ -10,6 +10,21 @@ internal object GreekAgreementHelpers {
     private val FINAL_NU_SINGLE_CHARS = setOf('α', 'ε', 'η', 'ι', 'ο', 'υ', 'ω', 'κ', 'π', 'τ', 'ξ', 'ψ')
     private val FINAL_NU_DIGRAPHS = listOf("γκ", "μπ", "ντ", "τσ", "τζ")
 
+    private val TRANSFER_VERB_KEYS = setOf(
+        "δινω", "φερνω", "δειχνω", "στελνω", "λεω", "πεταω", "πετω", "αγοραζω", "διαβαζω"
+    )
+
+    private val EXTRA_ANIMATE_RECIPIENT_KEYS = setOf(
+        "αντρασ", "ανδρασ", "γυναικα", "παιδι", "αγορι", "κοριτσι", "μωρο",
+        "ανθρωποσ", "μαθητησ", "μαθητρια", "κυριοσ", "κυρια",
+        "νοσοκομα", "νοσοκομοσ", "οδηγοσ", "μαγειρασ", "σκυλοσ", "γατα"
+    )
+
+    fun isTransferVerb(verb: GreekVerbEntry): Boolean = verb.normKey in TRANSFER_VERB_KEYS
+
+    fun isAnimateRecipient(noun: GreekNounEntry): Boolean =
+        noun.isAnimatePerson || noun.normKey in EXTRA_ANIMATE_RECIPIENT_KEYS
+
     fun agreeNumeralWithNoun(
         num: GreekClosedWordEntry,
         gender: GreekGender,
@@ -77,10 +92,29 @@ internal object GreekAgreementHelpers {
             }
         }
         return when (gender) {
-            // Keep `τον` for animate masculine people (e.g. `τον μπαμπά`, `τον φίλο`, `τον γιατρό`)
+            // Keep `τον` for masculine singular accusative (e.g. `τον μπαμπά`, `τον φίλο`, `τον χυμό`)
             GreekGender.M -> "τον"
             GreekGender.F -> if (keepsFinalNuBefore(nextWord)) "την" else "τη"
             GreekGender.N -> "το"
+        }
+    }
+
+    /**
+     * Contracted `σε` + definite accusative article for ditransitive recipients (`G47`):
+     * `στη μαμά`, `στον μπαμπά`, `στη γιαγιά`, `στον παππού`, `στον άντρα`, `στο παιδί`.
+     */
+    fun contractedSeAccusativeArticle(gender: GreekGender, plural: Boolean, nextWord: String): String {
+        if (plural) {
+            return when (gender) {
+                GreekGender.M -> "στους"
+                GreekGender.F -> "στις"
+                GreekGender.N -> "στα"
+            }
+        }
+        return when (gender) {
+            GreekGender.M -> "στον"
+            GreekGender.F -> if (keepsFinalNuBefore(nextWord)) "στην" else "στη"
+            GreekGender.N -> "στο"
         }
     }
 

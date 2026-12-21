@@ -199,7 +199,7 @@ class ExpressiveSoundPlayer(
             AudioFormat.ENCODING_PCM_16BIT
         ).coerceAtLeast(4096)
         val attrs = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+            .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
         val format = AudioFormat.Builder()

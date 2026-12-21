@@ -321,10 +321,10 @@ class Build38GreekMorphologyTest {
             )
         }
 
-        // Top changelog entry is v1.8.0 (Build 38)
+        // Top changelog entry is v1.8.0 (Build 39)
         val top = AppChangelog.entries.first()
         assertEquals("1.8.0", top.version)
-        assertEquals(38, top.buildNumber)
+        assertEquals(39, top.buildNumber)
         assertEquals(R.string.changelog_v180, top.summaryRes)
     }
 

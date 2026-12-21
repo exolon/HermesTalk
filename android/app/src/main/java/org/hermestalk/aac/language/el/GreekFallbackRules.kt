@@ -15,7 +15,7 @@ object GreekFallbackRules {
 
     fun inferConservativeNoun(rawWord: String): GreekNounEntry? {
         val word = rawWord.trim()
-        if (!GreekMorphologyNormalizer.isSingleGreekWord(word)) return null
+        if (GreekInvariables.isInvariable(word)) return null
         if (GreekMorphologyNormalizer.isCapitalizedProperLike(word)) return null
         val lower = word.lowercase()
         if (lower.length < 4) return null
@@ -128,7 +128,7 @@ object GreekFallbackRules {
 
     fun inferConservativeVerb(rawWord: String): GreekVerbEntry? {
         val word = rawWord.trim()
-        if (!GreekMorphologyNormalizer.isSingleGreekWord(word)) return null
+        if (GreekInvariables.isInvariable(word)) return null
         if (GreekMorphologyNormalizer.isCapitalizedProperLike(word)) return null
         val lower = word.lowercase()
         if (lower.length < 5) return null

@@ -90,6 +90,7 @@ import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.PagingGesturePolicy
 import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.state.ScrollSensitivity
+import org.hermestalk.aac.ui.state.TileAnchorBounds
 import org.hermestalk.aac.ui.theme.LocalFitzgeraldPalette
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.resolveTileAccent
@@ -123,7 +124,7 @@ fun FringeGridPane(
     scrollSensitivity: ScrollSensitivity = ScrollSensitivity.STANDARD,
     globalLabelPosition: LabelPosition,
     onTileTapped: (ObfButton) -> Unit,
-    onTileLongPressed: ((ObfButton) -> Unit)? = null,
+    onTileLongPressed: ((ObfButton, TileAnchorBounds?) -> Unit)? = null,
     onNavigateBack: () -> Unit,
     onPageChanged: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -245,7 +246,7 @@ private fun FringeBoardBody(
     scrollSensitivity: ScrollSensitivity,
     globalLabelPosition: LabelPosition,
     onTileTapped: (ObfButton) -> Unit,
-    onTileLongPressed: ((ObfButton) -> Unit)?,
+    onTileLongPressed: ((ObfButton, TileAnchorBounds?) -> Unit)?,
     onNavigateBack: () -> Unit,
     onPageChanged: (Int) -> Unit,
     isPortrait: Boolean,
@@ -644,7 +645,7 @@ private fun VerticalSnapBoardContent(
     onResetTileCountdown: ((boardId: String, buttonId: String) -> Unit)?,
     onReorderTile: ((boardId: String, region: BoardDragRegion, from: GridCellCoord, to: GridCellCoord) -> Unit)?,
     onTileTapped: (ObfButton) -> Unit,
-    onTileLongPressed: ((ObfButton) -> Unit)?,
+    onTileLongPressed: ((ObfButton, TileAnchorBounds?) -> Unit)?,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)?,
     onPageChanged: (Int) -> Unit
 ) {

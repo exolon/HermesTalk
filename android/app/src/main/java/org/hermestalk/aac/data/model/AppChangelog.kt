@@ -14,8 +14,8 @@ object AppChangelog {
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
             version = "1.8.0",
-            buildNumber = 38,
-            date = "2026-12-19",
+            buildNumber = 39,
+            date = "2026-12-21",
             summaryRes = R.string.changelog_v180
         ),
         ChangelogEntry(

@@ -170,7 +170,8 @@ data class WordFormsPopoverState(
     val sourceBoard: ObfBoard,
     val button: ObfButton,
     val isFromCorePane: Boolean,
-    val options: List<GreekWordFormOption>
+    val options: List<GreekWordFormOption>,
+    val anchorBounds: TileAnchorBounds? = null
 )
 
 data class CaregiverRuntimeSettings(
