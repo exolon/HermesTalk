@@ -107,9 +107,12 @@ class SymbolRepository(
         if (normQuery.isEmpty()) {
             combined.take(limit)
         } else {
+            val disambiguationRule = GreekSymbolMatcherRules.ruleFor(query)
             combined
                 .sortedWith(
                     compareBy<SymbolSearchHit> { hit ->
+                        if (GreekSymbolMatcherRules.isRejectedByRule(hit, disambiguationRule)) 1 else 0
+                    }.thenBy { hit ->
                         GreekSymbolMatcherRules.matchTier(normQuery, hit)
                     }.thenBy { hit ->
                         GreekQueryNormalizer.provenanceRank(hit.elSource)
@@ -288,6 +291,6 @@ class SymbolRepository(
 
     companion object {
         const val DEFAULT_SEARCH_LIMIT = 60
-        private const val MIN_RANKING_FETCH_LIMIT = 48
+        private const val MIN_RANKING_FETCH_LIMIT = 96
     }
 }

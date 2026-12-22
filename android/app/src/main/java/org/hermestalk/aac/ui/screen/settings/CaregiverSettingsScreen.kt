@@ -76,6 +76,7 @@ import org.hermestalk.aac.audio.PocketFallbackNotice
 import org.hermestalk.aac.audio.PrewarmProgress
 import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.VoicePackUiState
+import org.hermestalk.aac.board.SavedRoutineSnapshot
 import org.hermestalk.aac.data.model.AppChangelog
 import org.hermestalk.aac.data.repository.ObzImportPreview
 import org.hermestalk.aac.data.repository.UserBoardRecord
@@ -129,6 +130,7 @@ fun CaregiverSettingsScreen(
     activeBoardName: String = "",
     myBoards: List<UserBoardRecord> = emptyList(),
     activeUserBoardId: String = "",
+    savedRoutines: List<SavedRoutineSnapshot> = emptyList(),
     isBoardsManagerOpen: Boolean = false,
     isSymbolLibrariesOpen: Boolean = false,
     boardsManagerNotice: BoardsManagerNotice? = null,
@@ -170,6 +172,9 @@ fun CaregiverSettingsScreen(
     onDuplicateUserBoard: (boardId: String) -> Unit = {},
     onExportUserBoard: (UserBoardRecord) -> Unit = {},
     onDeleteUserBoard: (boardId: String) -> Unit = {},
+    onSaveCurrentBoardAsRoutine: (name: String) -> Unit = {},
+    onSwitchSavedRoutine: (routineId: String) -> Unit = {},
+    onDeleteSavedRoutine: (routineId: String) -> Unit = {},
     onConsumeBoardsManagerNotice: () -> Unit = {},
     onEnterEditMode: () -> Unit,
     onExploreModeChange: (Boolean) -> Unit,
@@ -281,6 +286,17 @@ fun CaregiverSettingsScreen(
         if (noticeText != null) {
             snackbarHostState.showSnackbar(noticeText)
             onConsumeBoardsManagerNotice()
+        }
+    }
+
+    val routineFeedbackText = when (backupFeedback) {
+        BackupFeedbackKind.ROUTINE_SAVED_SUCCESS -> stringResource(R.string.routine_feedback_saved_ok)
+        BackupFeedbackKind.ROUTINE_SWITCH_SUCCESS -> stringResource(R.string.routine_feedback_switch_ok)
+        else -> null
+    }
+    LaunchedEffect(backupFeedback) {
+        if (routineFeedbackText != null) {
+            snackbarHostState.showSnackbar(routineFeedbackText)
         }
     }
 
@@ -577,6 +593,8 @@ fun CaregiverSettingsScreen(
                         onCaregiverPresetChange(targetTier.persistedValue)
                         when (entry.id) {
                             SettingCardId.ROUTINE_SWITCHER, SettingCardId.STARTER_BOARDSET -> openBoardsManagerSubView()
+                            SettingCardId.SAVE_CUSTOM_ROUTINE, SettingCardId.ROUTINE_SWITCHER,
+                            SettingCardId.STARTER_BOARDSET -> openBoardsManagerSubView()
                             SettingCardId.SYMBOL_LIBRARIES, SettingCardId.BROWSE_SYMBOLS,
                             SettingCardId.SYMBOL_PACK_ARASAAC, SettingCardId.SYMBOL_PACK_MULBERRY,
                             SettingCardId.SYMBOL_PACK_PICOM_REALISTIC, SettingCardId.SYMBOL_PACK_PICOM_CARTOON,
@@ -596,6 +614,7 @@ fun CaregiverSettingsScreen(
                             isExploreMode = isExploreMode,
                             isPrivateMode = isPrivateMode,
                             activeBoardName = activeBoardName.ifBlank { stringResource(R.string.boards_nav_title) },
+                            savedRoutinesCount = savedRoutines.size,
                             activeStarterId = activeStarterId,
                             lastAppliedSymbolPackId = lastAppliedSymbolPackId,
                             supertonicPackState = supertonicPackState,
@@ -620,6 +639,7 @@ fun CaregiverSettingsScreen(
                             onOpenFindWord = onOpenFindWord,
                             onOpenQuickAddWord = onOpenQuickAddWord,
                             onOpenBoardsManager = openBoardsManagerSubView,
+                            onSaveCurrentBoardAsRoutine = onSaveCurrentBoardAsRoutine,
                             onEnterEditMode = onEnterEditMode,
                             onExploreModeChange = onExploreModeChange,
                             onSwitchStarterBoardset = onSwitchStarterBoardset,
@@ -800,6 +820,7 @@ fun CaregiverSettingsScreen(
                                             isBoardsManagerOpen -> BoardsManagerScreen(
                                                 myBoards = myBoards,
                                                 activeBoardId = activeUserBoardId,
+                                                savedRoutines = savedRoutines,
                                                 isBusy = isBackupBusy,
                                                 onActivateBoard = onActivateUserBoard,
                                                 onCreateEmptyBoard = onCreateEmptyBoard,
@@ -807,7 +828,10 @@ fun CaregiverSettingsScreen(
                                                 onDuplicateBoard = onDuplicateUserBoard,
                                                 onExportBoard = onExportUserBoard,
                                                 onDeleteBoard = onDeleteUserBoard,
-                                                onAddFromTemplate = onAddBoardFromTemplate
+                                                onAddFromTemplate = onAddBoardFromTemplate,
+                                                onSaveCurrentAsRoutine = onSaveCurrentBoardAsRoutine,
+                                                onSwitchSavedRoutine = onSwitchSavedRoutine,
+                                                onDeleteSavedRoutine = onDeleteSavedRoutine
                                             )
                                             isSymbolLibrariesOpen -> SymbolLibrariesScreen(
                                                 symbolPacks = symbolPacks,
@@ -826,8 +850,11 @@ fun CaregiverSettingsScreen(
                                                 settings = settings,
                                                 activeBoardName = activeBoardName.ifBlank { stringResource(R.string.boards_nav_title) },
                                                 symbolPacks = symbolPacks,
+                                                savedRoutinesCount = savedRoutines.size,
+                                                isBackupBusy = isBackupBusy,
                                                 onOpenBoardsManager = openBoardsManagerSubView,
                                                 onOpenSymbolLibraries = openSymbolLibrariesSubView,
+                                                onSaveCurrentBoardAsRoutine = onSaveCurrentBoardAsRoutine,
                                                 onKeyguardFixedGeometryChange = onKeyguardFixedGeometryChange,
                                                 onLabelPositionChange = onLabelPositionChange,
                                                 onPagingModeChange = onPagingModeChange,

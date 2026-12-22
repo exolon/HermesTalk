@@ -7,6 +7,7 @@ import android.media.AudioTrack
 import android.media.PlaybackParams
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.abs
 
 /**
  * Plays 16-bit mono PCM audio via Android AudioTrack with live PlaybackParams speed/pitch,
@@ -61,8 +62,10 @@ class AudioTrackPcmPlayer(
         try {
             val safeSpeed = speed.coerceIn(TtsSpeaker.MIN_SPEECH_RATE, TtsSpeaker.MAX_SPEECH_RATE)
             val safePitch = pitch.coerceIn(TtsSpeaker.MIN_SPEECH_PITCH, TtsSpeaker.MAX_SPEECH_PITCH)
-            runCatching {
-                track.playbackParams = PlaybackParams().setSpeed(safeSpeed).setPitch(safePitch)
+            if (abs(safeSpeed - 1.0f) >= 0.005f || abs(safePitch - 1.0f) >= 0.005f) {
+                runCatching {
+                    track.playbackParams = PlaybackParams().setSpeed(safeSpeed).setPitch(safePitch)
+                }
             }
 
             val chunkSamples = (sampleRate / 25).coerceAtLeast(512) // ~40ms chunks for fast stop() & highlight
@@ -100,7 +103,9 @@ class AudioTrackPcmPlayer(
 
             // Wait for buffered tail samples (including 80 ms trailing dither) to finish playing unless stopped
             if (!cancelled.get() && !Thread.currentThread().isInterrupted) {
-                val bufferedDurationMs = ((bufferSamples.toLong() * 1000L) / sampleRate).coerceAtLeast(250L)
+                val bufferedDurationMs = ((bufferSamples.toLong() * 1000L) / (sampleRate.toDouble() * safeSpeed))
+                    .toLong()
+                    .coerceAtLeast(250L)
                 val tailDeadlineMs = System.currentTimeMillis() + bufferedDurationMs + 400L
                 while (!cancelled.get() &&
                     track.playState == AudioTrack.PLAYSTATE_PLAYING &&

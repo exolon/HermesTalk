@@ -247,7 +247,7 @@ fun VoicesSpeechTab(
                         (activeEngineId == SpeechEngineId.POCKET_GREEK && pocketEnglishPackState.isInstalled),
                     selectedVoiceLabel = PocketEnglishVoicePresets.labelFor(pocketEnglishVoiceId),
                     pickerLabel = stringResource(R.string.voice_pack_pocket_en_picker_label),
-                    voiceOptions = PocketEnglishVoicePresets.presets.map { it.voiceId to it.label },
+                    voiceOptions = PocketEnglishVoicePresets.pickerPresets.map { it.voiceId to it.label },
                     lastLatency = lastLatency?.takeIf { it.engineId == SpeechEngineId.POCKET_ENGLISH },
                     prewarmProgress = prewarmProgress.takeIf { activeEngineId == SpeechEngineId.POCKET_ENGLISH },
                     onSelectVoiceKey = onSelectPocketEnglishVoice,

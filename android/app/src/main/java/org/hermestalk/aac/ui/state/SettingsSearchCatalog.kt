@@ -17,6 +17,7 @@ object SettingCardId {
 
     // Boards & Display
     const val ROUTINE_SWITCHER = "routine_switcher"
+    const val SAVE_CUSTOM_ROUTINE = "save_custom_routine"
     const val EDIT_MODE = "edit_mode"
     const val EXPLORE_MODE = "explore_mode"
     const val FIND_WORD = "find_word"
@@ -98,9 +99,18 @@ object SettingsSearchCatalog {
             tab = CaregiverSettingsTab.BOARDS_DISPLAY,
             titleEn = "Boards (My Boards & Built-in Library)",
             titleEl = "Πίνακες (Οι Πίνακές μου & Έτοιμοι Πίνακες)",
-            descEn = "Manage your boards, create a new empty board, or add from built-in templates.",
-            descEl = "Διαχειριστείτε τους πίνακές σας, δημιουργήστε νέο κενό πίνακα ή προσθέστε από έτοιμους.",
-            keywords = listOf("board", "boards", "my boards", "library", "template", "empty", "new", "switch", "routine", "routines", "context", "car", "travel", "english", "πινακες", "πινακας", "ετοιμοι", "κενος", "νεος", "ρουτινα", "ρουτινες", "εναλλαγη", "ταξιδι")
+            descEn = "Manage your boards, create a new empty board, save custom routines, or add from built-in templates.",
+            descEl = "Διαχειριστείτε τους πίνακές σας, δημιουργήστε νέο κενό πίνακα, αποθηκεύστε ρουτίνες ή προσθέστε από έτοιμους.",
+            keywords = listOf("board", "boards", "my boards", "library", "template", "empty", "new", "switch", "routine", "routines", "save routine", "custom routine", "context", "car", "travel", "english", "πινακες", "πινακας", "ετοιμοι", "κενος", "νεος", "ρουτίνα", "ρουτινα", "ρουτινες", "αποθήκευση ρουτίνας", "αποθηκευση ρουτινας", "πρόγραμμα", "προγραμμα", "εναλλαγη", "ταξιδι")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SAVE_CUSTOM_ROUTINE,
+            tab = CaregiverSettingsTab.BOARDS_DISPLAY,
+            titleEn = "Save Current Board as Routine",
+            titleEl = "Αποθήκευση Τρέχοντος Πίνακα ως Ρουτίνα",
+            descEn = "Save a reusable custom routine snapshot of your current board with automatic safety backup on switch.",
+            descEl = "Αποθηκεύστε τον τρέχοντα πίνακα ως προσαρμοσμένη ρουτίνα με αυτόματο αντίγραφο ασφαλείας κατά την εναλλαγή.",
+            keywords = listOf("routine", "routines", "save routine", "custom routine", "save current board", "snapshot", "schedule", "ρουτίνα", "ρουτινα", "ρουτινες", "αποθήκευση ρουτίνας", "αποθηκευση ρουτινας", "πρόγραμμα", "προγραμμα", "αποθηκευση πινακα")
         ),
         SettingsSearchEntry(
             id = SettingCardId.SYMBOL_LIBRARIES,

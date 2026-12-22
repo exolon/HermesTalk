@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.QuickAddWordEngine
+import org.hermestalk.aac.symbols.GreekQueryNormalizer
+import org.hermestalk.aac.symbols.GreekSymbolMatcherRules
 import org.hermestalk.aac.symbols.SymbolLibraryController
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverride
@@ -72,10 +74,12 @@ internal class QuickAddHandler(
         val lib = symbolLibrary
         if (trimmed.isEmpty() || lib == null) {
             uiState.update {
+                val qa = it.quickAddWord
                 it.copy(
-                    quickAddWord = it.quickAddWord.copy(
+                    quickAddWord = qa.copy(
                         symbolSuggestions = emptyList(),
-                        isSearchingSymbols = false
+                        isSearchingSymbols = false,
+                        selectedSymbol = if (qa.isSymbolManuallySelected) qa.selectedSymbol else null
                     )
                 )
             }
@@ -85,12 +89,22 @@ internal class QuickAddHandler(
             delay(140L)
             val hits = runCatching { lib.search(query = trimmed, packFilter = null, limit = 12) }
                 .getOrDefault(emptyList())
+            val normQuery = GreekQueryNormalizer.normalize(trimmed)
+            val rule = GreekSymbolMatcherRules.ruleFor(trimmed)
+            val bestAutoHit = hits.firstOrNull { candidate ->
+                GreekSymbolMatcherRules.isHighConfidenceAutoMatch(
+                    normalizedQuery = normQuery,
+                    hit = candidate,
+                    includeMtExact = true,
+                    rule = rule
+                )
+            }
             uiState.update { current ->
                 val qa = current.quickAddWord
-                val autoPicked = if (qa.selectedLocalPhotoPath == null && qa.selectedSymbol == null) {
-                    hits.firstOrNull()
-                } else {
-                    qa.selectedSymbol
+                val autoPicked = when {
+                    qa.selectedLocalPhotoPath != null -> qa.selectedSymbol
+                    qa.isSymbolManuallySelected -> qa.selectedSymbol
+                    else -> bestAutoHit
                 }
                 current.copy(
                     quickAddWord = qa.copy(
@@ -120,6 +134,7 @@ internal class QuickAddHandler(
             current.copy(
                 quickAddWord = current.quickAddWord.copy(
                     selectedSymbol = hit,
+                    isSymbolManuallySelected = hit != null,
                     selectedLocalPhotoPath = if (hit != null) null else current.quickAddWord.selectedLocalPhotoPath
                 )
             )

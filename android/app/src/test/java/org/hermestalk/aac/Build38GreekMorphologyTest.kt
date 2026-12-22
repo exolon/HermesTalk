@@ -321,11 +321,11 @@ class Build38GreekMorphologyTest {
             )
         }
 
-        // Top changelog entry is v1.8.0 (Build 39)
-        val top = AppChangelog.entries.first()
-        assertEquals("1.8.0", top.version)
-        assertEquals(39, top.buildNumber)
-        assertEquals(R.string.changelog_v180, top.summaryRes)
+        // Build 39 (v1.8.0) entry remains in AppChangelog
+        val build39 = AppChangelog.entries.first { it.buildNumber == 39 }
+        assertEquals("1.8.0", build39.version)
+        assertEquals(39, build39.buildNumber)
+        assertEquals(R.string.changelog_v180, build39.summaryRes)
     }
 
     private fun inflectText(inflector: GreekPhraseInflector, vararg words: String): String =

@@ -140,6 +140,7 @@ data class QuickAddWordState(
     val symbolSuggestions: List<SymbolSearchHit> = emptyList(),
     val isSearchingSymbols: Boolean = false,
     val selectedSymbol: SymbolSearchHit? = null,
+    val isSymbolManuallySelected: Boolean = false,
     val selectedLocalPhotoPath: String? = null,
     val styleId: String? = null,
     val customColorHex: String? = null

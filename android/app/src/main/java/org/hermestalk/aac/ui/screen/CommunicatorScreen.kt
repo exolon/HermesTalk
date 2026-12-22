@@ -1156,6 +1156,7 @@ fun CommunicatorScreen(
                     ?: "",
                 myBoards = uiState.myBoards,
                 activeUserBoardId = uiState.activeUserBoardId,
+                savedRoutines = uiState.savedRoutines,
                 isBoardsManagerOpen = uiState.isBoardsManagerOpen,
                 isSymbolLibrariesOpen = uiState.isSymbolLibrariesOpen,
                 boardsManagerNotice = uiState.boardsManagerNotice,
@@ -1197,6 +1198,9 @@ fun CommunicatorScreen(
                 onDuplicateUserBoard = onDuplicateUserBoard,
                 onExportUserBoard = onExportUserBoard,
                 onDeleteUserBoard = onDeleteUserBoard,
+                onSaveCurrentBoardAsRoutine = onSaveCurrentBoardAsRoutine,
+                onSwitchSavedRoutine = onSwitchSavedRoutine,
+                onDeleteSavedRoutine = onDeleteSavedRoutine,
                 onConsumeBoardsManagerNotice = onConsumeBoardsManagerNotice,
                 onEnterEditMode = onEnterEditMode,
                 onExploreModeChange = onExploreModeChange,
@@ -1427,8 +1431,11 @@ fun CommunicatorScreen(
             BoardQuickSwitcherDialog(
                 myBoards = uiState.myBoards,
                 activeBoardId = uiState.activeUserBoardId,
+                savedRoutines = uiState.savedRoutines,
                 isBusy = uiState.isBackupBusy,
                 onSelectBoard = onActivateUserBoard,
+                onSwitchSavedRoutine = onSwitchSavedRoutine,
+                onSaveCurrentAsRoutine = onSaveCurrentBoardAsRoutine,
                 onManageBoardsAndTemplates = onOpenBoardsManagerFromSwitcher,
                 onDismiss = onDismissRoutineSwitcher
             )

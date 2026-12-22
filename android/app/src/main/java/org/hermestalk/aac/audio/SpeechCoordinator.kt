@@ -347,6 +347,13 @@ class SpeechCoordinator(
         triggerHomePrewarmIfApplicable()
     }
 
+    override fun warmUpLanguageEngine(language: String) {
+        val route = resolveRouteForLanguage(SpeechLanguageRouter.normalizeLanguage(language))
+        if (SpeechEngineId.isNeural(route.engineId)) {
+            neuralEngine.warmUpPack(route.engineId)
+        }
+    }
+
     override fun updatePrewarmBoards(coreBoard: ObfBoard?, homeBoard: ObfBoard?) {
         prewarmCoreBoard = coreBoard
         prewarmHomeBoard = homeBoard

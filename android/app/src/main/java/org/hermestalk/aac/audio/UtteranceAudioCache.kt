@@ -131,7 +131,7 @@ class UtteranceAudioCache(
 
     companion object {
         const val DEFAULT_MAX_BYTES: Long = 75L * 1024L * 1024L
-        const val POCKET_CACHE_VERSION_PREFIX: String = "pocket_v3:"
+        const val POCKET_CACHE_VERSION_PREFIX: String = "pocket_v5:"
         private const val WAV_HEADER_BYTES = 44
         private val WHITESPACE_REGEX = Regex("\\s+")
         private val GREEK_LOCALE = Locale("el", "GR")

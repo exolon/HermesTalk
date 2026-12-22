@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -17,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -26,9 +29,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -39,8 +47,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.hermestalk.aac.R
+import org.hermestalk.aac.board.SavedRoutineSnapshot
 import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.ui.screen.settings.BoardStatusBadge
+import org.hermestalk.aac.ui.screen.settings.SaveCurrentBoardAsRoutineDialog
 import org.hermestalk.aac.ui.state.EdgeToEdgeDialogWindowEffect
 
 /**
@@ -48,15 +58,20 @@ import org.hermestalk.aac.ui.state.EdgeToEdgeDialogWindowEffect
  * Populated EXCLUSIVELY from **My Boards** (no Routine/Context jargon, no raw slugs),
  * with a direct footer CTA to open the Caregiver Boards Manager screen.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BoardQuickSwitcherDialog(
     myBoards: List<UserBoardRecord>,
     activeBoardId: String,
+    savedRoutines: List<SavedRoutineSnapshot> = emptyList(),
     isBusy: Boolean,
     onSelectBoard: (boardId: String) -> Unit,
+    onSwitchSavedRoutine: (routineId: String) -> Unit = {},
+    onSaveCurrentAsRoutine: (name: String) -> Unit = {},
     onManageBoardsAndTemplates: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    var showSaveRoutineDialog by remember { mutableStateOf(false) }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
@@ -139,9 +154,9 @@ fun BoardQuickSwitcherDialog(
                                     .fillMaxWidth()
                                     .padding(12.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
+                                FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
@@ -150,7 +165,7 @@ fun BoardQuickSwitcherDialog(
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
+                                        modifier = Modifier.align(Alignment.CenterVertically)
                                     )
                                     if (isActive) {
                                         BoardStatusBadge(
@@ -178,7 +193,71 @@ fun BoardQuickSwitcherDialog(
                     }
                 }
 
+                if (savedRoutines.isNotEmpty()) {
+                    HorizontalDivider()
+                    Text(
+                        text = stringResource(R.string.routine_section_saved),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        savedRoutines.forEach { routine ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = !isBusy, role = Role.Button) {
+                                        onSwitchSavedRoutine(routine.id)
+                                    }
+                            ) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp)
+                                ) {
+                                    Text(
+                                        text = routine.name,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.routine_saved_meta,
+                                            routine.boardCount,
+                                            routine.tileCount
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 HorizontalDivider()
+
+                OutlinedButton(
+                    onClick = { showSaveRoutineDialog = true },
+                    enabled = !isBusy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.routine_save_current_button),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
                 FilledTonalButton(
                     onClick = onManageBoardsAndTemplates,
@@ -191,5 +270,16 @@ fun BoardQuickSwitcherDialog(
                 }
             }
         }
+    }
+
+    if (showSaveRoutineDialog) {
+        SaveCurrentBoardAsRoutineDialog(
+            isBusy = isBusy,
+            onSave = { name ->
+                showSaveRoutineDialog = false
+                onSaveCurrentAsRoutine(name)
+            },
+            onDismiss = { showSaveRoutineDialog = false }
+        )
     }
 }
