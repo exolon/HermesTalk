@@ -29,7 +29,7 @@ class SpeechCoordinator(
     private val appContext = context.applicationContext
     private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private val coordinatorScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val expressiveSoundPlayer = ExpressiveSoundPlayer(coordinatorScope)
+    private val expressiveSoundPlayer = ExpressiveSoundPlayer(coordinatorScope, appContext)
 
     @Volatile
     private var dualChannelAudioPreviewEnabled = false

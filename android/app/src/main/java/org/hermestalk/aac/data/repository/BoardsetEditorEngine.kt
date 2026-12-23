@@ -56,32 +56,19 @@ object BoardsetEditorEngine {
                 btn
             } else {
                 linkedChildBoardId = btn.loadBoard?.id
-                val effectiveAction = if (btn.isFolder) {
-                    TileActionType.SPEAK_TEXT
-                } else {
-                    tileActionType ?: if (cleanPkg != null) TileActionType.OPEN_APP else btn.resolvedTileActionType
-                }
-                val isAppTile = !btn.isFolder && effectiveAction == TileActionType.OPEN_APP && cleanPkg != null
-                val isSoundTile = !btn.isFolder && effectiveAction == TileActionType.SOUND_EFFECT
-                val isMacroTile = !btn.isFolder && effectiveAction == TileActionType.SYSTEM_MACRO
-                val persistedAction = when {
-                    btn.isFolder -> null
-                    isAppTile -> TileActionType.OPEN_APP.persistedValue
-                    isSoundTile -> TileActionType.SOUND_EFFECT.persistedValue
-                    isMacroTile -> TileActionType.SYSTEM_MACRO.persistedValue
-                    else -> null
-                }
-                val persistedPayload = when {
-                    btn.isFolder -> null
-                    isAppTile -> cleanPkg
-                    isSoundTile || isMacroTile -> cleanPayload
-                    else -> null
-                }
                 val resolvedTimerSec = when {
                     btn.isFolder -> null
                     updateCountdownSeconds -> TileCountdownReducer.sanitizeSeconds(countdownSeconds)
                     else -> btn.extHermesTimerSeconds
                 }
+                val action = BoardsetTileActionResolver.resolve(
+                    isFolder = btn.isFolder,
+                    explicitActionType = tileActionType ?: if (cleanPkg != null) TileActionType.OPEN_APP else btn.resolvedTileActionType,
+                    cleanPkg = cleanPkg,
+                    cleanPayload = cleanPayload,
+                    resolvedTimerSec = resolvedTimerSec,
+                    existingFolderBehavior = btn.extHermesBehavior
+                )
                 btn.copy(
                     label = cleanLabel,
                     vocalization = if (btn.isFolder) null else cleanVocalization,
@@ -89,21 +76,11 @@ object BoardsetEditorEngine {
                     backgroundColor = bgColor,
                     borderColor = borderColor,
                     loadBoard = btn.loadBoard?.copy(name = cleanLabel),
-                    extHermesBehavior = when {
-                        btn.isFolder -> btn.extHermesBehavior
-                        resolvedTimerSec != null -> HermesBehavior(
-                            kind = ObfButton.BehaviorKind.COUNTDOWN_TILE,
-                            speakOnTap = true,
-                            countdownSec = resolvedTimerSec
-                        )
-                        isAppTile -> HermesBehavior(kind = ObfButton.BehaviorKind.LAUNCH_APP, speakOnTap = true)
-                        isSoundTile -> HermesBehavior(kind = ObfButton.BehaviorKind.CHIME, speakOnTap = true)
-                        else -> HermesBehavior(kind = ObfButton.BehaviorKind.WORD, speakOnTap = true)
-                    },
-                    extHermestalkLaunchPackage = if (isAppTile) cleanPkg else null,
+                    extHermesBehavior = action.behavior,
+                    extHermestalkLaunchPackage = action.launchPackage,
                     extHermestalkStayInFolder = if (btn.isFolder) false else (stayInFolder ?: btn.extHermestalkStayInFolder),
-                    extHermesTileAction = persistedAction,
-                    extHermesActionPayload = persistedPayload,
+                    extHermesTileAction = action.persistedAction,
+                    extHermesActionPayload = action.persistedPayload,
                     extHermesTimerSeconds = resolvedTimerSec
                 )
             }
@@ -135,6 +112,9 @@ object BoardsetEditorEngine {
         symbolOverride: TileSymbolOverride? = null,
         launchPackageName: String? = null,
         customColorHex: String? = null,
+        tileActionType: TileActionType? = null,
+        actionPayload: String? = null,
+        countdownSeconds: Int? = null,
         idGenerator: () -> String = { UUID.randomUUID().toString() }
     ): BoardsetMutationResult {
         val board = boardset.boardsById[boardId] ?: return BoardsetMutationResult(boardset)
@@ -142,7 +122,16 @@ object BoardsetEditorEngine {
         if (cleanLabel.isEmpty() || row < 0 || col < 0) return BoardsetMutationResult(boardset)
 
         val cleanPkg = if (isFolder) null else launchPackageName?.trim()?.takeIf { it.isNotEmpty() }
-        val isAppTile = !isFolder && cleanPkg != null
+        val cleanPayload = if (isFolder) null else actionPayload?.trim()?.takeIf { it.isNotEmpty() }
+        val resolvedTimerSec = if (isFolder) null else TileCountdownReducer.sanitizeSeconds(countdownSeconds)
+        val action = BoardsetTileActionResolver.resolve(
+            isFolder = isFolder,
+            explicitActionType = tileActionType ?: if (cleanPkg != null) TileActionType.OPEN_APP else TileActionType.SPEAK_TEXT,
+            cleanPkg = cleanPkg,
+            cleanPayload = cleanPayload,
+            resolvedTimerSec = resolvedTimerSec,
+            existingFolderBehavior = HermesBehavior(kind = ObfButton.BehaviorKind.FOLDER, speakOnTap = false)
+        )
         val buttonId = "btn_${idGenerator().take(12)}"
         val effectiveStyleId = styleId ?: if (isFolder) FitzgeraldPresets.STYLE_FOLDER else null
         val (bgColor, borderColor) = FitzgeraldPresets.obfColorsFor(effectiveStyleId, customColorHex)
@@ -191,18 +180,14 @@ object BoardsetEditorEngine {
             borderColor = borderColor,
             extHermesStyleId = effectiveStyleId,
             extHermesVisibility = ObfButton.Visibility.VISIBLE,
-            extHermesBehavior = HermesBehavior(
-                kind = when {
-                    isFolder -> ObfButton.BehaviorKind.FOLDER
-                    isAppTile -> ObfButton.BehaviorKind.LAUNCH_APP
-                    else -> ObfButton.BehaviorKind.WORD
-                },
-                speakOnTap = !isFolder
-            ),
+            extHermesBehavior = action.behavior,
             extHermestalkHidden = false,
             extHermestalkSymbolPack = symbolOverride?.symbolPackId,
             extHermestalkSymbolId = symbolOverride?.symbolId,
-            extHermestalkLaunchPackage = cleanPkg
+            extHermestalkLaunchPackage = action.launchPackage,
+            extHermesTileAction = action.persistedAction,
+            extHermesActionPayload = action.persistedPayload,
+            extHermesTimerSeconds = resolvedTimerSec
         )
 
         val updatedGrid = placeButtonInGrid(

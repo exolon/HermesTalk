@@ -94,8 +94,8 @@ android {
         applicationId = "org.hermestalk.aac"
         minSdk = 26
         targetSdk = 36
-        versionCode = 41
-        versionName = "1.8.2"
+        versionCode = 42
+        versionName = "1.8.3"
 
         buildConfigField("String", "GIT_SHA", "\"${gitShaProvider.get()}\"")
 

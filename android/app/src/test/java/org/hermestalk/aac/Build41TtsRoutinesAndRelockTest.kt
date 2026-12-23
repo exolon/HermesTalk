@@ -248,10 +248,10 @@ class Build41TtsRoutinesAndRelockTest {
     // --- 3. Build 41 Changelog & Version Entry ---
 
     @Test
-    fun build41ChangelogEntryIsTopAndMatchesV182() {
-        val top = AppChangelog.entries.first()
-        assertEquals("1.8.2", top.version)
-        assertEquals(41, top.buildNumber)
-        assertEquals(R.string.changelog_v182, top.summaryRes)
+    fun build41ChangelogEntryIsPresentAndMatchesV182() {
+        val entry = AppChangelog.entries.first { it.buildNumber == 41 }
+        assertEquals("1.8.2", entry.version)
+        assertEquals(41, entry.buildNumber)
+        assertEquals(R.string.changelog_v182, entry.summaryRes)
     }
 }

@@ -1,6 +1,7 @@
 package org.hermestalk.aac.ui.screen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -73,6 +74,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -212,7 +214,7 @@ fun CommunicatorScreen(
     onTakePhotoForAddDialog: () -> Unit,
     onPickGalleryPhotoForAddDialog: () -> Unit,
     onClearPictureForAddDialog: () -> Unit,
-    onCreateTileAtOpenSlot: (displayLabel: String, spokenTextOverride: String?, styleId: String?, isFolder: Boolean, openCreatedFolder: Boolean, launchPackageName: String?, customColorHex: String?) -> Unit,
+    onCreateTileAtOpenSlot: (displayLabel: String, spokenTextOverride: String?, styleId: String?, isFolder: Boolean, openCreatedFolder: Boolean, launchPackageName: String?, customColorHex: String?, tileActionType: TileActionType?, actionPayload: String?, countdownSeconds: Int?) -> Unit,
     onDismissAddTileDialog: () -> Unit,
     onToggleScreenPinning: () -> Unit,
     onEnableDedicatedHome: () -> Unit,
@@ -1382,6 +1384,8 @@ fun CommunicatorScreen(
                 onTakePhoto = onTakePhotoForAddDialog,
                 onPickGalleryPhoto = onPickGalleryPhotoForAddDialog,
                 onClearPicture = onClearPictureForAddDialog,
+                onPreviewSoundEffect = onPreviewSoundEffect,
+                onPreviewSystemMacro = onPreviewSystemMacro,
                 onCreate = onCreateTileAtOpenSlot,
                 onDismiss = onDismissAddTileDialog
             )
@@ -1609,39 +1613,56 @@ private fun EditModeBannerBar(
                 )
             }
 
-            // F81: Compact Swap vs. Shift segmented toggle inside Edit Mode toolbar
+            // F81: Symmetrical Swap vs. Shift segmented pill aligned in height with Undo & Done
+            val pillShape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp)
             Surface(
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                shape = pillShape,
                 color = Color(0xFFFDE68A),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD97706))
+                border = androidx.compose.foundation.BorderStroke(1.25.dp, Color(0xFFD97706)),
+                modifier = Modifier
+                    .align(Alignment.CenterVertically)
+                    .height(40.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(3.dp)
                 ) {
                     val swapSelected = reorderMode == TileDragReorderMode.SWAP
-                    Surface(
-                        onClick = { onReorderModeChange(TileDragReorderMode.SWAP) },
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
-                        color = if (swapSelected) Color(0xFFD97706) else Color.Transparent
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .clip(pillShape)
+                            .background(if (swapSelected) Color(0xFFD97706) else Color.Transparent)
+                            .clickable(role = Role.RadioButton) {
+                                onReorderModeChange(TileDragReorderMode.SWAP)
+                            }
+                            .padding(horizontal = 12.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.edit_reorder_mode_swap),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (swapSelected) Color.White else Color(0xFF78350F),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (swapSelected) Color.White else Color(0xFF78350F)
                         )
                     }
-                    Surface(
-                        onClick = { onReorderModeChange(TileDragReorderMode.SHIFT) },
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
-                        color = if (!swapSelected) Color(0xFFD97706) else Color.Transparent
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .clip(pillShape)
+                            .background(if (!swapSelected) Color(0xFFD97706) else Color.Transparent)
+                            .clickable(role = Role.RadioButton) {
+                                onReorderModeChange(TileDragReorderMode.SHIFT)
+                            }
+                            .padding(horizontal = 12.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.edit_reorder_mode_shift),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (!swapSelected) Color.White else Color(0xFF78350F),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (!swapSelected) Color.White else Color(0xFF78350F)
                         )
                     }
                 }
@@ -1655,7 +1676,10 @@ private fun EditModeBannerBar(
                     if (canUndoReorder) Color(0xFFD97706) else Color(0xFFD97706).copy(alpha = 0.35f)
                 ),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF92400E)),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                modifier = Modifier
+                    .align(Alignment.CenterVertically)
+                    .height(40.dp)
             ) {
                 Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
@@ -1667,7 +1691,10 @@ private fun EditModeBannerBar(
                     onClick = onJumpToAddTilePage,
                     border = androidx.compose.foundation.BorderStroke(1.25.dp, Color(0xFFD97706)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF92400E)),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .height(40.dp)
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -1681,7 +1708,10 @@ private fun EditModeBannerBar(
                     containerColor = Color(0xFFD97706),
                     contentColor = Color.White
                 ),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                modifier = Modifier
+                    .align(Alignment.CenterVertically)
+                    .height(40.dp)
             ) {
                 Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))

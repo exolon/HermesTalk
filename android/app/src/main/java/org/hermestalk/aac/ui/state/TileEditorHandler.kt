@@ -469,7 +469,10 @@ internal class TileEditorHandler(
         isFolder: Boolean,
         openCreatedFolder: Boolean = false,
         launchPackageName: String? = null,
-        customColorHex: String? = null
+        customColorHex: String? = null,
+        tileActionType: TileActionType? = null,
+        actionPayload: String? = null,
+        countdownSeconds: Int? = null
     ) {
         val state = uiState.value
         val slot = state.addTileSlotTarget ?: return
@@ -486,7 +489,10 @@ internal class TileEditorHandler(
             isFolder = isFolder,
             symbolOverride = pendingOverride,
             launchPackageName = launchPackageName,
-            customColorHex = customColorHex
+            customColorHex = customColorHex,
+            tileActionType = tileActionType,
+            actionPayload = actionPayload,
+            countdownSeconds = countdownSeconds
         )
         val createdBtnId = result.createdButtonId ?: return
         val finalBoardset = if (!slot.selectedLocalPhotoPath.isNullOrBlank()) {

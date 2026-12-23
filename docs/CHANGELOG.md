@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.3] - 2026-12-22 (Build 42)
+
+*(Carries forward all `v1.8.0` / Build 39 Smart Greek Grammar, tile-anchored Word Forms, and `USAGE_MEDIA` audio features, `v1.8.1` / Build 40 English typing stability and `T117` Greek symbol matching fixes, and `v1.8.2` / Build 41 curated Pocket English voices, Routine discoverability, and Auto-Relock clarity for Play Console rollout.)*
+
+### Fixed
+- **Real CC0/PD Expressive Sound Effects, Feminine Greek Current Time & Pocket Greek Cutoff (`T103`, `F11`, `ExpressiveSoundSynthesizer`, `SpeechCoordinator`, `TileActionModels`, `CreditsLicensesTab`, `res/raw/sfx_*.wav`):**
+  - Replaced procedural synthesizer clips for **Laugh**, **Cheer / Applause**, and **Sigh / Oops** with trimmed, loudness-matched (~1.1–1.8 s, 24 kHz mono PCM-16) verified **CC0 1.0 / Public Domain** audio recordings (`sfx_laugh.wav` by `lmbubec` / Freesound #119450 CC0 1.0, `sfx_cheer.wav` by `Sandermotions` / Freesound #277021 CC0 1.0, `sfx_sigh_oops.wav` by `ezwa` / PDSounds #640 Public Domain), decoded directly via pure-JVM `WavPcm16Parser` onto `USAGE_MEDIA` `AudioTrack` while preserving **Drumroll** and **Attention Chime** untouched, and added bilingual attributions in **Credits & Licenses**.
+  - Updated Greek `SystemMacroFormatter.formatCurrentTimeSpeech` to spell out feminine Greek hour words (`μία`, `δύο`, `τρεις`, `τέσσερις`, ..., `δώδεκα`) and natural spoken neuter minutes (`:00` → `ακριβώς`, `:15` → `και τέταρτο`, `:30` → `και μισή`, `:01`–`:59` → `και ένα`..`και πενηνταεννέα`, e.g., `"Η ώρα είναι τρεις και σαρανταπέντε"`).
+  - Diagnosed and resolved the Pocket TTS Greek `"Η ώρα είναι τρει-"` mid-phrase cutoff via host `sherpa-onnx` synthesis: raw ASCII digits in `"Η ώρα είναι 3 και 34."` triggered premature EOS at 1.12 s right after `"3"`; spelled-out Greek time words synthesize completely (~2.0–2.5 s) with zero truncation across Pocket Greek, Supertonic 3, and Android System TTS.
+- **One-Pass Add Tile Special Actions & Symmetrical Edit Mode `Swap / Shift` Pill (`T103`, `T109`, `F81`, `AddTileDialog`, `BoardsetEditorEngine`, `TileEditorHandler`, `CommunicatorViewModel`, `MainActivityScreenBindings`, `CommunicatorScreen`):**
+  - Embedded the collapsed **More Options** accordion (with bilingual subtitle mentioning sound effects & macros, `Special Tile Action` for Sound Effect / System Macro / Open App + live previews, `How it sounds`, Fitzgerald colors, and Countdown Timer) directly inside `AddTileDialog` and threaded `tileActionType`, `actionPayload`, and `countdownSeconds` into `BoardsetEditorEngine.addTileAtSlot`.
+  - Fixed `EditModeBannerBar` `Swap / Shift` segmented pill alignment and height (`40.dp` matching `Undo` and `Done`, symmetrical `3.dp` inset inside a `1.25.dp`-bordered capsule, `FlowRow(itemVerticalAlignment = Alignment.CenterVertically)`, and clickable `Box` segments avoiding hidden Material 3 interactive padding offsets).
+- **Tile Editor Unsaved-Edit Discard Guard on System Back & Scrim Tap (`T110`, `TileEditSheet`, `TileEditFormState`):**
+  - Fixed stale `hasUnsavedChanges` capture inside `rememberModalBottomSheetState.confirmValueChange` via `rememberUpdatedState`, set `ModalBottomSheetProperties(shouldDismissOnBackPress = false)`, and moved `BackHandler` inside `ModalBottomSheet`'s dialog window so Android system Back gestures, swipe-down, outside scrim taps, and Cancel all trigger `"Discard unsaved changes?"` when dirty and dismiss immediately when clean.
+- **Starter Boardset `spokenText` Audit & `T98` Helper Copy (`strings.xml`, `Build42SfxTimeEditorAuditTest`):**
+  - Audited all 5 bundled starter boardsets (`GreekStarterCatalog.ALL`) and `assets/dev_boardset/boards/*.obf` for stray `spokenText`/`vocalization` overrides (confirmed zero stray multi-word overrides or `"θέλω αν πάω σπίτι"` exist in repo; added regression test).
+  - Updated `lock_auto_relock_screen_on_note` in English to `"Applies while the screen stays awake on the communicator board."`.
+
 ## [1.8.2] - 2026-12-21 (Build 41)
 
 *(Carries forward all `v1.8.0` / Build 39 Smart Greek Grammar, tile-anchored Word Forms, and `USAGE_MEDIA` audio features plus `v1.8.1` / Build 40 English typing stability and `T117` Greek symbol matching fixes for Play Console rollout.)*
