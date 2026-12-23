@@ -24,13 +24,19 @@ object PocketTextNormalizer {
         val collapsed = rawText.trim().replace(WHITESPACE_RE, " ")
         if (collapsed.isEmpty()) return ""
 
-        val locale = if (SpeechLanguageRouter.normalizeLanguage(language) == SpeechLanguageRouter.LANG_ENGLISH) {
+        val normLang = SpeechLanguageRouter.normalizeLanguage(language)
+        val locale = if (normLang == SpeechLanguageRouter.LANG_ENGLISH) {
             Locale.US
         } else {
             GREEK_LOCALE
         }
 
-        val capitalized = capitalizeFirstLetter(collapsed, locale)
+        val casingSafe = if (normLang == SpeechLanguageRouter.LANG_GREEK) {
+            WhQuestionIntonation.normalizeGreekAllCapsForSpeech(collapsed)
+        } else {
+            collapsed
+        }
+        val capitalized = capitalizeFirstLetter(casingSafe, locale)
         return if (capitalized.last() in TERMINAL_PUNCTUATION) {
             capitalized
         } else {
@@ -45,11 +51,49 @@ object PocketTextNormalizer {
     ): String {
         val collapsed = rawText.trim().replace(WHITESPACE_RE, " ")
         if (collapsed.isEmpty()) return ""
-        return if (SpeechEngineId.isPocket(packId)) {
-            normalizeChunk(collapsed, language)
+        val normLang = SpeechLanguageRouter.normalizeLanguage(language)
+        val casingSafe = if (normLang == SpeechLanguageRouter.LANG_GREEK) {
+            WhQuestionIntonation.normalizeGreekAllCapsForSpeech(collapsed)
         } else {
             collapsed
         }
+        val engineSafe = WhQuestionIntonation.formatPunctuationForEngine(
+            text = casingSafe,
+            engineId = packId,
+            language = normLang
+        )
+        return if (SpeechEngineId.isPocket(packId)) {
+            normalizeChunk(engineSafe, normLang)
+        } else if (normLang == SpeechLanguageRouter.LANG_GREEK) {
+            capitalizeFirstLetter(engineSafe, GREEK_LOCALE)
+        } else {
+            engineSafe
+        }
+    }
+
+    /**
+     * Normalizes Greek ALL-CAPS tokens + sentence-initial capitalization + engine punctuation for
+     * Android System TTS while keeping exact character counts intact for `onRangeStart` spans.
+     */
+    fun normalizeForSystemTts(
+        rawText: String,
+        language: String
+    ): String {
+        val trimmed = rawText.trim()
+        if (trimmed.isEmpty()) return ""
+        val normLang = SpeechLanguageRouter.normalizeLanguage(language)
+        val casingSafe = if (normLang == SpeechLanguageRouter.LANG_GREEK) {
+            WhQuestionIntonation.normalizeGreekAllCapsForSpeech(trimmed)
+        } else {
+            trimmed
+        }
+        val engineSafe = WhQuestionIntonation.formatPunctuationForEngine(
+            text = casingSafe,
+            engineId = SpeechEngineId.SYSTEM,
+            language = normLang
+        )
+        val locale = if (normLang == SpeechLanguageRouter.LANG_ENGLISH) Locale.US else GREEK_LOCALE
+        return capitalizeFirstLetter(engineSafe, locale)
     }
 
     private fun capitalizeFirstLetter(text: String, locale: Locale): String {

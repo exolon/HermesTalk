@@ -57,6 +57,7 @@ class GreekPhraseInflector(
         var subjectPerson = 1
         var subjectNumber = GreekNumber.SG
         var hasSeenVerb = false
+        var lastVerbIsCopula = false
         var expectSubjunctiveVerb = false
         var hasExplicitParticleBeforeNext = false
 
@@ -77,6 +78,7 @@ class GreekPhraseInflector(
                 perTileWords[i].addAll(lockedWords)
                 if (item.verb != null) {
                     hasSeenVerb = true
+                    lastVerbIsCopula = item.verb.normKey == "ειμαι"
                     expectSubjunctiveVerb = item.verb.isControl
                 } else {
                     expectSubjunctiveVerb = false
@@ -129,7 +131,7 @@ class GreekPhraseInflector(
                 if (nextNounIdx != null && targetNoun != null) {
                     val isPlural = GreekAgreementHelpers.isPluralDefiniteArticleKey(item.normKey) ||
                         targetNounTile.isInputPluralNoun
-                    val isObject = hasSeenVerb
+                    val isObject = hasSeenVerb && !lastVerbIsCopula
                     val adjForms = ((i + 1) until nextNounIdx).map { mid ->
                         val adjEntry = analyzed[mid].adj
                         if (adjEntry != null && !analyzed[mid].isLocked && !analyzed[mid].input.hasCustomAudio) {
@@ -205,7 +207,7 @@ class GreekPhraseInflector(
                 val nextNounIdx = findFollowingNounIndex(analyzed, i + 1)
                 val targetNoun = nextNounIdx?.let { analyzed[it].noun }
                 val numWord = if (targetNoun != null) {
-                    GreekAgreementHelpers.agreeNumeralWithNoun(item.closedWord, targetNoun.gender, isObject = hasSeenVerb)
+                    GreekAgreementHelpers.agreeNumeralWithNoun(item.closedWord, targetNoun.gender, isObject = hasSeenVerb && !lastVerbIsCopula)
                 } else {
                     item.rawTrimmed
                 }
@@ -213,7 +215,7 @@ class GreekPhraseInflector(
 
                 if (nextNounIdx != null && targetNoun != null) {
                     val forcePlural = item.closedWord.number == GreekNumber.PL
-                    val isObject = hasSeenVerb
+                    val isObject = hasSeenVerb && !lastVerbIsCopula
                     // Inflect any intervening adjective(s) and the target noun together
                     for (mid in (i + 1) until nextNounIdx) {
                         val adjEntry = analyzed[mid].adj
@@ -246,6 +248,15 @@ class GreekPhraseInflector(
             }
 
             // 7. Verbs (with syntactic `να`, tense shifts, and subject person/number agreement)
+            if (item.normKey in COPULA_SURFACE_FORMS && item.verb == null) {
+                perTileWords[i].add(item.rawTrimmed)
+                hasSeenVerb = true
+                lastVerbIsCopula = true
+                expectSubjunctiveVerb = false
+                hasExplicitParticleBeforeNext = false
+                i++
+                continue
+            }
             val verb = item.verb
             if (verb != null) {
                 val hasGrammaticalTrigger = expectSubjunctiveVerb ||
@@ -280,6 +291,7 @@ class GreekPhraseInflector(
                 }
 
                 hasSeenVerb = true
+                lastVerbIsCopula = verb.normKey == "ειμαι"
                 expectSubjunctiveVerb = verb.isControl && hasUpcomingVerb(analyzed, i + 1)
                 hasExplicitParticleBeforeNext = false
 
@@ -307,14 +319,15 @@ class GreekPhraseInflector(
                 val next = analyzed.getOrNull(i + 1)
                 if (next?.noun != null && !next.isLocked && !next.input.hasCustomAudio) {
                     val plural = next.isInputPluralNoun
-                    perTileWords[i].add(GreekAgreementHelpers.inflectAdjective(adj, next.noun.gender, plural, isObject = hasSeenVerb))
+                    perTileWords[i].add(GreekAgreementHelpers.inflectAdjective(adj, next.noun.gender, plural, isObject = hasSeenVerb && !lastVerbIsCopula))
                     hasExplicitParticleBeforeNext = false
                     i++
                     continue
                 }
             }
 
-            // 9. Nouns (animate person roles get natural Greek articles; inanimate objects stay bare accusative)
+            // 9. Nouns (animate person roles get natural Greek articles; copula `είμαι`/`είναι` takes nominative;
+            //    inanimate objects after transitive verbs stay bare accusative)
             val noun = item.noun
             if (noun != null) {
                 val isBeforeVerb = !hasSeenVerb && hasUpcomingVerb(analyzed, i + 1)
@@ -322,6 +335,12 @@ class GreekPhraseInflector(
                 if (isBeforeVerb) {
                     subjectPerson = 3
                     subjectNumber = if (isPlural) GreekNumber.PL else GreekNumber.SG
+                    val form = if (isPlural) noun.nomPl else noun.nomSg
+                    if (noun.isAnimatePerson && !hasExplicitParticleBeforeNext) {
+                        perTileWords[i].add(GreekAgreementHelpers.nominativeArticle(noun.gender, isPlural))
+                    }
+                    perTileWords[i].add(form)
+                } else if (hasSeenVerb && lastVerbIsCopula) {
                     val form = if (isPlural) noun.nomPl else noun.nomSg
                     if (noun.isAnimatePerson && !hasExplicitParticleBeforeNext) {
                         perTileWords[i].add(GreekAgreementHelpers.nominativeArticle(noun.gender, isPlural))
@@ -457,6 +476,10 @@ class GreekPhraseInflector(
         private val FUTURE_MARKERS = setOf("αυριο", "μετα", "αργοτερα", "συντομα")
         private val EXPLICIT_ARTICLES = setOf("ο", "η", "το", "οι", "τα", "τον", "την", "τη", "τουσ", "τισ")
         private val STATIVE_FUTURE_PRESENT_VERBS = setOf("θελω", "μπορω", "ξερω", "εχω", "ειμαι", "πρεπει")
+        private val COPULA_SURFACE_FORMS = setOf(
+            "ειμαι", "εισαι", "ειναι", "ειμαστε", "ειστε",
+            "ημουν", "ημουνα", "ησουν", "ησουνα", "ηταν", "ητανε", "ημασταν", "ησασταν"
+        )
         private val INDEFINITE_ONE_CLOSED_ENTRY = GreekClosedWordEntry(
             normKey = "εναν",
             lemma = "ένας",

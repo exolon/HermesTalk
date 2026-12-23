@@ -5,7 +5,9 @@ import android.media.AudioAttributes
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import android.util.Log
 import kotlinx.coroutines.CompletableDeferred
+import org.hermestalk.aac.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -204,7 +206,10 @@ class AndroidSystemSpeechEngine(
      * lookahead while a neural segment is playing, eliminating IPC handoff pauses (T92).
      */
     suspend fun synthesizeToPcm(text: String, language: String): CachedPcmAudio? = withContext(Dispatchers.IO) {
-        val cleaned = text.trim()
+        val cleaned = PocketTextNormalizer.normalizeForSystemTts(
+            rawText = text,
+            language = language
+        )
         if (!isInitialized || cleaned.isEmpty() || _state.value.isSpeaking) return@withContext null
         val utteranceId = "prefetch_${UUID.randomUUID()}"
         val tempFile = File(appContext.cacheDir, "$utteranceId.wav")
@@ -386,7 +391,14 @@ class AndroidSystemSpeechEngine(
                 activeWordIndex = spans.firstOrNull()?.wordIndex
             )
         }
-        val result = tts.speak(fullText, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        val formattedText = PocketTextNormalizer.normalizeForSystemTts(
+            rawText = fullText,
+            language = language
+        )
+        if (BuildConfig.DEBUG) {
+            Log.d("HermesTtsF93", "pack=system lang=$language prompt=\"$formattedText\"")
+        }
+        val result = tts.speak(formattedText, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         if (result == TextToSpeech.ERROR) {
             focusLifecycle.onSpeakDispatchFailed(utteranceId)
             clearWordHighlighting()

@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -63,12 +65,15 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.R
+import org.hermestalk.aac.board.MessageStripHeightPreset
+import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.MessageStripHoldPolicy
 import org.hermestalk.aac.ui.state.MessageStripState
 import org.hermestalk.aac.ui.state.StripItem
@@ -98,31 +103,59 @@ fun MessageStrip(
     onShareMessage: () -> Unit = {},
     isCompactPhone: Boolean = false,
     isUltraCompactLandscape: Boolean = false,
+    hideSecondaryControls: Boolean = false,
     stripHeightDp: Int? = null,
+    heightPreset: MessageStripHeightPreset = MessageStripHeightPreset.STANDARD,
+    labelPosition: LabelPosition = LabelPosition.BELOW,
     modifier: Modifier = Modifier,
     composingWord: String = ""
 ) {
     val hasContent = stripState.items.isNotEmpty() || composingWord.isNotEmpty()
     val effectiveHeightDp = stripHeightDp ?: when {
-        isUltraCompactLandscape -> 54
-        isCompactPhone -> 60
-        else -> 88
+        isUltraCompactLandscape -> MessageStripHeightPreset.PHONE_LANDSCAPE_STANDARD_DP
+        isCompactPhone -> MessageStripHeightPreset.PHONE_PORTRAIT_STANDARD_DP
+        else -> MessageStripHeightPreset.TABLET_STANDARD_DP
     }
+    val useStackedChips = MessageStripHeightPreset.isStackedChipLayout(
+        preset = heightPreset,
+        stripHeightDp = effectiveHeightDp
+    )
+    val omitSecondaryControls = isCompactPhone || hideSecondaryControls
+    val useVerticalTallRightRail = useStackedChips && hideSecondaryControls && effectiveHeightDp >= 100
     val actionButtonHeight = when {
-        isUltraCompactLandscape -> 44.dp
-        isCompactPhone -> 48.dp
-        else -> 56.dp
+        effectiveHeightDp <= 52 -> 42.dp
+        effectiveHeightDp <= 58 -> 44.dp
+        effectiveHeightDp <= 72 -> 50.dp
+        effectiveHeightDp <= 84 -> 56.dp
+        effectiveHeightDp >= 112 -> 66.dp
+        effectiveHeightDp >= 88 -> 58.dp
+        else -> 54.dp
     }
     val secondaryIconSize = when {
-        isUltraCompactLandscape -> 44.dp
+        effectiveHeightDp <= 52 -> 42.dp
+        effectiveHeightDp <= 58 -> 44.dp
+        effectiveHeightDp <= 72 -> 48.dp
+        effectiveHeightDp >= 112 -> 58.dp
         else -> 52.dp
     }
-    val chipHeight = when {
-        isUltraCompactLandscape -> 42.dp
-        isCompactPhone -> 46.dp
-        else -> 66.dp
+    val verticalPad = when {
+        useStackedChips && effectiveHeightDp >= 140 -> 6.dp
+        useStackedChips && effectiveHeightDp >= 100 -> 5.dp
+        useStackedChips -> 3.dp
+        isUltraCompactLandscape || isCompactPhone || effectiveHeightDp <= 72 -> 4.dp
+        else -> 8.dp
     }
-    val verticalPad = if (isUltraCompactLandscape || isCompactPhone) 4.dp else 8.dp
+    val chipHeight = if (useStackedChips) {
+        (effectiveHeightDp - (verticalPad.value.toInt() * 2) - 2).coerceAtLeast(64).dp
+    } else {
+        when {
+            effectiveHeightDp <= 52 -> 38.dp
+            effectiveHeightDp <= 58 -> 42.dp
+            effectiveHeightDp <= 68 -> 50.dp
+            effectiveHeightDp <= 76 -> 56.dp
+            else -> 68.dp
+        }
+    }
     val horizontalPad = if (isUltraCompactLandscape || isCompactPhone) 8.dp else 12.dp
     val listState = rememberLazyListState()
     LaunchedEffect(stripState.items.size, composingWord.isNotEmpty()) {
@@ -189,7 +222,9 @@ fun MessageStrip(
                                 isSelected = isSelected,
                                 boardsetDir = boardsetDir,
                                 chipHeight = chipHeight,
-                                isCompact = isCompactPhone || isUltraCompactLandscape,
+                                isCompact = isCompactPhone || isUltraCompactLandscape || effectiveHeightDp <= 68,
+                                useStackedLayout = useStackedChips,
+                                labelPosition = labelPosition,
                                 onToggleSelect = { onToggleSelectToken(index) },
                                 onRemove = { onRemoveTokenAt(index) }
                             )
@@ -225,6 +260,94 @@ fun MessageStrip(
 
             Spacer(modifier = Modifier.width(8.dp))
 
+            if (useVerticalTallRightRail) {
+                val railWidth = if (effectiveHeightDp >= 140) 72.dp else 58.dp
+                val railGap = if (effectiveHeightDp >= 140) 6.dp else 4.dp
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(railGap),
+                    modifier = Modifier
+                        .width(railWidth)
+                        .fillMaxHeight()
+                ) {
+                    if (isSpeaking) {
+                        GazeHoverDwellBox(
+                            targetId = "strip:stop",
+                            enabled = true,
+                            isDestructive = false,
+                            isReducedMotion = isReducedMotion,
+                            cornerRadiusDp = 12.dp,
+                            onDwellActivate = onStopSpeaking,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1.35f)
+                        ) {
+                            Button(
+                                onClick = onStopSpeaking,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Stop,
+                                    contentDescription = "Στοπ",
+                                    modifier = Modifier.size(if (effectiveHeightDp >= 140) 30.dp else 24.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        GazeHoverDwellBox(
+                            targetId = "strip:speak",
+                            enabled = hasContent,
+                            isDestructive = false,
+                            isReducedMotion = isReducedMotion,
+                            cornerRadiusDp = 12.dp,
+                            onDwellActivate = onSpeak,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1.35f)
+                        ) {
+                            Button(
+                                onClick = onSpeak,
+                                enabled = hasContent,
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                    contentDescription = "Εκφώνηση",
+                                    modifier = Modifier.size(if (effectiveHeightDp >= 140) 30.dp else 24.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    GazeHoverDwellBox(
+                        targetId = "strip:backspace",
+                        enabled = hasContent,
+                        isDestructive = true,
+                        isReducedMotion = isReducedMotion,
+                        cornerRadiusDp = 12.dp,
+                        onDwellActivate = onBackspace,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    ) {
+                        HoldToClearBackspaceButton(
+                            enabled = hasContent,
+                            holdToClearDurationMs = holdToClearDurationMs,
+                            isReducedMotion = isReducedMotion,
+                            onBackspace = onBackspace,
+                            onClearAll = onClear,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+            } else {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -299,9 +422,9 @@ fun MessageStrip(
                     )
                 }
 
-                // On compact phones (<600dp), secondary controls live in the dedicated slim utility bar
-                // below Row 1 so the phrase area stays wide (75-80% width) and 4-5+ tokens stay readable.
-                if (!isCompactPhone) {
+                // On compact phones (<600dp) or 2-row Tall mode, secondary controls live in the dedicated utility bar
+                // so the phrase area stays wide (~80-90% width) and Trash stays safely away from Backspace.
+                if (!omitSecondaryControls) {
                     if (stripState.canUndoClear) {
                         GazeHoverDwellBox(
                             targetId = "strip:undo_clear",
@@ -436,6 +559,7 @@ fun MessageStrip(
                     }
                 }
             }
+            }
         }
     }
 }
@@ -453,7 +577,8 @@ private fun HoldToClearBackspaceButton(
     holdToClearDurationMs: Int,
     isReducedMotion: Boolean,
     onBackspace: () -> Unit,
-    onClearAll: () -> Unit
+    onClearAll: () -> Unit,
+    modifier: Modifier? = null
 ) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -481,8 +606,7 @@ private fun HoldToClearBackspaceButton(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = containerColor,
-        modifier = Modifier
-            .size(buttonSize)
+        modifier = (modifier ?: Modifier.size(buttonSize))
             .semantics(mergeDescendants = true) {
                 contentDescription = cdText
                 if (enabled) {
@@ -567,6 +691,8 @@ private fun StripWordChip(
     boardsetDir: File?,
     chipHeight: androidx.compose.ui.unit.Dp = 66.dp,
     isCompact: Boolean = false,
+    useStackedLayout: Boolean = false,
+    labelPosition: LabelPosition = LabelPosition.BELOW,
     onToggleSelect: () -> Unit,
     onRemove: () -> Unit
 ) {
@@ -579,6 +705,138 @@ private fun StripWordChip(
         isSelected -> BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary)
         isHighlighted -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    }
+    val labelColor = if (isHighlighted || isSelected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val hasSymbol = item.imagePath != null || item.symbolOverride != null
+
+    if (useStackedLayout) {
+        val heightVal = chipHeight.value
+        val iconSize = when {
+            heightVal >= 126f -> 84.dp
+            heightVal >= 90f -> 54.dp
+            else -> 38.dp
+        }
+        val fontSize = when {
+            !hasSymbol && heightVal >= 126f -> 19.sp
+            !hasSymbol && heightVal >= 90f -> 16.sp
+            !hasSymbol -> 14.5.sp
+            heightVal >= 126f -> 15.sp
+            heightVal >= 90f -> 13.sp
+            else -> 11.5.sp
+        }
+        val lineHeight = when {
+            heightVal >= 126f -> 19.sp
+            heightVal >= 90f -> 16.5.sp
+            else -> 14.5.sp
+        }
+        val minWidth = when {
+            heightVal >= 126f -> 94.dp
+            heightVal >= 90f -> 74.dp
+            else -> 62.dp
+        }
+        val maxWidth = when {
+            heightVal >= 126f -> 148.dp
+            heightVal >= 90f -> 116.dp
+            else -> 98.dp
+        }
+        val innerPadH = if (heightVal >= 126f) 10.dp else if (heightVal >= 90f) 8.dp else 7.dp
+        val innerPadV = if (heightVal >= 126f) 6.dp else if (heightVal >= 90f) 4.dp else 3.dp
+        val gapDp = if (heightVal >= 126f) 4.dp else if (heightVal >= 90f) 3.dp else 2.dp
+
+        Surface(
+            onClick = onToggleSelect,
+            shape = RoundedCornerShape(12.dp),
+            color = containerColor,
+            border = border,
+            modifier = Modifier
+                .height(chipHeight)
+                .widthIn(min = minWidth, max = maxWidth)
+        ) {
+            Box(modifier = Modifier.fillMaxHeight()) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(horizontal = innerPadH, vertical = innerPadV)
+                ) {
+                    val renderLabel: @Composable () -> Unit = {
+                        Text(
+                            text = item.label,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = fontSize,
+                                lineHeight = lineHeight,
+                                fontWeight = if (isHighlighted || isSelected) FontWeight.Bold else FontWeight.SemiBold
+                            ),
+                            color = labelColor,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    val renderSymbol: @Composable () -> Unit = {
+                        SymbolImage(
+                            imagePath = item.imagePath,
+                            contentDescription = null,
+                            boardsetDir = boardsetDir,
+                            isFolder = false,
+                            symbolOverride = item.symbolOverride,
+                            modifier = Modifier.size(iconSize)
+                        )
+                    }
+                    if (!hasSymbol) {
+                        renderLabel()
+                    } else if (labelPosition == LabelPosition.ABOVE) {
+                        renderLabel()
+                        Spacer(modifier = Modifier.height(gapDp))
+                        renderSymbol()
+                    } else {
+                        renderSymbol()
+                        Spacer(modifier = Modifier.height(gapDp))
+                        renderLabel()
+                    }
+                }
+
+                if (isSelected) {
+                    Surface(
+                        onClick = onRemove,
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(3.dp)
+                            .size(22.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.strip_remove_word_cd, item.label),
+                                tint = MaterialTheme.colorScheme.onError,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    val inlineIconSize = when {
+        chipHeight <= 42.dp -> 26.dp
+        chipHeight <= 52.dp -> 30.dp
+        chipHeight <= 60.dp -> 34.dp
+        else -> 42.dp
+    }
+    val inlineFontSize = when {
+        chipHeight <= 42.dp -> 14.5.sp
+        chipHeight <= 52.dp -> 15.5.sp
+        chipHeight <= 60.dp -> 16.sp
+        else -> 18.sp
     }
 
     Surface(
@@ -597,28 +855,24 @@ private fun StripWordChip(
                 bottom = if (isCompact) 3.dp else 6.dp
             )
         ) {
-            if (item.imagePath != null || item.symbolOverride != null) {
+            if (hasSymbol) {
                 SymbolImage(
                     imagePath = item.imagePath,
                     contentDescription = null,
                     boardsetDir = boardsetDir,
                     isFolder = false,
                     symbolOverride = item.symbolOverride,
-                    modifier = Modifier.size(if (isCompact) 28.dp else 40.dp)
+                    modifier = Modifier.size(inlineIconSize)
                 )
                 Spacer(modifier = Modifier.width(if (isCompact) 5.dp else 8.dp))
             }
             Text(
                 text = item.label,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = if (isCompact) 15.sp else 18.sp,
+                    fontSize = inlineFontSize,
                     fontWeight = if (isHighlighted || isSelected) FontWeight.Bold else FontWeight.SemiBold
                 ),
-                color = if (isHighlighted || isSelected) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
+                color = labelColor,
                 maxLines = 1
             )
             if (isSelected) {

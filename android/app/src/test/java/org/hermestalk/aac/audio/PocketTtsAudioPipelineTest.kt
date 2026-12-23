@@ -271,33 +271,35 @@ class PocketTtsAudioPipelineTest {
         assertEquals("female", gendersById["azelma"])
         assertTrue(PocketEnglishVoicePresets.labelFor(PocketEnglishVoicePresets.DEFAULT_VOICE_ID).contains("Female"))
 
-        // Pocket cache keys must differ from legacy unversioned, pocket_v2, pocket_v3, and pocket_v4 SHA-256 keys
+        // Pocket cache keys must differ from legacy unversioned and pocket_v2..v5 SHA-256 keys
         val baseCanonical = "${SpeechEngineId.POCKET_ENGLISH}|eponine|en|hello, i am ready to talk."
         val legacySha = sha256Hex(baseCanonical)
         val v2Sha = sha256Hex("pocket_v2:$baseCanonical")
         val v3Sha = sha256Hex("pocket_v3:$baseCanonical")
         val v4Sha = sha256Hex("pocket_v4:$baseCanonical")
-        val v5KeyEn = UtteranceAudioCache.buildCacheKey(
+        val v5Sha = sha256Hex("pocket_v5:$baseCanonical")
+        val v6KeyEn = UtteranceAudioCache.buildCacheKey(
             engineId = SpeechEngineId.POCKET_ENGLISH,
             voiceKey = "eponine",
             text = "Hello, I am ready to talk.",
             language = "en"
         )
-        assertNotEquals("Must invalidate legacy unversioned cache", legacySha, v5KeyEn)
-        assertNotEquals("Must invalidate stale pocket_v2 cache", v2Sha, v5KeyEn)
-        assertNotEquals("Must invalidate stale pocket_v3 cache", v3Sha, v5KeyEn)
-        assertNotEquals("Must invalidate stale pocket_v4 cache", v4Sha, v5KeyEn)
-        assertEquals(sha256Hex("pocket_v5:$baseCanonical"), v5KeyEn)
+        assertNotEquals("Must invalidate legacy unversioned cache", legacySha, v6KeyEn)
+        assertNotEquals("Must invalidate stale pocket_v2 cache", v2Sha, v6KeyEn)
+        assertNotEquals("Must invalidate stale pocket_v3 cache", v3Sha, v6KeyEn)
+        assertNotEquals("Must invalidate stale pocket_v4 cache", v4Sha, v6KeyEn)
+        assertNotEquals("Must invalidate stale pocket_v5 cache", v5Sha, v6KeyEn)
+        assertEquals(sha256Hex("pocket_v6:$baseCanonical"), v6KeyEn)
 
         val elCanonical = "${SpeechEngineId.POCKET_GREEK}|athina|el|θέλω νερό"
-        val v5KeyEl = UtteranceAudioCache.buildCacheKey(
+        val v6KeyEl = UtteranceAudioCache.buildCacheKey(
             engineId = SpeechEngineId.POCKET_GREEK,
             voiceKey = "athina",
             text = "Θέλω νερό",
             language = "el"
         )
-        assertNotEquals(sha256Hex("pocket_v4:$elCanonical"), v5KeyEl)
-        assertEquals(sha256Hex("pocket_v5:$elCanonical"), v5KeyEl)
+        assertNotEquals(sha256Hex("pocket_v5:$elCanonical"), v6KeyEl)
+        assertEquals(sha256Hex("pocket_v6:$elCanonical"), v6KeyEl)
     }
 
     @Test

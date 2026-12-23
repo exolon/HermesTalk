@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import org.hermestalk.aac.board.BoardDragRegion
 import org.hermestalk.aac.board.ExpressiveSoundEffect
 import org.hermestalk.aac.board.GridCellCoord
+import org.hermestalk.aac.board.MessageStripHeightPreset
 import org.hermestalk.aac.board.SystemMacroType
 import org.hermestalk.aac.board.TileActionType
 import org.hermestalk.aac.board.TileDragReorderMode
@@ -144,6 +145,9 @@ internal class MainActivityScreenBindings(
     val onSoftTapClickChange: (Boolean) -> Unit = viewModel::setSoftTapClickEnabled
     val onAutoReturnChange: (Boolean) -> Unit = viewModel::setAutoReturnEnabled
     val onModelingHaloChange: (Boolean) -> Unit = viewModel::setModelingHaloEnabled
+    val onMessageStripHeightPresetChange: (MessageStripHeightPreset) -> Unit = viewModel::setMessageStripHeightPreset
+    val onBigFolderBackTileChange: (Boolean) -> Unit = viewModel::setBigFolderBackTileEnabled
+    val onShowFolderHeaderBackPillWithBigTileChange: (Boolean) -> Unit = viewModel::setShowFolderHeaderBackPillWithBigTile
     val onThemeModeChange: (ThemeMode) -> Unit = viewModel::setThemeMode
     val onOledTrueBlackChange: (Boolean) -> Unit = viewModel::setOledTrueBlack
     val onApplyScreenFeel: (ThemeMode, Boolean) -> Unit = viewModel::applyScreenFeel
@@ -359,6 +363,9 @@ internal fun MainActivityCommunicatorHost(
         onSoftTapClickChange = bindings.onSoftTapClickChange,
         onAutoReturnChange = bindings.onAutoReturnChange,
         onModelingHaloChange = bindings.onModelingHaloChange,
+        onMessageStripHeightPresetChange = bindings.onMessageStripHeightPresetChange,
+        onBigFolderBackTileChange = bindings.onBigFolderBackTileChange,
+        onShowFolderHeaderBackPillWithBigTileChange = bindings.onShowFolderHeaderBackPillWithBigTileChange,
         onThemeModeChange = bindings.onThemeModeChange,
         onOledTrueBlackChange = bindings.onOledTrueBlackChange,
         onApplyScreenFeel = bindings.onApplyScreenFeel,

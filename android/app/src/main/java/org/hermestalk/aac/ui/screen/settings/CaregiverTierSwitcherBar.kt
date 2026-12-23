@@ -106,6 +106,13 @@ internal fun CaregiverTierSwitcherBar(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                Text(
+                    text = stringResource(R.string.tier_zero_side_effects_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 options.forEachIndexed { idx, (tier, labelRes) ->
@@ -127,6 +134,50 @@ internal fun CaregiverTierSwitcherBar(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Slim 1-line filter pill shown at the top of the 6 category sub-screens ONLY when
+ * settings are filtered below Experienced (`FIRST_TIME` or `SOME_EXPERIENCE`), avoiding
+ * repeated 3-button tier headers while offering 1-tap "Show all".
+ */
+@Composable
+internal fun CaregiverTierSlimFilterPill(
+    activeTier: CaregiverExperienceTier,
+    onShowAll: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tierShortRes = when (activeTier) {
+        CaregiverExperienceTier.FIRST_TIME -> R.string.tier_first_time_short
+        CaregiverExperienceTier.SOME_EXPERIENCE -> R.string.tier_some_experience_short
+        CaregiverExperienceTier.EXPERIENCED -> R.string.tier_experienced_short
+    }
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+        modifier = modifier.clickable(onClick = onShowAll)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Tune,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(15.dp)
+            )
+            Text(
+                text = stringResource(R.string.tier_filter_pill_label, stringResource(tierShortRes)),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

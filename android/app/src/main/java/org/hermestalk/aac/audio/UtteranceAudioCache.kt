@@ -131,7 +131,8 @@ class UtteranceAudioCache(
 
     companion object {
         const val DEFAULT_MAX_BYTES: Long = 75L * 1024L * 1024L
-        const val POCKET_CACHE_VERSION_PREFIX: String = "pocket_v5:"
+        const val POCKET_CACHE_VERSION_PREFIX: String = "pocket_v6:"
+        const val SUPERTONIC_CACHE_VERSION_PREFIX: String = "supertonic_v2:"
         private const val WAV_HEADER_BYTES = 44
         private val WHITESPACE_REGEX = Regex("\\s+")
         private val GREEK_LOCALE = Locale("el", "GR")
@@ -152,8 +153,8 @@ class UtteranceAudioCache(
 
         /**
          * Cache key excludes speech rate and pitch since those are applied at playback time.
-         * Pocket TTS keys carry a `pocket_v3:` prefix so stale pre-fix clipped/zero-padded entries
-         * cached on existing devices are bypassed and regenerated cleanly.
+         * Version prefixes (`pocket_v6:`, `supertonic_v2:`) ensure stale pre-fix or flat/ALL-CAPS
+         * cached clips on existing devices are bypassed and regenerated cleanly.
          */
         fun buildCacheKey(
             engineId: String,
@@ -162,10 +163,10 @@ class UtteranceAudioCache(
             language: String = SpeechLanguageRouter.LANG_GREEK
         ): String {
             val lang = SpeechLanguageRouter.normalizeLanguage(language)
-            val versionedEngine = if (SpeechEngineId.isPocket(engineId)) {
-                "$POCKET_CACHE_VERSION_PREFIX$engineId"
-            } else {
-                engineId
+            val versionedEngine = when {
+                SpeechEngineId.isPocket(engineId) -> "$POCKET_CACHE_VERSION_PREFIX$engineId"
+                engineId == SpeechEngineId.SUPERTONIC -> "$SUPERTONIC_CACHE_VERSION_PREFIX$engineId"
+                else -> engineId
             }
             val canonical = "$versionedEngine|${voiceKey.trim().lowercase(Locale.ROOT)}|$lang|${normalizeText(text, lang)}"
             val digest = MessageDigest.getInstance("SHA-256")

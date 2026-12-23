@@ -115,6 +115,8 @@ internal class KeyboardSessionHandler(
                     }
                 }
 
+                is KeyboardKey.Punctuation -> Unit
+
                 is KeyboardKey.Letter -> {
                     val resolvedChar = if (state.keyboardDraft.isTonosArmed) {
                         GreekKeyboardEngine.applyTonos(key.char)
@@ -130,6 +132,18 @@ internal class KeyboardSessionHandler(
                         )
                     }
                     keyAudioProvider.letterSpeechText(resolvedChar)?.let { ttsSpeaker.speakWord(it) }
+                }
+            }
+            return
+        }
+
+        if (key is KeyboardKey.Punctuation && state.keyboardDraft.draftWord.isBlank()) {
+            if (state.stripState.items.isNotEmpty()) {
+                uiState.update { current ->
+                    current.copy(
+                        keyboardDraft = current.keyboardDraft.copy(isTonosArmed = false),
+                        stripState = current.stripState.applyTrailingPunctuation(key.char)
+                    )
                 }
             }
             return
@@ -303,7 +317,7 @@ internal class KeyboardSessionHandler(
     }
 
     private fun recordPersonalWordUse(word: String) {
-        val clean = word.trim()
+        val clean = word.trim().trimEnd('.', '?', '!', ';', '…', '\u037E')
         if (clean.length < 2) return
         val updatedSnapshot = synchronized(personalFrequencies) {
             val next = (personalFrequencies[clean] ?: 0) + 1

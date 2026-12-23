@@ -11,6 +11,7 @@ import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.audio.VoicePackUiState
 import org.hermestalk.aac.board.GuidedPathwayState
+import org.hermestalk.aac.board.MessageStripHeightPreset
 import org.hermestalk.aac.board.SavedRoutineSnapshot
 import org.hermestalk.aac.board.TileActionType
 import org.hermestalk.aac.board.TileCountdownState
@@ -193,6 +194,9 @@ data class CaregiverRuntimeSettings(
     val keyboardSpeakWordOnSpace: Boolean = true,
     val keyboardUppercaseKeycaps: Boolean = true,
     val modelingHaloEnabled: Boolean = false,
+    val messageStripHeightPreset: MessageStripHeightPreset = MessageStripHeightPreset.STANDARD,
+    val bigFolderBackTileEnabled: Boolean = false,
+    val showFolderHeaderBackPillWithBigTile: Boolean = false,
     val touchActivationMode: TouchActivationMode = TouchActivationMode.ON_TAP,
     val touchHoldDurationMs: Int = TouchActivationMode.DEFAULT_HOLD_DURATION_MS,
     val requireCaregiverLock: Boolean = true,

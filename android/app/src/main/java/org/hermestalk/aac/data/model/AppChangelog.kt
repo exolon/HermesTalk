@@ -13,6 +13,12 @@ data class ChangelogEntry(
 object AppChangelog {
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "1.9.1",
+            buildNumber = 44,
+            date = "2026-12-23",
+            summaryRes = R.string.changelog_v191
+        ),
+        ChangelogEntry(
             version = "1.9.0",
             buildNumber = 43,
             date = "2026-12-23",

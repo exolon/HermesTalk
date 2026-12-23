@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.R
+import org.hermestalk.aac.ui.state.SettingCardId
 import org.hermestalk.aac.update.AppUpdateState
 import org.hermestalk.aac.update.AppUpdateUiStatus
 
@@ -130,12 +131,16 @@ fun CreditsLicensesTab(
                     }
                 },
                 {
-                    AppUpdatesCard(
-                        appUpdateState = appUpdateState,
-                        onCheckForUpdates = onCheckForUpdates,
-                        onStartUpdateDownload = onStartUpdateDownload,
-                        onCompleteAppUpdate = onCompleteAppUpdate
-                    )
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier.settingsFocusTarget(SettingCardId.APP_UPDATES)
+                    ) {
+                        AppUpdatesCard(
+                            appUpdateState = appUpdateState,
+                            onCheckForUpdates = onCheckForUpdates,
+                            onStartUpdateDownload = onStartUpdateDownload,
+                            onCompleteAppUpdate = onCompleteAppUpdate
+                        )
+                    }
                 }
             )
         )
@@ -146,8 +151,20 @@ fun CreditsLicensesTab(
             subtitle = stringResource(R.string.settings_section_credits_team_sub),
             sectionIcon = Icons.Rounded.Groups,
             items = listOf(
-                { ContributorsCreditCard() },
-                { QuokkaAuditCreditCard(onOpenExternalUrl = onOpenExternalUrl) }
+                {
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier.settingsFocusTarget(SettingCardId.CONTRIBUTORS_TEAM)
+                    ) {
+                        ContributorsCreditCard()
+                    }
+                },
+                {
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier.settingsFocusTarget(SettingCardId.QUOKKA_AUDIT)
+                    ) {
+                        QuokkaAuditCreditCard(onOpenExternalUrl = onOpenExternalUrl)
+                    }
+                }
             )
         )
 

@@ -125,6 +125,7 @@ fun VoicesSpeechTab(
     val visibleEngineId = VoiceEngineTabPolicy.resolveVisiblePanel(viewedEngineId, activeEngineId)
     val activeTier = CaregiverExperienceTier.fromPersisted(caregiverPreset)
     val showFolderSounds = CaregiverTierPolicy.isVisibleInTier(SettingCardId.FOLDER_NAV_SOUND, activeTier)
+    val showAudioCache = CaregiverTierPolicy.isVisibleInTier(SettingCardId.AUDIO_CACHE, activeTier)
     val showSmartGreekGrammar = CaregiverTierPolicy.isVisibleInTier(SettingCardId.SMART_GREEK_GRAMMAR, activeTier)
     val showLongPressWordForms = CaregiverTierPolicy.isVisibleInTier(SettingCardId.LONG_PRESS_WORD_FORMS, activeTier)
     val showDeviceAlerts = CaregiverTierPolicy.isVisibleInTier(SettingCardId.DEVICE_ALERTS, activeTier)
@@ -142,7 +143,8 @@ fun VoicesSpeechTab(
         // 1. Voice Engine & Packs Card (T15 single-engine panel preserved)
         SettingsSectionCard(
             title = stringResource(R.string.settings_card_voice_engine),
-            isFirstSection = true
+            isFirstSection = true,
+            modifier = Modifier.settingsFocusTarget(SettingCardId.SPEECH_ENGINE, cornerRadius = 16.dp)
         ) {
             SpeechEngineSelectorCard(
                 activeEngineId = activeEngineId,
@@ -263,19 +265,28 @@ fun VoicesSpeechTab(
                     testButtonLabel = stringResource(R.string.action_test_english_voice)
                 )
             }
+            SettingsRowDivider()
+            SettingsHelperNoteRow(
+                text = stringResource(R.string.voice_custom_pronunciation_note),
+                modifier = Modifier.settingsFocusTarget(SettingCardId.PRONUNCIATION_CUSTOM_SPEECH)
+            )
         }
 
         // 2. Speech Tuning Card
         SettingsSectionCard(
             title = stringResource(R.string.settings_card_speech_tuning)
         ) {
-            SpeechRatePitchSettingsCard(
-                speechRate = speechRate,
-                speechPitch = speechPitch,
-                onSpeechRateChange = onSpeechRateChange,
-                onSpeechPitchChange = onSpeechPitchChange,
-                onResetSpeechTuning = onResetSpeechTuning
-            )
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.settingsFocusTarget(SettingCardId.SPEECH_RATE_PITCH)
+            ) {
+                SpeechRatePitchSettingsCard(
+                    speechRate = speechRate,
+                    speechPitch = speechPitch,
+                    onSpeechRateChange = onSpeechRateChange,
+                    onSpeechPitchChange = onSpeechPitchChange,
+                    onResetSpeechTuning = onResetSpeechTuning
+                )
+            }
         }
 
         // 2b. Greek Grammar & Word Forms Card (Tier 2: Smart Greek Grammar; Tier 3: + Long-Press Word Forms)
@@ -285,20 +296,26 @@ fun VoicesSpeechTab(
                 title = stringResource(R.string.settings_card_greek_grammar)
             ) {
                 if (showSmartGreekGrammar) {
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.voice_smart_greek_grammar_title),
-                        subtitle = stringResource(R.string.voice_smart_greek_grammar_desc),
-                        checked = smartGreekGrammarEnabled,
-                        onCheckedChange = onSmartGreekGrammarChange
-                    )
-                    Text(
-                        text = stringResource(R.string.voice_smart_greek_grammar_tip),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-                    )
+                            .settingsFocusTarget(SettingCardId.SMART_GREEK_GRAMMAR)
+                    ) {
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.voice_smart_greek_grammar_title),
+                            subtitle = stringResource(R.string.voice_smart_greek_grammar_desc),
+                            checked = smartGreekGrammarEnabled,
+                            onCheckedChange = onSmartGreekGrammarChange
+                        )
+                        Text(
+                            text = stringResource(R.string.voice_smart_greek_grammar_tip),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                        )
+                    }
                 }
                 if (showLongPressWordForms) {
                     if (showSmartGreekGrammar) SettingsRowDivider()
@@ -310,13 +327,14 @@ fun VoicesSpeechTab(
                             stringResource(R.string.voice_long_press_word_forms_desc)
                         },
                         checked = longPressWordFormsEnabled,
-                        onCheckedChange = onLongPressWordFormsChange
+                        onCheckedChange = onLongPressWordFormsChange,
+                        modifier = Modifier.settingsFocusTarget(SettingCardId.LONG_PRESS_WORD_FORMS)
                     )
                 }
             }
         }
 
-        // 3. Sounds & Alerts Card (Tier 2: Folder Sound & Pronunciation note; Tier 3: + Device Alerts)
+        // 3. Sounds & Alerts Card (Tier 2: Folder Sound; Tier 3: + Device Alerts)
         if (showFolderSounds || showDeviceAlerts) {
             SettingsSectionCard(
                 title = stringResource(R.string.settings_card_sounds_alerts)
@@ -326,7 +344,8 @@ fun VoicesSpeechTab(
                         title = stringResource(R.string.voice_folder_nav_sound_title),
                         subtitle = stringResource(R.string.voice_folder_nav_sound_desc),
                         checked = folderNavSoundEnabled,
-                        onCheckedChange = onFolderNavSoundChange
+                        onCheckedChange = onFolderNavSoundChange,
+                        modifier = Modifier.settingsFocusTarget(SettingCardId.FOLDER_NAV_SOUND)
                     )
                 }
                 if (showDeviceAlerts) {
@@ -335,19 +354,30 @@ fun VoicesSpeechTab(
                         title = stringResource(R.string.board_device_alerts_title),
                         subtitle = stringResource(R.string.board_device_alerts_desc),
                         checked = deviceAlertsEnabled,
-                        onCheckedChange = onDeviceAlertsEnabledChange
-                    )
-                }
-                if (showFolderSounds) {
-                    SettingsRowDivider()
-                    SettingsHelperNoteRow(
-                        text = stringResource(R.string.voice_custom_pronunciation_note)
+                        onCheckedChange = onDeviceAlertsEnabledChange,
+                        modifier = Modifier.settingsFocusTarget(SettingCardId.DEVICE_ALERTS)
                     )
                 }
             }
         }
 
-        // 4. Tier 3 (Experienced / Pro): Dual-Channel Audio Preview & Audio Cache
+        // 3b. Audio Cache Card (Tier 2+: split out of Advanced so non-advanced caregivers can find it)
+        if (showAudioCache) {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_card_audio_cache)
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.AUDIO_CACHE)
+                ) {
+                    AudioCacheSettingsCard(
+                        cacheSizeBytes = cacheSizeBytes,
+                        onClearAudioCache = onClearAudioCache
+                    )
+                }
+            }
+        }
+
+        // 4. Tier 3 (Experienced / Pro): Dual-Channel Audio Preview
         if (showAdvancedAudio) {
             val context = LocalContext.current
             val headsetConnected = remember(dualChannelAudioPreviewEnabled) {
@@ -355,7 +385,8 @@ fun VoicesSpeechTab(
             }
             AdvancedSectionAccordion(
                 title = stringResource(R.string.settings_adv_audio_title),
-                initiallyExpanded = expandAdvancedByDefault
+                initiallyExpanded = expandAdvancedByDefault,
+                associatedCardIds = setOf(SettingCardId.DUAL_CHANNEL_AUDIO_PREVIEW)
             ) {
                 SettingsSwitchRow(
                     title = stringResource(R.string.voice_dual_channel_title),
@@ -370,12 +401,8 @@ fun VoicesSpeechTab(
                         stringResource(R.string.voice_dual_channel_desc)
                     },
                     checked = dualChannelAudioPreviewEnabled,
-                    onCheckedChange = onDualChannelAudioPreviewChange
-                )
-                SettingsRowDivider()
-                AudioCacheSettingsCard(
-                    cacheSizeBytes = cacheSizeBytes,
-                    onClearAudioCache = onClearAudioCache
+                    onCheckedChange = onDualChannelAudioPreviewChange,
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.DUAL_CHANNEL_AUDIO_PREVIEW)
                 )
             }
         }

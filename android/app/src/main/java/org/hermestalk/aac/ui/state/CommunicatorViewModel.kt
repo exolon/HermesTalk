@@ -27,6 +27,7 @@ import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SupertonicSpeakerPresets
 import org.hermestalk.aac.audio.TtsSpeaker
 import org.hermestalk.aac.audio.VoicePackStatus
+import org.hermestalk.aac.audio.WhQuestionIntonation
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.UserProfile
@@ -63,6 +64,7 @@ import org.hermestalk.aac.board.BoardWordFinder
 import org.hermestalk.aac.board.CommunicatorLayoutPolicy
 import org.hermestalk.aac.board.ExpressiveSoundEffect
 import org.hermestalk.aac.board.GridCellCoord
+import org.hermestalk.aac.board.MessageStripHeightPreset
 import org.hermestalk.aac.board.SystemMacroFormatter
 import org.hermestalk.aac.board.SystemMacroType
 import org.hermestalk.aac.board.TileActionType
@@ -365,6 +367,9 @@ class CommunicatorViewModel(
                         keyboardSpeakWordOnSpace = loaded.profile.keyboardSpeakWordOnSpace,
                         keyboardUppercaseKeycaps = loaded.profile.keyboardUppercaseKeycaps,
                         modelingHaloEnabled = loaded.profile.modelingHaloEnabled,
+                        messageStripHeightPreset = MessageStripHeightPreset.fromPersisted(loaded.profile.messageStripHeightPreset),
+                        bigFolderBackTileEnabled = loaded.profile.bigFolderBackTileEnabled,
+                        showFolderHeaderBackPillWithBigTile = loaded.profile.showFolderHeaderBackPillWithBigTile,
                         touchActivationMode = touchMode,
                         touchHoldDurationMs = touchHoldMs,
                         requireCaregiverLock = initialLockState.requireCaregiverLock,
@@ -489,7 +494,11 @@ class CommunicatorViewModel(
         val imagePath = button.imageId?.let { id ->
             sourceBoard.images.firstOrNull { it.id == id }?.path ?: boardset.manifest.paths.images[id]
         }
-        val tileOverride = state.tileSymbolOverrides[TileSymbolOverrideStore.keyFor(sourceBoard.id, button.id)]
+        val tileOverride = TileSymbolOverrideStore.resolveSymbolOverride(
+            button = button,
+            boardId = sourceBoard.id,
+            overrides = state.tileSymbolOverrides
+        )
         val soundPath = TileAudioBoardBinder.resolveSoundPath(sourceBoard, boardset.manifest, button)
         val effectiveSpoken = button.spokenText
         val effectiveLabel = button.label
@@ -568,7 +577,11 @@ class CommunicatorViewModel(
         val imagePath = button.imageId?.let { id ->
             sourceBoard.images.firstOrNull { it.id == id }?.path ?: boardset.manifest.paths.images[id]
         }
-        val tileOverride = state.tileSymbolOverrides[TileSymbolOverrideStore.keyFor(sourceBoard.id, button.id)]
+        val tileOverride = TileSymbolOverrideStore.resolveSymbolOverride(
+            button = button,
+            boardId = sourceBoard.id,
+            overrides = state.tileSymbolOverrides
+        )
         val item = StripItem(
             buttonId = button.id,
             label = cleanForm,
@@ -1321,6 +1334,7 @@ class CommunicatorViewModel(
 
     private fun speakInflectedItems(items: List<StripItem>) {
         val inflected = inflectStripItems(items)
+        val whIntonationEnabled = _uiState.value.settings.smartGreekGrammarEnabled
         val phraseForHistory = inflected.spokenText.ifBlank { items.joinToString(" ") { it.vocalization } }
         val structuredTokens = items.mapIndexed { idx, item ->
             SpokenToken(
@@ -1332,10 +1346,14 @@ class CommunicatorViewModel(
         recordSpokenPhraseToHistory(phraseForHistory, structuredTokens)
         if (!MixedSpeechSequencer.hasCustomAudio(items)) {
             activeSpokenTokenToTileMap = inflected.tokenToSourceTileIndex
-            ttsSpeaker.speakSequence(inflected.spokenTokens)
+            val spokenTokens = WhQuestionIntonation.applyToSpokenTokens(
+                tokens = inflected.spokenTokens,
+                enabled = whIntonationEnabled
+            )
+            ttsSpeaker.speakSequence(spokenTokens)
         } else {
             activeSpokenTokenToTileMap = items.indices.toList()
-            val adaptedItems = items.mapIndexed { idx, item ->
+            val rawAdapted = items.mapIndexed { idx, item ->
                 if (!item.soundPath.isNullOrBlank()) {
                     item
                 } else {
@@ -1344,6 +1362,19 @@ class CommunicatorViewModel(
                             ?: item.vocalization
                     )
                 }
+            }
+            val lastIdx = rawAdapted.lastIndex
+            val adaptedItems = if (whIntonationEnabled &&
+                lastIdx >= 0 &&
+                rawAdapted[lastIdx].soundPath.isNullOrBlank() &&
+                !WhQuestionIntonation.hasExplicitTerminalPunctuation(rawAdapted[lastIdx].vocalization) &&
+                WhQuestionIntonation.isWhQuestionPhrase(rawAdapted.map { it.vocalization })
+            ) {
+                rawAdapted.mapIndexed { idx, item ->
+                    if (idx == lastIdx) item.copy(vocalization = "${item.vocalization.trimEnd()}?") else item
+                }
+            } else {
+                rawAdapted
             }
             ttsSpeaker.speakMixedSequence(adaptedItems)
         }
@@ -1372,7 +1403,21 @@ class CommunicatorViewModel(
             )
         }
         recordSpokenPhraseToHistory(entry.text, tokens)
-        ttsSpeaker.speakMixedSequence(loadedItems)
+        val whIntonationEnabled = _uiState.value.settings.smartGreekGrammarEnabled
+        val lastIdx = loadedItems.lastIndex
+        val spokenItems = if (whIntonationEnabled &&
+            lastIdx >= 0 &&
+            loadedItems[lastIdx].soundPath.isNullOrBlank() &&
+            !WhQuestionIntonation.hasExplicitTerminalPunctuation(loadedItems[lastIdx].vocalization) &&
+            WhQuestionIntonation.isWhQuestionPhrase(loadedItems.map { it.vocalization })
+        ) {
+            loadedItems.mapIndexed { idx, item ->
+                if (idx == lastIdx) item.copy(vocalization = "${item.vocalization.trimEnd()}?") else item
+            }
+        } else {
+            loadedItems
+        }
+        ttsSpeaker.speakMixedSequence(spokenItems)
     }
     fun speakAndLoadHistoryPhrase(phraseText: String) {
         val clean = phraseText.trim()
@@ -1419,7 +1464,11 @@ class CommunicatorViewModel(
         if (!soundPath.isNullOrBlank()) {
             ttsSpeaker.playAudioClip(soundPath, spokenText, PlaybackPurpose.TILE_TAP_PREVIEW)
         } else {
-            ttsSpeaker.speakWord(spokenText, PlaybackPurpose.TILE_TAP_PREVIEW)
+            val formatted = WhQuestionIntonation.applyToSpokenWord(
+                text = spokenText,
+                enabled = _uiState.value.settings.smartGreekGrammarEnabled
+            )
+            ttsSpeaker.speakWord(formatted, PlaybackPurpose.TILE_TAP_PREVIEW)
         }
     }
     fun stopSpeaking() = ttsSpeaker.stop()
@@ -1554,6 +1603,10 @@ class CommunicatorViewModel(
     fun setKeyboardSpeakWordOnSpace(enabled: Boolean) = settingsHandler.setKeyboardSpeakWordOnSpace(enabled)
     fun setKeyboardUppercaseKeycaps(enabled: Boolean) = settingsHandler.setKeyboardUppercaseKeycaps(enabled)
     fun setModelingHaloEnabled(enabled: Boolean) = settingsHandler.setModelingHaloEnabled(enabled)
+    fun setMessageStripHeightPreset(preset: MessageStripHeightPreset) = settingsHandler.setMessageStripHeightPreset(preset)
+    fun setBigFolderBackTileEnabled(enabled: Boolean) = settingsHandler.setBigFolderBackTileEnabled(enabled)
+    fun setShowFolderHeaderBackPillWithBigTile(enabled: Boolean) =
+        settingsHandler.setShowFolderHeaderBackPillWithBigTile(enabled)
     fun setShowStripShareButton(enabled: Boolean) = settingsHandler.setShowStripShareButton(enabled)
     fun setDeviceAlertsEnabled(enabled: Boolean) = settingsHandler.setDeviceAlertsEnabled(enabled)
     fun setKeyguardFixedGeometry(enabled: Boolean) = settingsHandler.setKeyguardFixedGeometry(enabled)

@@ -1,8 +1,10 @@
 package org.hermestalk.aac.audio
 
+import android.util.Log
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import kotlinx.coroutines.CancellationException
+import org.hermestalk.aac.BuildConfig
 import java.io.File
 
 /**
@@ -54,6 +56,9 @@ internal class SherpaJniModelHolder(
             if (isSuperseded()) return null
             val normalizedPrompt = PocketTextNormalizer.normalizeForPack(text, packId, language)
             if (normalizedPrompt.isEmpty()) return null
+            if (BuildConfig.DEBUG) {
+                Log.d("HermesTtsF93", "pack=$packId lang=$language prompt=\"$normalizedPrompt\"")
+            }
 
             val tts = ensureModelLoaded(packId) ?: return null
             if (isSuperseded()) return null

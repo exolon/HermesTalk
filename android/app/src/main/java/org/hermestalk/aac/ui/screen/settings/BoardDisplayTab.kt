@@ -54,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -61,6 +62,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.R
+import org.hermestalk.aac.board.FolderNavigationPolicy
+import org.hermestalk.aac.board.MessageStripHeightPreset
 import org.hermestalk.aac.board.RoutineSwitcherPolicy
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
@@ -104,6 +107,10 @@ fun BoardsVocabularyTab(
     onScrollSensitivityChange: (ScrollSensitivity) -> Unit,
     onAutoReturnChange: (Boolean) -> Unit,
     onModelingHaloChange: (Boolean) -> Unit,
+    onMessageStripHeightPresetChange: (MessageStripHeightPreset) -> Unit = {},
+    onBigFolderBackTileChange: (Boolean) -> Unit = {},
+    onShowFolderHeaderBackPillWithBigTileChange: (Boolean) -> Unit = {},
+    onShowStripShareButtonChange: (Boolean) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
     onApplyScreenFeel: (ThemeMode, Boolean) -> Unit,
@@ -133,19 +140,21 @@ fun BoardsVocabularyTab(
                 valueSubtitle = stringResource(R.string.boards_nav_active, activeBoardName),
                 hintSubtitle = stringResource(R.string.boards_nav_hint),
                 icon = Icons.Rounded.Dashboard,
-                onClick = onOpenBoardsManager
+                onClick = onOpenBoardsManager,
+                modifier = Modifier.settingsFocusTarget(SettingCardId.ROUTINE_SWITCHER, SettingCardId.STARTER_BOARDSET)
             )
             SettingsRowDivider()
             SettingsNavRow(
                 title = stringResource(R.string.routine_save_current_title),
                 valueSubtitle = if (savedRoutinesCount > 0) {
-                    stringResource(R.string.routine_saved_count, savedRoutinesCount)
+                    pluralStringResource(R.plurals.routine_saved_count, savedRoutinesCount, savedRoutinesCount)
                 } else {
                     null
                 },
                 hintSubtitle = stringResource(R.string.routine_save_card_desc),
                 icon = Icons.Rounded.BookmarkAdd,
-                onClick = { if (!isBackupBusy) showSaveRoutineDialog = true }
+                onClick = { if (!isBackupBusy) showSaveRoutineDialog = true },
+                modifier = Modifier.settingsFocusTarget(SettingCardId.SAVE_CUSTOM_ROUTINE)
             )
             if (showSymbolLibraries) {
                 SettingsRowDivider()
@@ -154,22 +163,27 @@ fun BoardsVocabularyTab(
                     valueSubtitle = stringResource(R.string.symbols_nav_installed_count, installedPackCount),
                     hintSubtitle = stringResource(R.string.symbols_nav_hint),
                     icon = Icons.Rounded.Collections,
-                    onClick = onOpenSymbolLibraries
+                    onClick = onOpenSymbolLibraries,
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.SYMBOL_LIBRARIES)
                 )
             }
         }
 
-        // 2. Layout & Screen Feel Card
+        // 2. Appearance & Grid Card (F91, F92, Appearance, Tile Label Position, Modeling Halo, Strip Share)
         SettingsSectionCard(
-            title = stringResource(R.string.settings_card_layout_theme)
+            title = stringResource(R.string.settings_card_appearance_grid)
         ) {
-            AppearanceThemeSettingsCard(
-                themeMode = settings.themeMode,
-                oledTrueBlack = settings.oledTrueBlack,
-                onThemeModeChange = onThemeModeChange,
-                onOledTrueBlackChange = onOledTrueBlackChange,
-                onApplyScreenFeel = onApplyScreenFeel
-            )
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.settingsFocusTarget(SettingCardId.APPEARANCE_THEME, SettingCardId.OLED_TRUE_BLACK)
+            ) {
+                AppearanceThemeSettingsCard(
+                    themeMode = settings.themeMode,
+                    oledTrueBlack = settings.oledTrueBlack,
+                    onThemeModeChange = onThemeModeChange,
+                    onOledTrueBlackChange = onOledTrueBlackChange,
+                    onApplyScreenFeel = onApplyScreenFeel
+                )
+            }
             if (showTier2Layout) {
                 SettingsRowDivider()
                 SettingsSegmentedRow(
@@ -180,35 +194,90 @@ fun BoardsVocabularyTab(
                     ),
                     onOptionSelected = { idx ->
                         onLabelPositionChange(if (idx == 0) LabelPosition.BELOW else LabelPosition.ABOVE)
-                    }
-                )
-                SettingsRowDivider()
-                GridPagingModeSettingsRow(
-                    pagingMode = settings.pagingMode,
-                    onPagingModeChange = onPagingModeChange
-                )
-                if (settings.pagingMode != PagingMode.OFF_LOCKED_PAGE_1) {
-                    SettingsRowDivider()
-                    ScrollSensitivitySettingsRow(
-                        sensitivity = settings.scrollSensitivity,
-                        onSensitivityChange = onScrollSensitivityChange
-                    )
-                }
-                SettingsRowDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.board_auto_return_title),
-                    subtitle = stringResource(R.string.board_auto_return_desc),
-                    checked = settings.autoReturnEnabled,
-                    onCheckedChange = onAutoReturnChange
+                    },
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.LABEL_POSITION)
                 )
                 SettingsRowDivider()
                 SettingsSwitchRow(
                     title = stringResource(R.string.board_modeling_halo_title),
                     subtitle = stringResource(R.string.board_modeling_halo_desc),
                     checked = settings.modelingHaloEnabled,
-                    onCheckedChange = onModelingHaloChange
+                    onCheckedChange = onModelingHaloChange,
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.MODELING_HALO)
                 )
+            }
+            SettingsRowDivider()
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.settingsFocusTarget(SettingCardId.MESSAGE_STRIP_HEIGHT)
+            ) {
+                MessageStripHeightSettingsRow(
+                    preset = settings.messageStripHeightPreset,
+                    keyguardFixedGeometry = settings.keyguardFixedGeometry,
+                    onPresetChange = onMessageStripHeightPresetChange
+                )
+            }
+            SettingsRowDivider()
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.settingsFocusTarget(SettingCardId.FOLDER_BACK_NAVIGATION)
+            ) {
+                FolderBackNavigationSettingsRow(
+                    bigFolderBackTileEnabled = settings.bigFolderBackTileEnabled,
+                    showHeaderBackPillWithBigTile = settings.showFolderHeaderBackPillWithBigTile,
+                    keyguardFixedGeometry = settings.keyguardFixedGeometry,
+                    onBigFolderBackTileChange = onBigFolderBackTileChange,
+                    onShowHeaderBackPillWithBigTileChange = onShowFolderHeaderBackPillWithBigTileChange
+                )
+            }
+            if (showTier2Layout) {
                 SettingsRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.board_strip_share_title),
+                    subtitle = stringResource(R.string.board_strip_share_desc),
+                    checked = settings.showStripShareButton,
+                    onCheckedChange = onShowStripShareButtonChange,
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.SHOW_STRIP_SHARE)
+                )
+            }
+        }
+
+        // 3. Navigation Card (Tier 2+)
+        if (showTier2Layout) {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_card_navigation)
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.GRID_NAVIGATION)
+                ) {
+                    GridPagingModeSettingsRow(
+                        pagingMode = settings.pagingMode,
+                        onPagingModeChange = onPagingModeChange
+                    )
+                }
+                if (settings.pagingMode != PagingMode.OFF_LOCKED_PAGE_1) {
+                    SettingsRowDivider()
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier.settingsFocusTarget(SettingCardId.SCROLL_SENSITIVITY)
+                    ) {
+                        ScrollSensitivitySettingsRow(
+                            sensitivity = settings.scrollSensitivity,
+                            onSensitivityChange = onScrollSensitivityChange
+                        )
+                    }
+                }
+                SettingsRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.board_auto_return_title),
+                    subtitle = stringResource(R.string.board_auto_return_desc),
+                    checked = settings.autoReturnEnabled,
+                    onCheckedChange = onAutoReturnChange,
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.AUTO_RETURN)
+                )
+            }
+
+            // 4. Keyboard Card (Tier 2+)
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_card_keyboard)
+            ) {
                 SettingsSegmentedRow(
                     title = stringResource(R.string.board_keyboard_layout_title),
                     options = listOf(
@@ -217,7 +286,8 @@ fun BoardsVocabularyTab(
                     ),
                     onOptionSelected = { idx ->
                         onKeyboardLayoutChange(if (idx == 0) GreekKeyboardLayout.QWERTY else GreekKeyboardLayout.ABC)
-                    }
+                    },
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.KEYBOARD_LAYOUT)
                 )
                 SettingsRowDivider()
                 SettingsSegmentedRow(
@@ -228,36 +298,41 @@ fun BoardsVocabularyTab(
                     ),
                     onOptionSelected = { idx ->
                         onKeyboardModeChange(if (idx == 0) GreekKeyboardMode.TYPING else GreekKeyboardMode.LEARNING)
-                    }
-                )
-                SettingsRowDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.board_keyboard_speak_space_title),
-                    subtitle = stringResource(R.string.board_keyboard_speak_space_desc),
-                    checked = settings.keyboardSpeakWordOnSpace,
-                    onCheckedChange = onKeyboardSpeakOnSpaceChange
+                    },
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.KEYBOARD_MODE)
                 )
                 SettingsRowDivider()
                 SettingsSwitchRow(
                     title = stringResource(R.string.board_keyboard_uppercase_title),
                     subtitle = stringResource(R.string.board_keyboard_uppercase_desc),
                     checked = settings.keyboardUppercaseKeycaps,
-                    onCheckedChange = onKeyboardUppercaseKeycapsChange
+                    onCheckedChange = onKeyboardUppercaseKeycapsChange,
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.KEYBOARD_UPPERCASE)
+                )
+                SettingsRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.board_keyboard_speak_space_title),
+                    subtitle = stringResource(R.string.board_keyboard_speak_space_desc),
+                    checked = settings.keyboardSpeakWordOnSpace,
+                    onCheckedChange = onKeyboardSpeakOnSpaceChange,
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.KEYBOARD_SPEAK_SPACE)
                 )
             }
         }
 
-        // 3. Tier 3 (Experienced / Pro): Keyguard-Ready Fixed Geometry
+        // 5. Tier 3 (Experienced / Pro): Keyguard-Ready Fixed Geometry (no echoed header title)
         if (showKeyguard) {
             AdvancedSectionAccordion(
                 title = stringResource(R.string.settings_adv_keyguard_title),
-                initiallyExpanded = expandAdvancedByDefault
+                initiallyExpanded = expandAdvancedByDefault,
+                associatedCardIds = setOf(SettingCardId.KEYGUARD_FIXED_GEOMETRY)
             ) {
                 SettingsSwitchRow(
-                    title = stringResource(R.string.board_keyguard_fixed_title),
+                    title = stringResource(R.string.board_keyguard_enable_toggle),
                     subtitle = stringResource(R.string.board_keyguard_fixed_desc),
                     checked = settings.keyguardFixedGeometry,
-                    onCheckedChange = onKeyguardFixedGeometryChange
+                    onCheckedChange = onKeyguardFixedGeometryChange,
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.KEYGUARD_FIXED_GEOMETRY)
                 )
             }
         }
@@ -407,7 +482,7 @@ internal fun SaveCustomRoutineSettingsCard(
 ) {
     var showDialog by remember { mutableStateOf(false) }
     val desc = if (savedRoutinesCount > 0) {
-        "${stringResource(R.string.routine_save_card_desc)} (${stringResource(R.string.routine_saved_count, savedRoutinesCount)})"
+        "${stringResource(R.string.routine_save_card_desc)} (${pluralStringResource(R.plurals.routine_saved_count, savedRoutinesCount, savedRoutinesCount)})"
     } else {
         stringResource(R.string.routine_save_card_desc)
     }
@@ -674,36 +749,176 @@ internal fun AppearanceThemeSettingsCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        // Intentional 2-row grouping (Auto + Light options on Row 1, Dark options on Row 2) to avoid orphan chips
+        Column(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            FilterChip(
-                selected = themeMode == ThemeMode.AUTO,
-                onClick = { onApplyScreenFeel(ThemeMode.AUTO, oledTrueBlack) },
-                label = { Text(stringResource(R.string.board_theme_auto)) }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                FilterChip(
+                    selected = themeMode == ThemeMode.AUTO,
+                    onClick = { onApplyScreenFeel(ThemeMode.AUTO, oledTrueBlack) },
+                    label = { Text(stringResource(R.string.board_theme_auto)) }
+                )
+                FilterChip(
+                    selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.CRISP_WHITE,
+                    onClick = { onApplyScreenFeel(ThemeMode.LIGHT, false) },
+                    label = { Text(stringResource(R.string.board_theme_crisp_white)) }
+                )
+                FilterChip(
+                    selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.SOFT_OFF_WHITE,
+                    onClick = { onApplyScreenFeel(ThemeMode.SOFT_LIGHT, false) },
+                    label = { Text(stringResource(R.string.board_theme_soft_off_white)) }
+                )
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                FilterChip(
+                    selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.DARK,
+                    onClick = { onApplyScreenFeel(ThemeMode.DARK, false) },
+                    label = { Text(stringResource(R.string.board_theme_dark)) }
+                )
+                FilterChip(
+                    selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.OLED_BLACK,
+                    onClick = { onApplyScreenFeel(ThemeMode.DARK, true) },
+                    label = { Text(stringResource(R.string.board_theme_oled_short)) }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MessageStripHeightSettingsRow(
+    preset: MessageStripHeightPreset,
+    keyguardFixedGeometry: Boolean,
+    onPresetChange: (MessageStripHeightPreset) -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Text(
+            text = stringResource(R.string.board_strip_height_title),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(R.string.board_strip_height_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        val options = listOf(
+            MessageStripHeightPreset.COMPACT to R.string.board_strip_height_compact,
+            MessageStripHeightPreset.STANDARD to R.string.board_strip_height_standard,
+            MessageStripHeightPreset.TALL to R.string.board_strip_height_tall
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            options.forEachIndexed { idx, (option, labelRes) ->
+                SegmentedButton(
+                    selected = preset == option,
+                    onClick = { onPresetChange(option) },
+                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                    icon = {}
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        if (MessageStripHeightPreset.shouldWarnKeyguardShift(keyguardFixedGeometry)) {
+            Text(
+                text = stringResource(R.string.board_strip_height_keyguard_warning),
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.error
             )
-            FilterChip(
-                selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.CRISP_WHITE,
-                onClick = { onApplyScreenFeel(ThemeMode.LIGHT, false) },
-                label = { Text(stringResource(R.string.board_theme_crisp_white)) }
+        }
+    }
+}
+
+@Composable
+internal fun FolderBackNavigationSettingsRow(
+    bigFolderBackTileEnabled: Boolean,
+    showHeaderBackPillWithBigTile: Boolean,
+    keyguardFixedGeometry: Boolean,
+    onBigFolderBackTileChange: (Boolean) -> Unit,
+    onShowHeaderBackPillWithBigTileChange: (Boolean) -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = stringResource(R.string.board_folder_back_tile_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.board_folder_back_tile_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = bigFolderBackTileEnabled,
+                onCheckedChange = onBigFolderBackTileChange
             )
-            FilterChip(
-                selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.SOFT_OFF_WHITE,
-                onClick = { onApplyScreenFeel(ThemeMode.SOFT_LIGHT, false) },
-                label = { Text(stringResource(R.string.board_theme_soft_off_white)) }
+        }
+        if (FolderNavigationPolicy.shouldWarnKeyguardShift(keyguardFixedGeometry)) {
+            Text(
+                text = stringResource(R.string.board_folder_back_tile_keyguard_warning),
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.error
             )
-            FilterChip(
-                selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.DARK,
-                onClick = { onApplyScreenFeel(ThemeMode.DARK, false) },
-                label = { Text(stringResource(R.string.board_theme_dark)) }
-            )
-            FilterChip(
-                selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.OLED_BLACK,
-                onClick = { onApplyScreenFeel(ThemeMode.DARK, true) },
-                label = { Text(stringResource(R.string.board_theme_oled_short)) }
-            )
+        }
+        if (bigFolderBackTileEnabled) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.board_folder_back_show_both_title),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.board_folder_back_show_both_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = showHeaderBackPillWithBigTile,
+                    onCheckedChange = onShowHeaderBackPillWithBigTileChange
+                )
+            }
         }
     }
 }
@@ -718,12 +933,15 @@ internal fun BackupExportImportSettingsCard(
     @StringRes tabBadgeRes: Int? = null,
     onJumpToTab: (() -> Unit)? = null
 ) {
+    val insideSectionCard = LocalInsideSectionCard.current
     SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
-        Text(
-            text = stringResource(R.string.backup_section_title),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        if (!insideSectionCard) {
+            Text(
+                text = stringResource(R.string.backup_section_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
         Text(
             text = stringResource(R.string.backup_section_desc),
             style = MaterialTheme.typography.bodySmall,

@@ -100,6 +100,7 @@ object TtsGreekLetterAudioProvider : KeyAudioProvider {
 
 sealed interface KeyboardKey {
     data class Letter(val char: Char) : KeyboardKey
+    data class Punctuation(val char: Char) : KeyboardKey
     data object Tonos : KeyboardKey
     data object Backspace : KeyboardKey
 }
@@ -192,6 +193,26 @@ object GreekKeyboardEngine {
         "I want"
     )
 
+    private val TRAILING_PUNCTUATION_CHARS: Set<Char> = setOf('.', '?', '!', ';', '…', '\u037E')
+
+    /**
+     * Dedicated question mark key for each keyboard language:
+     * - Greek: ASCII `;` (`U+003B`, Greek question mark / ερωτηματικό — never `U+037E`).
+     * - English: ASCII `?`.
+     */
+    fun questionMarkKeyFor(language: KeyboardLanguage): KeyboardKey.Punctuation =
+        if (language == KeyboardLanguage.ENGLISH) {
+            KeyboardKey.Punctuation('?')
+        } else {
+            KeyboardKey.Punctuation(';')
+        }
+
+    fun punctuationKeysFor(language: KeyboardLanguage): List<KeyboardKey.Punctuation> = listOf(
+        KeyboardKey.Punctuation('.'),
+        questionMarkKeyFor(language),
+        KeyboardKey.Punctuation('!')
+    )
+
     fun rowsFor(
         layout: GreekKeyboardLayout,
         language: KeyboardLanguage = KeyboardLanguage.GREEK
@@ -268,6 +289,14 @@ object GreekKeyboardEngine {
                 nextState = KeyboardDraftState(draftWord = nextDraft, isTonosArmed = false),
                 speechCue = cue,
                 resolvedLetter = resolvedChar
+            )
+        }
+
+        is KeyboardKey.Punctuation -> {
+            val base = state.draftWord.trimEnd { it in TRAILING_PUNCTUATION_CHARS }
+            val nextDraft = if (base.isEmpty()) "" else "$base${key.char}"
+            KeyboardKeyOutcome(
+                nextState = KeyboardDraftState(draftWord = nextDraft, isTonosArmed = false)
             )
         }
     }

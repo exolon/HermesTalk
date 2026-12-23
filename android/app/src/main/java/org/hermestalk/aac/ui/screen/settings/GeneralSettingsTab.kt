@@ -30,6 +30,7 @@ import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.R
 import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
+import org.hermestalk.aac.ui.state.SettingCardId
 
 /**
  * App & Guide Caregiver Settings screen:
@@ -52,18 +53,18 @@ fun GeneralSettingsTab(
             title = stringResource(R.string.settings_card_lang_experience),
             isFirstSection = true
         ) {
-            CaregiverLanguageSettingsCard()
-            SettingsRowDivider()
-            CaregiverPresetSettingsCard(
-                selectedPreset = settings.caregiverPreset,
-                onSelectPreset = onCaregiverPresetChange
-            )
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.settingsFocusTarget(SettingCardId.CAREGIVER_LANGUAGE)
+            ) {
+                CaregiverLanguageSettingsCard()
+            }
             SettingsRowDivider()
             SettingsNavRow(
                 title = stringResource(R.string.help_run_setup_wizard),
                 hintSubtitle = stringResource(R.string.general_setup_wizard_desc),
                 icon = Icons.Rounded.AutoFixHigh,
-                onClick = onRunSetupWizard
+                onClick = onRunSetupWizard,
+                modifier = Modifier.settingsFocusTarget(SettingCardId.SETUP_WIZARD)
             )
         }
 
@@ -74,21 +75,24 @@ fun GeneralSettingsTab(
                 title = stringResource(R.string.general_open_handbook_title),
                 hintSubtitle = stringResource(R.string.general_open_handbook_desc),
                 icon = Icons.AutoMirrored.Rounded.MenuBook,
-                onClick = onOpenHelpGuide
+                onClick = onOpenHelpGuide,
+                modifier = Modifier.settingsFocusTarget(SettingCardId.HANDBOOK_GUIDE)
             )
             SettingsRowDivider()
             SettingsNavRow(
                 title = stringResource(R.string.settings_tab_changelog),
                 hintSubtitle = stringResource(R.string.changelog_subtitle),
                 icon = Icons.Rounded.History,
-                onClick = onOpenChangelog
+                onClick = onOpenChangelog,
+                modifier = Modifier.settingsFocusTarget(SettingCardId.VERSION_CHANGELOG)
             )
             SettingsRowDivider()
             SettingsNavRow(
                 title = stringResource(R.string.settings_tab_credits),
                 hintSubtitle = stringResource(R.string.settings_section_credits_licenses_sub),
                 icon = Icons.Rounded.Gavel,
-                onClick = onOpenCreditsLicenses
+                onClick = onOpenCreditsLicenses,
+                modifier = Modifier.settingsFocusTarget(SettingCardId.LICENSES_CREDITS)
             )
         }
 

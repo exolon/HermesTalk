@@ -38,15 +38,18 @@ internal fun HoverGazeSettingsCard(
     @StringRes tabBadgeRes: Int? = null,
     onJumpToTab: (() -> Unit)? = null
 ) {
+    val insideSectionCard = LocalInsideSectionCard.current
     SettingsCard(
         tabBadgeRes = tabBadgeRes,
         onJumpToTab = onJumpToTab
     ) {
-        Text(
-            text = stringResource(R.string.gaze_hover_card_title),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        if (!insideSectionCard) {
+            Text(
+                text = stringResource(R.string.gaze_hover_card_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
         Text(
             text = stringResource(R.string.gaze_hover_card_desc),
             style = MaterialTheme.typography.bodySmall,

@@ -329,7 +329,7 @@ class Build43V19AudioGreekPolishTest {
         // Hard gate: terminal `.` is retained on Pocket chunks to prevent English runaway EOS hallucinations
         assertEquals("YouTube.", PocketTextNormalizer.normalizeForPack("YouTube", SpeechEngineId.POCKET_ENGLISH, SpeechLanguageRouter.LANG_ENGLISH))
         assertEquals("Θέλω.", PocketTextNormalizer.normalizeForPack("θέλω", SpeechEngineId.POCKET_GREEK, SpeechLanguageRouter.LANG_GREEK))
-        assertEquals("pocket_v5:", UtteranceAudioCache.POCKET_CACHE_VERSION_PREFIX)
+        assertEquals("pocket_v6:", UtteranceAudioCache.POCKET_CACHE_VERSION_PREFIX)
 
         // Variant C tight bilingual splice math: 15ms keepLead + 15ms keepTail + 8ms dither each side + 15ms handoff = 61ms boundary
         val sr = 24_000
@@ -353,11 +353,10 @@ class Build43V19AudioGreekPolishTest {
             PcmSilenceTrimmer.POCKET_BILINGUAL_KEEP_LEAD_MS
         assertEquals(61, totalBoundaryGapMs)
 
-        // Version 1.9.0 / Build 43 changelog entry at head of AppChangelog
-        val latest = AppChangelog.entries.first()
-        assertEquals("1.9.0", latest.version)
-        assertEquals(43, latest.buildNumber)
-        assertEquals(R.string.changelog_v190, latest.summaryRes)
+        // Version 1.9.0 / Build 43 changelog entry preserved cleanly in AppChangelog
+        val build43 = AppChangelog.entries.first { it.buildNumber == 43 }
+        assertEquals("1.9.0", build43.version)
+        assertEquals(R.string.changelog_v190, build43.summaryRes)
     }
 
     private fun inflectText(inflector: GreekPhraseInflector, vararg words: String): String =

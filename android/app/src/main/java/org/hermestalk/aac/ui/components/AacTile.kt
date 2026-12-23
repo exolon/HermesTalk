@@ -303,15 +303,17 @@ fun AacTile(
                 .alpha(if (isExploreHidden) 0.72f else 1f)
         ) {
             val isUltraCompactCell = maxWidth < 88.dp || maxHeight < 86.dp
+            val isVeryNarrowPhoneCell = maxWidth < 68.dp
             val isCompactWidth = maxWidth < 130.dp
             val horizontalPad = when {
+                isVeryNarrowPhoneCell -> 2.dp
                 isUltraCompactCell -> 3.dp
                 isCompactWidth -> 6.dp
                 else -> 10.dp
             }
             val accentBarHeight = if (isUltraCompactCell) 3.5.dp else 5.dp
             val badgePadding = if (isUltraCompactCell) 4.dp else 8.dp
-            val cellWidthBucket = (maxWidth.value / 16f).toInt()
+            val cellWidthBucket = (maxWidth.value / 12f).toInt()
 
             // Dashed border overlay for hidden tiles previewed inside Explore Mode (F06)
             if (isExploreHidden) {
@@ -566,8 +568,8 @@ fun AacTile(
                         .padding(
                             start = horizontalPad,
                             end = horizontalPad,
-                            top = if (isUltraCompactCell) 6.dp else 14.dp,
-                            bottom = if (isUltraCompactCell) 4.dp else 10.dp
+                            top = if (isVeryNarrowPhoneCell) 4.dp else if (isUltraCompactCell) 6.dp else 14.dp,
+                            bottom = if (isVeryNarrowPhoneCell) 3.dp else if (isUltraCompactCell) 4.dp else 10.dp
                         )
                 ) {
                     if (effectiveTextPosition == ObfButton.TextPosition.ABOVE) {
@@ -575,9 +577,10 @@ fun AacTile(
                             text = button.label,
                             isCompact = isCompactWidth,
                             isUltraCompact = isUltraCompactCell,
+                            isVeryNarrowPhone = isVeryNarrowPhoneCell,
                             widthBucket = cellWidthBucket
                         )
-                        Spacer(modifier = Modifier.height(if (isUltraCompactCell) 2.dp else 6.dp))
+                        Spacer(modifier = Modifier.height(if (isVeryNarrowPhoneCell) 1.dp else if (isUltraCompactCell) 2.dp else 6.dp))
                     }
 
                     SymbolImage(
@@ -594,11 +597,12 @@ fun AacTile(
                     )
 
                     if (effectiveTextPosition == ObfButton.TextPosition.BELOW) {
-                        Spacer(modifier = Modifier.height(if (isUltraCompactCell) 2.dp else 6.dp))
+                        Spacer(modifier = Modifier.height(if (isVeryNarrowPhoneCell) 1.dp else if (isUltraCompactCell) 2.dp else 6.dp))
                         TileLabel(
                             text = button.label,
                             isCompact = isCompactWidth,
                             isUltraCompact = isUltraCompactCell,
+                            isVeryNarrowPhone = isVeryNarrowPhoneCell,
                             widthBucket = cellWidthBucket
                         )
                     }
@@ -888,20 +892,30 @@ private fun TileLabel(
     text: String,
     isCompact: Boolean,
     isUltraCompact: Boolean = false,
+    isVeryNarrowPhone: Boolean = false,
     widthBucket: Int = 0
 ) {
     val baseStyle = MaterialTheme.typography.labelLarge
     val startSizeSp = when {
+        isVeryNarrowPhone -> 10.5f
         isUltraCompact -> 11.5f
         isCompact -> 12.5f
         else -> baseStyle.fontSize.value.coerceAtLeast(13.5f)
     }
-    val minSizeSp = if (isUltraCompact) 8.0f else 8.5f
-    var fontSizeSp by remember(text, isCompact, isUltraCompact, widthBucket) { mutableFloatStateOf(startSizeSp) }
+    val minSizeSp = when {
+        isVeryNarrowPhone -> 7.0f
+        isUltraCompact -> 7.5f
+        else -> 8.5f
+    }
+    val stepSp = if (isUltraCompact) 0.5f else 0.75f
+    var fontSizeSp by remember(text, isCompact, isUltraCompact, isVeryNarrowPhone, widthBucket) {
+        mutableFloatStateOf(startSizeSp)
+    }
 
     val adaptedStyle = baseStyle.copy(
         fontSize = fontSizeSp.sp,
-        lineHeight = (fontSizeSp * if (isUltraCompact) 1.12f else 1.18f).sp
+        lineHeight = (fontSizeSp * if (isUltraCompact) 1.10f else 1.18f).sp,
+        letterSpacing = if (isUltraCompact && fontSizeSp <= 9.5f) (-0.2f).sp else baseStyle.letterSpacing
     )
     Text(
         text = text,
@@ -913,7 +927,7 @@ private fun TileLabel(
         overflow = TextOverflow.Ellipsis,
         onTextLayout = { layoutResult ->
             if (fontSizeSp > minSizeSp && shouldShrinkTileLabel(text, layoutResult)) {
-                fontSizeSp = (fontSizeSp - 0.75f).coerceAtLeast(minSizeSp)
+                fontSizeSp = (fontSizeSp - stepSp).coerceAtLeast(minSizeSp)
             }
         }
     )

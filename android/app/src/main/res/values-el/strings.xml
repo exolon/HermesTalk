@@ -8,7 +8,7 @@
     <string name="action_reset">Επαναφορά</string>
     <string name="action_cancel_download">Ακύρωση λήψης</string>
     <string name="action_delete_pack">Διαγραφή πακέτου</string>
-    <string name="action_test_voice">Δοκιμή φωνής</string>
+    <string name="action_test_voice">Δοκιμή ελληνικής φωνής</string>
     <string name="action_clear">Καθαρισμός</string>
     <string name="action_save">Αποθήκευση</string>
     <string name="action_cancel">Ακύρωση</string>
@@ -96,7 +96,7 @@
     <string name="voice_cache_clear">Καθαρισμός μνήμης ήχου</string>
 
     <!-- Symbols Tab -->
-    <string name="symbols_intro">Τα ενσωματωμένα εικονίδια λειτουργούν αμέσως. Κατεβάστε προαιρετικά βιβλιοθήκες συμβόλων εκτός σύνδεσης για αναζήτηση στα Ελληνικά ή Αγγλικά και αλλαγή εικόνων στο tablet.</string>
+    <string name="symbols_intro">Τα ενσωματωμένα εικονίδια λειτουργούν αμέσως. Κατεβάστε προαιρετικά βιβλιοθήκες συμβόλων εκτός σύνδεσης για αναζήτηση στα Ελληνικά ή Αγγλικά και αλλαγή εικόνων στη συσκευή.</string>
     <string name="symbols_browse_button">Περιήγηση / Αναζήτηση συμβόλων</string>
     <string name="symbols_arasaac_title">ARASAAC Ελληνικά (13.947 εικονογράμματα)</string>
     <string name="symbols_arasaac_notice">CC BY-NC-SA 4.0 — Εικονογράμματα ARASAAC (Κυβέρνηση της Αραγονίας / Sergio Palao, arasaac.org). Ελληνική αναζήτηση εμπλουτισμένη με Open Multilingual WordNet &amp; OPUS-MT (Apache 2.0).</string>
@@ -111,7 +111,7 @@
     <string name="symbols_picom_realistic_download">Λήψη PiCom AI Ρεαλιστικές (~210,3 MB)</string>
     <string name="symbols_picom_cartoon_download">Λήψη PiCom AI Καρτούν (~54,1 MB)</string>
     <string name="symbols_picom_cute_download">Λήψη PiCom AI Χαριτωμένες (~39,6 MB)</string>
-    <string name="symbols_error_low_storage">Δεν υπάρχει αρκετός ελεύθερος χώρος στο tablet. Απαιτούνται τουλάχιστον %1$d MB ελεύθερου χώρου πριν τη λήψη.</string>
+    <string name="symbols_error_low_storage">Δεν υπάρχει αρκετός ελεύθερος χώρος στη συσκευή. Απαιτούνται τουλάχιστον %1$d MB ελεύθερου χώρου πριν τη λήψη.</string>
     <string name="symbols_error_checksum">Απέτυχε η επαλήθευση της λήψης. Δοκιμάστε ξανά σε σταθερή σύνδεση Wi-Fi.</string>
     <string name="symbols_error_generic">Η λήψη απέτυχε. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
     <string name="symbols_downloading_verifying">Λήψη και επαλήθευση…</string>
@@ -170,7 +170,7 @@
     <string name="app_picker_title">Επιλογή εγκατεστημένης εφαρμογής</string>
     <string name="app_picker_search_placeholder">Αναζήτηση εφαρμογής…</string>
     <string name="app_picker_empty">Δεν βρέθηκαν εφαρμογές.</string>
-    <string name="open_app_not_installed">Αυτή η εφαρμογή δεν είναι εγκατεστημένη σε αυτό το tablet.</string>
+    <string name="open_app_not_installed">Αυτή η εφαρμογή δεν είναι εγκατεστημένη σε αυτή τη συσκευή.</string>
     <string name="add_tile_pick_picture">Επιλογή εικόνας (προαιρετικό)</string>
     <string name="add_tile_selected_picture">Επιλεγμένη: %1$s</string>
     <string name="add_tile_create_word">Προσθήκη πλακιδίου</string>
@@ -202,7 +202,7 @@
     <string name="backup_import_confirm_body">Βρέθηκαν %1$d πίνακες και %2$d πλακίδια (αρχική: «%3$s»). Θα αποθηκευτεί αυτόματα ένα τοπικό αντίγραφο ασφαλείας πριν την επαναφορά.</string>
     <string name="backup_import_confirm_action">Επαναφορά αντιγράφου</string>
     <string name="backup_reset_confirm_title">Επαναφορά αρχικού πίνακα;</string>
-    <string name="backup_reset_confirm_body">Θα αποθηκευτεί αυτόματα ένα τοπικό αντίγραφο ασφαλείας του τρέχοντος πίνακα πριν επανέλθει ο αρχικός ελληνικός πίνακας.</string>
+    <string name="backup_reset_confirm_body">Θα αποθηκευτεί αυτόματα ένα τοπικό αντίγραφο ασφαλείας του τρέχοντος πίνακα πριν επανέλθει ο αρχικός πίνακας.</string>
     <string name="backup_reset_confirm_action">Επαναφορά</string>
     <string name="backup_feedback_export_ok">Το αντίγραφο ασφαλείας αποθηκεύτηκε.</string>
     <string name="backup_feedback_import_ok">Ο πίνακας επαναφέρθηκε επιτυχώς.</string>
@@ -215,11 +215,11 @@
     <!-- Device Lockdown & Home Mode (F48) -->
     <string name="lockdown_section_title">Κλείδωμα συσκευής &amp; Αρχική Οθόνη</string>
     <string name="lockdown_pin_title">Καρφίτσωμα οθόνης (Μία εφαρμογή)</string>
-    <string name="lockdown_pin_desc">Κλειδώνει το tablet αυστηρά στο HermesTalk ώστε να μην είναι δυνατή η έξοδος. Όσο η οθόνη είναι καρφιτσωμένη, τα πλακίδια που ανοίγουν άλλες εφαρμογές δεν μπορούν να εκκινήσουν εξωτερικές εφαρμογές.</string>
+    <string name="lockdown_pin_desc">Κλειδώνει τη συσκευή αυστηρά στο HermesTalk ώστε να μην είναι δυνατή η έξοδος. Όσο η οθόνη είναι καρφιτσωμένη, τα πλακίδια που ανοίγουν άλλες εφαρμογές δεν μπορούν να εκκινήσουν εξωτερικές εφαρμογές.</string>
     <string name="lockdown_pin_button">Καρφίτσωμα οθόνης</string>
     <string name="lockdown_unpin_button">Ξεκαρφίτσωμα οθόνης</string>
-    <string name="lockdown_home_title">Λειτουργία Αρχικής Οθόνης</string>
-    <string name="lockdown_home_desc">Ορίζει το HermesTalk ως Αρχική Οθόνη του tablet ώστε το κουμπί Αρχικής να επιστρέφει πάντα εδώ, ενώ τα πλακίδια εφαρμογών συνεχίζουν να ανοίγουν άλλες εφαρμογές κανονικά.</string>
+    <string name="lockdown_home_title">Αποκλειστική Αρχική Οθόνη ΕΕΕ</string>
+    <string name="lockdown_home_desc">Ορίζει το HermesTalk ως Αρχική Οθόνη της συσκευής ώστε το κουμπί Αρχικής να επιστρέφει πάντα εδώ, ενώ τα πλακίδια εφαρμογών συνεχίζουν να ανοίγουν άλλες εφαρμογές κανονικά.</string>
     <string name="lockdown_home_status_active">Κατάσταση: Το HermesTalk είναι η ενεργή Αρχική Οθόνη</string>
     <string name="lockdown_home_status_enabled">Κατάσταση: Ενεργοποιημένη (δεν έχει οριστεί ακόμη ως προεπιλογή)</string>
     <string name="lockdown_home_status_off">Κατάσταση: Ανενεργή (κανονική εφαρμογή)</string>
@@ -271,6 +271,10 @@
     <string name="keyboard_space_label">Διάστημα</string>
     <string name="keyboard_speak_button">Εκφώνηση</string>
     <string name="keyboard_backspace_cd">Διαγραφή γράμματος</string>
+    <string name="keyboard_punct_question_el_cd">Ερωτηματικό (;)</string>
+    <string name="keyboard_punct_question_en_cd">Αγγλικό ερωτηματικό (?)</string>
+    <string name="keyboard_punct_period_cd">Τελεία (.)</string>
+    <string name="keyboard_punct_exclamation_cd">Θαυμαστικό (!)</string>
     <string name="board_keyboard_layout_title">Διάταξη ελληνικού πληκτρολογίου</string>
     <string name="board_keyboard_mode_title">Λειτουργία ελληνικού πληκτρολογίου</string>
     <string name="board_keyboard_speak_space_title">Εκφώνηση λέξης στο Διάστημα</string>
@@ -541,10 +545,11 @@
     <string name="private_mode_banner_paused">Η αυτόματη καταγραφή ιστορικού είναι σε παύση</string>
     <string name="private_mode_settings_desc">Προσωρινή παύση της αυτόματης καταγραφής στο Ιστορικό για αυτή τη συνεδρία (επανέρχεται πάντα ανενεργό κατά την εκκίνηση).</string>
     <string name="board_strip_share_title">Εμφάνιση κουμπιού Κοινοποίησης στη Μπάρα</string>
-    <string name="board_strip_share_desc">Προσθέτει κουμπί Κοινοποίησης στη μπάρα φράσης για αποστολή ως κείμενο ή κάρτα εικόνων. Ανενεργό από προεπιλογή.</string>
+    <string name="board_strip_share_desc">Προσθέτει κουμπί Κοινοποίησης στη μπάρα φράσης για αποστολή ως κείμενο ή κάρτα εικόνων.</string>
     <string name="board_device_alerts_title">Ειδοποιήσεις Σίγασης &amp; Χαμηλής Μπαταρίας</string>
     <string name="board_device_alerts_desc">Εμφανίζει καθαρή ένδειξη στην επάνω μπάρα όταν η ένταση πολυμέσων είναι στο 0 (πάτημα για επαναφορά) ή η μπαταρία πέσει στο 15% ή χαμηλότερα.</string>
-    <string name="board_keyguard_fixed_title">Σταθερό πλέγμα για προστατευτικό κάλυμμα</string>
+    <string name="board_keyguard_fixed_title">Σταθερό Πλέγμα για Προστατευτικό Κάλυμμα</string>
+    <string name="board_keyguard_enable_toggle">Ενεργοποίηση σταθερού πλέγματος</string>
     <string name="board_keyguard_fixed_desc">Κλειδώνει σταθερά κενά και περιθώρια σε Αρχική, φακέλους και βασικές λέξεις για φυσικά ακρυλικά ή 3D προστατευτικά καλύμματα. Σημείωση: Σε tablet Android 16+ (600dp+) οι εφαρμογές δεν μπορούν να κλειδώσουν τον προσανατολισμό — απενεργοποιήστε την Αυτόματη περιστροφή στο Android όταν χρησιμοποιείτε κάλυμμα.</string>
 
     <!-- Build 24 Pass 2: Material 3 Expressive Two-Pane & Segmented Settings (F77) -->
@@ -605,14 +610,17 @@
     <string name="routine_switch_button">Επιλογή</string>
     <string name="routine_save_current_title">Αποθήκευση Τρέχοντος Πίνακα ως Ρουτίνα</string>
     <string name="routine_save_card_desc">Αποθηκεύστε τον τρέχοντα πίνακα ως επαναχρησιμοποιούμενη ρουτίνα. Πριν από κάθε εναλλαγή αποθηκεύεται αυτόματα αντίγραφο ασφαλείας.</string>
-    <string name="routine_saved_count">%1$d αποθηκευμένες ρουτίνες</string>
+    <plurals name="routine_saved_count">
+        <item quantity="one">%1$d αποθηκευμένη ρουτίνα</item>
+        <item quantity="other">%1$d αποθηκευμένες ρουτίνες</item>
+    </plurals>
     <string name="routine_save_name_placeholder">π.χ. Σχολείο, Λογοθεραπεία, Πάρκο…</string>
     <string name="routine_save_current_button">Αποθήκευση Τρέχοντος Πίνακα ως Ρουτίνα</string>
     <string name="routine_feedback_switch_ok">Η ρουτίνα φορτώθηκε. Ο προηγούμενος πίνακας αποθηκεύτηκε με ασφάλεια.</string>
     <string name="routine_feedback_saved_ok">Ο τρέχων πίνακας αποθηκεύτηκε ως ρουτίνα.</string>
 
     <string name="voice_dual_channel_title">Διπλό Κανάλι Ήχου (Προεπισκόπηση)</string>
-    <string name="voice_dual_channel_desc">Αναπαραγωγή ιδιωτικής προεπισκόπησης πλακιδίων σε συνδεδεμένα ακουστικά (ενσύρματα ή Bluetooth), ενώ η Εκφώνηση φράσης ακούγεται από το κύριο ηχείο του tablet.</string>
+    <string name="voice_dual_channel_desc">Αναπαραγωγή ιδιωτικής προεπισκόπησης πλακιδίων σε συνδεδεμένα ακουστικά (ενσύρματα ή Bluetooth), ενώ η Εκφώνηση φράσης ακούγεται από το κύριο ηχείο της συσκευής.</string>
     <string name="voice_dual_channel_status_connected">Εντοπίστηκαν ακουστικά: το διπλό κανάλι είναι ενεργό.</string>
     <string name="voice_dual_channel_status_no_headset">Δεν υπάρχουν συνδεδεμένα ακουστικά: χρήση κανονικού ήχου.</string>
 
@@ -815,7 +823,7 @@
     <string name="settings_cat_voice_audio">Φωνή &amp; Ήχος</string>
     <string name="settings_cat_touch_access">Αφή &amp; Πρόσβαση</string>
     <string name="settings_cat_lock_kiosk">Κλείδωμα &amp; Kiosk</string>
-    <string name="settings_cat_backup_print">Αντίγραφα &amp; Εκτύπωση</string>
+    <string name="settings_cat_backup_print">Αντίγραφα, Ιδιωτικότητα &amp; Επαναφορά</string>
     <string name="settings_cat_app_guide">Εφαρμογή &amp; Οδηγός</string>
 
     <string name="settings_sub_boards_display">%1$s · %2$d πακέτα</string>
@@ -825,24 +833,29 @@
     <string name="settings_sub_lock_off_normal">Κλείδωμα ΟΧΙ · Κανονική λειτουργία</string>
     <string name="settings_sub_lock_pinned">Κλείδωμα 2" ΝΑΙ · Καρφιτσωμένη οθόνη</string>
     <string name="settings_sub_lock_kiosk">Κλείδωμα 2" ΝΑΙ · Αποκλειστική Αρχική</string>
-    <string name="settings_sub_backup_print">Εξαγωγή .obz, PDF &amp; Επαναφορά</string>
+    <string name="settings_sub_backup_print">Εξαγωγή .obz, PDF, Ιδιωτικότητα &amp; Επαναφορά</string>
     <string name="settings_sub_app_guide">%1$s · v%2$s</string>
 
     <string name="settings_card_boards_symbols">Πίνακες &amp; Σύμβολα</string>
+    <string name="settings_card_appearance_grid">Εμφάνιση &amp; Πλέγμα</string>
+    <string name="settings_card_navigation">Πλοήγηση</string>
+    <string name="settings_card_keyboard">Πληκτρολόγιο</string>
     <string name="settings_card_layout_theme">Διάταξη &amp; Θέμα</string>
     <string name="settings_card_voice_engine">Μηχανή Φωνής &amp; Πακέτα</string>
     <string name="settings_card_speech_tuning">Ρύθμιση Ομιλίας</string>
+    <string name="settings_card_audio_cache">Προσωρινή Μνήμη Ήχου</string>
     <string name="settings_card_sounds_alerts">Ήχοι &amp; Ειδοποιήσεις</string>
     <string name="settings_card_touch_tap">Αφή &amp; Πάτημα</string>
     <string name="settings_card_caregiver_lock">Κλείδωμα Φροντιστή</string>
     <string name="settings_card_kiosk_focus">Kiosk &amp; Εστίαση Οθόνης</string>
     <string name="settings_card_backup_restore">Αντίγραφα &amp; Επαναφορά</string>
+    <string name="settings_card_privacy">Ιδιωτικότητα</string>
     <string name="settings_card_sharing">Κοινοποίηση</string>
     <string name="settings_card_reset">Επαναφορά</string>
     <string name="settings_card_lang_experience">Γλώσσα &amp; Εμπειρία</string>
     <string name="settings_card_handbook_info">Οδηγός &amp; Πληροφορίες</string>
-    <string name="settings_adv_keyguard_title">Σταθερό πλέγμα για προστατευτικό κάλυμμα</string>
-    <string name="settings_adv_audio_title">Διπλό Κανάλι Ήχου &amp; Προσωρινή Μνήμη</string>
+    <string name="settings_adv_keyguard_title">Σταθερό Πλέγμα για Προστατευτικό Κάλυμμα</string>
+    <string name="settings_adv_audio_title">Διπλό Κανάλι Ήχου (Προεπισκόπηση)</string>
     <string name="settings_adv_gaze_title">Ιχνηλάτηση Βλέμματος &amp; Ποντίκι Κεφαλής</string>
     <string name="settings_adv_launcher_title">Αποκλειστική Αρχική Οθόνη ΕΕΕ</string>
 
@@ -978,6 +991,8 @@
     <string name="board_scroll_sensitivity_high_desc">Ανταποκρίνεται σε πιο ελαφρύ, σύντομο σύρσιμο.</string>
 
     <!-- Build 42 (v1.8.3): Πραγματικά ηχητικά εφέ CC0, Ελληνική Ώρα, Ειδικές Ενέργειες στην Προσθήκη & Προστασία Πίσω -->
+    <!-- Build 44 (v1.9.1): Ερωτηματικός Τονισμός, Μεγάλο Κουμπί Πίσω, Ύψος Μπάρας, Διάταξη Κινητού & Καθαρισμός Ρυθμίσεων -->
+    <string name="changelog_v191">• Φυσικός Ερωτηματικός Τονισμός &amp; Στίξη Πληκτρολογίου (v1.9.1): Ερωτήσεις που ξεκινούν με τονισμένες ή κεφαλαίες ελληνικές ερωτηματικές λέξεις («πού», «πώς», «πότε», «πόσο», «ποιος/ποια/ποιο», «γιατί», «τι» — εξαιρώντας επιφωνήματα όπως «τι ωραία» και άτονα «που»/«πως»/«ποτέ») καθώς και αγγλικές ερωτήσεις («who», «what», «where», «when», «why», «how», «which», «whose») εκφωνούνται πλέον με φυσικό ερωτηματικό τόνο, σωστή ονομαστική μετά το «είναι» («Πού είναι η μαμά») και κανονικοποιημένα ελληνικά σε Pocket TTS, Supertonic 3 και Android TTS χωρίς να αλλάζει το κείμενο στη Μπάρα Φράσης, διατηρώντας ρητή στίξη και την κατά λέξη εκφώνηση όταν η Έξυπνη Γραμματική είναι κλειστή. Προστέθηκαν ειδικά πλήκτρα «;» / «?», «.» και «!» στο ελληνικό και αγγλικό πληκτρολόγιο.\n• Μεγάλο Πλακίδιο «Πίσω» στους Φακέλους &amp; Κεντραρισμένος Τίτλος (v1.9.1): Προστέθηκε πλακίδιο «Πίσω» καρφιτσωμένο στην επάνω αριστερή γωνία κάθε σελίδας φακέλου (ενεργό σε νέες εγκαταστάσεις, ανενεργό σε αναβαθμίσεις ώστε να μη μετακινούνται υπάρχουσες θέσεις), κεντραρίστηκε ο τίτλος φακέλου και προστέθηκαν ρυθμίσεις στην Εμφάνιση &amp; Πλέγμα (με προειδοποίηση keyguard και επιλογή εμφάνισης και των δύο κουμπιών).\n• Πλήρους Πλάτους Ψηλή Μπάρα Φράσης &amp; Πιο Καθαρή Διάταξη Κινητού (v1.9.1): Προστέθηκαν τρεις ευδιάκριτες επιλογές ύψους Μπάρας Φράσης (Συμπαγής / Κανονική / Ψηλή με προειδοποίηση keyguard). Η Ψηλή μπάρα χρησιμοποιεί διάταξη 2 σειρών με λεπτή επάνω γραμμή εργαλείων (απομακρύνοντας τον Καθαρισμό από τη Διαγραφή) πάνω από μια πλήρους πλάτους μπάρα με κάθετες κάρτες σύμβολο-πάνω-από-λέξη, μαζί με πιο λιτή αναδιπλούμενη μπάρα κινητού, βελτιωμένες ελληνικές ετικέτες σε πίνακες 4×5/5×6 και προσαρμοστική σελιδοποίηση.\n• Καθαρότερες Ρυθμίσεις Φροντιστή &amp; Επισήμανση Αναζήτησης (v1.9.1): Αφαιρέθηκαν διπλοί επιλογείς επιπέδου εμπειρίας, περιορίστηκε η ένδειξη επιπέδου στις υποκαρτέλες σε ένα διακριτικό χάπι φίλτρου, χωρίστηκε η Διάταξη σε Εμφάνιση &amp; Πλέγμα / Πλοήγηση / Πληκτρολόγιο, βγήκε η Προσωρινή Μνήμη Ήχου σε δική της κάρτα, διορθώθηκε η αναδίπλωση κουμπιών σε κινητά, προστέθηκε ομαλή κύλιση με σύντομη επισήμανση κατά το άλμα από αναζήτηση και καθαρίστηκαν κείμενα και πληθυντικοί.</string>
     <!-- Build 43 (v1.9.0): Βελτιώσεις Ήχου & Ελληνικής Γραμματικής (F90, F89, F87, T112) -->
     <string name="changelog_v190">• Απαλό κλικ στο αθόρυβο πάτημα (v1.9.0): Προσθήκη προαιρετικού απαλού κλικ (απενεργοποιημένο από προεπιλογή) ακριβώς κάτω από την «Εκφώνηση σε κάθε πάτημα» στις Ρυθμίσεις Αφής, ώστε όσοι συνθέτουν αθόρυβα να έχουν διακριτική ακουστική επιβεβαίωση χωρίς να καλύπτει την ομιλία ή να επηρεάζει την καθυστέρηση πατήματος.\n• Προαιρετικά Ελληνικά Άρθρα &amp; Προσδιοριστές (v1.9.0): Πλακίδια άρθρων/προσδιοριστών («ένα», «το», «τα», «η», «ο») που προσθέτει ο φροντιστής συμφωνούν πλέον αυτόματα σε γένος, αριθμό και πτώση με το επόμενο ουσιαστικό («θέλω έναν καφέ», «θέλω τη γάτα», «θέλω τον σκύλο», «η μαμά παίζει», «θέλω τα μήλα»), διατηρώντας τις απλές φράσεις χωρίς άρθρο («θέλω μήλο») και αποφεύγοντας διπλά άρθρα. Το μενού Μορφών Λέξης για ουσιαστικά περιλαμβάνει πλέον και συμπαγείς επιλογές με άρθρο («ένα/μία/έναν», «το/τη(ν)/τον», «τα/τις/τους»).\n• Οδηγία Έξυπνης Ελληνικής Γραμματικής (v1.9.0): Προσθήκη σύντομης συμβουλής κάτω από την Έξυπνη Ελληνική Γραμματική για αθόρυβη σύνθεση φράσεων και διατήρηση των ελεύθερα πληκτρολογημένων λέξεων αμετάβλητων.\n• Ομαλότερος Δίγλωσσος Ρυθμός Pocket TTS (v1.9.0): Σφιχτότερη περικοπή παύσεων ανάμεσα σε ελληνικά και αγγλικά τμήματα Pocket TTS (από 145 ms σε 61 ms) διατηρώντας ομαλά άκρα και σταθερότητα εκφώνησης.</string>
     <string name="changelog_v183">• Πραγματικά ηχητικά εφέ εκτός σύνδεσης &amp; Ελληνική Ώρα (v1.8.3): Αντικατάσταση των συνθετικών ήχων Γέλιο, Χειροκρότημα και Ωχ/Αναστεναγμός με καθαρές ηχογραφήσεις CC0 1.0 / Κοινού Κτήματος (με πλήρη αναφορά σε Πηγές &amp; Άδειες), διατηρώντας το Τύμπανο και το Καμπανάκι. Η μακροεντολή Τρέχουσας Ώρας στα ελληνικά εκφωνεί πλέον φυσικές θηλυκές ώρες και ολογράφως λεπτά («Η ώρα είναι τρεις και σαρανταπέντε»), διορθώνοντας τόσο το ουδέτερο «τρία» στο Android TTS όσο και το πρόωρο κόψιμο στο Pocket TTS Ελληνικά.\n• Προσθήκη Πλακιδίου σε ένα βήμα, Κουμπί Swap/Shift &amp; Προστασία Πίσω (v1.8.3): Προσθήκη του συμπτυγμένου μενού «Περισσότερες Επιλογές» (με Ειδική Ενέργεια για ηχητικά εφέ, μακροεντολές και χρονόμετρο) απευθείας στην Προσθήκη Πλακιδίου, συμμετρική στοίχιση της μπάρας Swap / Shift με την Αναίρεση και το Τέλος, και προστασία από την κίνηση Πίσω του Android και το πάτημα εκτός φύλλου στην Επεξεργασία Πλακιδίου όταν υπάρχουν μη αποθηκευμένες αλλαγές.\n• Έλεγχος Αρχικών Πινάκων &amp; Σαφήνεια Κειμένου (v1.8.3): Έλεγχος όλων των ενσωματωμένων ελληνικών και αγγλικών αρχικών πινάκων για τυχόν περιττές παρακάμψεις προφοράς και μικρή γλωσσική βελτίωση στη σημείωση Αυτόματου Επανακλειδώματος.\n• Μεταφορά από v1.8.2 (Build 41): 4 επιβεβαιωμένες αγγλικές φωνές Pocket TTS (CC BY 4.0: Eponine, Fantine, Javert, Marius) με βελτιώσεις ήχου, ευδιάκριτη Αποθήκευση Ρουτίνας + Αναζήτηση + διάταξη κινητού, και σημείωση Αυτόματου Επανακλειδώματος.\n• Μεταφορά από v1.8.1 (Build 40): Σταθερότητα αγγλικής πληκτρολόγησης και ακριβής αντιστοίχιση ελληνικών λέξεων σε σύμβολα (διόρθωση «σχολείο» και σχολικών όρων).\n• Μεταφορά από v1.8.0 (Build 39): Έξυπνη Ελληνική Γραμματική εκτός σύνδεσης με ενσωματωμένο λεξικό ~18.000 λημμάτων (CC BY-SA 4.0), προστασία άκλιτων/επιρρημάτων, δίπτωτα ρήματα με «σε», Μορφές Λέξης δίπλα στο πλακίδιο (με προστασία Καθυστέρησης πατήματος), διακόπτη στις Ρυθμίσεις και ήχο USAGE_MEDIA για εγγραφή οθόνης.</string>
@@ -1009,4 +1024,22 @@
     <string name="word_form_noun_def_sg">Οριστικό</string>
     <string name="word_form_noun_def_pl">Οριστικό (πλ.)</string>
     <string name="word_form_noun_diminutive">Υποκοριστικό</string>
+
+    <!-- Build 44 (v1.9.1): F92 Μεγάλο Πλακίδιο Πίσω, F91 Ύψος Μπάρας Φράσης, F85 Κινητό & Καθαρισμός Ρυθμίσεων -->
+    <string name="tier_filter_pill_label">Προβολή «%1$s» · Εμφάνιση όλων</string>
+    <string name="phone_strip_expand_tools_cd">Εμφάνιση περισσότερων εργαλείων μπάρας</string>
+    <string name="phone_strip_collapse_tools_cd">Απόκρυψη επιπλέον εργαλείων μπάρας</string>
+
+    <string name="board_strip_height_title">Ύψος Μπάρας Φράσης</string>
+    <string name="board_strip_height_desc">Επιλέξτε σταθερό ύψος για τη μπάρα φράσης. Η Κανονική διατηρεί το προεπιλεγμένο μέγεθος.</string>
+    <string name="board_strip_height_compact">Συμπαγής</string>
+    <string name="board_strip_height_standard">Κανονική</string>
+    <string name="board_strip_height_tall">Ψηλή</string>
+    <string name="board_strip_height_keyguard_warning">Το σταθερό πλέγμα καλύμματος είναι ενεργό — η αλλαγή ύψους μετακινεί το επάνω όριο του πλέγματος.</string>
+
+    <string name="board_folder_back_tile_title">Μεγάλο πλακίδιο «Πίσω» στους φακέλους</string>
+    <string name="board_folder_back_tile_desc">Καρφιτσώνει ένα πλακίδιο «Πίσω» στην επάνω αριστερή γωνία σε κάθε σελίδα φακέλου ώστε ο χρήστης να μην εγκλωβίζεται στη σελίδα 2.</string>
+    <string name="board_folder_back_tile_keyguard_warning">Το σταθερό πλέγμα καλύμματος είναι ενεργό — η αλλαγή μετακινεί τις θέσεις των πλακιδίων στους φακέλους.</string>
+    <string name="board_folder_back_show_both_title">Εμφάνιση και του επάνω κουμπιού «Πίσω»</string>
+    <string name="board_folder_back_show_both_desc">Διατηρεί το μικρό κουμπί επιστροφής στη γραμμή τίτλου του φακέλου μαζί με το μεγάλο πλακίδιο «Πίσω».</string>
 </resources>

@@ -60,9 +60,9 @@ object CommunicatorLayoutPolicy {
     const val PHONE_SMALLEST_WIDTH_THRESHOLD_DP: Int = 600
     const val PHONE_SINGLE_ROW_CORE_MIN_WIDTH_DP: Int = 340
 
-    const val TABLET_MESSAGE_STRIP_HEIGHT_DP: Int = 88
-    const val PHONE_PORTRAIT_MESSAGE_STRIP_HEIGHT_DP: Int = 60
-    const val PHONE_LANDSCAPE_MESSAGE_STRIP_HEIGHT_DP: Int = 54
+    const val TABLET_MESSAGE_STRIP_HEIGHT_DP: Int = MessageStripHeightPreset.TABLET_STANDARD_DP
+    const val PHONE_PORTRAIT_MESSAGE_STRIP_HEIGHT_DP: Int = MessageStripHeightPreset.PHONE_PORTRAIT_STANDARD_DP
+    const val PHONE_LANDSCAPE_MESSAGE_STRIP_HEIGHT_DP: Int = MessageStripHeightPreset.PHONE_LANDSCAPE_STANDARD_DP
 
     const val PHONE_OUTER_PADDING_DP: Int = 6
     const val PHONE_CELL_GAP_DP: Int = 4
@@ -74,13 +74,15 @@ object CommunicatorLayoutPolicy {
 
     const val PHONE_DOCK_SINGLE_ROW_HEIGHT_DP: Int = 68
     const val PHONE_DOCK_TWO_ROW_HEIGHT_DP: Int = 56
+    const val PHONE_MIN_ADAPTIVE_ROW_HEIGHT_DP: Float = 62f
 
     fun resolve(
         smallestScreenWidthDp: Int,
         screenWidthDp: Int,
         screenHeightDp: Int,
         keyguardFixedGeometry: Boolean,
-        boardLayoutGeometry: LayoutGeometry?
+        boardLayoutGeometry: LayoutGeometry?,
+        messageStripHeightPreset: MessageStripHeightPreset = MessageStripHeightPreset.STANDARD
     ): CommunicatorLayoutSpec {
         val isPhone = smallestScreenWidthDp < PHONE_SMALLEST_WIDTH_THRESHOLD_DP
         val isPortrait = screenHeightDp >= screenWidthDp
@@ -134,11 +136,10 @@ object CommunicatorLayoutPolicy {
             } else {
                 TABLET_CORE_RAIL_WEIGHT
             },
-            messageStripHeightDp = when (formFactor) {
-                CommunicatorFormFactor.TABLET -> TABLET_MESSAGE_STRIP_HEIGHT_DP
-                CommunicatorFormFactor.PHONE_PORTRAIT -> PHONE_PORTRAIT_MESSAGE_STRIP_HEIGHT_DP
-                CommunicatorFormFactor.PHONE_LANDSCAPE -> PHONE_LANDSCAPE_MESSAGE_STRIP_HEIGHT_DP
-            },
+            messageStripHeightDp = MessageStripHeightPreset.resolveHeightDp(
+                formFactor = formFactor,
+                preset = messageStripHeightPreset
+            ),
             topChromeBottomSpacingDp = when (formFactor) {
                 CommunicatorFormFactor.TABLET -> 10
                 CommunicatorFormFactor.PHONE_PORTRAIT -> 6
@@ -173,4 +174,34 @@ object CommunicatorLayoutPolicy {
         stripLabels: List<String>,
         composingWord: String
     ): Boolean = buildPartnerFlipPhrase(stripLabels, composingWord).isNotEmpty()
+
+    /**
+     * Adaptive phone grid pagination (F85): keeps columns & tile coordinates strictly stable
+     * (never scrambles motor paths) while reducing rows-per-page on cramped `<600dp` phone
+     * viewports (such as landscape phones with 4x5/5x6 grids) so every tile remains a legible,
+     * accessible touch target (`>=62dp`). Never alters tablets (`>=600dp`) or F20 keyguards.
+     */
+    fun resolveAdaptivePageRows(
+        isPhone: Boolean,
+        keyguardFixedGeometry: Boolean,
+        boardPageRows: Int?,
+        totalBoardRows: Int,
+        viewportHeightDp: Float,
+        cellGapDp: Float
+    ): Int? {
+        if (!isPhone || keyguardFixedGeometry || viewportHeightDp <= 0f) {
+            return boardPageRows
+        }
+        val baseRows = (boardPageRows?.takeIf { it > 0 } ?: totalBoardRows).coerceAtLeast(1)
+        if (baseRows <= 2) return boardPageRows
+        val safeGap = cellGapDp.coerceAtLeast(0f)
+        val naturalRowHeight = (viewportHeightDp - safeGap * (baseRows - 1)) / baseRows.toFloat()
+        if (naturalRowHeight >= PHONE_MIN_ADAPTIVE_ROW_HEIGHT_DP) {
+            return boardPageRows
+        }
+        val fittingRows = ((viewportHeightDp + safeGap) / (PHONE_MIN_ADAPTIVE_ROW_HEIGHT_DP + safeGap))
+            .toInt()
+            .coerceIn(2, baseRows)
+        return fittingRows
+    }
 }
