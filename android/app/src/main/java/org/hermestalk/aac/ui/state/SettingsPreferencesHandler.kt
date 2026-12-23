@@ -9,6 +9,7 @@ import org.hermestalk.aac.audio.PocketVoicePresets
 import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SupertonicSpeakerPresets
 import org.hermestalk.aac.audio.TtsSpeaker
+import org.hermestalk.aac.board.MessageStripHeightPreset
 import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
@@ -157,6 +158,21 @@ internal class SettingsPreferencesHandler(
     fun setModelingHaloEnabled(enabled: Boolean) = persistProfileUpdate(
         transformProfile = { it.copy(modelingHaloEnabled = enabled) },
         transformState = { it.copy(settings = it.settings.copy(modelingHaloEnabled = enabled)) }
+    )
+
+    fun setMessageStripHeightPreset(preset: MessageStripHeightPreset) = persistProfileUpdate(
+        transformProfile = { it.copy(messageStripHeightPreset = preset.persistedValue) },
+        transformState = { it.copy(settings = it.settings.copy(messageStripHeightPreset = preset)) }
+    )
+
+    fun setBigFolderBackTileEnabled(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(bigFolderBackTileEnabled = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(bigFolderBackTileEnabled = enabled)) }
+    )
+
+    fun setShowFolderHeaderBackPillWithBigTile(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(showFolderHeaderBackPillWithBigTile = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(showFolderHeaderBackPillWithBigTile = enabled)) }
     )
 
     fun setShowStripShareButton(enabled: Boolean) = persistProfileUpdate(

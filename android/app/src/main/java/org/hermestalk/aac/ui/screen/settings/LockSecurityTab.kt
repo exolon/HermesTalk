@@ -45,14 +45,19 @@ fun LockSecurityTab(
                 title = stringResource(R.string.lock_require_title),
                 subtitle = stringResource(R.string.lock_require_desc),
                 checked = settings.requireCaregiverLock,
-                onCheckedChange = onRequireCaregiverLockChange
+                onCheckedChange = onRequireCaregiverLockChange,
+                modifier = Modifier.settingsFocusTarget(SettingCardId.REQUIRE_CAREGIVER_LOCK)
             )
             if (settings.requireCaregiverLock && showAutoRelock) {
                 SettingsRowDivider()
-                CaregiverAutoRelockSettingsCard(
-                    autoRelockMinutes = settings.caregiverAutoRelockMinutes,
-                    onAutoRelockMinutesChange = onCaregiverAutoRelockMinutesChange
-                )
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.CAREGIVER_AUTO_RELOCK)
+                ) {
+                    CaregiverAutoRelockSettingsCard(
+                        autoRelockMinutes = settings.caregiverAutoRelockMinutes,
+                        onAutoRelockMinutesChange = onCaregiverAutoRelockMinutesChange
+                    )
+                }
             }
         }
 
@@ -60,16 +65,21 @@ fun LockSecurityTab(
             SettingsSectionCard(
                 title = stringResource(R.string.settings_card_kiosk_focus)
             ) {
-                ScreenPinningSettingsCard(
-                    status = lockdownStatus,
-                    onToggleScreenPinning = onToggleScreenPinning
-                )
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.SCREEN_PINNING)
+                ) {
+                    ScreenPinningSettingsCard(
+                        status = lockdownStatus,
+                        onToggleScreenPinning = onToggleScreenPinning
+                    )
+                }
                 SettingsRowDivider()
                 SettingsSwitchRow(
                     title = stringResource(R.string.board_fullscreen_title),
                     subtitle = stringResource(R.string.board_fullscreen_desc),
                     checked = settings.fullScreenHideStatusBar,
-                    onCheckedChange = onFullScreenChange
+                    onCheckedChange = onFullScreenChange,
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.FULLSCREEN_STATUS_BAR)
                 )
             }
         }
@@ -77,14 +87,19 @@ fun LockSecurityTab(
         if (showDedicatedLauncher) {
             AdvancedSectionAccordion(
                 title = stringResource(R.string.settings_adv_launcher_title),
-                initiallyExpanded = expandAdvancedByDefault
+                initiallyExpanded = expandAdvancedByDefault,
+                associatedCardIds = setOf(SettingCardId.DEDICATED_HOME)
             ) {
-                DedicatedHomeSettingsCard(
-                    status = lockdownStatus,
-                    onEnableDedicatedHome = onEnableDedicatedHome,
-                    onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
-                    onDisableHomeMode = onDisableHomeMode
-                )
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.DEDICATED_HOME)
+                ) {
+                    DedicatedHomeSettingsCard(
+                        status = lockdownStatus,
+                        onEnableDedicatedHome = onEnableDedicatedHome,
+                        onSwitchDefaultHomeApp = onSwitchDefaultHomeApp,
+                        onDisableHomeMode = onDisableHomeMode
+                    )
+                }
             }
         }
     }

@@ -2,8 +2,11 @@ package org.hermestalk.aac.ui.screen.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -12,12 +15,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
 import org.hermestalk.aac.ui.components.TouchActivationMode
 
 /**
  * Self-contained Caregiver Settings card for Motor-Friendly Touch Activation Modes (F65).
+ * Uses a balanced 2x2 grid on `<600dp` phones so the 4th chip never wraps as a 3+1 orphan.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -50,17 +55,48 @@ internal fun TouchActivationSettingsCard(
             TouchActivationMode.FIRST_ITEM_TOUCHED to R.string.touch_mode_first_touched,
             TouchActivationMode.TOUCH_AND_HOLD to R.string.touch_mode_touch_hold
         )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            options.forEach { (optionMode, labelRes) ->
-                FilterChip(
-                    selected = mode == optionMode,
-                    onClick = { onModeChange(optionMode) },
-                    label = { Text(stringResource(labelRes)) }
-                )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (maxWidth < 520.dp) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    options.chunked(2).forEach { rowOptions ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            rowOptions.forEach { (optionMode, labelRes) ->
+                                FilterChip(
+                                    selected = mode == optionMode,
+                                    onClick = { onModeChange(optionMode) },
+                                    label = {
+                                        Text(
+                                            text = stringResource(labelRes),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    options.forEach { (optionMode, labelRes) ->
+                        FilterChip(
+                            selected = mode == optionMode,
+                            onClick = { onModeChange(optionMode) },
+                            label = { Text(stringResource(labelRes)) }
+                        )
+                    }
+                }
             }
         }
 

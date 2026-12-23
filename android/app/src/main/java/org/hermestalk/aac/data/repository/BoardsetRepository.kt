@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import org.hermestalk.aac.BuildConfig
+import org.hermestalk.aac.board.FolderNavigationPolicy
 import org.hermestalk.aac.board.RoutineSwitcherPolicy
 import org.hermestalk.aac.board.SavedRoutineSnapshot
 import org.hermestalk.aac.board.starters.GreekStarterCatalog
@@ -431,6 +432,9 @@ class BoardsetRepository internal constructor(
         return UserProfile(
             id = DEFAULT_PROFILE_ID,
             activeStarterId = GreekStarterCatalog.DEFAULT_STARTER_ID,
+            bigFolderBackTileEnabled = FolderNavigationPolicy.defaultBigFolderBackTileForInstall(
+                hasExistingPersistedState = hasExistingLegacyBoard
+            ),
             onboardingCompleted = hasExistingLegacyBoard,
             hasUnlockedSettingsOnce = hasExistingLegacyBoard,
             lastSeenVersionCode = if (!hasExistingLegacyBoard) BuildConfig.VERSION_CODE else 0

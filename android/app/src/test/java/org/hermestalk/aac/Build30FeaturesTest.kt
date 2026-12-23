@@ -168,7 +168,7 @@ class Build30FeaturesTest {
 
         assertEquals(CaregiverSettingsTab.BACKUP_PRINT, byId[SettingCardId.BACKUP_EXPORT_IMPORT]?.tab)
         assertEquals(CaregiverSettingsTab.BACKUP_PRINT, byId[SettingCardId.PRINTABLE_PDF]?.tab)
-        assertEquals(CaregiverSettingsTab.BACKUP_PRINT, byId[SettingCardId.SHOW_STRIP_SHARE]?.tab)
+        assertEquals(CaregiverSettingsTab.BOARDS_DISPLAY, byId[SettingCardId.SHOW_STRIP_SHARE]?.tab)
         assertEquals(CaregiverSettingsTab.BACKUP_PRINT, byId[SettingCardId.PRIVATE_MODE]?.tab)
 
         assertEquals(CaregiverSettingsTab.APP_GUIDE, byId[SettingCardId.CONTRIBUTORS_TEAM]?.tab)

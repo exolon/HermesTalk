@@ -49,10 +49,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,6 +64,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +81,7 @@ import org.hermestalk.aac.audio.PocketFallbackNotice
 import org.hermestalk.aac.audio.PrewarmProgress
 import org.hermestalk.aac.audio.SynthesisLatencyInfo
 import org.hermestalk.aac.audio.VoicePackUiState
+import org.hermestalk.aac.board.MessageStripHeightPreset
 import org.hermestalk.aac.board.SavedRoutineSnapshot
 import org.hermestalk.aac.data.model.AppChangelog
 import org.hermestalk.aac.data.repository.ObzImportPreview
@@ -102,10 +108,13 @@ import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.state.ScrollSensitivity
 import org.hermestalk.aac.ui.state.SettingCardId
+import org.hermestalk.aac.ui.state.SettingsFocusHighlightPolicy
+import org.hermestalk.aac.ui.state.SettingsFocusTarget
 import org.hermestalk.aac.ui.state.SettingsLayoutPolicy
 import org.hermestalk.aac.ui.state.SettingsSearchCatalog
 import org.hermestalk.aac.ui.state.SettingsSearchEntry
 import org.hermestalk.aac.ui.state.rememberDialogBottomInsetsDp
+import org.hermestalk.aac.ui.state.rememberSystemReducedMotion
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 import org.hermestalk.aac.ui.theme.ThemeMode
@@ -126,6 +135,7 @@ fun CaregiverSettingsScreen(
     settings: CaregiverRuntimeSettings,
     isExploreMode: Boolean,
     isPrivateMode: Boolean = false,
+    isReducedMotion: Boolean = false,
     activeStarterId: String,
     activeBoardName: String = "",
     myBoards: List<UserBoardRecord> = emptyList(),
@@ -208,6 +218,9 @@ fun CaregiverSettingsScreen(
     onSoftTapClickChange: (Boolean) -> Unit = {},
     onAutoReturnChange: (Boolean) -> Unit,
     onModelingHaloChange: (Boolean) -> Unit,
+    onMessageStripHeightPresetChange: (MessageStripHeightPreset) -> Unit = {},
+    onBigFolderBackTileChange: (Boolean) -> Unit = {},
+    onShowFolderHeaderBackPillWithBigTileChange: (Boolean) -> Unit = {},
     onShowStripShareButtonChange: (Boolean) -> Unit = {},
     onDeviceAlertsEnabledChange: (Boolean) -> Unit = {},
     onKeyguardFixedGeometryChange: (Boolean) -> Unit = {},
@@ -260,7 +273,21 @@ fun CaregiverSettingsScreen(
     var isCompactDetailOpen by rememberSaveable { mutableStateOf(isBoardsManagerOpen || isSymbolLibrariesOpen) }
     var appGuideSubView by rememberSaveable { mutableStateOf(AppGuideSubView.NONE) }
     var currentUseTwoPane by remember { mutableStateOf(false) }
+    // Non-saveable one-shot focus target so screen rotation never replays a completed highlight
+    var focusTarget by remember { mutableStateOf<SettingsFocusTarget?>(null) }
+    var focusNonce by remember { mutableLongStateOf(0L) }
+    val effectiveReducedMotion = isReducedMotion || rememberSystemReducedMotion()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    val triggerFocusHighlight: (String?) -> Unit = { cardId ->
+        if (cardId != null) {
+            val next = SettingsFocusHighlightPolicy.createTarget(cardId, focusNonce)
+            focusNonce = next.nonce
+            focusTarget = next
+        } else {
+            focusTarget = null
+        }
+    }
 
     LaunchedEffect(isBoardsManagerOpen, isSymbolLibrariesOpen) {
         if (isBoardsManagerOpen || isSymbolLibrariesOpen) {
@@ -550,41 +577,45 @@ fun CaregiverSettingsScreen(
                         }
                     }
 
-                    val onJumpToTabFromSearch: (CaregiverSettingsTab) -> Unit = { tab ->
+                    val onJumpToTabFromSearch: (CaregiverSettingsTab, String) -> Unit = { tab, cardId ->
                         searchQuery = ""
                         appGuideSubView = AppGuideSubView.NONE
                         onCloseBoardsManager()
                         onCloseSymbolLibraries()
                         onSelectTab(tab)
+                        triggerFocusHighlight(cardId)
                         if (!useTwoPane) {
                             isCompactDetailOpen = true
                         }
                     }
 
-                    val openAppGuideSubView: (AppGuideSubView) -> Unit = { subView ->
+                    val openAppGuideSubView: (AppGuideSubView, String?) -> Unit = { subView, cardId ->
                         searchQuery = ""
                         onCloseBoardsManager()
                         onCloseSymbolLibraries()
                         onSelectTab(CaregiverSettingsTab.APP_GUIDE)
                         appGuideSubView = subView
+                        triggerFocusHighlight(cardId)
                         if (!useTwoPane) {
                             isCompactDetailOpen = true
                         }
                     }
 
-                    val openBoardsManagerSubView: () -> Unit = {
+                    val openBoardsManagerSubView: (String?) -> Unit = { cardId ->
                         searchQuery = ""
                         appGuideSubView = AppGuideSubView.NONE
                         onOpenBoardsManager()
+                        triggerFocusHighlight(cardId)
                         if (!useTwoPane) {
                             isCompactDetailOpen = true
                         }
                     }
 
-                    val openSymbolLibrariesSubView: () -> Unit = {
+                    val openSymbolLibrariesSubView: (String?) -> Unit = { cardId ->
                         searchQuery = ""
                         appGuideSubView = AppGuideSubView.NONE
                         onOpenSymbolLibraries()
+                        triggerFocusHighlight(cardId)
                         if (!useTwoPane) {
                             isCompactDetailOpen = true
                         }
@@ -593,18 +624,17 @@ fun CaregiverSettingsScreen(
                     val onUpgradeTierAndNavigate: (CaregiverExperienceTier, SettingsSearchEntry) -> Unit = { targetTier, entry ->
                         onCaregiverPresetChange(targetTier.persistedValue)
                         when (entry.id) {
-                            SettingCardId.ROUTINE_SWITCHER, SettingCardId.STARTER_BOARDSET -> openBoardsManagerSubView()
-                            SettingCardId.SAVE_CUSTOM_ROUTINE, SettingCardId.ROUTINE_SWITCHER,
-                            SettingCardId.STARTER_BOARDSET -> openBoardsManagerSubView()
+                            SettingCardId.ROUTINE_SWITCHER, SettingCardId.STARTER_BOARDSET -> openBoardsManagerSubView(entry.id)
+                            SettingCardId.SAVE_CUSTOM_ROUTINE -> onJumpToTabFromSearch(CaregiverSettingsTab.BOARDS_DISPLAY, entry.id)
                             SettingCardId.SYMBOL_LIBRARIES, SettingCardId.BROWSE_SYMBOLS,
                             SettingCardId.SYMBOL_PACK_ARASAAC, SettingCardId.SYMBOL_PACK_MULBERRY,
                             SettingCardId.SYMBOL_PACK_PICOM_REALISTIC, SettingCardId.SYMBOL_PACK_PICOM_CARTOON,
-                            SettingCardId.SYMBOL_PACK_PICOM_CUTE -> openSymbolLibrariesSubView()
-                            SettingCardId.HANDBOOK_GUIDE -> openAppGuideSubView(AppGuideSubView.HELP_GUIDE)
-                            SettingCardId.VERSION_CHANGELOG -> openAppGuideSubView(AppGuideSubView.CHANGELOG)
+                            SettingCardId.SYMBOL_PACK_PICOM_CUTE -> openSymbolLibrariesSubView(entry.id)
+                            SettingCardId.HANDBOOK_GUIDE -> openAppGuideSubView(AppGuideSubView.HELP_GUIDE, entry.id)
+                            SettingCardId.VERSION_CHANGELOG -> openAppGuideSubView(AppGuideSubView.CHANGELOG, entry.id)
                             SettingCardId.LICENSES_CREDITS, SettingCardId.APP_UPDATES,
-                            SettingCardId.CONTRIBUTORS_TEAM, SettingCardId.QUOKKA_AUDIT -> openAppGuideSubView(AppGuideSubView.CREDITS_LICENSES)
-                            else -> onJumpToTabFromSearch(entry.tab)
+                            SettingCardId.CONTRIBUTORS_TEAM, SettingCardId.QUOKKA_AUDIT -> openAppGuideSubView(AppGuideSubView.CREDITS_LICENSES, entry.id)
+                            else -> onJumpToTabFromSearch(entry.tab, entry.id)
                         }
                     }
 
@@ -633,9 +663,9 @@ fun CaregiverSettingsScreen(
                             appUpdateState = appUpdateState,
                             onJumpToTab = onJumpToTabFromSearch,
                             onUpgradeTierAndNavigate = onUpgradeTierAndNavigate,
-                            onOpenHelpGuide = { openAppGuideSubView(AppGuideSubView.HELP_GUIDE) },
-                            onOpenChangelog = { openAppGuideSubView(AppGuideSubView.CHANGELOG) },
-                            onOpenCreditsLicenses = { openAppGuideSubView(AppGuideSubView.CREDITS_LICENSES) },
+                            onOpenHelpGuide = { cardId -> openAppGuideSubView(AppGuideSubView.HELP_GUIDE, cardId) },
+                            onOpenChangelog = { cardId -> openAppGuideSubView(AppGuideSubView.CHANGELOG, cardId) },
+                            onOpenCreditsLicenses = { cardId -> openAppGuideSubView(AppGuideSubView.CREDITS_LICENSES, cardId) },
                             onOpenSymbolLibraries = openSymbolLibrariesSubView,
                             onOpenFindWord = onOpenFindWord,
                             onOpenQuickAddWord = onOpenQuickAddWord,
@@ -668,6 +698,9 @@ fun CaregiverSettingsScreen(
                             onSoftTapClickChange = onSoftTapClickChange,
                             onAutoReturnChange = onAutoReturnChange,
                             onModelingHaloChange = onModelingHaloChange,
+                            onMessageStripHeightPresetChange = onMessageStripHeightPresetChange,
+                            onBigFolderBackTileChange = onBigFolderBackTileChange,
+                            onShowFolderHeaderBackPillWithBigTileChange = onShowFolderHeaderBackPillWithBigTileChange,
                             onShowStripShareButtonChange = onShowStripShareButtonChange,
                             onDeviceAlertsEnabledChange = onDeviceAlertsEnabledChange,
                             onKeyguardFixedGeometryChange = onKeyguardFixedGeometryChange,
@@ -734,10 +767,34 @@ fun CaregiverSettingsScreen(
                         } else {
                             val detailBottomPadding = verticalContentPad + bottomScrollClearance
                             key(selectedTab, appGuideSubView, isBoardsManagerOpen, isSymbolLibrariesOpen) {
+                                val detailScrollState = rememberScrollState()
+                                var detailViewportTopInRoot by remember { mutableFloatStateOf(Float.NaN) }
+                                val focusController = remember(
+                                    focusTarget,
+                                    effectiveReducedMotion,
+                                    detailScrollState
+                                ) {
+                                    SettingsFocusController(
+                                        target = focusTarget,
+                                        isReducedMotion = effectiveReducedMotion,
+                                        scrollState = detailScrollState,
+                                        viewportTopInRootProvider = { detailViewportTopInRoot },
+                                        onHighlightCompleted = { completedNonce ->
+                                            focusTarget = SettingsFocusHighlightPolicy.clearIfMatches(
+                                                current = focusTarget,
+                                                completedNonce = completedNonce
+                                            )
+                                        }
+                                    )
+                                }
+                                CompositionLocalProvider(LocalSettingsFocusController provides focusController) {
                                 Column(
                                     verticalArrangement = Arrangement.spacedBy(4.dp),
                                     modifier = paneModifier
-                                        .verticalScroll(rememberScrollState())
+                                        .onGloballyPositioned { coords ->
+                                            detailViewportTopInRoot = coords.boundsInRoot().top
+                                        }
+                                        .verticalScroll(detailScrollState)
                                         .padding(
                                             start = horizontalContentPad,
                                             end = horizontalContentPad,
@@ -809,12 +866,15 @@ fun CaregiverSettingsScreen(
                                         }
                                     }
                                     settingsBanners()
-                                    if (CaregiverTierPolicy.shouldShowTierSwitcherInDetailOptionsHeader(isInDetailSubView)) {
-                                        CaregiverTierSwitcherBar(
+                                    if (CaregiverTierPolicy.shouldShowSlimTierFilterPill(
                                             activeTier = activeTier,
-                                            isShortLandscapePhone = isShortLandscapePhone,
-                                            onSelectTier = onSelectExperienceTier,
-                                            modifier = Modifier.padding(top = 6.dp, bottom = 10.dp)
+                                            isInSubView = isInDetailSubView
+                                        )
+                                    ) {
+                                        CaregiverTierSlimFilterPill(
+                                            activeTier = activeTier,
+                                            onShowAll = { onSelectExperienceTier(CaregiverExperienceTier.EXPERIENCED) },
+                                            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
                                         )
                                     }
                                     when (selectedTab) {
@@ -846,7 +906,7 @@ fun CaregiverSettingsScreen(
                                                 onApplyPackToBoard = onApplySymbolPackToBoard,
                                                 onUndoBatchApply = onUndoBatchSymbolApply,
                                                 onDismissBatchSummary = onDismissBatchApplySummary,
-                                                onOpenCreditsLicenses = { openAppGuideSubView(AppGuideSubView.CREDITS_LICENSES) }
+                                                onOpenCreditsLicenses = { openAppGuideSubView(AppGuideSubView.CREDITS_LICENSES, null) }
                                             )
                                             else -> BoardsVocabularyTab(
                                                 settings = settings,
@@ -854,8 +914,8 @@ fun CaregiverSettingsScreen(
                                                 symbolPacks = symbolPacks,
                                                 savedRoutinesCount = savedRoutines.size,
                                                 isBackupBusy = isBackupBusy,
-                                                onOpenBoardsManager = openBoardsManagerSubView,
-                                                onOpenSymbolLibraries = openSymbolLibrariesSubView,
+                                                onOpenBoardsManager = { openBoardsManagerSubView(null) },
+                                                onOpenSymbolLibraries = { openSymbolLibrariesSubView(null) },
                                                 onSaveCurrentBoardAsRoutine = onSaveCurrentBoardAsRoutine,
                                                 onKeyguardFixedGeometryChange = onKeyguardFixedGeometryChange,
                                                 onLabelPositionChange = onLabelPositionChange,
@@ -863,6 +923,10 @@ fun CaregiverSettingsScreen(
                                                 onScrollSensitivityChange = onScrollSensitivityChange,
                                                 onAutoReturnChange = onAutoReturnChange,
                                                 onModelingHaloChange = onModelingHaloChange,
+                                                onMessageStripHeightPresetChange = onMessageStripHeightPresetChange,
+                                                onBigFolderBackTileChange = onBigFolderBackTileChange,
+                                                onShowFolderHeaderBackPillWithBigTileChange = onShowFolderHeaderBackPillWithBigTileChange,
+                                                onShowStripShareButtonChange = onShowStripShareButtonChange,
                                                 onThemeModeChange = onThemeModeChange,
                                                 onOledTrueBlackChange = onOledTrueBlackChange,
                                                 onApplyScreenFeel = onApplyScreenFeel,
@@ -957,7 +1021,6 @@ fun CaregiverSettingsScreen(
                                             onImportBackup = onImportBackup,
                                             onExportPdf = onExportPdf,
                                             onResetToDefaultBoard = onResetToDefaultBoard,
-                                            onShowStripShareButtonChange = onShowStripShareButtonChange,
                                             onPrivateModeChange = onPrivateModeChange
                                         )
 
@@ -983,6 +1046,7 @@ fun CaregiverSettingsScreen(
                                             )
                                         }
                                     }
+                                }
                                 }
                             }
                         }
@@ -1030,6 +1094,11 @@ fun CaregiverSettingsScreen(
                                     SettingsPillSearchBar(
                                         query = searchQuery,
                                         onQueryChange = { searchQuery = it }
+                                    )
+                                    CaregiverTierSwitcherBar(
+                                        activeTier = activeTier,
+                                        isShortLandscapePhone = isShortLandscapePhone,
+                                        onSelectTier = onSelectExperienceTier
                                     )
                                     TwoPaneCategoryList(
                                         selectedTab = selectedTab,

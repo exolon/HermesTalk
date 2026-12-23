@@ -433,8 +433,32 @@ class Build37TiersOnboardingPagingFlipTest {
     @Test
     fun t116_tierSwitcherPlacedInOptionsHeaderNotTopChrome() {
         assertFalse(CaregiverTierPolicy.SHOW_TIER_SWITCHER_IN_TOP_CHROME)
-        assertTrue(CaregiverTierPolicy.shouldShowTierSwitcherInDetailOptionsHeader(isInSubView = false))
+        assertFalse(CaregiverTierPolicy.shouldShowTierSwitcherInDetailOptionsHeader(isInSubView = false))
         assertFalse(CaregiverTierPolicy.shouldShowTierSwitcherInDetailOptionsHeader(isInSubView = true))
+        assertTrue(
+            CaregiverTierPolicy.shouldShowSlimTierFilterPill(
+                activeTier = CaregiverExperienceTier.FIRST_TIME,
+                isInSubView = false
+            )
+        )
+        assertTrue(
+            CaregiverTierPolicy.shouldShowSlimTierFilterPill(
+                activeTier = CaregiverExperienceTier.SOME_EXPERIENCE,
+                isInSubView = false
+            )
+        )
+        assertFalse(
+            CaregiverTierPolicy.shouldShowSlimTierFilterPill(
+                activeTier = CaregiverExperienceTier.EXPERIENCED,
+                isInSubView = false
+            )
+        )
+        assertFalse(
+            CaregiverTierPolicy.shouldShowSlimTierFilterPill(
+                activeTier = CaregiverExperienceTier.FIRST_TIME,
+                isInSubView = true
+            )
+        )
         assertTrue(
             CaregiverTierPolicy.shouldShowTierSwitcherInCompactRootOptionsHeader(
                 useTwoPane = false,

@@ -37,6 +37,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -158,6 +160,8 @@ fun GreekKeyboardPane(
                     KeyboardKeyGrid(
                         rows = rows,
                         draftState = draftState,
+                        keyboardLanguage = keyboardLanguage,
+                        mode = mode,
                         uppercaseKeycaps = uppercaseKeycaps,
                         keycapFontSizeSp = keycapSp,
                         fixedRowHeight = metrics.rowHeightDp.dp,
@@ -211,6 +215,8 @@ fun GreekKeyboardPane(
                         KeyboardKeyGrid(
                             rows = rows,
                             draftState = draftState,
+                            keyboardLanguage = keyboardLanguage,
+                            mode = mode,
                             uppercaseKeycaps = uppercaseKeycaps,
                             keycapFontSizeSp = keycapSp,
                             fixedRowHeight = null,
@@ -255,6 +261,8 @@ fun GreekKeyboardPane(
                     KeyboardKeyGrid(
                         rows = rows,
                         draftState = draftState,
+                        keyboardLanguage = keyboardLanguage,
+                        mode = mode,
                         uppercaseKeycaps = uppercaseKeycaps,
                         keycapFontSizeSp = keycapSp,
                         fixedRowHeight = null,
@@ -596,6 +604,8 @@ private fun KeyboardCompactControlsBar(
 private fun KeyboardKeyGrid(
     rows: List<List<KeyboardKey>>,
     draftState: KeyboardDraftState,
+    keyboardLanguage: KeyboardLanguage,
+    mode: GreekKeyboardMode,
     uppercaseKeycaps: Boolean,
     keycapFontSizeSp: Float,
     fixedRowHeight: Dp?,
@@ -605,6 +615,9 @@ private fun KeyboardKeyGrid(
     onSpeakAll: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val punctuationKeys = remember(keyboardLanguage) {
+        GreekKeyboardEngine.punctuationKeysFor(keyboardLanguage)
+    }
     Column(
         verticalArrangement = Arrangement.spacedBy(rowSpacing),
         modifier = modifier
@@ -647,10 +660,25 @@ private fun KeyboardKeyGrid(
                 .weight(0.90f)
                 .fillMaxWidth()
         }
+        val showPunctuationKeys = mode == GreekKeyboardMode.TYPING
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = bottomRowModifier
         ) {
+            if (showPunctuationKeys) {
+                // Dedicated period `.` left of Space
+                KeyboardKeyTile(
+                    key = punctuationKeys[0],
+                    isTonosArmed = false,
+                    uppercaseKeycaps = uppercaseKeycaps,
+                    keycapFontSizeSp = keycapFontSizeSp,
+                    onClick = { onKeyPressed(punctuationKeys[0]) },
+                    modifier = Modifier
+                        .weight(0.72f)
+                        .fillMaxHeight()
+                )
+            }
+
             Surface(
                 onClick = onSpacePressed,
                 shape = RoundedCornerShape(14.dp),
@@ -658,7 +686,7 @@ private fun KeyboardKeyGrid(
                 border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
                 shadowElevation = 1.dp,
                 modifier = Modifier
-                    .weight(3f)
+                    .weight(if (showPunctuationKeys) 2.55f else 3f)
                     .fillMaxHeight()
             ) {
                 Row(
@@ -672,19 +700,45 @@ private fun KeyboardKeyGrid(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(22.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.keyboard_space_label),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
+
+            if (showPunctuationKeys) {
+                // Dedicated question mark (`;` for Greek, `?` for English) + `!` right beside Space
+                KeyboardKeyTile(
+                    key = punctuationKeys[1],
+                    isTonosArmed = false,
+                    uppercaseKeycaps = uppercaseKeycaps,
+                    keycapFontSizeSp = keycapFontSizeSp,
+                    onClick = { onKeyPressed(punctuationKeys[1]) },
+                    modifier = Modifier
+                        .weight(0.82f)
+                        .fillMaxHeight()
+                )
+                KeyboardKeyTile(
+                    key = punctuationKeys[2],
+                    isTonosArmed = false,
+                    uppercaseKeycaps = uppercaseKeycaps,
+                    keycapFontSizeSp = keycapFontSizeSp,
+                    onClick = { onKeyPressed(punctuationKeys[2]) },
+                    modifier = Modifier
+                        .weight(0.72f)
+                        .fillMaxHeight()
+                )
             }
 
             Button(
                 onClick = onSpeakAll,
                 shape = RoundedCornerShape(14.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                 modifier = Modifier
                     .weight(1.35f)
                     .fillMaxHeight()
@@ -719,30 +773,51 @@ private fun KeyboardKeyTile(
     val isAccentableHighlighted = key is KeyboardKey.Letter &&
         isTonosArmed &&
         GreekKeyboardEngine.isAccentableVowel(key.char)
+    val isQuestionPunctuation = key is KeyboardKey.Punctuation && (key.char == ';' || key.char == '?')
 
     val containerColor = when {
         isTonosActive -> MaterialTheme.colorScheme.primary
         isAccentableHighlighted -> MaterialTheme.colorScheme.primaryContainer
-        key is KeyboardKey.Backspace || key is KeyboardKey.Tonos -> MaterialTheme.colorScheme.surfaceVariant
+        isQuestionPunctuation -> MaterialTheme.colorScheme.secondaryContainer
+        key is KeyboardKey.Backspace || key is KeyboardKey.Tonos || key is KeyboardKey.Punctuation ->
+            MaterialTheme.colorScheme.surfaceVariant
         else -> MaterialTheme.colorScheme.surface
     }
     val contentColor = when {
         isTonosActive -> MaterialTheme.colorScheme.onPrimary
         isAccentableHighlighted -> MaterialTheme.colorScheme.onPrimaryContainer
+        isQuestionPunctuation -> MaterialTheme.colorScheme.onSecondaryContainer
         else -> MaterialTheme.colorScheme.onSurface
     }
     val borderColor = when {
         isTonosActive || isAccentableHighlighted -> MaterialTheme.colorScheme.primary
+        isQuestionPunctuation -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.65f)
         else -> MaterialTheme.colorScheme.outline
+    }
+    val punctuationCd = if (key is KeyboardKey.Punctuation) {
+        stringResource(
+            when (key.char) {
+                ';' -> R.string.keyboard_punct_question_el_cd
+                '?' -> R.string.keyboard_punct_question_en_cd
+                '!' -> R.string.keyboard_punct_exclamation_cd
+                else -> R.string.keyboard_punct_period_cd
+            }
+        )
+    } else {
+        null
     }
 
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
         color = containerColor,
-        border = BorderStroke(if (isTonosActive || isAccentableHighlighted) 2.dp else 1.25.dp, borderColor),
+        border = BorderStroke(if (isTonosActive || isAccentableHighlighted || isQuestionPunctuation) 1.75.dp else 1.25.dp, borderColor),
         shadowElevation = 1.dp,
-        modifier = modifier
+        modifier = if (punctuationCd != null) {
+            modifier.semantics { contentDescription = punctuationCd }
+        } else {
+            modifier
+        }
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             when (key) {
@@ -756,6 +831,18 @@ private fun KeyboardKeyTile(
                         text = displayGlyph,
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontSize = keycapFontSizeSp.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = contentColor,
+                        maxLines = 1
+                    )
+                }
+
+                is KeyboardKey.Punctuation -> {
+                    Text(
+                        text = key.char.toString(),
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontSize = (keycapFontSizeSp + if (isQuestionPunctuation) 2f else 1f).sp,
                             fontWeight = FontWeight.Bold
                         ),
                         color = contentColor,

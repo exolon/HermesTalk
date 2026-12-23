@@ -31,6 +31,11 @@ data class UserProfile(
     @SerialName("keyboard_uppercase_keycaps") val keyboardUppercaseKeycaps: Boolean = true,
     @SerialName("modeling_halo_enabled") val modelingHaloEnabled: Boolean = false,
     @SerialName("show_strip_share_button") val showStripShareButton: Boolean = false,
+    @SerialName("message_strip_height_preset") val messageStripHeightPreset: String = "standard",
+    // Raw default is false so existing persisted profiles upgrading from <=Build 43 preserve OFF;
+    // fresh installs seed true explicitly in BoardsetRepository.ensureProfileSeeded() (F92).
+    @SerialName("big_folder_back_tile") val bigFolderBackTileEnabled: Boolean = false,
+    @SerialName("show_folder_header_back_pill") val showFolderHeaderBackPillWithBigTile: Boolean = false,
     @SerialName("device_alerts_enabled") val deviceAlertsEnabled: Boolean = true,
     @SerialName("keyguard_fixed_geometry") val keyguardFixedGeometry: Boolean = false,
     @SerialName("caregiver_auto_relock_minutes") val caregiverAutoRelockMinutes: Int = 0,

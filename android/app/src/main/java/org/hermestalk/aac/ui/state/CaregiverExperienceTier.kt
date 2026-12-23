@@ -41,6 +41,8 @@ object CaregiverTierPolicy {
         SettingCardId.CAREGIVER_LANGUAGE to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.APPEARANCE_THEME to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.OLED_TRUE_BLACK to CaregiverExperienceTier.FIRST_TIME,
+        SettingCardId.MESSAGE_STRIP_HEIGHT to CaregiverExperienceTier.FIRST_TIME,
+        SettingCardId.FOLDER_BACK_NAVIGATION to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.CAREGIVER_PRESET to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.SPEECH_ENGINE to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.SPEECH_RATE_PITCH to CaregiverExperienceTier.FIRST_TIME,
@@ -80,6 +82,7 @@ object CaregiverTierPolicy {
         SettingCardId.LABEL_POSITION to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.MODELING_HALO to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.FOLDER_NAV_SOUND to CaregiverExperienceTier.SOME_EXPERIENCE,
+        SettingCardId.AUDIO_CACHE to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.SMART_GREEK_GRAMMAR to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.PRONUNCIATION_CUSTOM_SPEECH to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.KEYBOARD_LAYOUT to CaregiverExperienceTier.SOME_EXPERIENCE,
@@ -93,7 +96,6 @@ object CaregiverTierPolicy {
         SettingCardId.KEYGUARD_FIXED_GEOMETRY to CaregiverExperienceTier.EXPERIENCED,
         SettingCardId.DUAL_CHANNEL_AUDIO_PREVIEW to CaregiverExperienceTier.EXPERIENCED,
         SettingCardId.LONG_PRESS_WORD_FORMS to CaregiverExperienceTier.EXPERIENCED,
-        SettingCardId.AUDIO_CACHE to CaregiverExperienceTier.EXPERIENCED,
         SettingCardId.DEDICATED_HOME to CaregiverExperienceTier.EXPERIENCED,
         SettingCardId.SCREEN_PINNING to CaregiverExperienceTier.EXPERIENCED,
         SettingCardId.CAREGIVER_AUTO_RELOCK to CaregiverExperienceTier.EXPERIENCED,
@@ -142,14 +144,21 @@ object CaregiverTierPolicy {
         activeTier.isAtLeast(CaregiverExperienceTier.EXPERIENCED)
 
     /**
-     * Placement contract for the 3-tier Caregiver Experience switcher (T116 / U17):
-     * Kept out of the global top chrome and placed directly at the top of the Options list/table
-     * (above the first setting card in the right-hand detail pane on tablet two-pane, and at the
-     * top of both the category list and detail options view on phone single-pane).
+     * Placement contract for the 3-tier Caregiver Experience switcher (v1.9.1 IA cleanup):
+     * - Full 3-button segmented control lives on the Hub ONLY (root options pane on `<600dp`
+     *   phone and left Hub navigation pane on `>=600dp` tablet two-pane).
+     * - On the 6 category sub-screens, never repeat the full 3-button bar; show only a slim
+     *   1-line filter pill when filtered (`activeTier != EXPERIENCED`) so caregivers can
+     *   expand to Show All in 1 tap without wasting vertical space.
      */
     const val SHOW_TIER_SWITCHER_IN_TOP_CHROME: Boolean = false
 
-    fun shouldShowTierSwitcherInDetailOptionsHeader(isInSubView: Boolean): Boolean = !isInSubView
+    fun shouldShowTierSwitcherInDetailOptionsHeader(isInSubView: Boolean): Boolean = false
+
+    fun shouldShowSlimTierFilterPill(
+        activeTier: CaregiverExperienceTier,
+        isInSubView: Boolean
+    ): Boolean = !isInSubView && activeTier != CaregiverExperienceTier.EXPERIENCED
 
     fun shouldShowTierSwitcherInCompactRootOptionsHeader(
         useTwoPane: Boolean,

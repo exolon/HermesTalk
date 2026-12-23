@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,7 +65,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
@@ -73,7 +79,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.R
 import org.hermestalk.aac.board.BoardDragRegion
+import org.hermestalk.aac.board.CommunicatorLayoutPolicy
+import org.hermestalk.aac.board.FolderNavigationPolicy
 import org.hermestalk.aac.board.GridCellCoord
+import org.hermestalk.aac.board.GridRenderCell
+import org.hermestalk.aac.board.RenderBoardPage
 import org.hermestalk.aac.board.TileCountdownReducer
 import org.hermestalk.aac.board.TileCountdownState
 import org.hermestalk.aac.data.model.BoardManifest
@@ -81,7 +91,6 @@ import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.ObfImage
 import org.hermestalk.aac.data.model.StyleCatalog
-import org.hermestalk.aac.data.repository.BoardPage
 import org.hermestalk.aac.data.repository.GridPagerSlicer
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
@@ -129,6 +138,10 @@ fun FringeGridPane(
     onPageChanged: (Int) -> Unit,
     modifier: Modifier = Modifier,
     isPortrait: Boolean = false,
+    isPhone: Boolean = false,
+    keyguardFixedGeometry: Boolean = false,
+    bigFolderBackTileEnabled: Boolean = false,
+    showFolderHeaderBackPillWithBigTile: Boolean = false,
     tileSymbolOverrides: Map<String, TileSymbolOverride> = emptyMap(),
     tileVisibilityOverrides: Map<String, Boolean> = emptyMap(),
     isEditMode: Boolean = false,
@@ -206,6 +219,10 @@ fun FringeGridPane(
             onNavigateBack = onNavigateBack,
             onPageChanged = onPageChanged,
             isPortrait = isPortrait,
+            isPhone = isPhone,
+            keyguardFixedGeometry = keyguardFixedGeometry,
+            bigFolderBackTileEnabled = bigFolderBackTileEnabled,
+            showFolderHeaderBackPillWithBigTile = showFolderHeaderBackPillWithBigTile,
             tileSymbolOverrides = tileSymbolOverrides,
             tileVisibilityOverrides = tileVisibilityOverrides,
             isEditMode = isEditMode,
@@ -250,6 +267,10 @@ private fun FringeBoardBody(
     onNavigateBack: () -> Unit,
     onPageChanged: (Int) -> Unit,
     isPortrait: Boolean,
+    isPhone: Boolean,
+    keyguardFixedGeometry: Boolean,
+    bigFolderBackTileEnabled: Boolean,
+    showFolderHeaderBackPillWithBigTile: Boolean,
     tileSymbolOverrides: Map<String, TileSymbolOverride>,
     tileVisibilityOverrides: Map<String, Boolean>,
     isEditMode: Boolean,
@@ -278,6 +299,12 @@ private fun FringeBoardBody(
     val cellGap: Dp = (fixedCellGapDp ?: board.extHermesLayoutGeometry?.cellGapDp ?: 8).dp
     val dragController = LocalEditModeDragController.current
 
+    val pinFolderBackTile = !isAtHome && bigFolderBackTileEnabled
+    val showHeaderBackPill = FolderNavigationPolicy.shouldShowHeaderBackPill(
+        bigFolderBackTileEnabled = bigFolderBackTileEnabled,
+        showBothBackControls = showFolderHeaderBackPillWithBigTile
+    )
+
     Column(modifier = Modifier.fillMaxSize()) {
         if (!isAtHome) {
             TintedFolderHeaderStrip(
@@ -285,6 +312,7 @@ private fun FringeBoardBody(
                 styleCatalog = styleCatalog,
                 folderAccentStyleId = folderAccentStyleId,
                 folderBorderColorHex = folderBorderColorHex,
+                showBackPill = showHeaderBackPill,
                 showQuickAddButton = (isEditMode || isExploreMode || showQuickAddInFolderHeader) && onQuickAddInFolder != null,
                 isReducedMotion = isReducedMotion,
                 onQuickAdd = { onQuickAddInFolder?.invoke(board.id) },
@@ -312,14 +340,25 @@ private fun FringeBoardBody(
 
             val viewportHeightDp = maxHeight.value
             val viewportWidthDp = maxWidth.value
+            val adaptivePageRows = remember(board, isPhone, keyguardFixedGeometry, viewportHeightDp, cellGap) {
+                CommunicatorLayoutPolicy.resolveAdaptivePageRows(
+                    isPhone = isPhone,
+                    keyguardFixedGeometry = keyguardFixedGeometry,
+                    boardPageRows = board.extHermesPageRows,
+                    totalBoardRows = maxOf(board.grid.rows, board.grid.order.size),
+                    viewportHeightDp = viewportHeightDp,
+                    cellGapDp = cellGap.value
+                )
+            }
 
             when (pagingMode) {
                 PagingMode.VERTICAL_SNAP,
                 PagingMode.OFF_LOCKED_PAGE_1 -> {
-                    val pages = remember(board, isEditMode) {
-                        GridPagerSlicer.sliceGridIntoPages(
+                    val pages = remember(board, isEditMode, adaptivePageRows, pinFolderBackTile) {
+                        FolderNavigationPolicy.sliceRenderPages(
                             grid = board.grid,
-                            pageRows = board.extHermesPageRows,
+                            pageRows = adaptivePageRows,
+                            pinFolderBackTile = pinFolderBackTile,
                             appendVirtualTrailingPageIfFull = isEditMode
                         )
                     }
@@ -334,11 +373,11 @@ private fun FringeBoardBody(
                         viewportWidthDp
                     }
                     val portraitRowHeightDp: Dp? = if (isPortrait) {
-                        val metrics = remember(board, viewportHeightDp, snapGridWidthDp, cellGap) {
+                        val metrics = remember(board, adaptivePageRows, viewportHeightDp, snapGridWidthDp, cellGap) {
                             GridPagerSlicer.calculateContinuousScrollMetrics(
                                 viewportHeightDp = viewportHeightDp,
                                 grid = board.grid,
-                                pageRows = board.extHermesPageRows,
+                                pageRows = adaptivePageRows,
                                 cellGapDp = cellGap.value,
                                 isPortrait = true,
                                 viewportWidthDp = snapGridWidthDp
@@ -363,6 +402,8 @@ private fun FringeBoardBody(
                             manifest = manifest,
                             styleCatalog = styleCatalog,
                             boardsetDir = boardsetDir,
+                            folderAccentStyleId = folderAccentStyleId,
+                            folderBorderColorHex = folderBorderColorHex,
                             globalLabelPosition = globalLabelPosition,
                             cellGap = cellGap,
                             tileSymbolOverrides = tileSymbolOverrides,
@@ -381,6 +422,7 @@ private fun FringeBoardBody(
                             onReorderTile = onReorderTile,
                             onTileTapped = onTileTapped,
                             onTileLongPressed = onTileLongPressed,
+                            onNavigateBack = onNavigateBack,
                             onEmptySlotTapped = onEmptySlotTapped,
                             onPageChanged = onPageChanged
                         )
@@ -388,19 +430,20 @@ private fun FringeBoardBody(
                 }
 
                 PagingMode.VERTICAL_SCROLL -> {
-                    val flatIds = remember(board, isEditMode) {
-                        GridPagerSlicer.flattenGridForContinuousScroll(
+                    val flatCells = remember(board, isEditMode, adaptivePageRows, pinFolderBackTile) {
+                        FolderNavigationPolicy.flattenRenderCellsForContinuousScroll(
                             grid = board.grid,
-                            pageRows = board.extHermesPageRows,
+                            pageRows = adaptivePageRows,
+                            pinFolderBackTile = pinFolderBackTile,
                             appendVirtualTrailingPageIfFull = isEditMode
                         )
                     }
                     val columns = board.grid.columns.coerceAtLeast(1)
-                    val scrollMetrics = remember(board, viewportHeightDp, viewportWidthDp, cellGap, isPortrait) {
+                    val scrollMetrics = remember(board, adaptivePageRows, viewportHeightDp, viewportWidthDp, cellGap, isPortrait) {
                         GridPagerSlicer.calculateContinuousScrollMetrics(
                             viewportHeightDp = viewportHeightDp,
                             grid = board.grid,
-                            pageRows = board.extHermesPageRows,
+                            pageRows = adaptivePageRows,
                             cellGapDp = cellGap.value,
                             isPortrait = isPortrait,
                             viewportWidthDp = viewportWidthDp
@@ -435,7 +478,7 @@ private fun FringeBoardBody(
                         val req = scrollToPageRequest ?: return@LaunchedEffect
                         if (req.boardId == board.id) {
                             val targetItem = (req.pageIndex * scrollMetrics.pageRows * columns)
-                                .coerceIn(0, (flatIds.size - 1).coerceAtLeast(0))
+                                .coerceIn(0, (flatCells.size - 1).coerceAtLeast(0))
                             gridState.animateScrollToItem(targetItem)
                         }
                     }
@@ -452,68 +495,93 @@ private fun FringeBoardBody(
                                 .nestedScroll(sensitivityConnection)
                         ) {
                         itemsIndexed(
-                            items = flatIds,
-                            key = { index, id -> "${board.id}_${index}_${id ?: "empty"}" }
-                        ) { index, buttonId ->
-                            val rowIdx = index / columns
-                            val colIdx = index % columns
-                            val button = buttonId?.let { buttonMap[it] }
-                            val imagePath = button?.imageId?.let { imgId ->
-                                imageMap[imgId]?.path ?: manifest.paths.images[imgId]
+                            items = flatCells,
+                            key = { index, cell ->
+                                when (cell) {
+                                    GridRenderCell.PinnedFolderBack -> "${board.id}_back_$index"
+                                    is GridRenderCell.BoardSlot -> "${board.id}_${index}_${cell.buttonId ?: "empty"}"
+                                }
                             }
-                            val symbolOverride = button?.let {
-                                tileSymbolOverrides[TileSymbolOverrideStore.keyFor(board.id, it.id)]
+                        ) { index, cell ->
+                            val visualRowIdx = index / columns
+                            when (cell) {
+                                GridRenderCell.PinnedFolderBack -> {
+                                    PinnedFolderBackTile(
+                                        styleCatalog = styleCatalog,
+                                        folderAccentStyleId = folderAccentStyleId,
+                                        folderBorderColorHex = folderBorderColorHex,
+                                        touchConfig = touchConfig,
+                                        isReducedMotion = isReducedMotion,
+                                        tileKey = "${board.id}:pinned_back_$index",
+                                        onNavigateBack = onNavigateBack,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(rowHeight)
+                                            .postWizardRevealSlot(2 + visualRowIdx)
+                                    )
+                                }
+                                is GridRenderCell.BoardSlot -> {
+                                    val rowIdx = cell.globalRow
+                                    val colIdx = cell.col
+                                    val button = cell.buttonId?.let { buttonMap[it] }
+                                    val imagePath = button?.imageId?.let { imgId ->
+                                        imageMap[imgId]?.path ?: manifest.paths.images[imgId]
+                                    }
+                                    val symbolOverride = button?.let {
+                                        tileSymbolOverrides[TileSymbolOverrideStore.keyFor(board.id, it.id)]
+                                    }
+                                    val isHidden = button?.let {
+                                        TileSymbolOverrideStore.isTileHidden(it, board.id, tileVisibilityOverrides)
+                                    } ?: false
+                                    val timerState = button?.let {
+                                        activeTileCountdowns[TileCountdownReducer.tileKey(board.id, it.id)]
+                                    }
+                                    val cellCoord = GridCellCoord(rowIdx, colIdx)
+                                    val cellDragMod = if (isEditMode && onReorderTile != null) {
+                                        Modifier.editModeDraggableCell(
+                                            enabled = true,
+                                            region = BoardDragRegion.FRINGE,
+                                            boardId = board.id,
+                                            row = rowIdx,
+                                            col = colIdx,
+                                            button = button,
+                                            onCommitReorder = onReorderTile
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                                    AacTile(
+                                        button = button,
+                                        imagePath = imagePath,
+                                        styleCatalog = styleCatalog,
+                                        boardsetDir = boardsetDir,
+                                        globalLabelPosition = globalLabelPosition,
+                                        onTap = onTileTapped,
+                                        onLongPress = onTileLongPressed,
+                                        symbolOverride = symbolOverride,
+                                        isHidden = isHidden,
+                                        isEditMode = isEditMode,
+                                        isExploreMode = isExploreMode,
+                                        isHighlighted = button?.id != null && button.id == autoReturnHighlightedTileId,
+                                        isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
+                                        isPathwaySpotlight = button?.id != null && button.id == pathwaySpotlightTileId,
+                                        isDimmedBySpotlight = isAnySpotlightActive && button?.id != pathwaySpotlightTileId,
+                                        isReducedMotion = isReducedMotion,
+                                        touchConfig = touchConfig,
+                                        tileKey = "${board.id}:${button?.id ?: "e_$index"}",
+                                        countdownState = timerState,
+                                        onResetCountdown = button?.let { btn -> onResetTileCountdown?.let { cb -> { cb(board.id, btn.id) } } },
+                                        isDragSource = dragController?.isSourceCell(BoardDragRegion.FRINGE, board.id, cellCoord) == true,
+                                        isDragTargetHovered = dragController?.isHoveredTargetCell(BoardDragRegion.FRINGE, board.id, cellCoord) == true,
+                                        onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(rowIdx, colIdx) } },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(rowHeight)
+                                            .postWizardRevealSlot(2 + visualRowIdx)
+                                            .then(cellDragMod)
+                                    )
+                                }
                             }
-                            val isHidden = button?.let {
-                                TileSymbolOverrideStore.isTileHidden(it, board.id, tileVisibilityOverrides)
-                            } ?: false
-                            val timerState = button?.let {
-                                activeTileCountdowns[TileCountdownReducer.tileKey(board.id, it.id)]
-                            }
-                            val cellCoord = GridCellCoord(rowIdx, colIdx)
-                            val cellDragMod = if (isEditMode && onReorderTile != null) {
-                                Modifier.editModeDraggableCell(
-                                    enabled = true,
-                                    region = BoardDragRegion.FRINGE,
-                                    boardId = board.id,
-                                    row = rowIdx,
-                                    col = colIdx,
-                                    button = button,
-                                    onCommitReorder = onReorderTile
-                                )
-                            } else {
-                                Modifier
-                            }
-                            AacTile(
-                                button = button,
-                                imagePath = imagePath,
-                                styleCatalog = styleCatalog,
-                                boardsetDir = boardsetDir,
-                                globalLabelPosition = globalLabelPosition,
-                                onTap = onTileTapped,
-                                onLongPress = onTileLongPressed,
-                                symbolOverride = symbolOverride,
-                                isHidden = isHidden,
-                                isEditMode = isEditMode,
-                                isExploreMode = isExploreMode,
-                                isHighlighted = button?.id != null && button.id == autoReturnHighlightedTileId,
-                                isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
-                                isPathwaySpotlight = button?.id != null && button.id == pathwaySpotlightTileId,
-                                isDimmedBySpotlight = isAnySpotlightActive && button?.id != pathwaySpotlightTileId,
-                                isReducedMotion = isReducedMotion,
-                                touchConfig = touchConfig,
-                                tileKey = "${board.id}:${button?.id ?: "e_$index"}",
-                                countdownState = timerState,
-                                onResetCountdown = button?.let { btn -> onResetTileCountdown?.let { cb -> { cb(board.id, btn.id) } } },
-                                isDragSource = dragController?.isSourceCell(BoardDragRegion.FRINGE, board.id, cellCoord) == true,
-                                isDragTargetHovered = dragController?.isHoveredTargetCell(BoardDragRegion.FRINGE, board.id, cellCoord) == true,
-                                onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(rowIdx, colIdx) } },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(rowHeight)
-                                    .postWizardRevealSlot(2 + rowIdx)
-                                    .then(cellDragMod)
-                            )
                         }
                     }
                     }
@@ -529,6 +597,7 @@ private fun TintedFolderHeaderStrip(
     styleCatalog: StyleCatalog,
     folderAccentStyleId: String?,
     folderBorderColorHex: String?,
+    showBackPill: Boolean = true,
     showQuickAddButton: Boolean = false,
     isReducedMotion: Boolean = false,
     onQuickAdd: () -> Unit = {},
@@ -545,6 +614,8 @@ private fun TintedFolderHeaderStrip(
         styleId = folderAccentStyleId,
         borderColorHex = folderBorderColorHex
     )
+    // Reserve symmetric horizontal inset around the unconditionally centered folder title (F92)
+    val titleSideInset = if (showBackPill || showQuickAddButton) 98.dp else 16.dp
 
     Surface(
         shape = RoundedCornerShape(12.dp),
@@ -552,55 +623,63 @@ private fun TintedFolderHeaderStrip(
         border = BorderStroke(1.dp, accent.border.copy(alpha = 0.85f)),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = 40.dp)
                 .padding(horizontal = 8.dp, vertical = 5.dp)
         ) {
-            GazeHoverDwellBox(
-                targetId = "nav:back",
-                isDestructive = false,
-                isReducedMotion = isReducedMotion,
-                cornerRadiusDp = 24.dp,
-                onDwellActivate = onNavigateBack
-            ) {
-                FilledTonalButton(
-                    onClick = onNavigateBack,
-                    shape = RoundedCornerShape(999.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = accent.accent.copy(alpha = if (isDark) 0.34f else 0.22f),
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)
+            if (showBackPill) {
+                GazeHoverDwellBox(
+                    targetId = "nav:back",
+                    isDestructive = false,
+                    isReducedMotion = isReducedMotion,
+                    cornerRadiusDp = 24.dp,
+                    onDwellActivate = onNavigateBack,
+                    modifier = Modifier.align(Alignment.CenterStart)
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Πίσω",
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(
-                        text = "Αρχική",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-                    )
+                    FilledTonalButton(
+                        onClick = onNavigateBack,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = accent.accent.copy(alpha = if (isDark) 0.34f else 0.22f),
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "Αρχική",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                        )
+                    }
                 }
             }
-            Spacer(modifier = Modifier.width(12.dp))
+
             Text(
                 text = folderTitle,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .padding(horizontal = titleSideInset)
             )
+
             if (showQuickAddButton) {
-                Spacer(modifier = Modifier.width(8.dp))
                 FilledTonalButton(
                     onClick = onQuickAdd,
                     shape = RoundedCornerShape(999.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    modifier = Modifier.align(Alignment.CenterEnd)
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -615,10 +694,94 @@ private fun TintedFolderHeaderStrip(
     }
 }
 
+/**
+ * Tile-sized Back button pinned at `(0,0)` on every page of a folder (F92).
+ * Respects gaze hover-dwell (`F79`) and motor touch activation (`F65`).
+ */
+@Composable
+private fun PinnedFolderBackTile(
+    styleCatalog: StyleCatalog,
+    folderAccentStyleId: String?,
+    folderBorderColorHex: String?,
+    touchConfig: TouchActivationConfig,
+    isReducedMotion: Boolean,
+    tileKey: String,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalFitzgeraldPalette.current
+    val isDark = LocalIsDarkTheme.current
+    val styleDef = folderAccentStyleId?.let { styleCatalog.styles[it] }
+    val accent = resolveTileAccent(
+        styleDef = styleDef,
+        isFolder = true,
+        palette = palette,
+        darkTheme = isDark,
+        styleId = folderAccentStyleId,
+        borderColorHex = folderBorderColorHex
+    )
+    val backLabel = stringResource(R.string.action_back)
+    val tileShape = RoundedCornerShape(14.dp)
+
+    GazeHoverDwellBox(
+        targetId = "nav:back:$tileKey",
+        isDestructive = false,
+        isReducedMotion = isReducedMotion,
+        cornerRadiusDp = 14.dp,
+        onDwellActivate = onNavigateBack,
+        modifier = modifier
+    ) {
+        Surface(
+            onClick = onNavigateBack,
+            shape = tileShape,
+            color = accent.accent.copy(alpha = if (isDark) 0.28f else 0.16f),
+            border = BorderStroke(2.dp, accent.accent),
+            shadowElevation = 2.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .semantics {
+                    role = Role.Button
+                    contentDescription = backLabel
+                }
+        ) {
+            BoxWithConstraints(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 6.dp, vertical = 6.dp)
+            ) {
+                val isCompact = maxWidth < 88.dp || maxHeight < 86.dp
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(if (isCompact) 26.dp else 36.dp)
+                    )
+                    Spacer(modifier = Modifier.height(if (isCompact) 2.dp else 6.dp))
+                    Text(
+                        text = backLabel,
+                        style = (if (isCompact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall)
+                            .copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun VerticalSnapBoardContent(
     boardId: String,
-    pages: List<BoardPage>,
+    pages: List<RenderBoardPage>,
     pagingMode: PagingMode,
     scrollSensitivity: ScrollSensitivity,
     initialPageIndex: Int,
@@ -628,6 +791,8 @@ private fun VerticalSnapBoardContent(
     manifest: BoardManifest,
     styleCatalog: StyleCatalog,
     boardsetDir: File?,
+    folderAccentStyleId: String?,
+    folderBorderColorHex: String?,
     globalLabelPosition: LabelPosition,
     cellGap: Dp,
     tileSymbolOverrides: Map<String, TileSymbolOverride>,
@@ -646,6 +811,7 @@ private fun VerticalSnapBoardContent(
     onReorderTile: ((boardId: String, region: BoardDragRegion, from: GridCellCoord, to: GridCellCoord) -> Unit)?,
     onTileTapped: (ObfButton) -> Unit,
     onTileLongPressed: ((ObfButton, TileAnchorBounds?) -> Unit)?,
+    onNavigateBack: () -> Unit,
     onEmptySlotTapped: ((row: Int, col: Int) -> Unit)?,
     onPageChanged: (Int) -> Unit
 ) {
@@ -747,8 +913,7 @@ private fun VerticalSnapBoardContent(
                 verticalArrangement = Arrangement.spacedBy(cellGap),
                 modifier = Modifier.fillMaxSize()
             ) {
-                page.rows.forEachIndexed { localRowIdx, rowIds ->
-                    val globalRowIdx = page.pageIndex * page.rowCount + localRowIdx
+                page.rows.forEachIndexed { localRowIdx, rowCells ->
                     val rowModifier = if (fixedRowHeight != null) {
                         Modifier
                             .fillMaxWidth()
@@ -762,63 +927,83 @@ private fun VerticalSnapBoardContent(
                         horizontalArrangement = Arrangement.spacedBy(cellGap),
                         modifier = rowModifier.postWizardRevealSlot(2 + localRowIdx)
                     ) {
-                        rowIds.forEachIndexed { colIdx, buttonId ->
-                            val button = buttonId?.let { buttonMap[it] }
-                            val imagePath = button?.imageId?.let { imgId ->
-                                imageMap[imgId]?.path ?: manifest.paths.images[imgId]
+                        rowCells.forEachIndexed { visualColIdx, cell ->
+                            when (cell) {
+                                GridRenderCell.PinnedFolderBack -> {
+                                    PinnedFolderBackTile(
+                                        styleCatalog = styleCatalog,
+                                        folderAccentStyleId = folderAccentStyleId,
+                                        folderBorderColorHex = folderBorderColorHex,
+                                        touchConfig = touchConfig,
+                                        isReducedMotion = isReducedMotion,
+                                        tileKey = "${boardId}:p${page.pageIndex}_r${localRowIdx}_c${visualColIdx}",
+                                        onNavigateBack = onNavigateBack,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxSize()
+                                    )
+                                }
+                                is GridRenderCell.BoardSlot -> {
+                                    val globalRowIdx = cell.globalRow
+                                    val colIdx = cell.col
+                                    val button = cell.buttonId?.let { buttonMap[it] }
+                                    val imagePath = button?.imageId?.let { imgId ->
+                                        imageMap[imgId]?.path ?: manifest.paths.images[imgId]
+                                    }
+                                    val symbolOverride = button?.let {
+                                        tileSymbolOverrides[TileSymbolOverrideStore.keyFor(boardId, it.id)]
+                                    }
+                                    val isHidden = button?.let {
+                                        TileSymbolOverrideStore.isTileHidden(it, boardId, tileVisibilityOverrides)
+                                    } ?: false
+                                    val timerState = button?.let {
+                                        activeTileCountdowns[TileCountdownReducer.tileKey(boardId, it.id)]
+                                    }
+                                    val cellCoord = GridCellCoord(globalRowIdx, colIdx)
+                                    val cellDragMod = if (isEditMode && onReorderTile != null) {
+                                        Modifier.editModeDraggableCell(
+                                            enabled = true,
+                                            region = BoardDragRegion.FRINGE,
+                                            boardId = boardId,
+                                            row = globalRowIdx,
+                                            col = colIdx,
+                                            button = button,
+                                            onCommitReorder = onReorderTile
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                                    AacTile(
+                                        button = button,
+                                        imagePath = imagePath,
+                                        styleCatalog = styleCatalog,
+                                        boardsetDir = boardsetDir,
+                                        globalLabelPosition = globalLabelPosition,
+                                        onTap = onTileTapped,
+                                        onLongPress = onTileLongPressed,
+                                        symbolOverride = symbolOverride,
+                                        isHidden = isHidden,
+                                        isEditMode = isEditMode,
+                                        isExploreMode = isExploreMode,
+                                        isHighlighted = button?.id != null && button.id == autoReturnHighlightedTileId,
+                                        isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
+                                        isPathwaySpotlight = button?.id != null && button.id == pathwaySpotlightTileId,
+                                        isDimmedBySpotlight = isAnySpotlightActive && button?.id != pathwaySpotlightTileId,
+                                        isReducedMotion = isReducedMotion,
+                                        touchConfig = touchConfig,
+                                        tileKey = "${boardId}:${button?.id ?: "e_${globalRowIdx}_$colIdx"}",
+                                        countdownState = timerState,
+                                        onResetCountdown = button?.let { btn -> onResetTileCountdown?.let { cb -> { cb(boardId, btn.id) } } },
+                                        isDragSource = dragController?.isSourceCell(BoardDragRegion.FRINGE, boardId, cellCoord) == true,
+                                        isDragTargetHovered = dragController?.isHoveredTargetCell(BoardDragRegion.FRINGE, boardId, cellCoord) == true,
+                                        onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(globalRowIdx, colIdx) } },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxSize()
+                                            .then(cellDragMod)
+                                    )
+                                }
                             }
-                            val symbolOverride = button?.let {
-                                tileSymbolOverrides[TileSymbolOverrideStore.keyFor(boardId, it.id)]
-                            }
-                            val isHidden = button?.let {
-                                TileSymbolOverrideStore.isTileHidden(it, boardId, tileVisibilityOverrides)
-                            } ?: false
-                            val timerState = button?.let {
-                                activeTileCountdowns[TileCountdownReducer.tileKey(boardId, it.id)]
-                            }
-                            val cellCoord = GridCellCoord(globalRowIdx, colIdx)
-                            val cellDragMod = if (isEditMode && onReorderTile != null) {
-                                Modifier.editModeDraggableCell(
-                                    enabled = true,
-                                    region = BoardDragRegion.FRINGE,
-                                    boardId = boardId,
-                                    row = globalRowIdx,
-                                    col = colIdx,
-                                    button = button,
-                                    onCommitReorder = onReorderTile
-                                )
-                            } else {
-                                Modifier
-                            }
-                            AacTile(
-                                button = button,
-                                imagePath = imagePath,
-                                styleCatalog = styleCatalog,
-                                boardsetDir = boardsetDir,
-                                globalLabelPosition = globalLabelPosition,
-                                onTap = onTileTapped,
-                                onLongPress = onTileLongPressed,
-                                symbolOverride = symbolOverride,
-                                isHidden = isHidden,
-                                isEditMode = isEditMode,
-                                isExploreMode = isExploreMode,
-                                isHighlighted = button?.id != null && button.id == autoReturnHighlightedTileId,
-                                isModelingHaloActive = button?.id != null && button.id == modelingHaloTileId,
-                                isPathwaySpotlight = button?.id != null && button.id == pathwaySpotlightTileId,
-                                isDimmedBySpotlight = isAnySpotlightActive && button?.id != pathwaySpotlightTileId,
-                                isReducedMotion = isReducedMotion,
-                                touchConfig = touchConfig,
-                                tileKey = "${boardId}:${button?.id ?: "e_${globalRowIdx}_$colIdx"}",
-                                countdownState = timerState,
-                                onResetCountdown = button?.let { btn -> onResetTileCountdown?.let { cb -> { cb(boardId, btn.id) } } },
-                                isDragSource = dragController?.isSourceCell(BoardDragRegion.FRINGE, boardId, cellCoord) == true,
-                                isDragTargetHovered = dragController?.isHoveredTargetCell(BoardDragRegion.FRINGE, boardId, cellCoord) == true,
-                                onEmptySlotTap = onEmptySlotTapped?.let { cb -> { cb(globalRowIdx, colIdx) } },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxSize()
-                                    .then(cellDragMod)
-                            )
                         }
                     }
                 }

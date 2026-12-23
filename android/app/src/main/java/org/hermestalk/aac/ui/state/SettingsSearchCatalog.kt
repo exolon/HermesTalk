@@ -32,6 +32,8 @@ object SettingCardId {
     const val SYMBOL_PACK_PICOM_CUTE = "symbol_pack_picom_cute"
     const val KEYGUARD_FIXED_GEOMETRY = "keyguard_fixed_geometry"
     const val LABEL_POSITION = "label_position"
+    const val MESSAGE_STRIP_HEIGHT = "message_strip_height"
+    const val FOLDER_BACK_NAVIGATION = "folder_back_navigation"
     const val GRID_NAVIGATION = "grid_navigation"
     const val SCROLL_SENSITIVITY = "scroll_sensitivity"
     const val AUTO_RETURN = "auto_return"
@@ -240,6 +242,24 @@ object SettingsSearchCatalog {
             keywords = listOf("label", "text", "position", "above", "below", "ετικετα", "κειμενο", "πανω", "κατω")
         ),
         SettingsSearchEntry(
+            id = SettingCardId.MESSAGE_STRIP_HEIGHT,
+            tab = CaregiverSettingsTab.BOARDS_DISPLAY,
+            titleEn = "Message Strip Height",
+            titleEl = "Ύψος Μπάρας Φράσης",
+            descEn = "Choose Compact, Standard, or Tall Message Strip height presets.",
+            descEl = "Επιλέξτε Συμπαγή, Κανονική ή Ψηλή μπάρα φράσης.",
+            keywords = listOf("message strip", "strip", "height", "compact", "standard", "tall", "size", "bar", "μπαρα", "φραση", "υψος", "συμπαγης", "κανονικη", "ψηλη", "μεγεθος")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.FOLDER_BACK_NAVIGATION,
+            tab = CaregiverSettingsTab.BOARDS_DISPLAY,
+            titleEn = "Large Back Tile in Folders",
+            titleEl = "Μεγάλο πλακίδιο «Πίσω» στους φακέλους",
+            descEn = "Pin a tile-sized Back button at the top-left corner on every page inside folders, with optional top-bar Back pill.",
+            descEl = "Καρφιτσώνει ένα μεγάλο πλακίδιο «Πίσω» στην επάνω αριστερή γωνία σε κάθε σελίδα φακέλου, με προαιρετικό επάνω κουμπί επιστροφής.",
+            keywords = listOf("back", "folder", "back button", "back tile", "home", "navigation", "pinned", "πισω", "φακελος", "φακελοι", "επιστροφη", "πλακιδιο", "πλοηγηση")
+        ),
+        SettingsSearchEntry(
             id = SettingCardId.GRID_NAVIGATION,
             tab = CaregiverSettingsTab.BOARDS_DISPLAY,
             titleEn = "Grid Page Navigation",
@@ -295,9 +315,9 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchEntry(
             id = SettingCardId.SHOW_STRIP_SHARE,
-            tab = CaregiverSettingsTab.BACKUP_PRINT,
-            titleEn = "Share Button on Message Strip",
-            titleEl = "Κουμπί Κοινοποίησης στη Μπάρα Φράσης",
+            tab = CaregiverSettingsTab.BOARDS_DISPLAY,
+            titleEn = "Show Share Button on Message Strip",
+            titleEl = "Εμφάνιση κουμπιού Κοινοποίησης στη Μπάρα",
             descEn = "Allow sharing composed messages as plain text or a symbol picture card (PNG).",
             descEl = "Επιτρέπει την κοινοποίηση φράσεων ως κείμενο ή κάρτα εικόνων (PNG).",
             keywords = listOf("share", "export", "card", "png", "message", "strip", "κοινοποιηση", "καρτα", "φραση", "μπαρα")
@@ -323,8 +343,8 @@ object SettingsSearchCatalog {
         SettingsSearchEntry(
             id = SettingCardId.KEYGUARD_FIXED_GEOMETRY,
             tab = CaregiverSettingsTab.BOARDS_DISPLAY,
-            titleEn = "Fixed grid for keyguard overlay",
-            titleEl = "Σταθερό πλέγμα για προστατευτικό κάλυμμα",
+            titleEn = "Fixed Grid for Keyguard Overlay",
+            titleEl = "Σταθερό Πλέγμα για Προστατευτικό Κάλυμμα",
             descEn = "Lock cell spacing and outer padding across boards for physical acrylic or 3D-printed keyguard overlays.",
             descEl = "Κλειδώνει σταθερά κενά και περιθώρια για φυσικά ακρυλικά ή 3D προστατευτικά καλύμματα.",
             keywords = listOf("keyguard", "overlay", "acrylic", "geometry", "spacing", "padding", "fixed", "πλεγμα", "σταθερο", "σταθερη", "γεωμετρια", "προστατευτικο", "καλυμμα")
@@ -395,11 +415,11 @@ object SettingsSearchCatalog {
         SettingsSearchEntry(
             id = SettingCardId.DEDICATED_HOME,
             tab = CaregiverSettingsTab.LOCK_KIOSK,
-            titleEn = "Dedicated AAC Home Mode",
-            titleEl = "Αποκλειστική Αρχική Οθόνη AAC",
-            descEn = "Use HermesTalk as the tablet's default Home launcher with safe exit controls.",
-            descEl = "Χρήση του HermesTalk ως προεπιλεγμένη αρχική οθόνη tablet.",
-            keywords = listOf("home", "launcher", "kiosk", "dedicated", "lockdown", "αρχικη", "κλειδωμα", "tablet")
+            titleEn = "Dedicated AAC Home / Launcher Mode",
+            titleEl = "Αποκλειστική Αρχική Οθόνη ΕΕΕ",
+            descEn = "Use HermesTalk as the device’s default Home launcher with safe exit controls.",
+            descEl = "Χρήση του HermesTalk ως προεπιλεγμένη αρχική οθόνη της συσκευής.",
+            keywords = listOf("home", "launcher", "kiosk", "dedicated", "lockdown", "αρχικη", "κλειδωμα", "device", "tablet", "συσκευη")
         ),
         SettingsSearchEntry(
             id = SettingCardId.BACKUP_EXPORT_IMPORT,

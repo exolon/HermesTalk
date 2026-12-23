@@ -86,8 +86,10 @@ import org.hermestalk.aac.board.BoardDragRegion
 import org.hermestalk.aac.board.CommunicatorFormFactor
 import org.hermestalk.aac.board.CommunicatorLayoutPolicy
 import org.hermestalk.aac.board.ExpressiveSoundEffect
+import org.hermestalk.aac.board.FolderNavigationPolicy
 import org.hermestalk.aac.board.GridCellCoord
 import org.hermestalk.aac.board.GuidedPathwayState
+import org.hermestalk.aac.board.MessageStripHeightPreset
 import org.hermestalk.aac.board.PinnedCorePlacement
 import org.hermestalk.aac.board.SystemMacroType
 import org.hermestalk.aac.board.TileActionType
@@ -124,6 +126,7 @@ import org.hermestalk.aac.ui.components.ProvideEditModeDragController
 import org.hermestalk.aac.ui.components.ProvideGridTouchCoordinator
 import org.hermestalk.aac.ui.components.ProvideHoverDwellHost
 import org.hermestalk.aac.ui.components.ShareMessageSheet
+import org.hermestalk.aac.ui.components.TallMessageStripTopChrome
 import org.hermestalk.aac.ui.components.TouchActivationConfig
 import org.hermestalk.aac.ui.components.TouchActivationMode
 import org.hermestalk.aac.language.el.GreekWordFormsProvider
@@ -247,6 +250,9 @@ fun CommunicatorScreen(
     onSoftTapClickChange: (Boolean) -> Unit = {},
     onAutoReturnChange: (Boolean) -> Unit,
     onModelingHaloChange: (Boolean) -> Unit,
+    onMessageStripHeightPresetChange: (MessageStripHeightPreset) -> Unit = {},
+    onBigFolderBackTileChange: (Boolean) -> Unit = {},
+    onShowFolderHeaderBackPillWithBigTileChange: (Boolean) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
     onApplyScreenFeel: (ThemeMode, Boolean) -> Unit = { mode, oled ->
@@ -434,7 +440,8 @@ fun CommunicatorScreen(
         screenWidthDp = configuration.screenWidthDp,
         screenHeightDp = configuration.screenHeightDp,
         keyguardFixedGeometry = uiState.settings.keyguardFixedGeometry,
-        boardLayoutGeometry = currentBoard?.extHermesLayoutGeometry
+        boardLayoutGeometry = currentBoard?.extHermesLayoutGeometry,
+        messageStripHeightPreset = uiState.settings.messageStripHeightPreset
     )
     val activeComposingWord = if (uiState.isKeyboardOpen && !uiState.isEditMode) {
         uiState.keyboardDraft.draftWord
@@ -527,18 +534,20 @@ fun CommunicatorScreen(
                     }
 
                     if (uiState.isEditMode) {
-                        val editPages = remember(currentBoard) {
-                            GridPagerSlicer.sliceGridIntoPages(
+                        val pinBackInCurrent = !uiState.isAtHome && uiState.settings.bigFolderBackTileEnabled
+                        val editPages = remember(currentBoard, pinBackInCurrent) {
+                            FolderNavigationPolicy.sliceRenderPages(
                                 grid = currentBoard.grid,
                                 pageRows = currentBoard.extHermesPageRows,
+                                pinFolderBackTile = pinBackInCurrent,
                                 appendVirtualTrailingPageIfFull = true
                             )
                         }
-                        val currentPageHasOpenSlot = GridPagerSlicer.pageHasOpenSlot(
+                        val currentPageHasOpenSlot = FolderNavigationPolicy.pageHasOpenSlot(
                             pages = editPages,
                             pageIndex = uiState.currentBoardPageIndex
                         )
-                        val firstOpenSlotPage = GridPagerSlicer.findFirstPageWithOpenSlot(editPages)
+                        val firstOpenSlotPage = FolderNavigationPolicy.findFirstPageWithOpenSlot(editPages)
                         EditModeBannerBar(
                             reorderMode = uiState.editReorderMode,
                             canUndoReorder = uiState.canUndoEditReorder,
@@ -583,6 +592,57 @@ fun CommunicatorScreen(
                             onOpenRoutineSwitcher = onOpenRoutineSwitcher,
                             onRelockCaregiverSession = onRelockCaregiverSession
                         )
+                    } else if (MessageStripHeightPreset.usesTwoRowTallChrome(uiState.settings.messageStripHeightPreset)) {
+                        TallMessageStripTopChrome(
+                            stripState = uiState.stripState,
+                            isSpeaking = uiState.isSpeaking,
+                            activeSpokenWordIndex = uiState.activeSpokenWordIndex,
+                            boardsetDir = boardset.boardsetDir,
+                            composingWord = activeComposingWord,
+                            stripHeightDp = layoutSpec.messageStripHeightDp,
+                            labelPosition = uiState.settings.labelPosition,
+                            isCompactPhone = layoutSpec.formFactor == CommunicatorFormFactor.PHONE_PORTRAIT,
+                            isUltraCompactLandscape = layoutSpec.formFactor == CommunicatorFormFactor.PHONE_LANDSCAPE,
+                            holdToClearDurationMs = clearHoldDurationMs,
+                            isReducedMotion = isReducedMotion,
+                            isPrivateMode = uiState.isPrivateMode,
+                            showShareButton = uiState.settings.showStripShareButton,
+                            isEditMode = uiState.isEditMode,
+                            isKeyboardOpen = uiState.isKeyboardOpen,
+                            isExploreMode = uiState.isExploreMode,
+                            onSpeak = effectiveSpeakStrip,
+                            onStopSpeaking = onStopSpeaking,
+                            onBackspace = onBackspace,
+                            onClear = onClearStrip,
+                            onUndoClear = onUndoClear,
+                            onToggleSelectToken = onToggleSelectStripToken,
+                            onRemoveTokenAt = onRemoveStripTokenAt,
+                            onClearTokenSelection = onClearStripTokenSelection,
+                            onToggleFlip = onToggleFlipBanner,
+                            onOpenHistory = onOpenHistorySheet,
+                            onPlayChime = onPlayAttentionChime,
+                            onShareMessage = { showShareMessageSheet = true },
+                            onToggleKeyboard = onToggleKeyboard,
+                            exploreChipContent = {
+                                ExploreModeIndicatorChip(onTurnOff = { onExploreModeChange(false) })
+                            },
+                            caregiverLockContent = {
+                                CaregiverTopBarAccessControl(
+                                    lockState = lockState,
+                                    holdDurationMs = holdDurationMs,
+                                    compact = layoutSpec.formFactor == CommunicatorFormFactor.PHONE_LANDSCAPE,
+                                    phoneAccessibleTarget = layoutSpec.isPhone,
+                                    showFirstRunLockPointer = uiState.shouldShowFirstRunLockPointer,
+                                    dismissLockHintNonce = lastBoardDownNonce,
+                                    onDismissFirstRunLockPointer = onDismissFirstRunLockTip,
+                                    onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
+                                    onOpenSettingsDirect = onOpenCaregiverSheet,
+                                    onOpenRoutineSwitcher = onOpenRoutineSwitcher,
+                                    onRelock = onRelockCaregiverSession
+                                )
+                            },
+                            modifier = Modifier.postWizardRevealSlot(0)
+                        )
                     } else when (layoutSpec.formFactor) {
                         CommunicatorFormFactor.PHONE_PORTRAIT -> {
                             PhonePortraitTopChrome(
@@ -591,6 +651,9 @@ fun CommunicatorScreen(
                                 activeSpokenWordIndex = uiState.activeSpokenWordIndex,
                                 boardsetDir = boardset.boardsetDir,
                                 composingWord = activeComposingWord,
+                                stripHeightDp = layoutSpec.messageStripHeightDp,
+                                heightPreset = uiState.settings.messageStripHeightPreset,
+                                labelPosition = uiState.settings.labelPosition,
                                 holdToClearDurationMs = clearHoldDurationMs,
                                 isReducedMotion = isReducedMotion,
                                 isPrivateMode = uiState.isPrivateMode,
@@ -640,6 +703,9 @@ fun CommunicatorScreen(
                                 activeSpokenWordIndex = uiState.activeSpokenWordIndex,
                                 boardsetDir = boardset.boardsetDir,
                                 composingWord = activeComposingWord,
+                                stripHeightDp = layoutSpec.messageStripHeightDp,
+                                heightPreset = uiState.settings.messageStripHeightPreset,
+                                labelPosition = uiState.settings.labelPosition,
                                 holdToClearDurationMs = clearHoldDurationMs,
                                 isReducedMotion = isReducedMotion,
                                 isPrivateMode = uiState.isPrivateMode,
@@ -717,6 +783,8 @@ fun CommunicatorScreen(
                                         onShareMessage = { showShareMessageSheet = true },
                                         isCompactPhone = false,
                                         stripHeightDp = layoutSpec.messageStripHeightDp,
+                                        heightPreset = uiState.settings.messageStripHeightPreset,
+                                        labelPosition = uiState.settings.labelPosition,
                                         composingWord = activeComposingWord,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -848,6 +916,10 @@ fun CommunicatorScreen(
                                             onBoardPageChanged(currentBoard.id, pageIdx)
                                         },
                                         isPortrait = true,
+                                        isPhone = layoutSpec.isPhone,
+                                        keyguardFixedGeometry = uiState.settings.keyguardFixedGeometry,
+                                        bigFolderBackTileEnabled = uiState.settings.bigFolderBackTileEnabled,
+                                        showFolderHeaderBackPillWithBigTile = uiState.settings.showFolderHeaderBackPillWithBigTile,
                                         tileSymbolOverrides = uiState.tileSymbolOverrides,
                                         tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                         isEditMode = uiState.isEditMode,
@@ -994,6 +1066,10 @@ fun CommunicatorScreen(
                                             onBoardPageChanged(currentBoard.id, pageIdx)
                                         },
                                         isPortrait = true,
+                                        isPhone = layoutSpec.isPhone,
+                                        keyguardFixedGeometry = uiState.settings.keyguardFixedGeometry,
+                                        bigFolderBackTileEnabled = uiState.settings.bigFolderBackTileEnabled,
+                                        showFolderHeaderBackPillWithBigTile = uiState.settings.showFolderHeaderBackPillWithBigTile,
                                         tileSymbolOverrides = uiState.tileSymbolOverrides,
                                         tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                         isEditMode = uiState.isEditMode,
@@ -1098,6 +1174,10 @@ fun CommunicatorScreen(
                                             onBoardPageChanged(currentBoard.id, pageIdx)
                                         },
                                         isPortrait = false,
+                                        isPhone = layoutSpec.isPhone,
+                                        keyguardFixedGeometry = uiState.settings.keyguardFixedGeometry,
+                                        bigFolderBackTileEnabled = uiState.settings.bigFolderBackTileEnabled,
+                                        showFolderHeaderBackPillWithBigTile = uiState.settings.showFolderHeaderBackPillWithBigTile,
                                         tileSymbolOverrides = uiState.tileSymbolOverrides,
                                         tileVisibilityOverrides = uiState.tileVisibilityOverrides,
                                         isEditMode = uiState.isEditMode,
@@ -1153,6 +1233,7 @@ fun CommunicatorScreen(
                 settings = uiState.settings,
                 isExploreMode = uiState.isExploreMode,
                 isPrivateMode = uiState.isPrivateMode,
+                isReducedMotion = isReducedMotion,
                 activeStarterId = uiState.boardset?.profile?.activeStarterId ?: "starter_el_l2_4x5",
                 activeBoardName = uiState.activeUserBoard?.name
                     ?: uiState.currentBoard?.name
@@ -1239,6 +1320,9 @@ fun CommunicatorScreen(
                 onSoftTapClickChange = onSoftTapClickChange,
                 onAutoReturnChange = onAutoReturnChange,
                 onModelingHaloChange = onModelingHaloChange,
+                onMessageStripHeightPresetChange = onMessageStripHeightPresetChange,
+                onBigFolderBackTileChange = onBigFolderBackTileChange,
+                onShowFolderHeaderBackPillWithBigTileChange = onShowFolderHeaderBackPillWithBigTileChange,
                 onShowStripShareButtonChange = onShowStripShareButtonChange,
                 onDeviceAlertsEnabledChange = onDeviceAlertsEnabledChange,
                 onKeyguardFixedGeometryChange = onKeyguardFixedGeometryChange,

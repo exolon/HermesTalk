@@ -40,42 +40,53 @@ fun TouchAccessTab(
             isFirstSection = true
         ) {
             if (showTouchActivation) {
-                TouchActivationSettingsCard(
-                    mode = settings.touchActivationMode,
-                    holdDurationMs = settings.touchHoldDurationMs,
-                    onModeChange = onTouchActivationModeChange,
-                    onHoldDurationChange = onTouchHoldDurationChange
-                )
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.TOUCH_ACTIVATION)
+                ) {
+                    TouchActivationSettingsCard(
+                        mode = settings.touchActivationMode,
+                        holdDurationMs = settings.touchHoldDurationMs,
+                        onModeChange = onTouchActivationModeChange,
+                        onHoldDurationChange = onTouchHoldDurationChange
+                    )
+                }
                 SettingsRowDivider()
             }
             SettingsSwitchRow(
                 title = stringResource(R.string.board_speak_on_tap_title),
                 subtitle = stringResource(R.string.board_speak_on_tap_desc),
                 checked = settings.speakOnTap,
-                onCheckedChange = onSpeakOnTapChange
+                onCheckedChange = onSpeakOnTapChange,
+                modifier = Modifier.settingsFocusTarget(SettingCardId.SPEAK_ON_TAP)
             )
             SettingsRowDivider()
             SettingsSwitchRow(
                 title = stringResource(R.string.board_soft_tap_click_title),
                 subtitle = stringResource(R.string.board_soft_tap_click_desc),
                 checked = settings.softTapClickEnabled,
-                onCheckedChange = onSoftTapClickChange
+                onCheckedChange = onSoftTapClickChange,
+                modifier = Modifier.settingsFocusTarget(SettingCardId.SOFT_TAP_CLICK)
             )
         }
 
         if (showHoverGaze) {
             AdvancedSectionAccordion(
                 title = stringResource(R.string.settings_adv_gaze_title),
-                initiallyExpanded = expandAdvancedByDefault
+                initiallyExpanded = expandAdvancedByDefault,
+                associatedCardIds = setOf(SettingCardId.HOVER_GAZE_POINTER)
             ) {
-                HoverGazeSettingsCard(
-                    hoverHighlightEnabled = settings.pointerHoverHighlightEnabled,
-                    hoverDwellEnabled = settings.hoverDwellActivationEnabled,
-                    hoverDwellDurationMs = settings.hoverDwellDurationMs,
-                    onHoverHighlightChange = onPointerHoverHighlightChange,
-                    onHoverDwellChange = onHoverDwellActivationChange,
-                    onHoverDwellDurationChange = onHoverDwellDurationChange
-                )
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.HOVER_GAZE_POINTER)
+                ) {
+                    HoverGazeSettingsCard(
+                        hoverHighlightEnabled = settings.pointerHoverHighlightEnabled,
+                        hoverDwellEnabled = settings.hoverDwellActivationEnabled,
+                        hoverDwellDurationMs = settings.hoverDwellDurationMs,
+                        onHoverHighlightChange = onPointerHoverHighlightChange,
+                        onHoverDwellChange = onHoverDwellActivationChange,
+                        onHoverDwellDurationChange = onHoverDwellDurationChange
+                    )
+                }
             }
         }
     }

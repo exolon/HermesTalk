@@ -68,5 +68,21 @@ class TileSymbolOverrideStore(
             boardId: String,
             visibilityOverrides: Map<String, Boolean>
         ): Boolean = visibilityOverrides[keyFor(boardId, button.id)] ?: button.isHiddenSlot
+
+        /**
+         * Resolves the effective symbol-pack override for [button], checking persisted
+         * `tile_symbol_overrides.json` first and falling back to `.obz`-embedded
+         * `ext_hermestalk_symbol_pack` / `ext_hermestalk_symbol_id` metadata if present.
+         */
+        fun resolveSymbolOverride(
+            button: ObfButton,
+            boardId: String,
+            overrides: Map<String, TileSymbolOverride>
+        ): TileSymbolOverride? {
+            overrides[keyFor(boardId, button.id)]?.let { return it }
+            val packId = button.extHermestalkSymbolPack?.takeIf { it.isNotBlank() } ?: return null
+            val symbolId = button.extHermestalkSymbolId?.takeIf { it.isNotBlank() } ?: return null
+            return TileSymbolOverride(symbolPackId = packId, symbolId = symbolId)
+        }
     }
 }

@@ -8,7 +8,7 @@
     <string name="action_reset">Reset</string>
     <string name="action_cancel_download">Cancel Download</string>
     <string name="action_delete_pack">Delete Pack</string>
-    <string name="action_test_voice">Test Voice</string>
+    <string name="action_test_voice">Test Greek Voice</string>
     <string name="action_clear">Clear</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
@@ -96,7 +96,7 @@
     <string name="voice_cache_clear">Clear Audio Cache</string>
 
     <!-- Symbols Tab -->
-    <string name="symbols_intro">Built-in icons work out of the box. Download optional offline symbol libraries to search in Greek or English and swap tile pictures on this tablet.</string>
+    <string name="symbols_intro">Built-in icons work out of the box. Download optional offline symbol libraries to search in Greek or English and swap tile pictures on this device.</string>
     <string name="symbols_browse_button">Browse / Search Symbols</string>
     <string name="symbols_arasaac_title">ARASAAC Greek (13,947 pictograms)</string>
     <string name="symbols_arasaac_notice">CC BY-NC-SA 4.0 — ARASAAC pictograms (Government of Aragon / Sergio Palao, arasaac.org). Greek search enriched with Apache 2.0 Open Multilingual WordNet &amp; OPUS-MT.</string>
@@ -111,7 +111,7 @@
     <string name="symbols_picom_realistic_download">Download PiCom AI Realistic (~210.3 MB)</string>
     <string name="symbols_picom_cartoon_download">Download PiCom AI Cartoon (~54.1 MB)</string>
     <string name="symbols_picom_cute_download">Download PiCom AI Cute (~39.6 MB)</string>
-    <string name="symbols_error_low_storage">Not enough free storage on this tablet. At least %1$d MB of free space is required before downloading.</string>
+    <string name="symbols_error_low_storage">Not enough free storage on this device. At least %1$d MB of free space is required before downloading.</string>
     <string name="symbols_error_checksum">Download verification failed. Please try again over a stable Wi-Fi connection.</string>
     <string name="symbols_error_generic">Download failed. Check your connection and try again.</string>
     <string name="symbols_downloading_verifying">Downloading &amp; verifying…</string>
@@ -170,7 +170,7 @@
     <string name="app_picker_title">Choose Installed App</string>
     <string name="app_picker_search_placeholder">Search apps by name…</string>
     <string name="app_picker_empty">No matching apps found.</string>
-    <string name="open_app_not_installed">That app is not installed on this tablet.</string>
+    <string name="open_app_not_installed">That app is not installed on this device.</string>
     <string name="add_tile_pick_picture">Choose Picture (Optional)</string>
     <string name="add_tile_selected_picture">Selected: %1$s</string>
     <string name="add_tile_create_word">Add Word Tile</string>
@@ -194,7 +194,7 @@
 
     <!-- Backup & Restore Card (Board & Display Tab) -->
     <string name="backup_section_title">Backup &amp; Restore</string>
-    <string name="backup_section_desc">Save a complete backup of your boards, folders, colors, and custom pictures, or restore one from this tablet or Google Drive.</string>
+    <string name="backup_section_desc">Save a complete backup of your boards, folders, colors, and custom pictures, or restore one from this device or Google Drive.</string>
     <string name="backup_export_button">Export Backup (.obz)</string>
     <string name="backup_import_button">Import / Restore Backup (.obz / .obf)</string>
     <string name="backup_reset_button">Reset to Default Board</string>
@@ -202,7 +202,7 @@
     <string name="backup_import_confirm_body">Found %1$d boards and %2$d tiles (starting at “%3$s”). Your current board will be saved to a local safety copy before restoring.</string>
     <string name="backup_import_confirm_action">Restore Backup</string>
     <string name="backup_reset_confirm_title">Reset to Default Board?</string>
-    <string name="backup_reset_confirm_body">Your current board will be saved to a local safety copy before restoring the built-in Greek starter board.</string>
+    <string name="backup_reset_confirm_body">Your current board will be saved to a local safety copy before restoring the built-in starter board.</string>
     <string name="backup_reset_confirm_action">Reset Board</string>
     <string name="backup_feedback_export_ok">Backup saved successfully.</string>
     <string name="backup_feedback_import_ok">Backup restored successfully.</string>
@@ -215,11 +215,11 @@
     <!-- Device Lockdown & Home Mode (F48) -->
     <string name="lockdown_section_title">Device Lockdown &amp; Home Mode</string>
     <string name="lockdown_pin_title">Screen Pinning (Single-App Lock)</string>
-    <string name="lockdown_pin_desc">Locks the tablet strictly to HermesTalk so the user cannot leave the app. While pinned, tiles that open other apps cannot launch external apps.</string>
+    <string name="lockdown_pin_desc">Locks the device strictly to HermesTalk so the user cannot leave the app. While pinned, tiles that open other apps cannot launch external apps.</string>
     <string name="lockdown_pin_button">Pin Screen</string>
     <string name="lockdown_unpin_button">Unpin Screen</string>
-    <string name="lockdown_home_title">Dedicated Home Mode</string>
-    <string name="lockdown_home_desc">Makes HermesTalk the tablet’s Home screen so pressing Home always returns here, while still allowing Open App tiles to launch helper apps.</string>
+    <string name="lockdown_home_title">Dedicated AAC Home / Launcher Mode</string>
+    <string name="lockdown_home_desc">Makes HermesTalk the device’s Home screen so pressing Home always returns here, while still allowing Open App tiles to launch helper apps.</string>
     <string name="lockdown_home_status_active">Status: HermesTalk is the active Home app</string>
     <string name="lockdown_home_status_enabled">Status: Home Mode enabled (not set as default yet)</string>
     <string name="lockdown_home_status_off">Status: Off (normal app mode)</string>
@@ -256,7 +256,7 @@
     <string name="starter_active_badge">Active</string>
     <string name="starter_meta_format">%1$d×%2$d grid · %3$d boards · %4$d tiles</string>
     <string name="starter_switch_confirm_title">Switch to %1$s?</string>
-    <string name="starter_switch_confirm_body">This replaces the active communication board with the selected preset. An automatic safety backup is saved on the tablet before switching, and if you made custom edits you can also export a .obz backup file first.</string>
+    <string name="starter_switch_confirm_body">This replaces the active communication board with the selected preset. An automatic safety backup is saved on this device before switching, and if you made custom edits you can also export a .obz backup file first.</string>
     <string name="starter_auto_apply_pack_toggle">Auto-apply pictures from %1$s</string>
     <string name="starter_builtin_icons_note">Off: use built-in icons until you pick pictures from a symbol library.</string>
     <string name="starter_switch_confirm_action">Switch Board</string>
@@ -271,6 +271,10 @@
     <string name="keyboard_space_label">Space</string>
     <string name="keyboard_speak_button">Speak</string>
     <string name="keyboard_backspace_cd">Delete letter</string>
+    <string name="keyboard_punct_question_el_cd">Greek question mark (;)</string>
+    <string name="keyboard_punct_question_en_cd">Question mark (?)</string>
+    <string name="keyboard_punct_period_cd">Period (.)</string>
+    <string name="keyboard_punct_exclamation_cd">Exclamation mark (!)</string>
     <string name="board_keyboard_layout_title">Greek Keyboard Layout</string>
     <string name="board_keyboard_mode_title">Greek Keyboard Mode</string>
     <string name="board_keyboard_speak_space_title">Speak Word on Space</string>
@@ -541,10 +545,11 @@
     <string name="private_mode_banner_paused">Automatic history logging paused</string>
     <string name="private_mode_settings_desc">Temporarily pause automatic Sentence History logging for this session (always resets OFF when restarting).</string>
     <string name="board_strip_share_title">Show Share Button on Message Strip</string>
-    <string name="board_strip_share_desc">Add a Share button on the Message Strip to send composed phrases as text or a symbol picture card. Off by default.</string>
+    <string name="board_strip_share_desc">Add a Share button on the Message Strip to send composed phrases as text or a symbol picture card.</string>
     <string name="board_device_alerts_title">Muted Volume &amp; Low Battery Alerts</string>
     <string name="board_device_alerts_desc">Show a clear top-bar alert pill when device media volume is muted (tap to unmute) or battery reaches 15% or lower.</string>
-    <string name="board_keyguard_fixed_title">Fixed grid for keyguard overlay</string>
+    <string name="board_keyguard_fixed_title">Fixed Grid for Keyguard Overlay</string>
+    <string name="board_keyguard_enable_toggle">Enable Fixed Grid</string>
     <string name="board_keyguard_fixed_desc">Lock cell gaps and outer board padding across Home, folders, and core tiles so physical acrylic or 3D-printed keyguard overlays stay aligned. Note: On Android 16+ tablets (600dp+), apps cannot lock screen orientation — turn Android Auto-rotate OFF when using a physical overlay.</string>
 
     <!-- Build 24 Pass 2: Material 3 Expressive Two-Pane & Segmented Settings (F77) -->
@@ -568,7 +573,7 @@
     <string name="voice_system_english_label">English Voice (for English boards &amp; words)</string>
     <string name="voice_system_english_fallback">English (Offline)</string>
     <string name="voice_system_english_missing">No dedicated offline English voice listed; Android will use its default English voice when speaking English words.</string>
-    <string name="action_test_english_voice">Test English voice</string>
+    <string name="action_test_english_voice">Test English Voice</string>
     <string name="voice_pack_supertonic_bilingual_note">English tiles and boards automatically speak in English using Supertonic’s built-in offline English voice.</string>
     <string name="voice_pack_pocket_bilingual_note">Pocket TTS Greek is Greek-only: English tiles and boards automatically use Pocket TTS English (if installed), Supertonic English, or Android English.</string>
 
@@ -580,7 +585,7 @@
     <string name="voice_pack_pocket_en_picker_label">Pocket English Voice (4 verified voices)</string>
     <string name="starter_en_l2_title">English — Core + Fringe (4×5)</string>
     <string name="starter_en_l2_desc">Complete 4×5 English communication board with 6 pinned core words (I want, no, yes, more, stop, help), core verbs, descriptors, and 7 everyday folders using bundled offline icons.</string>
-    <string name="lock_auto_relock_title">Auto-relock after inactivity</string>
+    <string name="lock_auto_relock_title">Auto-Relock After Inactivity</string>
     <string name="lock_auto_relock_desc">Automatically re-lock an unlocked Caregiver session after inactivity on the communicator board. Pauses while Caregiver Settings or Edit Mode is open.</string>
     <string name="lock_auto_relock_screen_on_note">Applies while the screen stays awake on the communicator board.</string>
     <string name="lock_auto_relock_off">Off</string>
@@ -605,14 +610,17 @@
     <string name="routine_switch_button">Switch</string>
     <string name="routine_save_current_title">Save Current Board as Routine</string>
     <string name="routine_save_card_desc">Save a reusable snapshot of your current board as a custom routine. Switching routines automatically saves a safety backup first.</string>
-    <string name="routine_saved_count">%1$d saved custom routines</string>
+    <plurals name="routine_saved_count">
+        <item quantity="one">%1$d saved custom routine</item>
+        <item quantity="other">%1$d saved custom routines</item>
+    </plurals>
     <string name="routine_save_name_placeholder">e.g. School, Therapy, Park…</string>
     <string name="routine_save_current_button">Save Current Board as Routine</string>
     <string name="routine_feedback_switch_ok">Routine board loaded. Previous board saved safely.</string>
     <string name="routine_feedback_saved_ok">Current board saved as a reusable routine.</string>
 
     <string name="voice_dual_channel_title">Dual-Channel Audio Preview</string>
-    <string name="voice_dual_channel_desc">Play private tile-tap cues to a connected wired or Bluetooth headset while Message Strip Speak plays out loud on the main tablet speaker.</string>
+    <string name="voice_dual_channel_desc">Play private tile-tap cues to a connected wired or Bluetooth headset while Message Strip Speak plays out loud on the main device speaker.</string>
     <string name="voice_dual_channel_status_connected">Headset detected: dual-channel routing active.</string>
     <string name="voice_dual_channel_status_no_headset">No headset connected: using normal single-channel audio.</string>
 
@@ -815,7 +823,7 @@
     <string name="settings_cat_voice_audio">Voice &amp; Audio</string>
     <string name="settings_cat_touch_access">Touch &amp; Access</string>
     <string name="settings_cat_lock_kiosk">Lock &amp; Kiosk</string>
-    <string name="settings_cat_backup_print">Backup &amp; Print</string>
+    <string name="settings_cat_backup_print">Backup, Privacy &amp; Reset</string>
     <string name="settings_cat_app_guide">App &amp; Guide</string>
 
     <string name="settings_sub_boards_display">%1$s · %2$d packs</string>
@@ -825,24 +833,29 @@
     <string name="settings_sub_lock_off_normal">Lock OFF · Normal Mode</string>
     <string name="settings_sub_lock_pinned">2s Lock ON · Screen Pinned</string>
     <string name="settings_sub_lock_kiosk">2s Lock ON · Dedicated Home</string>
-    <string name="settings_sub_backup_print">Export .obz, PDF &amp; Reset</string>
+    <string name="settings_sub_backup_print">Export .obz, PDF, Privacy &amp; Reset</string>
     <string name="settings_sub_app_guide">%1$s · v%2$s</string>
 
     <string name="settings_card_boards_symbols">Boards &amp; Symbols</string>
+    <string name="settings_card_appearance_grid">Appearance &amp; Grid</string>
+    <string name="settings_card_navigation">Navigation</string>
+    <string name="settings_card_keyboard">Keyboard</string>
     <string name="settings_card_layout_theme">Layout &amp; Theme</string>
     <string name="settings_card_voice_engine">Voice Engine &amp; Packs</string>
     <string name="settings_card_speech_tuning">Speech Tuning</string>
+    <string name="settings_card_audio_cache">Audio Cache</string>
     <string name="settings_card_sounds_alerts">Sounds &amp; Alerts</string>
     <string name="settings_card_touch_tap">Touch &amp; Tap</string>
     <string name="settings_card_caregiver_lock">Caregiver Lock</string>
     <string name="settings_card_kiosk_focus">Kiosk &amp; Display Focus</string>
     <string name="settings_card_backup_restore">Backup &amp; Restore</string>
+    <string name="settings_card_privacy">Privacy</string>
     <string name="settings_card_sharing">Sharing</string>
     <string name="settings_card_reset">Reset</string>
     <string name="settings_card_lang_experience">Language &amp; Experience</string>
     <string name="settings_card_handbook_info">Handbook &amp; Info</string>
-    <string name="settings_adv_keyguard_title">Fixed grid for keyguard overlay</string>
-    <string name="settings_adv_audio_title">Dual-Channel Audio &amp; Cache</string>
+    <string name="settings_adv_keyguard_title">Fixed Grid for Keyguard Overlay</string>
+    <string name="settings_adv_audio_title">Dual-Channel Audio Preview</string>
     <string name="settings_adv_gaze_title">Eye-Tracker &amp; Head-Mouse Hover</string>
     <string name="settings_adv_launcher_title">Dedicated AAC Home / Launcher Mode</string>
 
@@ -978,6 +991,8 @@
     <string name="board_scroll_sensitivity_high_desc">Responds to a lighter, shorter swipe for light-touch communicators.</string>
 
     <!-- Build 42 (v1.8.3): Real CC0 SFX, Greek Current Time Grammar, Add Tile Special Actions & Back Guard -->
+    <!-- Build 44 (v1.9.1): Wh-Question Intonation, Folder Back Tile, Strip Height Presets, Phone Layout & Settings Cleanup -->
+    <string name="changelog_v191">• Natural Wh-Question Intonation &amp; Keyboard Punctuation (v1.9.1): Greek questions starting with accented or ALL-CAPS question words (“πού”, “πώς”, “πότε”, “πόσο”, “ποιος/ποια/ποιο”, “γιατί”, “τι” — skipping exclamations like “τι ωραία” and unaccented “που”/“πως”/“ποτέ”) and English wh-questions (“who”, “what”, “where”, “when”, “why”, “how”, “which”, “whose”) now speak with rising question intonation, natural nominative copula phrasing (“Πού είναι η μαμά”), and normalized Greek casing across Pocket TTS, Supertonic 3, and Android System TTS without changing Message Strip text, preserving explicit punctuation and Smart Greek Grammar OFF literal output. Added dedicated “;” / “?”, “.”, and “!” keys to the in-app Greek and English keyboards.\n• Big Folder Back Tile &amp; Centered Title Bar (v1.9.1): Added a tile-sized Back button pinned at top-left on every page inside folders (default ON for new installs, preserved OFF on upgrades to protect existing motor paths), centered folder titles unconditionally, and added Appearance &amp; Grid toggles (with a Keyguard warning and option to show both Back buttons).\n• Full-Width Tall Message Strip &amp; Leaner Phone Layout (v1.9.1): Added visibly distinct Compact / Standard / Tall Message Strip height presets (with Keyguard warning). Tall mode switches to a dedicated 2-row layout with a slim top utility bar (safely separating Clear/Trash from Backspace) above a full-width stacked symbol-above-label strip, alongside a leaner collapsible phone Message Strip, tighter Greek tile label auto-sizing for 4×5/5×6 phones, and adaptive phone grid pagination.\n• Cleaner Caregiver Settings &amp; Search Focus Highlight (v1.9.1): Removed duplicate experience-level pickers, slimmed sub-screen tier chrome to a 1-line filter pill, split Layout &amp; Theme into Appearance &amp; Grid / Navigation / Keyboard, surfaced Audio Cache for non-advanced caregivers, fixed chip wrapping on phones, added smooth scrolling with a brief focus highlight when jumping from Settings search, and polished bilingual copy and pluralization.</string>
     <!-- Build 43 (v1.9.0): Audio & Greek Grammar Polish (F90, F89, F87, T112) -->
     <string name="changelog_v190">• Soft Click on Silent Tap (v1.9.0): Added an opt-in gentle media-routed click (default off) right under Speak on Tap in Touch &amp; Access Settings so users composing silently with Speak on Tap off get soft audio feedback without overlapping speech or affecting Hold-Delay touch.\n• Opt-In Greek Articles &amp; Determiners (v1.9.0): Explicit caregiver-added determiner tiles (“ένα”, “το”, “τα”, “η”, “ο”) now automatically match the following noun’s gender, number, and case (“θέλω έναν καφέ”, “θέλω τη γάτα”, “θέλω τον σκύλο”, “η μαμά παίζει”, “θέλω τα μήλα”) while keeping default requests article-free (“θέλω μήλο”) and preventing double articles. The Long-Press Word Forms popover for Greek nouns now also offers compact opt-in article choices (“ένα/μία/έναν”, “το/τη(ν)/τον”, “τα/τις/τους”).\n• Smart Greek Grammar Guidance (v1.9.0): Added a concise helper note under Smart Greek Grammar explaining how turning Speak on Tap off avoids raw-then-inflected doubles and confirming that Smart Greek Grammar applies strictly to grid tiles (keeping free-typed keyboard words untouched).\n• Smoother Bilingual Pocket TTS Cadence (v1.9.0): Tightened inter-chunk silence trimming and handoff pauses between mixed Greek/English Pocket TTS runs (from 145 ms down to 61 ms) while keeping safe edge fades and terminal punctuation stability.</string>
     <string name="changelog_v183">• Real Offline Sound Effects &amp; Greek Current Time (v1.8.3): Replaced synthesized Laugh, Cheer / Applause, and Sigh / Oops with crisp bundled CC0 1.0 / Public Domain recordings (with full attributions in Credits &amp; Licenses), keeping Drumroll and Attention Chime intact. Current Time in Greek now speaks natural feminine hours and spelled-out minutes (“Η ώρα είναι τρεις και σαρανταπέντε”), fixing both Android System TTS neuter digits and Pocket TTS Greek mid-phrase cutoffs.\n• One-Pass Add Tile, Swap/Shift Toolbar Polish &amp; Back Guard (v1.8.3): Added the collapsed More Options accordion (including Special Tile Actions for sound effects, macros, and timers) directly inside Add Tile, aligned the Edit Mode Swap / Shift segmented pill symmetrically with Undo and Done, and routed Android system Back gestures and outside scrim taps in Tile Editor through the “Discard unsaved changes?” guard when edits are dirty (dismissing immediately when clean).\n• Starter Boardset Audit &amp; Auto-Relock Copy (v1.8.3): Audited all bundled Greek and English starter boardsets for stray spokenText overrides and polished the Auto-Relock screen-awake helper note.\n• Carried forward from v1.8.2 (Build 41): Curated 4 verified CC BY 4.0 Pocket TTS English voices (Eponine, Fantine, Javert, Marius) with PCM anti-click/runaway guards, Routine Save discoverability + bilingual Search + phone layout wrapping, and Auto-Relock clarity.\n• Carried forward from v1.8.1 (Build 40): English Typing Mode short-chunk stability and accurate Greek word-to-image symbol pairing (fixing “σχολείο” and classroom homonyms).\n• Carried forward from v1.8.0 (Build 39): Offline Smart Greek Grammar with ~18,000-lemma Greek dictionary (CC BY-SA 4.0), invariable/adverb guard, ditransitive “σε” transfer frames, tile-anchored Long-Press Word Forms (Hold-Delay guarded), optional Settings toggle, and USAGE_MEDIA screen-recording audio.</string>
@@ -1009,4 +1024,22 @@
     <string name="word_form_noun_def_sg">The</string>
     <string name="word_form_noun_def_pl">The (plural)</string>
     <string name="word_form_noun_diminutive">Diminutive</string>
+
+    <!-- Build 44 (v1.9.1): F92 Big Folder Back Tile, F91 Message Strip Height, F85 Phone Strip & Settings IA Cleanup -->
+    <string name="tier_filter_pill_label">%1$s view · Show all</string>
+    <string name="phone_strip_expand_tools_cd">Show more Message Strip tools</string>
+    <string name="phone_strip_collapse_tools_cd">Hide extra Message Strip tools</string>
+
+    <string name="board_strip_height_title">Message Strip Height</string>
+    <string name="board_strip_height_desc">Choose a fixed Message Strip height. Standard keeps the default size.</string>
+    <string name="board_strip_height_compact">Compact</string>
+    <string name="board_strip_height_standard">Standard</string>
+    <string name="board_strip_height_tall">Tall</string>
+    <string name="board_strip_height_keyguard_warning">Fixed Keyguard Geometry is active — changing Message Strip height shifts the top edge of the tile grid.</string>
+
+    <string name="board_folder_back_tile_title">Large Back Tile in Folders</string>
+    <string name="board_folder_back_tile_desc">Pin a tile-sized Back button at the top-left corner on every page inside folders so users never get stranded on page 2.</string>
+    <string name="board_folder_back_tile_keyguard_warning">Fixed Keyguard Geometry is active — toggling this shifts folder tile positions.</string>
+    <string name="board_folder_back_show_both_title">Also Show Top-Left Back Button</string>
+    <string name="board_folder_back_show_both_desc">Keep the small Back pill in the folder title bar alongside the large Back tile.</string>
 </resources>

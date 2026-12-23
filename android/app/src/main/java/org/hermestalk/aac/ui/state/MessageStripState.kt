@@ -103,6 +103,26 @@ data class MessageStripState(
             selectedTokenIndex = null
         )
     }
+
+    /**
+     * Attaches or replaces terminal punctuation (`.`, `;`, `?`, `!`) on the last Message Strip
+     * token when the user taps a punctuation key on the keyboard with an empty draft buffer.
+     * Preserves all visual metadata (`imagePath`, `symbolOverride`, `soundPath`).
+     */
+    fun applyTrailingPunctuation(punct: Char): MessageStripState {
+        if (items.isEmpty()) return this
+        val last = items.last()
+        val trimChars = charArrayOf('.', '?', '!', ';', '…', '\u037E')
+        val nextLabel = last.label.trimEnd(*trimChars) + punct
+        val nextVocalization = last.vocalization.trimEnd(*trimChars) + punct
+        val nextLocked = last.lockedInflectedForm?.let { it.trimEnd(*trimChars) + punct }
+        val updated = items.dropLast(1) + last.copy(
+            label = nextLabel,
+            vocalization = nextVocalization,
+            lockedInflectedForm = nextLocked
+        )
+        return copy(items = updated, selectedTokenIndex = null)
+    }
 }
 
 object AutoReturnPolicy {

@@ -149,16 +149,25 @@ class GreekAutocompleteEngine(entries: List<GreekLexiconEntry>) {
     ): String {
         val trimmed = rawDraft.trim()
         if (trimmed.isEmpty()) return trimmed
-        if (hasGreekAccent(trimmed)) return trimmed
 
-        val norm = normalizeGreekToken(trimmed)
+        // Preserve any explicit user-typed trailing punctuation (`.`, `;`, `?`, `!`, `…`) verbatim
+        var stemEnd = trimmed.length
+        while (stemEnd > 0 && trimmed[stemEnd - 1] in TRAILING_PUNCTUATION) {
+            stemEnd--
+        }
+        val stem = trimmed.substring(0, stemEnd)
+        val trailingPunct = trimmed.substring(stemEnd)
+        if (stem.isEmpty()) return trimmed
+        if (hasGreekAccent(stem)) return trimmed
+
+        val norm = normalizeGreekToken(stem)
         if (norm.isEmpty()) return trimmed
 
         // Check if user has a single unambiguous personal accented form (e.g., "Άρης")
         val personalAccented = personalFrequencies.entries
             .filter { (w, cnt) -> cnt > 0 && hasGreekAccent(w) && normalizeGreekToken(w) == norm }
         if (personalAccented.size == 1) {
-            return personalAccented.first().key
+            return personalAccented.first().key + trailingPunct
         }
 
         val candidates = bySkeleton[norm].orEmpty()
@@ -184,7 +193,7 @@ class GreekAutocompleteEngine(entries: List<GreekLexiconEntry>) {
             return trimmed
         }
 
-        return bestAccented.word
+        return bestAccented.word + trailingPunct
     }
 
     private fun personalBoostFor(word: String, personalFrequencies: Map<String, Int>): Double {
@@ -209,6 +218,7 @@ class GreekAutocompleteEngine(entries: List<GreekLexiconEntry>) {
         private const val PERSONAL_BASE_BOOST = 220.0
         private const val MAX_SPELL_CANDIDATES_PER_BUCKET = 1400
         private const val ACCENTED_VOWELS = "άέήίόύώΐΰΆΈΉΊΌΎΏ"
+        private val TRAILING_PUNCTUATION: Set<Char> = setOf('.', '?', '!', ';', '…', '\u037E')
 
         val EMERGENCY_QUICK_PHRASES: List<String> = listOf(
             "Ναι",

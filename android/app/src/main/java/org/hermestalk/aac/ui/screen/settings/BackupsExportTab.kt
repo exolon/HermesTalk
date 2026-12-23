@@ -13,9 +13,10 @@ import org.hermestalk.aac.ui.state.CaregiverTierPolicy
 import org.hermestalk.aac.ui.state.SettingCardId
 
 /**
- * Backup & Print Caregiver Settings screen (tier-filtered per Q23 / F84):
- * - Tier 2+: Backup & Restore (.obz/.obf), Printable PDF Export, Message Strip Sharing, Reset Board.
+ * Backup, Privacy & Reset Caregiver Settings screen (tier-filtered per Q23 / F84):
+ * - Tier 2+: Backup & Restore (.obz/.obf), Printable PDF Export, Reset Board.
  * - Tier 3 (Experienced / Pro): + Session Private Mode toggle (also available inside Sentence History).
+ *   (Show Share Button on Message Strip lives under Boards & Display -> Appearance & Grid.)
  */
 @Composable
 fun BackupsExportTab(
@@ -28,7 +29,6 @@ fun BackupsExportTab(
     onImportBackup: () -> Unit,
     onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
     onResetToDefaultBoard: () -> Unit,
-    onShowStripShareButtonChange: (Boolean) -> Unit,
     onPrivateModeChange: (Boolean) -> Unit
 ) {
     val showPrivateMode = CaregiverTierPolicy.isVisibleInTier(SettingCardId.PRIVATE_MODE, settings.caregiverTier)
@@ -38,35 +38,37 @@ fun BackupsExportTab(
             title = stringResource(R.string.settings_card_backup_restore),
             isFirstSection = true
         ) {
-            BackupExportImportSettingsCard(
-                isBusy = isBackupBusy || isPdfExportBusy,
-                backupFeedback = backupFeedback,
-                onExportBackup = onExportBackup,
-                onImportBackup = onImportBackup
-            )
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.settingsFocusTarget(SettingCardId.BACKUP_EXPORT_IMPORT)
+            ) {
+                BackupExportImportSettingsCard(
+                    isBusy = isBackupBusy || isPdfExportBusy,
+                    backupFeedback = backupFeedback,
+                    onExportBackup = onExportBackup,
+                    onImportBackup = onImportBackup
+                )
+            }
             SettingsRowDivider()
-            PrintablePdfSettingsCard(
-                isBusy = isBackupBusy || isPdfExportBusy,
-                onExportPdf = onExportPdf
-            )
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.settingsFocusTarget(SettingCardId.PRINTABLE_PDF)
+            ) {
+                PrintablePdfSettingsCard(
+                    isBusy = isBackupBusy || isPdfExportBusy,
+                    onExportPdf = onExportPdf
+                )
+            }
         }
 
-        SettingsSectionCard(
-            title = stringResource(R.string.settings_card_sharing)
-        ) {
-            SettingsSwitchRow(
-                title = stringResource(R.string.board_strip_share_title),
-                subtitle = stringResource(R.string.board_strip_share_desc),
-                checked = settings.showStripShareButton,
-                onCheckedChange = onShowStripShareButtonChange
-            )
-            if (showPrivateMode) {
-                SettingsRowDivider()
+        if (showPrivateMode) {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_card_privacy)
+            ) {
                 SettingsSwitchRow(
                     title = stringResource(R.string.private_mode_title),
                     subtitle = stringResource(R.string.private_mode_settings_desc),
                     checked = isPrivateMode,
-                    onCheckedChange = onPrivateModeChange
+                    onCheckedChange = onPrivateModeChange,
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.PRIVATE_MODE)
                 )
             }
         }
@@ -74,10 +76,14 @@ fun BackupsExportTab(
         SettingsSectionCard(
             title = stringResource(R.string.settings_card_reset)
         ) {
-            ResetBoardSettingsCard(
-                isBusy = isBackupBusy,
-                onResetToDefaultBoard = onResetToDefaultBoard
-            )
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.settingsFocusTarget(SettingCardId.RESET_BOARD)
+            ) {
+                ResetBoardSettingsCard(
+                    isBusy = isBackupBusy,
+                    onResetToDefaultBoard = onResetToDefaultBoard
+                )
+            }
         }
     }
 }

@@ -33,6 +33,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -140,9 +141,17 @@ fun AdvancedSectionAccordion(
     title: String,
     initiallyExpanded: Boolean,
     modifier: Modifier = Modifier,
+    associatedCardIds: Set<String> = emptySet(),
     content: @Composable ColumnScope.() -> Unit
 ) {
     var expanded by remember(initiallyExpanded) { mutableStateOf(initiallyExpanded) }
+    val focusController = LocalSettingsFocusController.current
+    val focusedCardId = focusController?.target?.cardId
+    LaunchedEffect(focusController?.target?.nonce, focusedCardId) {
+        if (focusedCardId != null && focusedCardId in associatedCardIds) {
+            expanded = true
+        }
+    }
 
     Column(
         modifier = modifier
