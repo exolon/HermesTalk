@@ -345,10 +345,10 @@ class Build42SfxTimeEditorAuditTest {
 
     @Test
     fun t98CopyCreditsAndBuild42ChangelogArePresent() {
-        val top = AppChangelog.entries.first()
-        assertEquals("1.8.3", top.version)
-        assertEquals(42, top.buildNumber)
-        assertEquals(R.string.changelog_v183, top.summaryRes)
+        val build42 = AppChangelog.entries.first { it.buildNumber == 42 }
+        assertEquals("1.8.3", build42.version)
+        assertEquals(42, build42.buildNumber)
+        assertEquals(R.string.changelog_v183, build42.summaryRes)
 
         val resDir = locateResDir()
         val enXml = resDir.resolve("values/strings.xml").readText()

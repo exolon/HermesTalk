@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-23 (Build 43)
+
+### Added
+- **Opt-In Soft Click Feedback for Silent Tile Composition (`F89`, `FolderSoundEffects`, `SoftTapClickPolicy`, `UserProfile`, `TouchAccessTab`, `SettingsSearchCatalog`, `CommunicatorViewModel`, `res/raw/sfx_soft_tap_click.wav`):**
+  - Added an opt-in **Soft Click on Silent Tap** / **Απαλό κλικ στο αθόρυβο πάτημα** toggle (default **OFF** for sensory safety, Tier 2) directly beneath **Speak on Tap** in Caregiver Settings and indexed in bilingual Settings Search.
+  - Plays a gentle 12 ms `USAGE_MEDIA`-routed soft tick via `SoundPool` (zero Audio Focus, zero delay to Message Strip updates or Hold-Delay/Dwell `F65`, works even when tablet ringer is muted/vibrate) strictly when **Speak on Tap is OFF** and the toggle is **ON**, persisting across restarts and `.obz` backups.
+- **Opt-In Greek Article & Determiner Modifiers (`F87`, `GreekPhraseInflector`, `GreekAgreementHelpers`, `GreekDitransitiveFrame`, `GreekWordFormsProvider`, `WordFormsPopover`):**
+  - Explicit caregiver-added determiner/article tiles (`ένα`/`έναν`, `το`/`η`/`ο`/`τα`) now agree automatically with the following noun's gender, number, and case (`θέλω ένα μήλο`, `θέλω μία μπάλα`, `θέλω έναν καφέ`, `θέλω το μήλο`, `θέλω τη γάτα`, `θέλω την μπάλα`, `θέλω τον σκύλο`, `η μαμά παίζει`, `θέλω τα μήλα`, `τα παιδιά παίζουν`) while keeping bare singular requests article-free (`θέλω μήλο`), guarding against double articles (`θέλω + το + μαμά` → `θέλω τη μαμά`), and preserving Smart Grammar OFF literal output and all `G01–G47` invariants.
+  - Expanded the opt-in Long-Press Word Forms popover (`G45`, still `F65` Hold-Delay guarded) for Greek nouns with compact article choices (`ένα/μία/έναν <noun>`, `το/τη(ν)/τον <noun>`, `τα/τις/τους <noun>`, capped at 6 deduplicated chips for `<600dp` phones).
+- **Smart Greek Grammar Helper Pointer (`F90`, `VoicesSpeechTab`, `SettingsSearchResultsList`, `CommunicatorViewModel`):**
+  - Added a concise full-width bilingual helper directly under the **Smart Greek Grammar** toggle explaining how turning **Speak on Tap** off avoids raw-then-inflected doubles during multi-word composition and clarifying that Smart Greek Grammar applies only to grid tiles (free-typed keyboard tokens now pass through locked/unmodified).
+
+### Changed
+- **Bilingual Pocket TTS Inter-Chunk Cadence (`T112`, `PcmSilenceTrimmer`, `SherpaNeuralSpeechEngine`):**
+  - Benchmarked Control (`.`), Variant A (`,`), Variant B (no punctuation), and Variant C (tighter splice margins) on host `sherpa-onnx 2.0.3` across English (`eponine`, `fantine`) and Greek (`athina`) Pocket models. Dropping `.` or substituting `,` triggered 4–5/12 English 40 s runaway EOS hallucinations, so terminal `.` is retained per the zero-regression gate; applied Variant C tight bilingual splice margins (`prepareBilingualPocketSegment`: 15 ms lead/tail, 8 ms edge fade, 8 ms comfort dither, 15 ms handoff pause), cutting nominal inter-chunk dead air from 145 ms to 61 ms with zero runaways.
+
 ## [1.8.3] - 2026-12-22 (Build 42)
 
 *(Carries forward all `v1.8.0` / Build 39 Smart Greek Grammar, tile-anchored Word Forms, and `USAGE_MEDIA` audio features, `v1.8.1` / Build 40 English typing stability and `T117` Greek symbol matching fixes, and `v1.8.2` / Build 41 curated Pocket English voices, Routine discoverability, and Auto-Relock clarity for Play Console rollout.)*

@@ -6,7 +6,12 @@ package org.hermestalk.aac.language.el
  */
 internal object GreekAgreementHelpers {
 
-    private val ONE_NUMERAL_KEYS = setOf("ενασ", "μια", "ενα")
+    private val ONE_NUMERAL_KEYS = setOf("ενασ", "μια", "ενα", "εναν")
+    private val PLURAL_DEFINITE_ARTICLE_KEYS = setOf("οι", "τα", "τουσ", "τισ")
+    private val ALL_DETERMINER_PREFIX_KEYS = setOf(
+        "ο", "η", "το", "οι", "τα", "τον", "την", "τη", "τουσ", "τισ",
+        "ενασ", "μια", "ενα", "εναν"
+    )
     private val FINAL_NU_SINGLE_CHARS = setOf('α', 'ε', 'η', 'ι', 'ο', 'υ', 'ω', 'κ', 'π', 'τ', 'ξ', 'ψ')
     private val FINAL_NU_DIGRAPHS = listOf("γκ", "μπ", "ντ", "τσ", "τζ")
 
@@ -32,7 +37,7 @@ internal object GreekAgreementHelpers {
     ): String {
         if (num.number == GreekNumber.SG && num.normKey in ONE_NUMERAL_KEYS) {
             return when (gender) {
-                GreekGender.M -> if (isObject) "ένα" else "ένας"
+                GreekGender.M -> if (isObject) "έναν" else "ένας"
                 GreekGender.F -> "μία"
                 GreekGender.N -> "ένα"
             }
@@ -42,6 +47,20 @@ internal object GreekAgreementHelpers {
             GreekGender.F -> num.fForm ?: num.lemma
             GreekGender.N -> num.nForm ?: num.lemma
         }
+    }
+
+    fun indefiniteAccusativeArticle(gender: GreekGender): String = when (gender) {
+        GreekGender.M -> "έναν"
+        GreekGender.F -> "μία"
+        GreekGender.N -> "ένα"
+    }
+
+    fun isPluralDefiniteArticleKey(normKey: String): Boolean = normKey in PLURAL_DEFINITE_ARTICLE_KEYS
+
+    fun startsWithGreekDeterminer(phrase: String): Boolean {
+        val firstToken = phrase.trim().split(Regex("\\s+")).firstOrNull()?.takeIf { it.isNotEmpty() } ?: return false
+        if (firstToken.lowercase() == "ή") return false
+        return GreekMorphologyNormalizer.normalizeKey(firstToken) in ALL_DETERMINER_PREFIX_KEYS
     }
 
     fun inflectAdjective(

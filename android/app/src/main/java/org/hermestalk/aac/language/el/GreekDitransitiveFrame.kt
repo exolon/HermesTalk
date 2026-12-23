@@ -77,14 +77,23 @@ internal object GreekDitransitiveFrame {
         val objTile = analyzed[match.objectIdx]
         val objNoun = objTile.noun!!
         val numClosed = match.numeralIdx?.let { analyzed[it].closedWord }
-        val objPlural = if (numClosed != null) {
-            numClosed.number == GreekNumber.PL
-        } else {
-            objTile.isInputPluralNoun
+        val explicitArtKey = match.explicitArticleIdx?.let { analyzed[it].normKey }
+        val objPlural = when {
+            numClosed != null -> numClosed.number == GreekNumber.PL
+            explicitArtKey != null && GreekAgreementHelpers.isPluralDefiniteArticleKey(explicitArtKey) -> true
+            else -> objTile.isInputPluralNoun
         }
 
+        val objForm = if (objPlural) objNoun.accPl else objNoun.accSg
+        val adjForms = match.adjectiveIndices.map { adjIdx ->
+            GreekAgreementHelpers.inflectAdjective(analyzed[adjIdx].adj!!, objNoun.gender, objPlural, isObject = true)
+        }
+        val firstNpWord = adjForms.firstOrNull() ?: objForm
+
         if (match.explicitArticleIdx != null) {
-            perTileWords[match.explicitArticleIdx].add(analyzed[match.explicitArticleIdx].rawTrimmed)
+            perTileWords[match.explicitArticleIdx].add(
+                GreekAgreementHelpers.accusativeArticle(objNoun.gender, objPlural, firstNpWord)
+            )
         }
         if (match.numeralIdx != null && numClosed != null) {
             perTileWords[match.numeralIdx].add(
@@ -93,13 +102,7 @@ internal object GreekDitransitiveFrame {
         }
 
         val hasExplicitDeterminer = match.explicitArticleIdx != null || match.numeralIdx != null
-        val objForm = if (objPlural) objNoun.accPl else objNoun.accSg
-        val adjForms = match.adjectiveIndices.map { adjIdx ->
-            GreekAgreementHelpers.inflectAdjective(analyzed[adjIdx].adj!!, objNoun.gender, objPlural, isObject = true)
-        }
-
         if (!hasExplicitDeterminer) {
-            val firstNpWord = adjForms.firstOrNull() ?: objForm
             val targetTileIdx = match.adjectiveIndices.firstOrNull() ?: match.objectIdx
             perTileWords[targetTileIdx].add(
                 GreekAgreementHelpers.accusativeArticle(objNoun.gender, objPlural, firstNpWord)

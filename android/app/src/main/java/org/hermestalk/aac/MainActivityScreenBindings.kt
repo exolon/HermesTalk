@@ -141,6 +141,7 @@ internal class MainActivityScreenBindings(
     val onScrollSensitivityChange: (ScrollSensitivity) -> Unit = viewModel::setScrollSensitivity
     val onLabelPositionChange: (LabelPosition) -> Unit = viewModel::setLabelPosition
     val onSpeakOnTapChange: (Boolean) -> Unit = viewModel::setSpeakOnTap
+    val onSoftTapClickChange: (Boolean) -> Unit = viewModel::setSoftTapClickEnabled
     val onAutoReturnChange: (Boolean) -> Unit = viewModel::setAutoReturnEnabled
     val onModelingHaloChange: (Boolean) -> Unit = viewModel::setModelingHaloEnabled
     val onThemeModeChange: (ThemeMode) -> Unit = viewModel::setThemeMode
@@ -355,6 +356,7 @@ internal fun MainActivityCommunicatorHost(
         onScrollSensitivityChange = bindings.onScrollSensitivityChange,
         onLabelPositionChange = bindings.onLabelPositionChange,
         onSpeakOnTapChange = bindings.onSpeakOnTapChange,
+        onSoftTapClickChange = bindings.onSoftTapClickChange,
         onAutoReturnChange = bindings.onAutoReturnChange,
         onModelingHaloChange = bindings.onModelingHaloChange,
         onThemeModeChange = bindings.onThemeModeChange,

@@ -24,6 +24,7 @@ data class UserProfile(
     @SerialName("oled_true_black") val oledTrueBlack: Boolean = false,
     @SerialName("full_screen_hide_status_bar") val fullScreenHideStatusBar: Boolean = true,
     @SerialName("folder_nav_sound_enabled") val folderNavSoundEnabled: Boolean = true,
+    @SerialName("soft_tap_click_enabled") val softTapClickEnabled: Boolean = false,
     @SerialName("keyboard_layout") val keyboardLayout: String = "qwerty",
     @SerialName("keyboard_mode") val keyboardMode: String = "typing",
     @SerialName("keyboard_speak_word_on_space") val keyboardSpeakWordOnSpace: Boolean = true,

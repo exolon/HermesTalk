@@ -39,8 +39,15 @@ internal class SettingsPreferencesHandler(
     fun setLabelPosition(position: LabelPosition) =
         uiState.update { it.copy(settings = it.settings.copy(labelPosition = position)) }
 
-    fun setSpeakOnTap(enabled: Boolean) =
-        uiState.update { it.copy(settings = it.settings.copy(speakOnTap = enabled)) }
+    fun setSpeakOnTap(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(defaults = it.defaults.copy(speakOnTap = enabled)) },
+        transformState = { it.copy(settings = it.settings.copy(speakOnTap = enabled)) }
+    )
+
+    fun setSoftTapClickEnabled(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(softTapClickEnabled = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(softTapClickEnabled = enabled)) }
+    )
 
     fun setAutoReturnEnabled(enabled: Boolean) =
         uiState.update { it.copy(settings = it.settings.copy(autoReturnEnabled = enabled)) }
