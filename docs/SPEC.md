@@ -12,7 +12,7 @@ This document is the single source of truth for HermesTalk's locked architectura
 
 ### 1.1 Architecture
 - **Android Communicator (`android/`):** Pure native Android application written in **Kotlin + Jetpack Compose**, optimized for budget Android tablets and fully functional offline at runtime. Budget tablets set the **performance floor, not the feature ceiling**—optional local SQLite symbol packs and neural voices scale up cleanly on higher-spec tablets.
-- **Web Editor (`web-editor/`):** €0 static client-side web application hosted on **GitHub Pages** or **Cloudflare Pages**, with **zero backend servers**.
+- **Web Editor (`web-editor/`):** €0 static client-side web application hosted on **GitHub Pages** or **Cloudflare Pages**, with **zero backend servers**. See [WEB_EDITOR_SPEC.md](WEB_EDITOR_SPEC.md) for the Phase 0 local `.obf`/`.obz` editor specification.
 - **Lexicon Builder (`lexicon-builder/`):** Offline compile-time data pipeline that builds the Greek morphology SQLite lookup database from open datasets.
 - **Vocabularies (`vocabularies/`):** Storage for Greek AAC board sets and vocabulary packages once clinically finalized.
 - **Architecture Decision Records (`docs/adr/`):** Historical log of significant architectural decisions.
