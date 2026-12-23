@@ -206,7 +206,14 @@ fun VoicesSpeechTab(
                             onSelectSpeechEngine(SpeechEngineId.SUPERTONIC)
                         }
                         onTestGreekVoice()
-                    }
+                    },
+                    onSecondaryTestVoice = {
+                        if (activeEngineId != SpeechEngineId.SUPERTONIC) {
+                            onSelectSpeechEngine(SpeechEngineId.SUPERTONIC)
+                        }
+                        onTestEnglishVoice()
+                    },
+                    secondaryTestButtonLabel = stringResource(R.string.action_test_english_voice)
                 )
 
                 SpeechEngineId.POCKET_GREEK -> NeuralEnginePanel(
@@ -389,7 +396,7 @@ fun VoicesSpeechTab(
                 associatedCardIds = setOf(SettingCardId.DUAL_CHANNEL_AUDIO_PREVIEW)
             ) {
                 SettingsSwitchRow(
-                    title = stringResource(R.string.voice_dual_channel_title),
+                    title = null,
                     subtitle = if (dualChannelAudioPreviewEnabled) {
                         val statusRes = if (headsetConnected) {
                             R.string.voice_dual_channel_status_connected

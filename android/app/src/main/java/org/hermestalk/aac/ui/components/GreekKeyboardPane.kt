@@ -1,5 +1,6 @@
 package org.hermestalk.aac.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +54,18 @@ import org.hermestalk.aac.keyboard.KeyboardDraftState
 import org.hermestalk.aac.keyboard.KeyboardKey
 import org.hermestalk.aac.keyboard.KeyboardLanguage
 import org.hermestalk.aac.keyboard.KeyboardLayoutMetrics
+
+/**
+ * Resolves the localized composing-draft placeholder for [GreekKeyboardPane]
+ * based on the active keyboard language (EN vs EL).
+ */
+@StringRes
+internal fun keyboardDraftPlaceholderRes(keyboardLanguage: KeyboardLanguage): Int =
+    if (keyboardLanguage == KeyboardLanguage.ENGLISH) {
+        R.string.keyboard_draft_placeholder_en
+    } else {
+        R.string.keyboard_draft_placeholder
+    }
 
 /**
  * Ergonomic 100% offline Greek keyboard supporting Portrait (bottom-docked <= 46% height)
@@ -126,6 +139,7 @@ fun GreekKeyboardPane(
                 } else {
                     PortraitTypingUpperCard(
                         draftWord = draftState.draftWord,
+                        keyboardLanguage = keyboardLanguage,
                         suggestions = suggestions,
                         quickPhrases = quickPhrases,
                         isTablet = isTablet,
@@ -284,6 +298,7 @@ fun GreekKeyboardPane(
 @Composable
 private fun PortraitTypingUpperCard(
     draftWord: String,
+    keyboardLanguage: KeyboardLanguage,
     suggestions: List<String>,
     quickPhrases: List<String>,
     isTablet: Boolean,
@@ -319,7 +334,7 @@ private fun PortraitTypingUpperCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = draftWord.ifEmpty { stringResource(R.string.keyboard_draft_placeholder) },
+                    text = draftWord.ifEmpty { stringResource(keyboardDraftPlaceholderRes(keyboardLanguage)) },
                     style = (if (isTablet) {
                         MaterialTheme.typography.headlineMedium
                     } else {
@@ -510,7 +525,7 @@ private fun KeyboardCompactControlsBar(
                     modifier = Modifier.padding(horizontal = 10.dp)
                 ) {
                     Text(
-                        text = draftWord.ifEmpty { stringResource(R.string.keyboard_draft_placeholder) },
+                        text = draftWord.ifEmpty { stringResource(keyboardDraftPlaceholderRes(keyboardLanguage)) },
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = if (draftWord.isNotEmpty()) FontWeight.SemiBold else FontWeight.Normal
                         ),

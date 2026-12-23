@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-12-23 (Build 45)
+
+### Fixed
+- **English Keyboard Draft Placeholder (`GreekKeyboardPane`, `strings.xml`, `values-el/strings.xml`):** Switching the in-app keyboard to English (`EN / ΕΛ`) now shows localized `"Type English letters…"` / `"Πληκτρολογήστε αγγλικά γράμματα…"` in both portrait and landscape Typing Mode while keeping `"Type Greek letters…"` for Greek mode.
+- **Consistent App-Chrome Locale (`FringeGridPane`, `MessageStrip`):** Routed the folder header Back pill (previously hardcoded `"Αρχική"`) and Message Strip Undo Clear pill (previously hardcoded `"Αναίρεση"` / `"Αναίρεση καθαρισμού"`) through `stringResource` (`R.string.action_back`, `R.string.action_undo`, `R.string.strip_undo_clear_cd`) so chrome controls match the active Caregiver Settings language while leaving board-facing tile labels and strip placeholder untouched.
+- **2-Row `Tall` Message Strip Empty-State Centering & Labeled Undo Pill (`MessageStrip`, `PhoneCommunicatorTopBar`):** Vertically centered the empty-state prompt inside the `Tall` strip (`152dp` tablet / `108dp` phone portrait / `78dp` phone landscape) with balanced font-padding trim and replaced the bare `↩` circle in `Tall` Row 1 with a labeled teal Undo pill (`↩ Undo` / `↩ Αναίρεση`) inside the horizontally scrollable left controls row.
+- **Echoed Dual-Channel Accordion Header (`VoicesSpeechTab`, `SettingsSectionComponents`):** Removed the redundant inner `"Dual-Channel Audio Preview"` switch title directly beneath the expanded `Dual-Channel Audio Preview` (`Advanced / Clinical`) accordion header.
+- **Two-Pane Landscape Tablet Left-Rail Bottom Fit (`CaregiverSettingsScreen`, `SettingsQuickActionsCard`, `CaregiverTierSwitcherBar`, `SettingsNavigationPane`):** Tightened left-rail vertical padding and spacing so all 6 category rows—including `App & Guide` and its live subtitle (`English · v1.9.2`)—fit cleanly above the bottom edge on `2560×1600` landscape tablets while keeping vertical scrolling active for smaller displays or larger font scales.
+
+### Changed
+- **Wide Tablet Modal Width Cap (`BoardQuickSwitcherDialog`, `RoutineSwitcherDialog`, `FindWordDialog`, `SettingsLayoutPolicy`):** Applied a centered `widthIn(max = 680.dp)` cap so `Switch Board` and `Find Word` match `Edit Tile` and `History & Favorites` instead of stretching edge-to-edge on wide tablets.
+- **Deduplicated Two-Pane Tablet Settings Chrome (`CaregiverExperienceTier`, `SettingsLayoutPolicy`, `CaregiverSettingsScreen`):** Hid `CaregiverTierSlimFilterPill` in the right detail pane when two-pane tablet layout is active (keeping it on single-pane phones/portrait), and removed the duplicate outer TopAppBar back arrow/title on two-pane sub-detail pages (`Changelog`, `Credits & Licenses`, `What is an AAC? & Caregiver Guide`, `Boards`, `Symbol Libraries`) so only the right-pane breadcrumb back control appears while single-pane back navigation remains intact.
+- **Active `Appearance` Chip Indicator & Supertonic 3 English Voice Test (`BoardDisplayTab`, `VoiceEnginePanels`, `VoicesSpeechTab`):** Added a Material 3 `✓` leading checkmark icon to the selected `Appearance` chip (`Auto (System)`, `Crisp White`, `Soft Off-White`, `Dark`, `True Black OLED`) for crisp Dark/OLED legibility, and added a `Test English Voice` button beside `Test Greek Voice` inside the **Supertonic 3** neural voice panel.
+
 ## [1.9.1] - 2026-12-23 (Build 44)
 
 ### Added

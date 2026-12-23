@@ -361,7 +361,9 @@ internal fun NeuralEnginePanel(
     onCancelDownload: () -> Unit,
     onDeletePack: () -> Unit,
     onTestVoice: () -> Unit,
-    testButtonLabel: String? = null
+    testButtonLabel: String? = null,
+    onSecondaryTestVoice: (() -> Unit)? = null,
+    secondaryTestButtonLabel: String? = null
 ) {
     var showLowRamConfirmDialog by remember { mutableStateOf(false) }
 
@@ -569,6 +571,16 @@ internal fun NeuralEnginePanel(
                             Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(testButtonLabel ?: stringResource(R.string.action_test_voice))
+                        }
+                        if (onSecondaryTestVoice != null && !secondaryTestButtonLabel.isNullOrBlank()) {
+                            FilledTonalButton(
+                                onClick = onSecondaryTestVoice,
+                                modifier = Modifier.align(Alignment.CenterVertically)
+                            ) {
+                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(secondaryTestButtonLabel)
+                            }
                         }
                         if (lastLatency != null) {
                             Surface(

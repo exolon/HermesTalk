@@ -49,6 +49,7 @@ import org.hermestalk.aac.ui.state.SettingsSearchEntry
 internal fun CaregiverTierSwitcherBar(
     activeTier: CaregiverExperienceTier,
     isShortLandscapePhone: Boolean,
+    compactForLeftRail: Boolean = false,
     onSelectTier: (CaregiverExperienceTier) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -70,12 +71,22 @@ internal fun CaregiverTierSwitcherBar(
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(if (isShortLandscapePhone) 6.dp else 8.dp),
+            verticalArrangement = Arrangement.spacedBy(
+                when {
+                    isShortLandscapePhone -> 5.dp
+                    compactForLeftRail -> 5.dp
+                    else -> 8.dp
+                }
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = 14.dp,
-                    vertical = if (isShortLandscapePhone) 8.dp else 12.dp
+                    horizontal = if (compactForLeftRail) 12.dp else 14.dp,
+                    vertical = when {
+                        isShortLandscapePhone -> 8.dp
+                        compactForLeftRail -> 8.dp
+                        else -> 12.dp
+                    }
                 )
         ) {
             Row(

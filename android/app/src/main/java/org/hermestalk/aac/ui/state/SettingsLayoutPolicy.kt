@@ -28,9 +28,24 @@ object SettingsLayoutPolicy {
     const val PORTRAIT_DIALOG_MAX_HEIGHT_FRACTION: Float = 0.85f
     const val LANDSCAPE_DIALOG_MAX_HEIGHT_FRACTION: Float = 0.92f
     const val MIN_BOTTOM_SCROLL_BREATHING_DP: Float = 32f
+    const val WIDE_MODAL_MAX_WIDTH_DP: Int = 680
 
     fun shouldShowCategoryIconBadges(leftPaneWidthDp: Float): Boolean =
         leftPaneWidthDp >= CATEGORY_BADGE_MIN_LEFT_PANE_DP
+
+    /**
+     * In two-pane tablet layouts, sub-detail pages (`Changelog`, `Credits & Licenses`,
+     * `Help & Guide`, `Boards`, `Symbol Libraries`) already render a right-pane breadcrumb
+     * (`← App & Guide` / `← Boards & Display`). Hide the outer TopAppBar back arrow in two-pane
+     * mode so only one back control appears while keeping single-pane phone back navigation intact.
+     */
+    fun shouldShowOuterTopBarBackArrow(
+        useTwoPane: Boolean,
+        isCompactDetailOpen: Boolean,
+        isInSubView: Boolean
+    ): Boolean = !useTwoPane && (isCompactDetailOpen || isInSubView)
+
+    fun shouldShowSubViewTitleInOuterTopBar(useTwoPane: Boolean): Boolean = !useTwoPane
 
     /**
      * Pure JVM bottom scroll clearance policy (U16): guarantees at least [extraBreathingDp]

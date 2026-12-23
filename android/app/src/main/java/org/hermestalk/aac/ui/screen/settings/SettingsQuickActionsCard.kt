@@ -137,6 +137,7 @@ internal fun rememberSettingsCategorySubtitles(
 internal fun SettingsQuickActionsCard(
     activeTier: CaregiverExperienceTier,
     isExploreMode: Boolean,
+    compactForLeftRail: Boolean = false,
     onEnterEditMode: () -> Unit,
     onOpenBoardSwitcher: () -> Unit,
     onOpenQuickAddWord: () -> Unit,
@@ -154,14 +155,22 @@ internal fun SettingsQuickActionsCard(
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compactForLeftRail) 7.dp else 10.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp)
+                .padding(
+                    horizontal = if (compactForLeftRail) 12.dp else 14.dp,
+                    vertical = if (compactForLeftRail) 10.dp else 14.dp
+                )
         ) {
             // Primary full-width filled Edit Board button
             Button(
                 onClick = onEnterEditMode,
+                contentPadding = if (compactForLeftRail) {
+                    PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                } else {
+                    PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -174,13 +183,14 @@ internal fun SettingsQuickActionsCard(
 
             // Compact action row: Switch Board (Tier 2+) · Quick Add · Find Word
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compactForLeftRail) 6.dp else 8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (showSwitchBoard) {
                     QuickActionMiniButton(
                         icon = Icons.Rounded.SwapHoriz,
                         label = stringResource(R.string.board_switcher_title),
+                        compact = compactForLeftRail,
                         onClick = onOpenBoardSwitcher,
                         modifier = Modifier.weight(1f)
                     )
@@ -188,12 +198,14 @@ internal fun SettingsQuickActionsCard(
                 QuickActionMiniButton(
                     icon = Icons.Rounded.AddCircleOutline,
                     label = stringResource(R.string.quick_action_quick_add),
+                    compact = compactForLeftRail,
                     onClick = onOpenQuickAddWord,
                     modifier = Modifier.weight(1f)
                 )
                 QuickActionMiniButton(
                     icon = Icons.Rounded.Search,
                     label = stringResource(R.string.find_word_title),
+                    compact = compactForLeftRail,
                     onClick = onOpenFindWord,
                     modifier = Modifier.weight(1f)
                 )
@@ -209,10 +221,10 @@ internal fun SettingsQuickActionsCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(role = Role.Switch) { onExploreModeChange(!isExploreMode) }
-                        .padding(horizontal = 2.dp, vertical = 2.dp)
+                        .padding(horizontal = 2.dp, vertical = if (compactForLeftRail) 0.dp else 2.dp)
                 ) {
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalArrangement = Arrangement.spacedBy(1.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
@@ -242,23 +254,24 @@ internal fun SettingsQuickActionsCard(
 private fun QuickActionMiniButton(
     icon: ImageVector,
     label: String,
+    compact: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     FilledTonalButton(
         onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = if (compact) 5.dp else 8.dp),
         shape = RoundedCornerShape(12.dp),
         modifier = modifier
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 3.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(if (compact) 17.dp else 18.dp)
             )
             Text(
                 text = label,

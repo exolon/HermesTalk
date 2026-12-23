@@ -509,11 +509,11 @@ class Build44V19BuildBTest {
             assertFalse("Singular routine_saved_count must not end with plural form in ${xmlFile.path}", foundOne == foundOther)
         }
 
-        // Version 1.9.1 / Build 44 changelog synced at head while preserving Build 43 (v1.9.0)
-        val latest = AppChangelog.entries.first()
-        assertEquals("1.9.1", latest.version)
-        assertEquals(44, latest.buildNumber)
-        assertEquals(R.string.changelog_v191, latest.summaryRes)
+        // Version 1.9.1 / Build 44 changelog preserved alongside Build 43 (v1.9.0)
+        val build44 = AppChangelog.entries.first { it.buildNumber == 44 }
+        assertEquals("1.9.1", build44.version)
+        assertEquals(44, build44.buildNumber)
+        assertEquals(R.string.changelog_v191, build44.summaryRes)
         assertTrue(AppChangelog.entries.any { it.version == "1.9.0" && it.buildNumber == 43 })
     }
 
