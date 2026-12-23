@@ -291,6 +291,14 @@ fun VoicesSpeechTab(
                         checked = smartGreekGrammarEnabled,
                         onCheckedChange = onSmartGreekGrammarChange
                     )
+                    Text(
+                        text = stringResource(R.string.voice_smart_greek_grammar_tip),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                    )
                 }
                 if (showLongPressWordForms) {
                     if (showSmartGreekGrammar) SettingsRowDivider()

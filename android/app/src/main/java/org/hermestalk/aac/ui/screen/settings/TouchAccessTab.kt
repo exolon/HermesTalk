@@ -24,6 +24,7 @@ fun TouchAccessTab(
     onTouchActivationModeChange: (TouchActivationMode) -> Unit,
     onTouchHoldDurationChange: (Int) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
+    onSoftTapClickChange: (Boolean) -> Unit = {},
     onPointerHoverHighlightChange: (Boolean) -> Unit,
     onHoverDwellActivationChange: (Boolean) -> Unit,
     onHoverDwellDurationChange: (Int) -> Unit
@@ -52,6 +53,13 @@ fun TouchAccessTab(
                 subtitle = stringResource(R.string.board_speak_on_tap_desc),
                 checked = settings.speakOnTap,
                 onCheckedChange = onSpeakOnTapChange
+            )
+            SettingsRowDivider()
+            SettingsSwitchRow(
+                title = stringResource(R.string.board_soft_tap_click_title),
+                subtitle = stringResource(R.string.board_soft_tap_click_desc),
+                checked = settings.softTapClickEnabled,
+                onCheckedChange = onSoftTapClickChange
             )
         }
 

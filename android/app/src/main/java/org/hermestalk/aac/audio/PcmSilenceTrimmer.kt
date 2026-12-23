@@ -20,6 +20,17 @@ object PcmSilenceTrimmer {
     /** Natural inter-word breath pause (~45 ms) inserted between adjacent trimmed runs. */
     const val DEFAULT_BREATH_PAUSE_MS: Int = 45
 
+    /**
+     * Tighter bilingual Pocket TTS splice constants (`T112`, Variant C host-verified):
+     * keeps terminal `.` to prevent runaway EOS hallucinations while tightening total
+     * inter-chunk dead air from 145 ms to 61 ms (15 ms keepTail + 8 ms dither + 15 ms pause
+     * + 8 ms dither + 15 ms keepLead) with safe 8 ms edge fades.
+     */
+    const val POCKET_BILINGUAL_KEEP_LEAD_MS: Int = 15
+    const val POCKET_BILINGUAL_KEEP_TAIL_MS: Int = 15
+    const val POCKET_BILINGUAL_DITHER_MS: Int = 8
+    const val BILINGUAL_HANDOFF_PAUSE_MS: Int = 15
+
     /** Leading comfort-dither pre-roll (280 ms) so speaker amps / Bluetooth sinks wake before t=0 speech. */
     const val POCKET_PRE_ROLL_MS: Int = 280
 
@@ -192,6 +203,30 @@ object PcmSilenceTrimmer {
         if (start == 0 && endInclusive == pcm16.lastIndex) return pcm16
 
         return pcm16.copyOfRange(start, endInclusive + 1)
+    }
+
+    /**
+     * Trims excess leading/trailing silence on a Pocket TTS bilingual chunk (`T112` Variant C),
+     * applies safe 8 ms edge fades, and wraps with minimal 8 ms comfort dither to avoid audible
+     * splice clicks or HAL zero-gating while keeping cross-language cadence crisp (~61 ms boundary).
+     */
+    fun prepareBilingualPocketSegment(
+        pcm16: ShortArray,
+        sampleRate: Int
+    ): ShortArray {
+        val core = trimSilence(
+            pcm16 = pcm16,
+            sampleRate = sampleRate,
+            keepLeadMs = POCKET_BILINGUAL_KEEP_LEAD_MS,
+            keepTailMs = POCKET_BILINGUAL_KEEP_TAIL_MS
+        )
+        val faded = applyEdgeFade(core, sampleRate)
+        return wrapWithComfortDither(
+            pcm16 = faded,
+            sampleRate = sampleRate,
+            leadMs = POCKET_BILINGUAL_DITHER_MS,
+            tailMs = POCKET_BILINGUAL_DITHER_MS
+        )
     }
 
     /**

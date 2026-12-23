@@ -66,26 +66,33 @@ object GreekWordFormsProvider {
     }
 
     private fun buildNounForms(noun: GreekNounEntry): List<GreekWordFormOption> {
+        val indefSg = "${GreekAgreementHelpers.indefiniteAccusativeArticle(noun.gender)} ${noun.accSg}"
+        val defSg = "${GreekAgreementHelpers.accusativeArticle(noun.gender, plural = false, nextWord = noun.accSg)} ${noun.accSg}"
+        val defPl = "${GreekAgreementHelpers.accusativeArticle(noun.gender, plural = true, nextWord = noun.accPl)} ${noun.accPl}"
+
         val candidates = buildList {
             add(GreekWordFormOption(noun.nomSg, GreekFormLabelKey.NOUN_NOM_SG))
-            if (noun.accSg != noun.nomSg) {
-                add(GreekWordFormOption(noun.accSg, GreekFormLabelKey.NOUN_ACC_SG))
-            }
             if (noun.nomPl != noun.nomSg) {
                 add(GreekWordFormOption(noun.nomPl, GreekFormLabelKey.NOUN_NOM_PL))
             }
-            if (noun.accPl != noun.nomPl && noun.accPl != noun.accSg) {
-                add(GreekWordFormOption(noun.accPl, GreekFormLabelKey.NOUN_ACC_PL))
+            add(GreekWordFormOption(indefSg, GreekFormLabelKey.NOUN_INDEF_SG))
+            add(GreekWordFormOption(defSg, GreekFormLabelKey.NOUN_DEF_SG))
+            if (noun.accPl != noun.accSg) {
+                add(GreekWordFormOption(defPl, GreekFormLabelKey.NOUN_DEF_PL))
             }
             val dim = noun.diminutive?.trim()?.takeIf { it.isNotEmpty() }
             if (dim != null) {
                 add(GreekWordFormOption(dim, GreekFormLabelKey.NOUN_DIMINUTIVE))
+            } else if (noun.accSg != noun.nomSg) {
+                add(GreekWordFormOption(noun.accSg, GreekFormLabelKey.NOUN_ACC_SG))
             }
         }
-        val unique = deduplicateByForm(candidates)
+        val unique = deduplicateByForm(candidates).take(MAX_NOUN_FORM_OPTIONS)
         // Only open a popover when there are at least 2 distinct forms to pick from
         return if (unique.size >= 2) unique else emptyList()
     }
+
+    private const val MAX_NOUN_FORM_OPTIONS: Int = 6
 
     private fun deduplicateByForm(options: List<GreekWordFormOption>): List<GreekWordFormOption> {
         val seen = LinkedHashSet<String>()

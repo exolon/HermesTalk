@@ -76,6 +76,7 @@ object CaregiverTierPolicy {
         SettingCardId.SYMBOL_PACK_PICOM_CARTOON to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.SYMBOL_PACK_PICOM_CUTE to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.SPEAK_ON_TAP to CaregiverExperienceTier.SOME_EXPERIENCE,
+        SettingCardId.SOFT_TAP_CLICK to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.LABEL_POSITION to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.MODELING_HALO to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.FOLDER_NAV_SOUND to CaregiverExperienceTier.SOME_EXPERIENCE,

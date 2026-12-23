@@ -205,6 +205,7 @@ fun CaregiverSettingsScreen(
     onScrollSensitivityChange: (ScrollSensitivity) -> Unit = {},
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
+    onSoftTapClickChange: (Boolean) -> Unit = {},
     onAutoReturnChange: (Boolean) -> Unit,
     onModelingHaloChange: (Boolean) -> Unit,
     onShowStripShareButtonChange: (Boolean) -> Unit = {},
@@ -664,6 +665,7 @@ fun CaregiverSettingsScreen(
                             onScrollSensitivityChange = onScrollSensitivityChange,
                             onLabelPositionChange = onLabelPositionChange,
                             onSpeakOnTapChange = onSpeakOnTapChange,
+                            onSoftTapClickChange = onSoftTapClickChange,
                             onAutoReturnChange = onAutoReturnChange,
                             onModelingHaloChange = onModelingHaloChange,
                             onShowStripShareButtonChange = onShowStripShareButtonChange,
@@ -927,6 +929,7 @@ fun CaregiverSettingsScreen(
                                             onTouchActivationModeChange = onTouchActivationModeChange,
                                             onTouchHoldDurationChange = onTouchHoldDurationChange,
                                             onSpeakOnTapChange = onSpeakOnTapChange,
+                                            onSoftTapClickChange = onSoftTapClickChange,
                                             onPointerHoverHighlightChange = onPointerHoverHighlightChange,
                                             onHoverDwellActivationChange = onHoverDwellActivationChange,
                                             onHoverDwellDurationChange = onHoverDwellDurationChange

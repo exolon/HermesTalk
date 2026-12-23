@@ -55,6 +55,7 @@ object SettingCardId {
     // Touch & Access
     const val TOUCH_ACTIVATION = "touch_activation"
     const val SPEAK_ON_TAP = "speak_on_tap"
+    const val SOFT_TAP_CLICK = "soft_tap_click"
     const val HOVER_GAZE_POINTER = "hover_gaze_pointer"
     const val FULLSCREEN_STATUS_BAR = "fullscreen_status_bar"
 
@@ -264,6 +265,15 @@ object SettingsSearchCatalog {
             descEn = "Speak each tile immediately when tapped in addition to building the strip.",
             descEl = "Εκφώνηση κάθε πλακιδίου αμέσως μόλις πατηθεί.",
             keywords = listOf("speak", "tap", "voice", "immediate", "εκφωνηση", "πατημα", "ομιλια")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SOFT_TAP_CLICK,
+            tab = CaregiverSettingsTab.TOUCH_ACCESS,
+            titleEn = "Soft Click on Silent Tap",
+            titleEl = "Απαλό κλικ στο αθόρυβο πάτημα",
+            descEn = "Play a gentle click on tile taps while Speak on Tap is turned off.",
+            descEl = "Απαλό ακουστικό κλικ στο πάτημα πλακιδίων όταν η Εκφώνηση στο Πάτημα είναι κλειστή.",
+            keywords = listOf("soft click", "click", "tick", "tap", "silent", "feedback", "sound", "audio", "κλικ", "απαλο", "αθορυβο", "ηχος", "πατημα")
         ),
         SettingsSearchEntry(
             id = SettingCardId.AUTO_RETURN,

@@ -115,6 +115,7 @@ internal fun SettingsSearchResultsList(
     onScrollSensitivityChange: (ScrollSensitivity) -> Unit = {},
     onLabelPositionChange: (LabelPosition) -> Unit,
     onSpeakOnTapChange: (Boolean) -> Unit,
+    onSoftTapClickChange: (Boolean) -> Unit = {},
     onAutoReturnChange: (Boolean) -> Unit,
     onModelingHaloChange: (Boolean) -> Unit,
     onShowStripShareButtonChange: (Boolean) -> Unit = {},
@@ -318,6 +319,14 @@ internal fun SettingsSearchResultsList(
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
+                SettingCardId.SOFT_TAP_CLICK -> SwitchSettingsCard(
+                    title = stringResource(R.string.board_soft_tap_click_title),
+                    subtitle = stringResource(R.string.board_soft_tap_click_desc),
+                    checked = settings.softTapClickEnabled,
+                    onCheckedChange = onSoftTapClickChange,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
                 SettingCardId.AUTO_RETURN -> SwitchSettingsCard(
                     title = stringResource(R.string.board_auto_return_title),
                     subtitle = stringResource(R.string.board_auto_return_desc),
@@ -481,7 +490,7 @@ internal fun SettingsSearchResultsList(
                 )
                 SettingCardId.SMART_GREEK_GRAMMAR -> SwitchSettingsCard(
                     title = stringResource(R.string.voice_smart_greek_grammar_title),
-                    subtitle = stringResource(R.string.voice_smart_greek_grammar_desc),
+                    subtitle = "${stringResource(R.string.voice_smart_greek_grammar_desc)} ${stringResource(R.string.voice_smart_greek_grammar_tip)}",
                     checked = settings.smartGreekGrammarEnabled,
                     onCheckedChange = onSmartGreekGrammarChange,
                     tabBadgeRes = badgeRes,

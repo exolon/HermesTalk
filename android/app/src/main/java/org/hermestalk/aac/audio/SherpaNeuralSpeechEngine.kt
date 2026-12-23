@@ -354,19 +354,7 @@ class SherpaNeuralSpeechEngine(
         val cached = audioCache.get(packId, voiceKey, cleaned, normLang)
         val raw = cached ?: synthesizeOnJniThread(packId, voiceKey, cleaned, normLang) ?: return null
         val trimmed = if (SpeechEngineId.isPocket(packId)) {
-            val core = PcmSilenceTrimmer.trimSilence(
-                pcm16 = raw.pcm16,
-                sampleRate = raw.sampleRate,
-                keepLeadMs = 30,
-                keepTailMs = 30
-            )
-            val faded = PcmSilenceTrimmer.applyEdgeFade(core, raw.sampleRate)
-            PcmSilenceTrimmer.wrapWithComfortDither(
-                pcm16 = faded,
-                sampleRate = raw.sampleRate,
-                leadMs = 20,
-                tailMs = 20
-            )
+            PcmSilenceTrimmer.prepareBilingualPocketSegment(raw.pcm16, raw.sampleRate)
         } else {
             PcmSilenceTrimmer.applyEdgeFade(
                 pcm16 = PcmSilenceTrimmer.trimSilence(raw.pcm16, raw.sampleRate),
@@ -390,7 +378,11 @@ class SherpaNeuralSpeechEngine(
     ) = withContext(Dispatchers.IO) {
         val utteranceId = UUID.randomUUID().toString()
         val pcmToPlay = if (appendBreathPause) {
-            PcmSilenceTrimmer.appendBreathPause(audio.pcm16, audio.sampleRate)
+            PcmSilenceTrimmer.appendBreathPause(
+                pcm16 = audio.pcm16,
+                sampleRate = audio.sampleRate,
+                pauseMs = PcmSilenceTrimmer.BILINGUAL_HANDOFF_PAUSE_MS
+            )
         } else {
             audio.pcm16
         }

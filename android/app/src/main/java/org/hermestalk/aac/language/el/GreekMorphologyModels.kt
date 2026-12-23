@@ -103,6 +103,9 @@ enum class GreekFormLabelKey {
     NOUN_ACC_SG,
     NOUN_NOM_PL,
     NOUN_ACC_PL,
+    NOUN_INDEF_SG,
+    NOUN_DEF_SG,
+    NOUN_DEF_PL,
     NOUN_DIMINUTIVE
 }
 

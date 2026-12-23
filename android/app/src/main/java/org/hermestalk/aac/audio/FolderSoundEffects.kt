@@ -6,13 +6,27 @@ import android.media.SoundPool
 import org.hermestalk.aac.R
 
 /**
- * Low-latency subtle sonification cues for manual folder navigation.
+ * Pure JVM gating policy for opt-in Soft Click on Silent Tile Composition (F89).
+ *
+ * Fires strictly when global Speak-on-Tap is OFF and the opt-in preference is ON
+ * (never overlaps with Speak-on-Tap speech).
+ */
+object SoftTapClickPolicy {
+    fun shouldPlaySoftTapClick(
+        speakOnTapEnabled: Boolean,
+        softTapClickEnabled: Boolean
+    ): Boolean = !speakOnTapEnabled && softTapClickEnabled
+}
+
+/**
+ * Low-latency subtle sonification cues for manual folder navigation and optional silent tap click (F89).
  * Never requests Android Audio Focus so TTS speech playback is never ducked or interrupted.
  */
 interface FolderNavigationSoundPlayer {
     fun playFolderOpen()
     fun playFolderBack()
     fun playAttentionChime() = Unit
+    fun playSoftTapClick() = Unit
     fun release()
 }
 
@@ -20,6 +34,7 @@ object NoOpFolderNavigationSoundPlayer : FolderNavigationSoundPlayer {
     override fun playFolderOpen() = Unit
     override fun playFolderBack() = Unit
     override fun playAttentionChime() = Unit
+    override fun playSoftTapClick() = Unit
     override fun release() = Unit
 }
 
@@ -29,6 +44,7 @@ class SoundPoolFolderSoundPlayer(context: Context) : FolderNavigationSoundPlayer
     private val openSoundId: Int
     private val backSoundId: Int
     private val chimeSoundId: Int
+    private val softTapClickSoundId: Int
 
     @Volatile
     private var openLoaded = false
@@ -40,6 +56,9 @@ class SoundPoolFolderSoundPlayer(context: Context) : FolderNavigationSoundPlayer
     private var chimeLoaded = false
 
     @Volatile
+    private var softTapClickLoaded = false
+
+    @Volatile
     private var released = false
 
     init {
@@ -49,7 +68,7 @@ class SoundPoolFolderSoundPlayer(context: Context) : FolderNavigationSoundPlayer
             .build()
 
         soundPool = SoundPool.Builder()
-            .setMaxStreams(3)
+            .setMaxStreams(4)
             .setAudioAttributes(attrs)
             .build()
 
@@ -58,12 +77,14 @@ class SoundPoolFolderSoundPlayer(context: Context) : FolderNavigationSoundPlayer
                 if (sampleId == openSoundId) openLoaded = true
                 if (sampleId == backSoundId) backLoaded = true
                 if (sampleId == chimeSoundId) chimeLoaded = true
+                if (sampleId == softTapClickSoundId) softTapClickLoaded = true
             }
         }
 
         openSoundId = soundPool.load(context, R.raw.sfx_folder_open, 1)
         backSoundId = soundPool.load(context, R.raw.sfx_folder_back, 1)
         chimeSoundId = soundPool.load(context, R.raw.sfx_attention_chime, 1)
+        softTapClickSoundId = soundPool.load(context, R.raw.sfx_soft_tap_click, 1)
     }
 
     override fun playFolderOpen() {
@@ -87,6 +108,13 @@ class SoundPoolFolderSoundPlayer(context: Context) : FolderNavigationSoundPlayer
         }
     }
 
+    override fun playSoftTapClick() {
+        if (released || !softTapClickLoaded) return
+        runCatching {
+            soundPool.play(softTapClickSoundId, SOFT_TAP_CLICK_GAIN, SOFT_TAP_CLICK_GAIN, 0, 0, 1.0f)
+        }
+    }
+
     override fun release() {
         if (released) return
         released = true
@@ -98,5 +126,7 @@ class SoundPoolFolderSoundPlayer(context: Context) : FolderNavigationSoundPlayer
         const val RELATIVE_GAIN: Float = 0.20f
         const val BACK_RELATIVE_GAIN: Float = 0.17f
         const val ATTENTION_CHIME_GAIN: Float = 0.90f
+        // Gentle non-startling tick (~ -16 dB on top of -7 dBFS WAV ≈ -23 dBFS relative to TTS speech)
+        const val SOFT_TAP_CLICK_GAIN: Float = 0.16f
     }
 }

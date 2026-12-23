@@ -112,6 +112,60 @@ class GreekPhraseInflector(
                 continue
             }
             if (item.normKey in EXPLICIT_ARTICLES) {
+                val nextTile = analyzed.getOrNull(i + 1)
+                // Guard against duplicate consecutive article tiles (`το + το + μήλο`) or locked article forms (`το + "το μήλο"`)
+                if (nextTile != null && !nextTile.input.hasCustomAudio) {
+                    val nextIsArticle = nextTile.isGreekWord && !nextTile.isLocked && nextTile.normKey in EXPLICIT_ARTICLES
+                    val nextLockedHasDet = nextTile.isLocked &&
+                        GreekAgreementHelpers.startsWithGreekDeterminer(nextTile.input.lockedInflectedForm.orEmpty())
+                    if (nextIsArticle || nextLockedHasDet) {
+                        i++
+                        continue
+                    }
+                }
+                val nextNounIdx = findFollowingNounIndex(analyzed, i + 1)
+                val targetNounTile = nextNounIdx?.let { analyzed[it] }
+                val targetNoun = targetNounTile?.noun
+                if (nextNounIdx != null && targetNoun != null) {
+                    val isPlural = GreekAgreementHelpers.isPluralDefiniteArticleKey(item.normKey) ||
+                        targetNounTile.isInputPluralNoun
+                    val isObject = hasSeenVerb
+                    val adjForms = ((i + 1) until nextNounIdx).map { mid ->
+                        val adjEntry = analyzed[mid].adj
+                        if (adjEntry != null && !analyzed[mid].isLocked && !analyzed[mid].input.hasCustomAudio) {
+                            GreekAgreementHelpers.inflectAdjective(adjEntry, targetNoun.gender, isPlural, isObject)
+                        } else {
+                            analyzed[mid].rawTrimmed
+                        }
+                    }
+                    val nounWord = when {
+                        isPlural && isObject -> targetNoun.accPl
+                        isPlural -> targetNoun.nomPl
+                        isObject -> targetNoun.accSg
+                        else -> targetNoun.nomSg
+                    }
+                    val firstFollowingWord = adjForms.firstOrNull { it.isNotEmpty() } ?: nounWord
+                    val agreedArticle = if (isObject) {
+                        GreekAgreementHelpers.accusativeArticle(targetNoun.gender, isPlural, firstFollowingWord)
+                    } else {
+                        GreekAgreementHelpers.nominativeArticle(targetNoun.gender, isPlural)
+                    }
+                    perTileWords[i].add(agreedArticle)
+                    adjForms.forEachIndexed { offset, form ->
+                        if (form.isNotEmpty()) {
+                            perTileWords[i + 1 + offset].add(form)
+                        }
+                    }
+                    perTileWords[nextNounIdx].add(nounWord)
+                    if (!hasSeenVerb) {
+                        subjectPerson = 3
+                        subjectNumber = if (isPlural) GreekNumber.PL else GreekNumber.SG
+                    }
+                    expectSubjunctiveVerb = false
+                    hasExplicitParticleBeforeNext = false
+                    i = nextNounIdx + 1
+                    continue
+                }
                 perTileWords[i].add(item.rawTrimmed)
                 hasExplicitParticleBeforeNext = true
                 i++
@@ -317,7 +371,10 @@ class GreekPhraseInflector(
         val raw = input.text.trim()
         val isLocked = !input.lockedInflectedForm.isNullOrBlank()
         val isExplicitEnglish = input.languageHint?.lowercase()?.startsWith("en") == true
-        val isGreekWord = !isExplicitEnglish && GreekMorphologyNormalizer.isSingleGreekWord(raw)
+        // Recognize single-letter Greek definite articles `ο` / `η` (excluding accented conjunction `ή` = "or")
+        val lowerRaw = raw.lowercase()
+        val isSingleLetterArticle = !isExplicitEnglish && (lowerRaw == "ο" || lowerRaw == "η")
+        val isGreekWord = isSingleLetterArticle || (!isExplicitEnglish && GreekMorphologyNormalizer.isSingleGreekWord(raw))
         val norm = if (isGreekWord) GreekMorphologyNormalizer.normalizeKey(raw) else ""
 
         if (!isGreekWord || input.hasCustomAudio) {
@@ -326,7 +383,7 @@ class GreekPhraseInflector(
         if (GreekInvariables.isInvariableKey(norm)) {
             return AnalyzedPhraseTile(index, input, raw, norm, true, isLocked, null, null, null, null, false)
         }
-        val closed = lexicon.lookupClosedWord(raw)
+        val closed = lexicon.lookupClosedWord(raw) ?: if (norm == "εναν") INDEFINITE_ONE_CLOSED_ENTRY else null
         val verb = if (closed == null) lexicon.lookupVerb(raw) ?: GreekFallbackRules.inferConservativeVerb(raw) else null
         val noun = if (closed == null && verb == null) {
             lexicon.lookupNoun(raw) ?: GreekFallbackRules.inferConservativeNoun(raw)
@@ -400,5 +457,16 @@ class GreekPhraseInflector(
         private val FUTURE_MARKERS = setOf("αυριο", "μετα", "αργοτερα", "συντομα")
         private val EXPLICIT_ARTICLES = setOf("ο", "η", "το", "οι", "τα", "τον", "την", "τη", "τουσ", "τισ")
         private val STATIVE_FUTURE_PRESENT_VERBS = setOf("θελω", "μπορω", "ξερω", "εχω", "ειμαι", "πρεπει")
+        private val INDEFINITE_ONE_CLOSED_ENTRY = GreekClosedWordEntry(
+            normKey = "εναν",
+            lemma = "ένας",
+            pos = "NUM",
+            person = null,
+            number = GreekNumber.SG,
+            gender = GreekGender.M,
+            mForm = "ένας",
+            fForm = "μία",
+            nForm = "ένα"
+        )
     }
 }

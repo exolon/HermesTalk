@@ -200,5 +200,8 @@ private fun labelResFor(key: GreekFormLabelKey): Int = when (key) {
     GreekFormLabelKey.NOUN_ACC_SG -> R.string.word_form_noun_acc_sg
     GreekFormLabelKey.NOUN_NOM_PL -> R.string.word_form_noun_nom_pl
     GreekFormLabelKey.NOUN_ACC_PL -> R.string.word_form_noun_acc_pl
+    GreekFormLabelKey.NOUN_INDEF_SG -> R.string.word_form_noun_indef_sg
+    GreekFormLabelKey.NOUN_DEF_SG -> R.string.word_form_noun_def_sg
+    GreekFormLabelKey.NOUN_DEF_PL -> R.string.word_form_noun_def_pl
     GreekFormLabelKey.NOUN_DIMINUTIVE -> R.string.word_form_noun_diminutive
 }

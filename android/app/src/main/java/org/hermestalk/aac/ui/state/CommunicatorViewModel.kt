@@ -22,6 +22,7 @@ import org.hermestalk.aac.audio.NoOpFolderNavigationSoundPlayer
 import org.hermestalk.aac.audio.PlaybackPurpose
 import org.hermestalk.aac.audio.PocketEnglishVoicePresets
 import org.hermestalk.aac.audio.PocketVoicePresets
+import org.hermestalk.aac.audio.SoftTapClickPolicy
 import org.hermestalk.aac.audio.SpeechEngineId
 import org.hermestalk.aac.audio.SupertonicSpeakerPresets
 import org.hermestalk.aac.audio.TtsSpeaker
@@ -351,6 +352,7 @@ class CommunicatorViewModel(
                         scrollSensitivity = scrollSensitivity,
                         labelPosition = labelPos,
                         speakOnTap = defaults.speakOnTap,
+                        softTapClickEnabled = loaded.profile.softTapClickEnabled,
                         autoReturnEnabled = defaults.autoReturn,
                         themeMode = themeMode,
                         oledTrueBlack = loaded.profile.oledTrueBlack,
@@ -604,6 +606,10 @@ class CommunicatorViewModel(
         )
 
         val shouldSpeakOnTap = state.settings.speakOnTap && (button.extHermesBehavior?.speakOnTap ?: true)
+        val shouldPlaySoftClick = !shouldSpeakOnTap && SoftTapClickPolicy.shouldPlaySoftTapClick(
+            speakOnTapEnabled = state.settings.speakOnTap,
+            softTapClickEnabled = state.settings.softTapClickEnabled
+        )
         if (shouldReturn) {
             // Speak and append immediately; keep visual highlight for 250 ms before returning Home (no folder sound)
             _uiState.update { current ->
@@ -614,6 +620,8 @@ class CommunicatorViewModel(
             }
             if (shouldSpeakOnTap) {
                 playTileVoiceOrTts(soundPath, spokenText)
+            } else if (shouldPlaySoftClick) {
+                folderSoundPlayer.playSoftTapClick()
             }
             scheduleAutoReturnDwell()
         } else {
@@ -624,6 +632,8 @@ class CommunicatorViewModel(
             }
             if (shouldSpeakOnTap) {
                 playTileVoiceOrTts(soundPath, spokenText)
+            } else if (shouldPlaySoftClick) {
+                folderSoundPlayer.playSoftTapClick()
             }
         }
     }
@@ -1297,11 +1307,12 @@ class CommunicatorViewModel(
         val boardLocale = state.currentBoard?.locale
         return greekPhraseInflector.inflect(
             tiles = items.map { item ->
+                val isFreeTypedToken = item.buttonId.startsWith("kb_") || item.buttonId.startsWith("qp_")
                 PhraseTileInput(
                     text = item.vocalization,
                     languageHint = boardLocale,
                     hasCustomAudio = !item.soundPath.isNullOrBlank(),
-                    lockedInflectedForm = item.lockedInflectedForm
+                    lockedInflectedForm = item.lockedInflectedForm ?: if (isFreeTypedToken) item.vocalization else null
                 )
             },
             autoInflectEnabled = state.settings.smartGreekGrammarEnabled
@@ -1524,6 +1535,7 @@ class CommunicatorViewModel(
     fun setScrollSensitivity(sensitivity: ScrollSensitivity) = settingsHandler.setScrollSensitivity(sensitivity)
     fun setLabelPosition(position: LabelPosition) = settingsHandler.setLabelPosition(position)
     fun setSpeakOnTap(enabled: Boolean) = settingsHandler.setSpeakOnTap(enabled)
+    fun setSoftTapClickEnabled(enabled: Boolean) = settingsHandler.setSoftTapClickEnabled(enabled)
     fun setAutoReturnEnabled(enabled: Boolean) = settingsHandler.setAutoReturnEnabled(enabled)
     fun setThemeMode(mode: ThemeMode) = settingsHandler.setThemeMode(mode)
     fun setOledTrueBlack(enabled: Boolean) = settingsHandler.setOledTrueBlack(enabled)

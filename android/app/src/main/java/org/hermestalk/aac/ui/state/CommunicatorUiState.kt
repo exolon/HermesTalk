@@ -180,6 +180,7 @@ data class CaregiverRuntimeSettings(
     val scrollSensitivity: ScrollSensitivity = ScrollSensitivity.STANDARD,
     val labelPosition: LabelPosition = LabelPosition.BELOW,
     val speakOnTap: Boolean = true,
+    val softTapClickEnabled: Boolean = false,
     val autoReturnEnabled: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.AUTO,
     val oledTrueBlack: Boolean = false,
