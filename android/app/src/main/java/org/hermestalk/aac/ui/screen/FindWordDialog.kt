@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -103,7 +104,8 @@ fun FindWordDialog(
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 4.dp,
                 modifier = Modifier
-                    .fillMaxWidth(0.95f)
+                    .widthIn(max = 680.dp)
+                    .fillMaxWidth()
                     .fillMaxHeight(0.88f)
             ) {
                 Column(

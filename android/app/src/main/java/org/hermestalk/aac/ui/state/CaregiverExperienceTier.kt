@@ -157,8 +157,9 @@ object CaregiverTierPolicy {
 
     fun shouldShowSlimTierFilterPill(
         activeTier: CaregiverExperienceTier,
-        isInSubView: Boolean
-    ): Boolean = !isInSubView && activeTier != CaregiverExperienceTier.EXPERIENCED
+        isInSubView: Boolean,
+        useTwoPane: Boolean = false
+    ): Boolean = !useTwoPane && !isInSubView && activeTier != CaregiverExperienceTier.EXPERIENCED
 
     fun shouldShowTierSwitcherInCompactRootOptionsHeader(
         useTwoPane: Boolean,

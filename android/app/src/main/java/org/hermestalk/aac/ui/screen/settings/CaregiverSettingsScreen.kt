@@ -433,15 +433,21 @@ fun CaregiverSettingsScreen(
                     onBack = handleBackNavigation
                 )
 
-                val showCompactBackArrow = (!useTwoPane && isCompactDetailOpen) || inAppGuideSubView || inBoardsSubView || inSymbolsSubView
+                val inAnySubView = inAppGuideSubView || inBoardsSubView || inSymbolsSubView
+                val showCompactBackArrow = SettingsLayoutPolicy.shouldShowOuterTopBarBackArrow(
+                    useTwoPane = useTwoPane,
+                    isCompactDetailOpen = isCompactDetailOpen,
+                    isInSubView = inAnySubView
+                )
+                val showSubViewTitleInOuterBar = SettingsLayoutPolicy.shouldShowSubViewTitleInOuterTopBar(useTwoPane)
                 val headerTitle = when {
-                    inBoardsSubView -> stringResource(R.string.boards_nav_title)
-                    inSymbolsSubView -> stringResource(R.string.symbols_nav_title)
-                    inAppGuideSubView && appGuideSubView == AppGuideSubView.HELP_GUIDE ->
+                    showSubViewTitleInOuterBar && inBoardsSubView -> stringResource(R.string.boards_nav_title)
+                    showSubViewTitleInOuterBar && inSymbolsSubView -> stringResource(R.string.symbols_nav_title)
+                    showSubViewTitleInOuterBar && inAppGuideSubView && appGuideSubView == AppGuideSubView.HELP_GUIDE ->
                         stringResource(R.string.settings_tab_help)
-                    inAppGuideSubView && appGuideSubView == AppGuideSubView.CHANGELOG ->
+                    showSubViewTitleInOuterBar && inAppGuideSubView && appGuideSubView == AppGuideSubView.CHANGELOG ->
                         stringResource(R.string.settings_tab_changelog)
-                    inAppGuideSubView && appGuideSubView == AppGuideSubView.CREDITS_LICENSES ->
+                    showSubViewTitleInOuterBar && inAppGuideSubView && appGuideSubView == AppGuideSubView.CREDITS_LICENSES ->
                         stringResource(R.string.settings_tab_credits)
                     !useTwoPane && isCompactDetailOpen ->
                         stringResource(settingsTabLabelRes(selectedTab))
@@ -868,7 +874,8 @@ fun CaregiverSettingsScreen(
                                     settingsBanners()
                                     if (CaregiverTierPolicy.shouldShowSlimTierFilterPill(
                                             activeTier = activeTier,
-                                            isInSubView = isInDetailSubView
+                                            isInSubView = isInDetailSubView,
+                                            useTwoPane = useTwoPane
                                         )
                                     ) {
                                         CaregiverTierSlimFilterPill(
@@ -1071,20 +1078,21 @@ fun CaregiverSettingsScreen(
                                     .fillMaxHeight()
                             ) {
                                 Column(
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .verticalScroll(rememberScrollState())
                                         .padding(
                                             start = 12.dp,
                                             end = 12.dp,
-                                            top = 12.dp,
+                                            top = 8.dp,
                                             bottom = bottomScrollClearance
                                         )
                                 ) {
                                     SettingsQuickActionsCard(
                                         activeTier = activeTier,
                                         isExploreMode = isExploreMode,
+                                        compactForLeftRail = true,
                                         onEnterEditMode = onEnterEditMode,
                                         onOpenBoardSwitcher = onOpenRoutineSwitcher,
                                         onOpenQuickAddWord = onOpenQuickAddWord,
@@ -1098,6 +1106,7 @@ fun CaregiverSettingsScreen(
                                     CaregiverTierSwitcherBar(
                                         activeTier = activeTier,
                                         isShortLandscapePhone = isShortLandscapePhone,
+                                        compactForLeftRail = true,
                                         onSelectTier = onSelectExperienceTier
                                     )
                                     TwoPaneCategoryList(

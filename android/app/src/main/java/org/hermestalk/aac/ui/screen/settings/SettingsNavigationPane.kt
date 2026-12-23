@@ -228,7 +228,7 @@ internal fun TwoPaneCategoryList(
     }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
         modifier = modifier.fillMaxWidth()
     ) {
         visibleItems.forEach { item ->
@@ -262,16 +262,16 @@ internal fun TwoPaneCategoryList(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            horizontal = if (showIconBadges) 12.dp else 14.dp,
-                            vertical = 10.dp
+                            horizontal = if (showIconBadges) 10.dp else 12.dp,
+                            vertical = 7.dp
                         )
                 ) {
                     if (showIconBadges) {
-                        CategoryPastelIconBadge(item = item, isDark = isDark)
+                        CategoryPastelIconBadge(item = item, isDark = isDark, compact = true)
                     }
                     Column(
                         verticalArrangement = Arrangement.spacedBy(1.dp),
@@ -377,19 +377,20 @@ internal fun CompactCategoryDrillDownList(
 @Composable
 private fun CategoryPastelIconBadge(
     item: SettingsNavItem,
-    isDark: Boolean
+    isDark: Boolean,
+    compact: Boolean = false
 ) {
     Surface(
         shape = CircleShape,
         color = if (isDark) item.badgeBgDark else item.badgeBgLight,
-        modifier = Modifier.size(36.dp)
+        modifier = Modifier.size(if (compact) 32.dp else 36.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = item.icon,
                 contentDescription = null,
                 tint = if (isDark) item.badgeIconDark else item.badgeIconLight,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(if (compact) 18.dp else 20.dp)
             )
         }
     }

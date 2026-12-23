@@ -64,7 +64,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -194,14 +196,32 @@ fun MessageStrip(
                     }
             ) {
                 if (!hasContent) {
-                    Text(
-                        text = "Πάτησε σύμβολα για να φτιάξεις φράση...",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 8.dp)
-                    )
+                    val basePlaceholderStyle = if (useStackedChips && effectiveHeightDp >= 100) {
+                        MaterialTheme.typography.titleMedium
+                    } else {
+                        MaterialTheme.typography.bodyLarge
+                    }
+                    Box(
+                        contentAlignment = Alignment.CenterStart,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Text(
+                            text = "Πάτησε σύμβολα για να φτιάξεις φράση...",
+                            style = basePlaceholderStyle.copy(
+                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                lineHeightStyle = LineHeightStyle(
+                                    alignment = LineHeightStyle.Alignment.Center,
+                                    trim = LineHeightStyle.Trim.Both
+                                )
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .padding(horizontal = 8.dp)
+                        )
+                    }
                 } else {
                     LazyRow(
                         state = listState,
@@ -319,7 +339,7 @@ fun MessageStrip(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                    contentDescription = "Εκφώνηση",
+                                    contentDescription = stringResource(R.string.keyboard_speak_button),
                                     modifier = Modifier.size(if (effectiveHeightDp >= 140) 30.dp else 24.dp)
                                 )
                             }
@@ -396,7 +416,7 @@ fun MessageStrip(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                contentDescription = "Εκφώνηση",
+                                contentDescription = stringResource(R.string.keyboard_speak_button),
                                 modifier = Modifier.size(if (isUltraCompactLandscape) 20.dp else 24.dp)
                             )
                         }
@@ -446,13 +466,13 @@ fun MessageStrip(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.Undo,
-                                    contentDescription = "Αναίρεση καθαρισμού",
+                                    contentDescription = stringResource(R.string.strip_undo_clear_cd),
                                     modifier = Modifier.size(20.dp)
                                 )
                                 if (!isUltraCompactLandscape) {
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "Αναίρεση",
+                                        text = stringResource(R.string.action_undo),
                                         style = MaterialTheme.typography.labelMedium
                                     )
                                 }
@@ -476,7 +496,7 @@ fun MessageStrip(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.DeleteOutline,
-                                    contentDescription = "Καθαρισμός",
+                                    contentDescription = stringResource(R.string.action_clear),
                                     modifier = Modifier.size(if (isUltraCompactLandscape) 20.dp else 22.dp)
                                 )
                             }

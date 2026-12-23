@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Download
@@ -35,6 +36,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -750,6 +752,19 @@ internal fun AppearanceThemeSettingsCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         // Intentional 2-row grouping (Auto + Light options on Row 1, Dark options on Row 2) to avoid orphan chips
+        val activeFeel = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack)
+        val isAutoSelected = themeMode == ThemeMode.AUTO
+        val isCrispWhiteSelected = activeFeel == ScreenFeelPreset.CRISP_WHITE
+        val isSoftOffWhiteSelected = activeFeel == ScreenFeelPreset.SOFT_OFF_WHITE
+        val isDarkSelected = activeFeel == ScreenFeelPreset.DARK
+        val isOledSelected = activeFeel == ScreenFeelPreset.OLED_BLACK
+        val checkLeadingIcon: @Composable () -> Unit = {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                modifier = Modifier.size(FilterChipDefaults.IconSize)
+            )
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxWidth()
@@ -760,18 +775,21 @@ internal fun AppearanceThemeSettingsCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 FilterChip(
-                    selected = themeMode == ThemeMode.AUTO,
+                    selected = isAutoSelected,
                     onClick = { onApplyScreenFeel(ThemeMode.AUTO, oledTrueBlack) },
+                    leadingIcon = if (isAutoSelected) checkLeadingIcon else null,
                     label = { Text(stringResource(R.string.board_theme_auto)) }
                 )
                 FilterChip(
-                    selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.CRISP_WHITE,
+                    selected = isCrispWhiteSelected,
                     onClick = { onApplyScreenFeel(ThemeMode.LIGHT, false) },
+                    leadingIcon = if (isCrispWhiteSelected) checkLeadingIcon else null,
                     label = { Text(stringResource(R.string.board_theme_crisp_white)) }
                 )
                 FilterChip(
-                    selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.SOFT_OFF_WHITE,
+                    selected = isSoftOffWhiteSelected,
                     onClick = { onApplyScreenFeel(ThemeMode.SOFT_LIGHT, false) },
+                    leadingIcon = if (isSoftOffWhiteSelected) checkLeadingIcon else null,
                     label = { Text(stringResource(R.string.board_theme_soft_off_white)) }
                 )
             }
@@ -781,13 +799,15 @@ internal fun AppearanceThemeSettingsCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 FilterChip(
-                    selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.DARK,
+                    selected = isDarkSelected,
                     onClick = { onApplyScreenFeel(ThemeMode.DARK, false) },
+                    leadingIcon = if (isDarkSelected) checkLeadingIcon else null,
                     label = { Text(stringResource(R.string.board_theme_dark)) }
                 )
                 FilterChip(
-                    selected = ScreenFeelPreset.fromSettings(themeMode, oledTrueBlack) == ScreenFeelPreset.OLED_BLACK,
+                    selected = isOledSelected,
                     onClick = { onApplyScreenFeel(ThemeMode.DARK, true) },
+                    leadingIcon = if (isOledSelected) checkLeadingIcon else null,
                     label = { Text(stringResource(R.string.board_theme_oled_short)) }
                 )
             }
