@@ -259,7 +259,7 @@ class PocketTtsAudioPipelineTest {
         assertEquals(1.0f, elConfig.silenceScale, 1e-5f)
         assertEquals("8.5", elConfig.extra?.get("max_reference_audio_len"))
 
-        // Verified gender labels (Alba MacKenna is male; 4 male + 4 female voices)
+        // Acoustically verified Kyutai Pocket English gender labels (4 female + 4 male; Alba is male 131.7 Hz)
         val gendersById = PocketEnglishVoicePresets.presets.associate { it.voiceId to it.gender }
         assertEquals("male", gendersById["alba"])
         assertEquals("male", gendersById["marius"])
@@ -269,31 +269,35 @@ class PocketTtsAudioPipelineTest {
         assertEquals("female", gendersById["cosette"])
         assertEquals("female", gendersById["eponine"])
         assertEquals("female", gendersById["azelma"])
-        assertTrue(PocketEnglishVoicePresets.labelFor("alba").contains("Male"))
+        assertTrue(PocketEnglishVoicePresets.labelFor(PocketEnglishVoicePresets.DEFAULT_VOICE_ID).contains("Female"))
 
-        // Pocket cache keys must differ from both legacy unversioned SHA-256 and pocket_v2 SHA-256
-        val baseCanonical = "${SpeechEngineId.POCKET_ENGLISH}|alba|en|hello, i am ready to talk."
+        // Pocket cache keys must differ from legacy unversioned, pocket_v2, pocket_v3, and pocket_v4 SHA-256 keys
+        val baseCanonical = "${SpeechEngineId.POCKET_ENGLISH}|eponine|en|hello, i am ready to talk."
         val legacySha = sha256Hex(baseCanonical)
         val v2Sha = sha256Hex("pocket_v2:$baseCanonical")
-        val v3KeyEn = UtteranceAudioCache.buildCacheKey(
+        val v3Sha = sha256Hex("pocket_v3:$baseCanonical")
+        val v4Sha = sha256Hex("pocket_v4:$baseCanonical")
+        val v5KeyEn = UtteranceAudioCache.buildCacheKey(
             engineId = SpeechEngineId.POCKET_ENGLISH,
-            voiceKey = "alba",
+            voiceKey = "eponine",
             text = "Hello, I am ready to talk.",
             language = "en"
         )
-        assertNotEquals("Must invalidate legacy unversioned cache", legacySha, v3KeyEn)
-        assertNotEquals("Must invalidate stale pocket_v2 cache", v2Sha, v3KeyEn)
-        assertEquals(sha256Hex("pocket_v3:$baseCanonical"), v3KeyEn)
+        assertNotEquals("Must invalidate legacy unversioned cache", legacySha, v5KeyEn)
+        assertNotEquals("Must invalidate stale pocket_v2 cache", v2Sha, v5KeyEn)
+        assertNotEquals("Must invalidate stale pocket_v3 cache", v3Sha, v5KeyEn)
+        assertNotEquals("Must invalidate stale pocket_v4 cache", v4Sha, v5KeyEn)
+        assertEquals(sha256Hex("pocket_v5:$baseCanonical"), v5KeyEn)
 
         val elCanonical = "${SpeechEngineId.POCKET_GREEK}|athina|el|θέλω νερό"
-        val v3KeyEl = UtteranceAudioCache.buildCacheKey(
+        val v5KeyEl = UtteranceAudioCache.buildCacheKey(
             engineId = SpeechEngineId.POCKET_GREEK,
             voiceKey = "athina",
             text = "Θέλω νερό",
             language = "el"
         )
-        assertNotEquals(sha256Hex("pocket_v2:$elCanonical"), v3KeyEl)
-        assertEquals(sha256Hex("pocket_v3:$elCanonical"), v3KeyEl)
+        assertNotEquals(sha256Hex("pocket_v4:$elCanonical"), v5KeyEl)
+        assertEquals(sha256Hex("pocket_v5:$elCanonical"), v5KeyEl)
     }
 
     @Test

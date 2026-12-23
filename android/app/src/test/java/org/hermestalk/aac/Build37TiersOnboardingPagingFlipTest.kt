@@ -305,7 +305,7 @@ class Build37TiersOnboardingPagingFlipTest {
             isPocketRamEligible = true
         )
         assertEquals(SpeechEngineId.POCKET_ENGLISH, englishMale.packId)
-        assertEquals("alba", englishMale.voiceId)
+        assertEquals("marius", englishMale.voiceId)
         assertEquals(VoicePackCatalog.POCKET_ENGLISH_PACK.approxSizeMb, englishMale.approxSizeMb)
 
         // T53: Upgrading an existing install (onboardingCompleted = true) skips wizard automatically
@@ -686,7 +686,7 @@ class Build37TiersOnboardingPagingFlipTest {
         )
         assertTrue(enInstalledMale is OnboardingVoicePreviewAction.PreviewInstalledNeural)
         assertEquals(SpeechEngineId.POCKET_ENGLISH, (enInstalledMale as OnboardingVoicePreviewAction.PreviewInstalledNeural).packId)
-        assertEquals("alba", enInstalledMale.voiceId)
+        assertEquals("marius", enInstalledMale.voiceId)
 
         val enNotInstalled = OnboardingPolicy.resolveVoicePreviewAction(
             isEnglish = true,

@@ -167,8 +167,8 @@ object OnboardingPolicy {
 
     const val GREEK_NEURAL_FEMALE_VOICE_ID = "athina"
     const val GREEK_NEURAL_MALE_VOICE_ID = "kostas"
-    const val ENGLISH_NEURAL_FEMALE_VOICE_ID = "fantine"
-    const val ENGLISH_NEURAL_MALE_VOICE_ID = "alba"
+    const val ENGLISH_NEURAL_FEMALE_VOICE_ID = "eponine"
+    const val ENGLISH_NEURAL_MALE_VOICE_ID = "marius"
 
     fun sampleForLanguage(isEnglish: Boolean): String =
         if (isEnglish) VOICE_CHECK_SAMPLE_EN else VOICE_CHECK_SAMPLE_EL

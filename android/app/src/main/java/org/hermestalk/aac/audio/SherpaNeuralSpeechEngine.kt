@@ -2,8 +2,6 @@ package org.hermestalk.aac.audio
 
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
-import com.k2fsa.sherpa.onnx.OfflineTts
-import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +16,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 
 data class NeuralPlaybackSnapshot(
     val isSpeaking: Boolean = false,
@@ -64,15 +63,11 @@ class SherpaNeuralSpeechEngine(
     private val _state = MutableStateFlow(NeuralPlaybackSnapshot())
     val state: StateFlow<NeuralPlaybackSnapshot> = _state.asStateFlow()
 
-    @Volatile
-    private var offlineTts: OfflineTts? = null
-
-    @Volatile
-    private var loadedPackId: String? = null
-
-    private var cachedReferenceKey: String? = null
-    private var cachedReferenceSamples: FloatArray? = null
-    private var cachedReferenceSampleRate: Int = 0
+    private val modelHolder = SherpaJniModelHolder(
+        packDirProvider = packDirProvider,
+        audioCache = audioCache,
+        onCacheMutated = onCacheMutated
+    )
 
     @Volatile
     private var supertonicSpeakerId: Int = 0
@@ -90,6 +85,8 @@ class SherpaNeuralSpeechEngine(
     private var speechPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH
 
     private var activeSpeakJob: Job? = null
+    private var warmUpJob: Job? = null
+    private val playbackGeneration = AtomicLong(0L)
 
     fun setActivePack(packId: String) {
         if (SpeechEngineId.isNeural(packId)) {
@@ -171,11 +168,31 @@ class SherpaNeuralSpeechEngine(
     }
 
     override fun stop() {
+        playbackGeneration.incrementAndGet()
         activeSpeakJob?.cancel()
         activeSpeakJob = null
         pcmPlayer.stop()
         focusLifecycle.onUserStop()
         _state.update { it.copy(isSpeaking = false, activeWordIndex = null) }
+    }
+
+    /**
+     * Asynchronously pre-loads [packId] onto the serialized JNI thread when switching typing
+     * languages (e.g. EL -> EN keyboard toggle) so the first spoken word avoids cold-start
+     * ONNX model-load delay (T96). Never interrupts active foreground speech.
+     */
+    fun warmUpPack(packId: String) {
+        if (!SpeechEngineId.isNeural(packId)) return
+        if (modelHolder.isPackLoaded(packId)) return
+        if (_state.value.isSpeaking) return
+        warmUpJob?.cancel()
+        warmUpJob = scope.launch(Dispatchers.IO) {
+            withContext(jniDispatcher) {
+                if (!_state.value.isSpeaking) {
+                    runCatching { modelHolder.ensureModelLoaded(packId) }
+                }
+            }
+        }
     }
 
     /**
@@ -200,16 +217,14 @@ class SherpaNeuralSpeechEngine(
             stop()
         }
         withContext(jniDispatcher) {
-            if (targetPackId == null || loadedPackId == targetPackId) {
-                releaseLoadedModelOnJniThread()
-            }
+            modelHolder.releaseIfMatches(targetPackId)
         }
     }
 
     override fun shutdown() {
         stop()
         jniExecutor.execute {
-            releaseLoadedModelOnJniThread()
+            modelHolder.releaseLoadedModel()
         }
         jniExecutor.shutdown()
     }
@@ -224,6 +239,8 @@ class SherpaNeuralSpeechEngine(
         overrideVoiceKey: String? = null,
         allowRuntimeFallback: Boolean = true
     ) {
+        val generation = playbackGeneration.incrementAndGet()
+        warmUpJob?.cancel()
         activeSpeakJob?.cancel()
         pcmPlayer.stop()
 
@@ -249,8 +266,18 @@ class SherpaNeuralSpeechEngine(
                     audioToPlay = cached
                     fromCache = true
                 } else {
-                    audioToPlay = synthesizeOnJniThread(targetPackId, targetVoiceKey, fullText, language)
+                    audioToPlay = synthesizeOnJniThread(
+                        packId = targetPackId,
+                        voiceKey = targetVoiceKey,
+                        text = fullText,
+                        language = language,
+                        expectedGeneration = generation
+                    )
                     fromCache = false
+                }
+
+                if (playbackGeneration.get() != generation) {
+                    return@launch
                 }
 
                 val elapsedMs = ((System.nanoTime() - tStart) / 1_000_000L).coerceAtLeast(1L)
@@ -275,6 +302,10 @@ class SherpaNeuralSpeechEngine(
                 focusLifecycle.onSpeechStarting(utteranceId)
                 focusAcquired = true
 
+                if (playbackGeneration.get() != generation) {
+                    return@launch
+                }
+
                 pcmPlayer.playBlocking(
                     pcm16 = audioToPlay.pcm16,
                     sampleRate = audioToPlay.sampleRate,
@@ -292,15 +323,17 @@ class SherpaNeuralSpeechEngine(
                 throw cancel
             } catch (_: Throwable) {
                 pcmPlayer.stop()
-                if (allowRuntimeFallback && SpeechEngineId.isPocket(targetPackId)) {
+                if (playbackGeneration.get() == generation && allowRuntimeFallback && SpeechEngineId.isPocket(targetPackId)) {
                     onRuntimeEngineFailure(targetPackId, language, fullText, wordCount)
                 }
             } finally {
                 if (focusAcquired) {
                     focusLifecycle.onUtteranceDone(utteranceId)
                 }
-                _state.update { it.copy(isSpeaking = false, activeWordIndex = null) }
-                onSpeechFinished()
+                if (playbackGeneration.get() == generation) {
+                    _state.update { it.copy(isSpeaking = false, activeWordIndex = null) }
+                    onSpeechFinished()
+                }
             }
         }
     }
@@ -321,14 +354,24 @@ class SherpaNeuralSpeechEngine(
         val cached = audioCache.get(packId, voiceKey, cleaned, normLang)
         val raw = cached ?: synthesizeOnJniThread(packId, voiceKey, cleaned, normLang) ?: return null
         val trimmed = if (SpeechEngineId.isPocket(packId)) {
-            PcmSilenceTrimmer.trimSilence(
+            val core = PcmSilenceTrimmer.trimSilence(
                 pcm16 = raw.pcm16,
                 sampleRate = raw.sampleRate,
                 keepLeadMs = 30,
                 keepTailMs = 30
             )
+            val faded = PcmSilenceTrimmer.applyEdgeFade(core, raw.sampleRate)
+            PcmSilenceTrimmer.wrapWithComfortDither(
+                pcm16 = faded,
+                sampleRate = raw.sampleRate,
+                leadMs = 20,
+                tailMs = 20
+            )
         } else {
-            PcmSilenceTrimmer.trimSilence(raw.pcm16, raw.sampleRate)
+            PcmSilenceTrimmer.applyEdgeFade(
+                pcm16 = PcmSilenceTrimmer.trimSilence(raw.pcm16, raw.sampleRate),
+                sampleRate = raw.sampleRate
+            )
         }
         return CachedPcmAudio(pcm16 = trimmed, sampleRate = raw.sampleRate)
     }
@@ -386,79 +429,15 @@ class SherpaNeuralSpeechEngine(
         packId: String,
         voiceKey: String,
         text: String,
-        language: String
+        language: String,
+        expectedGeneration: Long? = null
     ): CachedPcmAudio? = withContext(jniDispatcher) {
-        try {
-            val tts = ensureModelLoadedOnJniThread(packId) ?: return@withContext null
-            val genConfig = SherpaModelConfigFactory.buildGenerationConfig(
-                packId = packId,
-                voiceKey = voiceKey,
-                language = language,
-                tts = tts,
-                loadReferenceVoice = ::loadReferenceVoiceOnJniThread
-            ) ?: return@withContext null
-            val generated = tts.generateWithConfig(text = text, config = genConfig)
-            if (generated.samples.isEmpty() || generated.sampleRate <= 0) {
-                return@withContext null
-            }
-            val rawPcm16 = UtteranceAudioCache.floatSamplesToPcm16(generated.samples)
-            val pcm16 = if (SpeechEngineId.isPocket(packId)) {
-                // Keep natural Pocket TTS onset intact and wrap with 280 ms leading + 80 ms trailing
-                // -72 dBFS comfort dither so Android audio HAL / Bluetooth zero-gating never clips speech.
-                PcmSilenceTrimmer.wrapWithComfortDither(rawPcm16, generated.sampleRate)
-            } else {
-                PcmSilenceTrimmer.trimSilence(rawPcm16, generated.sampleRate)
-            }
-            audioCache.put(packId, voiceKey, text, pcm16, generated.sampleRate, language)
-            onCacheMutated()
-            CachedPcmAudio(pcm16 = pcm16, sampleRate = generated.sampleRate)
-        } catch (cancel: CancellationException) {
-            throw cancel
-        } catch (_: Throwable) {
-            // Safely catch OutOfMemoryError, UnsatisfiedLinkError, and runtime synthesis failures (F82)
-            releaseLoadedModelOnJniThread()
-            null
-        }
-    }
-
-    private fun loadReferenceVoiceOnJniThread(packId: String, voiceId: String): Pair<FloatArray, Int>? {
-        val cacheKey = "$packId:$voiceId"
-        val cached = cachedReferenceSamples
-        if (cachedReferenceKey == cacheKey && cached != null && cachedReferenceSampleRate > 0) {
-            return cached to cachedReferenceSampleRate
-        }
-        val wavFile = File(packDirProvider(packId), "voices/$voiceId.wav")
-        val prepared = ReferenceAudioWavLoader.loadAndPrepareReferenceVoice(wavFile) ?: return null
-        cachedReferenceKey = cacheKey
-        cachedReferenceSamples = prepared.first
-        cachedReferenceSampleRate = prepared.second
-        return prepared
-    }
-
-    private fun ensureModelLoadedOnJniThread(packId: String): OfflineTts? {
-        if (loadedPackId == packId && offlineTts != null) {
-            return offlineTts
-        }
-        releaseLoadedModelOnJniThread()
-
-        val packDir = packDirProvider(packId)
-        if (!VoicePackManager.isPackComplete(packDir, packId)) return null
-
-        val modelConfig = SherpaModelConfigFactory.buildModelConfig(packId, packDir) ?: return null
-        val instance = OfflineTts(assetManager = null, config = OfflineTtsConfig(model = modelConfig))
-        offlineTts = instance
-        loadedPackId = packId
-        return instance
-    }
-
-    private fun releaseLoadedModelOnJniThread() {
-        offlineTts?.let { tts ->
-            runCatching { tts.release() }
-        }
-        offlineTts = null
-        loadedPackId = null
-        cachedReferenceKey = null
-        cachedReferenceSamples = null
-        cachedReferenceSampleRate = 0
+        modelHolder.synthesize(
+            packId = packId,
+            voiceKey = voiceKey,
+            text = text,
+            language = language,
+            isSuperseded = { expectedGeneration != null && playbackGeneration.get() != expectedGeneration }
+        )
     }
 }

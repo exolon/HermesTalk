@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.LibraryBooks
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -51,6 +54,7 @@ import org.hermestalk.aac.R
 import org.hermestalk.aac.board.BuiltInBoardLibrary
 import org.hermestalk.aac.board.BuiltInBoardTemplate
 import org.hermestalk.aac.board.EmptyBoardBuilder
+import org.hermestalk.aac.board.SavedRoutineSnapshot
 import org.hermestalk.aac.data.repository.UserBoardRecord
 
 /**
@@ -119,6 +123,7 @@ internal fun BoardsManagerNavigationCard(
 internal fun BoardsManagerScreen(
     myBoards: List<UserBoardRecord>,
     activeBoardId: String,
+    savedRoutines: List<SavedRoutineSnapshot> = emptyList(),
     isBusy: Boolean,
     onActivateBoard: (boardId: String) -> Unit,
     onCreateEmptyBoard: (name: String, rows: Int, columns: Int, language: String) -> Unit,
@@ -126,9 +131,13 @@ internal fun BoardsManagerScreen(
     onDuplicateBoard: (boardId: String) -> Unit,
     onExportBoard: (board: UserBoardRecord) -> Unit,
     onDeleteBoard: (boardId: String) -> Unit,
-    onAddFromTemplate: (templateId: String, localizedTitle: String) -> Unit
+    onAddFromTemplate: (templateId: String, localizedTitle: String) -> Unit,
+    onSaveCurrentAsRoutine: (name: String) -> Unit = {},
+    onSwitchSavedRoutine: (routineId: String) -> Unit = {},
+    onDeleteSavedRoutine: (routineId: String) -> Unit = {}
 ) {
     var showNewBoardDialog by remember { mutableStateOf(false) }
+    var showSaveRoutineDialog by remember { mutableStateOf(false) }
     var renamingBoard by remember { mutableStateOf<UserBoardRecord?>(null) }
     var deletingBoard by remember { mutableStateOf<UserBoardRecord?>(null) }
 
@@ -210,12 +219,45 @@ internal fun BoardsManagerScreen(
             }
         }
 
-        // Sub-group B: Routines & Places
+        // Sub-group B: Routines & Places (Saved Custom Routines + Built-in Contexts)
         Text(
             text = stringResource(R.string.boards_cat_routines),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.primary
         )
+        FilledTonalButton(
+            onClick = { showSaveRoutineDialog = true },
+            enabled = !isBusy,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Rounded.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.routine_save_current_button),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (savedRoutines.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.routine_section_saved),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                savedRoutines.forEach { routine ->
+                    SavedRoutineRowCard(
+                        routine = routine,
+                        isBusy = isBusy,
+                        onSwitch = { onSwitchSavedRoutine(routine.id) },
+                        onDelete = { onDeleteSavedRoutine(routine.id) }
+                    )
+                }
+            }
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
@@ -230,6 +272,17 @@ internal fun BoardsManagerScreen(
                 )
             }
         }
+    }
+
+    if (showSaveRoutineDialog) {
+        SaveCurrentBoardAsRoutineDialog(
+            isBusy = isBusy,
+            onSave = { name ->
+                showSaveRoutineDialog = false
+                onSaveCurrentAsRoutine(name)
+            },
+            onDismiss = { showSaveRoutineDialog = false }
+        )
     }
 
     if (showNewBoardDialog) {
@@ -267,6 +320,7 @@ internal fun BoardsManagerScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MyBoardRowCard(
     board: UserBoardRecord,
@@ -307,9 +361,9 @@ private fun MyBoardRowCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -318,7 +372,7 @@ private fun MyBoardRowCard(
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier.align(Alignment.CenterVertically)
                     )
                     if (isActive) {
                         BoardStatusBadge(
@@ -417,6 +471,77 @@ private fun MyBoardRowCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SavedRoutineRowCard(
+    routine: SavedRoutineSnapshot,
+    isBusy: Boolean,
+    onSwitch: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = settingsCardContainerColor(),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp)
+        ) {
+            Text(
+                text = routine.name,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(R.string.routine_saved_meta, routine.boardCount, routine.tileCount),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .padding(end = 8.dp)
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = onSwitch,
+                        enabled = !isBusy
+                    ) {
+                        Text(
+                            text = stringResource(R.string.routine_switch_button),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    IconButton(
+                        onClick = onDelete,
+                        enabled = !isBusy
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = stringResource(R.string.action_delete),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BuiltInTemplateCard(
     template: BuiltInBoardTemplate,
@@ -436,16 +561,16 @@ private fun BuiltInTemplateCard(
                 .fillMaxWidth()
                 .padding(14.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = localizedTitle,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.align(Alignment.CenterVertically)
                 )
                 BoardStatusBadge(
                     text = template.language.uppercase(),
@@ -457,9 +582,9 @@ private fun BuiltInTemplateCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
@@ -470,7 +595,10 @@ private fun BuiltInTemplateCard(
                         template.tileCount
                     ),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .padding(end = 8.dp)
                 )
                 FilledTonalButton(
                     onClick = onAddAndUse,
@@ -478,7 +606,11 @@ private fun BuiltInTemplateCard(
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.boards_add_and_use))
+                    Text(
+                        text = stringResource(R.string.boards_add_and_use),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }

@@ -100,13 +100,82 @@ object SystemMacroFormatter {
             }
         }
 
+        val hourWord = greekFeminineHourWord(hour12)
         return when (safeMinute) {
-            0 -> "Η ώρα είναι $hour12 ακριβώς"
-            30 -> "Η ώρα είναι $hour12 και μισή"
-            15 -> "Η ώρα είναι $hour12 και τέταρτο"
-            else -> "Η ώρα είναι $hour12 και $safeMinute"
+            0 -> "Η ώρα είναι $hourWord ακριβώς"
+            30 -> "Η ώρα είναι $hourWord και μισή"
+            15 -> "Η ώρα είναι $hourWord και τέταρτο"
+            else -> "Η ώρα είναι $hourWord και ${greekSpokenMinuteWord(safeMinute)}"
         }
     }
+
+    /**
+     * Feminine Greek clock-hour cardinal words (`η ώρα` is feminine: `μία`, `τρεις`, `τέσσερις`).
+     * Spelled out in full Greek words so both Android System TTS (which otherwise reads raw digit `3`
+     * as neuter `τρία`) and Pocket TTS Greek (which can hit early EOS on raw digits) speak cleanly.
+     */
+    internal fun greekFeminineHourWord(hour12: Int): String = when (hour12) {
+        1 -> "μία"
+        2 -> "δύο"
+        3 -> "τρεις"
+        4 -> "τέσσερις"
+        5 -> "πέντε"
+        6 -> "έξι"
+        7 -> "επτά"
+        8 -> "οκτώ"
+        9 -> "εννέα"
+        10 -> "δέκα"
+        11 -> "έντεκα"
+        else -> "δώδεκα"
+    }
+
+    /**
+     * Natural spoken Modern Greek minute words (`1..59`, neuter agreement with `λεπτά`).
+     */
+    internal fun greekSpokenMinuteWord(minute: Int): String {
+        val m = minute.coerceIn(1, 59)
+        if (m < 20) return GREEK_NEUTER_UNITS_AND_TEENS[m]
+        val tens = m / 10
+        val unit = m % 10
+        if (unit == 0) {
+            return when (tens) {
+                2 -> "είκοσι"
+                3 -> "τριάντα"
+                4 -> "σαράντα"
+                else -> "πενήντα"
+            }
+        }
+        val prefix = when (tens) {
+            2 -> "εικοσι"
+            3 -> "τριαντα"
+            4 -> "σαραντα"
+            else -> "πενηντα"
+        }
+        return "$prefix${GREEK_NEUTER_UNITS_AND_TEENS[unit]}"
+    }
+
+    private val GREEK_NEUTER_UNITS_AND_TEENS: Array<String> = arrayOf(
+        "μηδέν",
+        "ένα",
+        "δύο",
+        "τρία",
+        "τέσσερα",
+        "πέντε",
+        "έξι",
+        "επτά",
+        "οκτώ",
+        "εννέα",
+        "δέκα",
+        "έντεκα",
+        "δώδεκα",
+        "δεκατρία",
+        "δεκατέσσερα",
+        "δεκαπέντε",
+        "δεκαέξι",
+        "δεκαεπτά",
+        "δεκαοκτώ",
+        "δεκαεννέα"
+    )
 
     /**
      * Reads current device battery percentage via standard [BatteryManager] (zero permissions).

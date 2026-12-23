@@ -7,6 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.3] - 2026-12-22 (Build 42)
+
+*(Carries forward all `v1.8.0` / Build 39 Smart Greek Grammar, tile-anchored Word Forms, and `USAGE_MEDIA` audio features, `v1.8.1` / Build 40 English typing stability and `T117` Greek symbol matching fixes, and `v1.8.2` / Build 41 curated Pocket English voices, Routine discoverability, and Auto-Relock clarity for Play Console rollout.)*
+
+### Fixed
+- **Real CC0/PD Expressive Sound Effects, Feminine Greek Current Time & Pocket Greek Cutoff (`T103`, `F11`, `ExpressiveSoundSynthesizer`, `SpeechCoordinator`, `TileActionModels`, `CreditsLicensesTab`, `res/raw/sfx_*.wav`):**
+  - Replaced procedural synthesizer clips for **Laugh**, **Cheer / Applause**, and **Sigh / Oops** with trimmed, loudness-matched (~1.1–1.8 s, 24 kHz mono PCM-16) verified **CC0 1.0 / Public Domain** audio recordings (`sfx_laugh.wav` by `lmbubec` / Freesound #119450 CC0 1.0, `sfx_cheer.wav` by `Sandermotions` / Freesound #277021 CC0 1.0, `sfx_sigh_oops.wav` by `ezwa` / PDSounds #640 Public Domain), decoded directly via pure-JVM `WavPcm16Parser` onto `USAGE_MEDIA` `AudioTrack` while preserving **Drumroll** and **Attention Chime** untouched, and added bilingual attributions in **Credits & Licenses**.
+  - Updated Greek `SystemMacroFormatter.formatCurrentTimeSpeech` to spell out feminine Greek hour words (`μία`, `δύο`, `τρεις`, `τέσσερις`, ..., `δώδεκα`) and natural spoken neuter minutes (`:00` → `ακριβώς`, `:15` → `και τέταρτο`, `:30` → `και μισή`, `:01`–`:59` → `και ένα`..`και πενηνταεννέα`, e.g., `"Η ώρα είναι τρεις και σαρανταπέντε"`).
+  - Diagnosed and resolved the Pocket TTS Greek `"Η ώρα είναι τρει-"` mid-phrase cutoff via host `sherpa-onnx` synthesis: raw ASCII digits in `"Η ώρα είναι 3 και 34."` triggered premature EOS at 1.12 s right after `"3"`; spelled-out Greek time words synthesize completely (~2.0–2.5 s) with zero truncation across Pocket Greek, Supertonic 3, and Android System TTS.
+- **One-Pass Add Tile Special Actions & Symmetrical Edit Mode `Swap / Shift` Pill (`T103`, `T109`, `F81`, `AddTileDialog`, `BoardsetEditorEngine`, `TileEditorHandler`, `CommunicatorViewModel`, `MainActivityScreenBindings`, `CommunicatorScreen`):**
+  - Embedded the collapsed **More Options** accordion (with bilingual subtitle mentioning sound effects & macros, `Special Tile Action` for Sound Effect / System Macro / Open App + live previews, `How it sounds`, Fitzgerald colors, and Countdown Timer) directly inside `AddTileDialog` and threaded `tileActionType`, `actionPayload`, and `countdownSeconds` into `BoardsetEditorEngine.addTileAtSlot`.
+  - Fixed `EditModeBannerBar` `Swap / Shift` segmented pill alignment and height (`40.dp` matching `Undo` and `Done`, symmetrical `3.dp` inset inside a `1.25.dp`-bordered capsule, `FlowRow(itemVerticalAlignment = Alignment.CenterVertically)`, and clickable `Box` segments avoiding hidden Material 3 interactive padding offsets).
+- **Tile Editor Unsaved-Edit Discard Guard on System Back & Scrim Tap (`T110`, `TileEditSheet`, `TileEditFormState`):**
+  - Fixed stale `hasUnsavedChanges` capture inside `rememberModalBottomSheetState.confirmValueChange` via `rememberUpdatedState`, set `ModalBottomSheetProperties(shouldDismissOnBackPress = false)`, and moved `BackHandler` inside `ModalBottomSheet`'s dialog window so Android system Back gestures, swipe-down, outside scrim taps, and Cancel all trigger `"Discard unsaved changes?"` when dirty and dismiss immediately when clean.
+- **Starter Boardset `spokenText` Audit & `T98` Helper Copy (`strings.xml`, `Build42SfxTimeEditorAuditTest`):**
+  - Audited all 5 bundled starter boardsets (`GreekStarterCatalog.ALL`) and `assets/dev_boardset/boards/*.obf` for stray `spokenText`/`vocalization` overrides (confirmed zero stray multi-word overrides or `"θέλω αν πάω σπίτι"` exist in repo; added regression test).
+  - Updated `lock_auto_relock_screen_on_note` in English to `"Applies while the screen stays awake on the communicator board."`.
+
+## [1.8.2] - 2026-12-21 (Build 41)
+
+*(Carries forward all `v1.8.0` / Build 39 Smart Greek Grammar, tile-anchored Word Forms, and `USAGE_MEDIA` audio features plus `v1.8.1` / Build 40 English typing stability and `T117` Greek symbol matching fixes for Play Console rollout.)*
+
+### Fixed
+- **Pocket TTS English Acoustic Voice Audit, Gender Mapping & Startup Pop/Distortion (`T95`, `T112`, `SpeechEngine`, `OnboardingPolicy`, `PcmSilenceTrimmer`, `SherpaJniModelHolder`, `SherpaNeuralSpeechEngine`, `AudioTrackPcmPlayer`, `UtteranceAudioCache`, `VoicesSpeechTab`):**
+  - Acoustically audited all 8 Kyutai reference WAVs and `sherpa-onnx 2.0.3` syntheses on host: confirmed `alba` (`alba-mackenna/casual.wav`) is a **male-register voice** (131.7 Hz ref / 94.5–114.3 Hz synth) with severe sample-0 onset clipping (`pk40 = 0.604`), `azelma` hits 40 s runaway EOS on short `"Yes."` + `pk40 = 0.716` startup spike, and `cosette` / `jean` are `CC BY-NC 4.0` (with `jean` near-silent on `"YouTube."`).
+  - Re-labeled `alba` accurately as Male, switched the default Female English voice to verified clean `eponine` (`vctk/p262`, CC BY 4.0, 5/5 zero runaways, `pk40 = 0.008–0.066`), and curated `PocketEnglishVoicePresets.pickerPresets` to 4 verified CC BY 4.0 voices (`eponine`, `fantine`, `javert`, `marius` — 2F / 2M) with automatic upgrade migration from legacy `"alba"` via `sanitizeVoiceId`.
+  - Added `PcmSilenceTrimmer.sanitizePocketFloatSamples` (NaN/Inf sanitization, DC offset removal, and runaway-EOS duration capping) and `PcmSilenceTrimmer.applyEdgeFade` (8 ms fade-in/out applied before comfort dither and on bilingual `prepareAudioForRun` segments with 20 ms handoff dither), bypassed `AudioTrack.playbackParams` when rate/pitch are nominal `1.0x`, and bumped the Pocket utterance cache namespace to `pocket_v5:`.
+- **Routine Quick-Switcher Discoverability & Phone (`<600dp`) Layout Cropping (`T101`, `F32`, `BoardDisplayTab`, `BoardsManagerScreen`, `BoardQuickSwitcherDialog`, `RoutineSwitcherDialog`, `SettingsSearchCatalog`, `CaregiverExperienceTier`, `SettingsSearchResultsList`, `CaregiverSettingsScreen`, `CommunicatorScreen`):**
+  - Exposed a clearly labeled **"Save Current Board as Routine"** / **"Αποθήκευση Τρέχοντος Πίνακα ως Ρουτίνα"** action in Caregiver Settings (`Boards & Display`), inside `BoardsManagerScreen`'s `Routines & Places` section (alongside Saved Custom Routines list with Switch/Delete), and inside the unlocked `BoardQuickSwitcherDialog`.
+  - Indexed `SettingCardId.SAVE_CUSTOM_ROUTINE` (accessible from Tier 1) and expanded `ROUTINE_SWITCHER` in bilingual `F68` Settings Search (`routine`, `save routine`, `custom routine`, `ρουτίνα`, `ρουτινα`, `αποθήκευση ρουτίνας`, `πρόγραμμα`).
+  - Replaced rigid horizontal rows with responsive `FlowRow` layouts across `BoardsManagerScreen`, `BoardQuickSwitcherDialog`, and `RoutineSwitcherDialog` so narrow `<600dp` phone screens never crop Greek or English buttons/badges off-screen while preserving picker-free `pre_routine_switch.obz` automatic backups and zero location permissions.
+- **Auto-Relock Screen-On Clarity Note (`T98`, `BoardDisplayTab`, `strings.xml`, `values-el/strings.xml`):** Added a concise bilingual helper line under **Auto-Relock Timer** (`Applies while the screen stays on on the communicator board.` / `Ισχύει όσο η οθόνη μένει ανοιχτή στον πίνακα επικοινωνίας.`) without altering the working timer logic.
+
+## [1.8.1] - 2026-12-21 (Build 40)
+
+*(Carries forward all `v1.8.0` / Build 39 Smart Greek Grammar, tile-anchored Word Forms, and `USAGE_MEDIA` audio features for Play Console rollout.)*
+
+### Fixed
+- **Pocket TTS English Short-Text Distortion, Voice Genders & Typing Mode Latency (`T95`, `T96`, `G42`, `PocketTextNormalizer`, `SherpaNeuralSpeechEngine`, `AudioTrackPcmPlayer`, `SpeechEngine`, `OnboardingPolicy`, `SettingsPreferencesHandler`, `UtteranceAudioCache`, `KeyboardSessionHandler`):**
+  - Added `PocketTextNormalizer` (matching upstream `sherpa-onnx` PR #4292) so every Pocket TTS chunk is trimmed, starts capitalized (preserving internal camelCase/acronyms like `YouTube` / `TV` / `AAC`), and ends with terminal punctuation (`.` if lacking `.`, `?`, `!`, `;`, `…`, `;`), eliminating short-word runaway distortion, and bumped the Pocket audio cache prefix to `pocket_v4:`.
+  - Fixed canonical Kyutai Pocket English voice gender mapping (`alba`, `fantine`, `cosette`, `eponine`, `azelma` = Female; `marius`, `javert`, `jean` = Male), aligned default female English `alba` with default female Greek `athina` (and auto-aligned default gender pairing in Settings & Onboarding), and recorded per-voice dataset & SPDX license metadata (flagging `cosette` / `jean` as `CC BY-NC 4.0`).
+  - Added monotonic playback-generation short-circuiting on the serialized JNI thread so interrupting/rapid typing immediately stops prior `AudioTrack` playback and skips superseded synthesis jobs, scaled `AudioTrackPcmPlayer` tail drain timeout by active speech rate, and added non-blocking `warmUpLanguageEngine` pre-loading on EL/EN keyboard switch to reduce first-word Typing Mode latency.
+- **Greek Word-to-Image Symbol Pairing (`T117`, `GreekSymbolMatcherRules`, `BatchSymbolApplier`, `SymbolRepository`, `QuickAddHandler`, `CommunicatorUiState`):**
+  - Tightened `GreekSymbolMatcherRules.matchTier` so exact accent-insensitive Greek primary lemmas (`TIER_EXACT_PRIMARY_EL`) strictly outrank English-only, keyword, whole-word, and prefix/MT matches, and added `isHighConfidenceAutoMatch` rejecting noisy multi-word `mt` and unrelated `omw` compound fallbacks in batch apply so unmatched tiles stay unchanged instead of receiving bad icons.
+  - Added curated disambiguation rules for school and everyday Greek homonyms (`σχολείο`, `πίνακας`, `τάξη`, `διάλειμμα`, `αυλή`, `κεφάλι`, `εντάξει`, `διαβάζω`, `κάνω`) applied in both `BatchSymbolApplier` and `SymbolRepository.search` (with `MIN_RANKING_FETCH_LIMIT` raised to `96`).
+  - Fixed `QuickAddHandler` stale prefix auto-selection so typing a word progressively (e.g. `σ` → `σχολείο`) refreshes the auto-picked high-confidence symbol instead of locking onto the first 1-letter prefix hit, while still preserving explicit user symbol taps.
+- **Repository Hygiene (`.gitignore`):** Ignored local screen recordings (`*.mp4`) and generated QA `.obz` bundles (`tools/qa/*.obz`) while keeping `tools/qa/build_q06_test_board.py` tracked.
+
 ## [1.8.0] - 2026-12-21 (Build 39)
 
 ### Added

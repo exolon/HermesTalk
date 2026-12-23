@@ -132,6 +132,8 @@ interface TtsSpeaker {
 
     fun setPocketEnglishVoice(voiceId: String) {}
 
+    fun warmUpLanguageEngine(language: String) {}
+
     fun updatePrewarmBoards(coreBoard: ObfBoard?, homeBoard: ObfBoard?)
 
     fun startVoicePackDownload(packId: String)

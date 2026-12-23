@@ -45,6 +45,7 @@ object CaregiverTierPolicy {
         SettingCardId.SPEECH_ENGINE to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.SPEECH_RATE_PITCH to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.STARTER_BOARDSET to CaregiverExperienceTier.FIRST_TIME,
+        SettingCardId.SAVE_CUSTOM_ROUTINE to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.EDIT_MODE to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.QUICK_ADD_WORD to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.FIND_WORD to CaregiverExperienceTier.FIRST_TIME,

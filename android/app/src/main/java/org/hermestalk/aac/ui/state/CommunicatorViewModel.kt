@@ -880,10 +880,24 @@ class CommunicatorViewModel(
         isFolder: Boolean,
         openCreatedFolder: Boolean = false,
         launchPackageName: String? = null,
-        customColorHex: String? = null
+        customColorHex: String? = null,
+        tileActionType: TileActionType? = null,
+        actionPayload: String? = null,
+        countdownSeconds: Int? = null
     ) {
         photoHandler.syncDismissAddSlot()
-        editorHandler.createTileAtOpenSlot(displayLabel, spokenTextOverride, styleId, isFolder, openCreatedFolder, launchPackageName, customColorHex)
+        editorHandler.createTileAtOpenSlot(
+            displayLabel = displayLabel,
+            spokenTextOverride = spokenTextOverride,
+            styleId = styleId,
+            isFolder = isFolder,
+            openCreatedFolder = openCreatedFolder,
+            launchPackageName = launchPackageName,
+            customColorHex = customColorHex,
+            tileActionType = tileActionType,
+            actionPayload = actionPayload,
+            countdownSeconds = countdownSeconds
+        )
     }
     fun openPicturePickerForEditingTile() = editorHandler.openPicturePickerForEditingTile()
     fun updateTileEditInlineSymbols(query: String) = editorHandler.updateInlineSymbolSearch(query)

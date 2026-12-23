@@ -223,18 +223,12 @@ object BatchSymbolApplier {
 
         val eligible = candidates.filter { hit ->
             if (hit.packId != packId) return@filter false
-            if (GreekSymbolMatcherRules.isRejectedByRule(hit, rule)) return@filter false
-            val src = hit.elSource.lowercase()
-            val sourceAllowed = when {
-                src in HIGH_CONFIDENCE_SOURCES -> true
-                src == "mt" -> includeFallbackMatches
-                else -> false
-            }
-            if (!sourceAllowed) return@filter false
-
-            // Reject prefix-only collisions (e.g., `πού` -> `πουλί` / bird) in batch matching;
-            // require exact or whole-word token match.
-            GreekSymbolMatcherRules.matchTier(normQuery, hit) <= GreekSymbolMatcherRules.TIER_WHOLE_WORD
+            GreekSymbolMatcherRules.isHighConfidenceAutoMatch(
+                normalizedQuery = normQuery,
+                hit = hit,
+                includeMtExact = includeFallbackMatches,
+                rule = rule
+            )
         }
         if (eligible.isEmpty()) return null
 

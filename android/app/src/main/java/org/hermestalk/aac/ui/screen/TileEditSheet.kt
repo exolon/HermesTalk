@@ -46,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
@@ -58,6 +59,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,6 +89,7 @@ import org.hermestalk.aac.ui.components.TileVoiceRecorderCard
 import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverTierPolicy
 import org.hermestalk.aac.ui.state.EditingTileTarget
+import org.hermestalk.aac.ui.state.TileEditDismissAction
 import org.hermestalk.aac.ui.state.TileEditFormState
 import org.hermestalk.aac.ui.theme.FitzgeraldPresets
 import org.hermestalk.aac.ui.theme.LocalFitzgeraldPalette
@@ -194,14 +197,20 @@ fun TileEditSheet(
         countdownSeconds = countdownSeconds
     )
 
+    val currentHasUnsavedChanges by rememberUpdatedState(hasUnsavedChanges)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+
     val requestClose: () -> Unit = {
-        if (hasUnsavedChanges) showDiscardConfirm = true else onDismiss()
+        when (TileEditFormState.resolveDismissAction(currentHasUnsavedChanges)) {
+            TileEditDismissAction.SHOW_DISCARD_DIALOG -> showDiscardConfirm = true
+            TileEditDismissAction.DISMISS_IMMEDIATELY -> currentOnDismiss()
+        }
     }
 
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
         confirmValueChange = { nextValue ->
-            if (nextValue == SheetValue.Hidden && hasUnsavedChanges) {
+            if (nextValue == SheetValue.Hidden && TileEditFormState.shouldBlockSheetHide(currentHasUnsavedChanges)) {
                 showDiscardConfirm = true
                 false
             } else {
@@ -210,14 +219,16 @@ fun TileEditSheet(
         }
     )
 
-    BackHandler(enabled = hasUnsavedChanges) {
-        showDiscardConfirm = true
-    }
-
     ModalBottomSheet(
         onDismissRequest = requestClose,
-        sheetState = sheetState
+        sheetState = sheetState,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
+        // Intercept Android system Back gesture inside the ModalBottomSheet dialog window (T110)
+        // so dirty edits open the discard confirmation dialog and clean edits dismiss immediately.
+        BackHandler(enabled = true) {
+            requestClose()
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier

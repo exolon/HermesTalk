@@ -306,10 +306,29 @@ internal class SettingsPreferencesHandler(
 
     fun selectPocketVoice(voiceId: String) {
         val safeVoice = PocketVoicePresets.sanitizeVoiceId(voiceId)
+        val greekGender = PocketVoicePresets.genderFor(safeVoice)
+        val currentEn = uiState.value.settings.pocketEnglishVoiceId
+        val alignedEn = when {
+            currentEn == PocketEnglishVoicePresets.DEFAULT_VOICE_ID && greekGender == "male" ->
+                PocketEnglishVoicePresets.DEFAULT_MALE_VOICE_ID
+            currentEn == PocketEnglishVoicePresets.DEFAULT_MALE_VOICE_ID && greekGender == "female" ->
+                PocketEnglishVoicePresets.DEFAULT_VOICE_ID
+            else -> currentEn
+        }
         ttsSpeaker.setPocketVoice(safeVoice)
+        if (alignedEn != currentEn) {
+            ttsSpeaker.setPocketEnglishVoice(alignedEn)
+        }
         persistProfileUpdate(
-            transformProfile = { it.copy(pocketVoiceId = safeVoice) },
-            transformState = { it.copy(settings = it.settings.copy(pocketVoiceId = safeVoice)) }
+            transformProfile = { it.copy(pocketVoiceId = safeVoice, selectedPocketEnglishVoice = alignedEn) },
+            transformState = {
+                it.copy(
+                    settings = it.settings.copy(
+                        pocketVoiceId = safeVoice,
+                        pocketEnglishVoiceId = alignedEn
+                    )
+                )
+            }
         )
     }
 

@@ -63,6 +63,7 @@ private val CREDIT_ITEMS = listOf(
     CreditCardSpec(R.string.credits_morphology_title, R.string.credits_morphology_body),
     CreditCardSpec(R.string.credits_supertonic_title, R.string.credits_supertonic_body),
     CreditCardSpec(R.string.credits_pocket_title, R.string.credits_pocket_body),
+    CreditCardSpec(R.string.credits_sfx_title, R.string.credits_sfx_body),
     CreditCardSpec(R.string.credits_oss_title, R.string.credits_oss_body)
 )
 

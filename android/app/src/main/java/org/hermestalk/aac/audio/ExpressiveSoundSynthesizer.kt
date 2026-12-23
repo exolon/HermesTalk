@@ -1,5 +1,6 @@
 package org.hermestalk.aac.audio
 
+import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
@@ -8,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import org.hermestalk.aac.R
 import org.hermestalk.aac.board.ExpressiveSoundEffect
 import kotlin.math.PI
 import kotlin.math.exp
@@ -168,27 +170,135 @@ object ExpressiveSoundSynthesizer {
 }
 
 /**
- * Lightweight offline player for synthesized [ExpressiveSoundEffect] cues (F11).
+ * Pure JVM RIFF PCM-16 mono/stereo WAV decoder used to load bundled CC0/Public Domain
+ * expressive sound effects (`res/raw/sfx_*.wav`) directly into [AudioTrack] without codec overhead.
+ */
+internal object WavPcm16Parser {
+
+    fun parse(bytes: ByteArray): Pair<ShortArray, Int>? {
+        if (bytes.size < 44) return null
+        if (readAscii(bytes, 0, 4) != "RIFF" || readAscii(bytes, 8, 4) != "WAVE") return null
+
+        var sampleRate = 0
+        var channels = 1
+        var bitsPerSample = 16
+        var audioFormat = 1
+        var dataOffset = -1
+        var dataLength = 0
+
+        var cursor = 12
+        while (cursor + 8 <= bytes.size) {
+            val chunkId = readAscii(bytes, cursor, 4)
+            val chunkSize = readIntLE(bytes, cursor + 4)
+            if (chunkSize < 0) return null
+            val payloadStart = cursor + 8
+            val available = (bytes.size - payloadStart).coerceAtLeast(0)
+            val safeSize = minOf(chunkSize, available)
+
+            when (chunkId) {
+                "fmt " -> {
+                    if (safeSize >= 16) {
+                        audioFormat = readShortLE(bytes, payloadStart)
+                        channels = readShortLE(bytes, payloadStart + 2)
+                        sampleRate = readIntLE(bytes, payloadStart + 4)
+                        bitsPerSample = readShortLE(bytes, payloadStart + 14)
+                    }
+                }
+                "data" -> {
+                    dataOffset = payloadStart
+                    dataLength = safeSize
+                    break
+                }
+            }
+            val paddedSize = chunkSize + (chunkSize and 1)
+            cursor = payloadStart + paddedSize
+        }
+
+        if (audioFormat != 1 || bitsPerSample != 16 || sampleRate <= 0 || channels <= 0) return null
+        if (dataOffset < 0 || dataLength < 2 * channels) return null
+
+        val frameBytes = 2 * channels
+        val frameCount = dataLength / frameBytes
+        val mono = ShortArray(frameCount)
+        for (i in 0 until frameCount) {
+            val base = dataOffset + i * frameBytes
+            if (channels == 1) {
+                mono[i] = readSignedShortLE(bytes, base)
+            } else {
+                var sum = 0
+                for (ch in 0 until channels) {
+                    sum += readSignedShortLE(bytes, base + ch * 2).toInt()
+                }
+                mono[i] = (sum / channels).coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            }
+        }
+        return mono to sampleRate
+    }
+
+    private fun readAscii(bytes: ByteArray, offset: Int, len: Int): String =
+        String(bytes, offset, len, Charsets.US_ASCII)
+
+    private fun readShortLE(bytes: ByteArray, offset: Int): Int =
+        (bytes[offset].toInt() and 0xFF) or ((bytes[offset + 1].toInt() and 0xFF) shl 8)
+
+    private fun readSignedShortLE(bytes: ByteArray, offset: Int): Short =
+        readShortLE(bytes, offset).toShort()
+
+    private fun readIntLE(bytes: ByteArray, offset: Int): Int =
+        (bytes[offset].toInt() and 0xFF) or
+            ((bytes[offset + 1].toInt() and 0xFF) shl 8) or
+            ((bytes[offset + 2].toInt() and 0xFF) shl 16) or
+            ((bytes[offset + 3].toInt() and 0xFF) shl 24)
+}
+
+/**
+ * Lightweight offline player for [ExpressiveSoundEffect] cues (F11 / T103).
+ * Loads verified CC0 / Public Domain bundled WAV recordings (`res/raw/sfx_laugh.wav`,
+ * `sfx_cheer.wav`, `sfx_sigh_oops.wav`) and preserves synthesized Drumroll & Attention Chime.
  */
 class ExpressiveSoundPlayer(
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val appContext: Context? = null
 ) {
     private var activeJob: Job? = null
-    private val cachedPcm = mutableMapOf<ExpressiveSoundEffect, ShortArray>()
+    private val cachedClips = mutableMapOf<ExpressiveSoundEffect, Pair<ShortArray, Int>>()
 
     fun play(effect: ExpressiveSoundEffect, preferredDevice: AudioDeviceInfo? = null) {
         activeJob?.cancel()
         activeJob = scope.launch(Dispatchers.IO) {
-            val pcm = synchronized(cachedPcm) {
-                cachedPcm.getOrPut(effect) { ExpressiveSoundSynthesizer.synthesize(effect) }
+            val (pcm, sampleRate) = synchronized(cachedClips) {
+                cachedClips.getOrPut(effect) {
+                    loadBundledRawClip(effect)
+                        ?: (ExpressiveSoundSynthesizer.synthesize(effect) to ExpressiveSoundSynthesizer.SAMPLE_RATE)
+                }
             }
-            playPcmBlocking(pcm, ExpressiveSoundSynthesizer.SAMPLE_RATE, preferredDevice)
+            playPcmBlocking(pcm, sampleRate, preferredDevice)
         }
     }
 
     fun stop() {
         activeJob?.cancel()
         activeJob = null
+    }
+
+    private fun loadBundledRawClip(effect: ExpressiveSoundEffect): Pair<ShortArray, Int>? {
+        val ctx = appContext ?: return null
+        val resId = rawResIdFor(effect) ?: return null
+        return runCatching {
+            ctx.resources.openRawResource(resId).use { input ->
+                WavPcm16Parser.parse(input.readBytes())
+            }
+        }.getOrNull()
+    }
+
+    companion object {
+        internal fun rawResIdFor(effect: ExpressiveSoundEffect): Int? = when (effect) {
+            ExpressiveSoundEffect.LAUGH -> R.raw.sfx_laugh
+            ExpressiveSoundEffect.CHEER -> R.raw.sfx_cheer
+            ExpressiveSoundEffect.SIGH_OOPS -> R.raw.sfx_sigh_oops
+            ExpressiveSoundEffect.DRUMROLL -> null
+            ExpressiveSoundEffect.ATTENTION_CHIME -> null
+        }
     }
 
     private fun playPcmBlocking(pcm: ShortArray, sampleRate: Int, preferredDevice: AudioDeviceInfo?) {

@@ -3,6 +3,8 @@ package org.hermestalk.aac.ui.screen
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -59,6 +61,7 @@ import org.hermestalk.aac.ui.state.EdgeToEdgeDialogWindowEffect
  * - Lets caregivers save the current board as a reusable Routine snapshot or switch with
  *   an automatic `pre_routine_switch.obz` safety backup (zero Android file picker).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RoutineSwitcherDialog(
     activeStarterId: String,
@@ -262,21 +265,24 @@ fun RoutineSwitcherDialog(
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 12.dp, vertical = 10.dp)
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = routine.name,
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                Text(
+                                    text = routine.name,
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
                                     Text(
                                         text = stringResource(
                                             R.string.routine_saved_meta,
@@ -284,24 +290,32 @@ fun RoutineSwitcherDialog(
                                             routine.tileCount
                                         ),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .align(Alignment.CenterVertically)
+                                            .padding(end = 8.dp)
                                     )
-                                }
-                                FilledTonalButton(
-                                    onClick = { onSwitchSavedRoutine(routine.id) },
-                                    enabled = !isBusy
-                                ) {
-                                    Text(stringResource(R.string.routine_switch_button))
-                                }
-                                IconButton(
-                                    onClick = { onDeleteSavedRoutine(routine.id) },
-                                    enabled = !isBusy
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.DeleteOutline,
-                                        contentDescription = stringResource(R.string.action_delete),
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        FilledTonalButton(
+                                            onClick = { onSwitchSavedRoutine(routine.id) },
+                                            enabled = !isBusy
+                                        ) {
+                                            Text(stringResource(R.string.routine_switch_button))
+                                        }
+                                        IconButton(
+                                            onClick = { onDeleteSavedRoutine(routine.id) },
+                                            enabled = !isBusy
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.DeleteOutline,
+                                                contentDescription = stringResource(R.string.action_delete),
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }

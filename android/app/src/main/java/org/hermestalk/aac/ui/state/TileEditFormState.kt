@@ -6,14 +6,29 @@ import org.hermestalk.aac.board.TileActionType
 import org.hermestalk.aac.board.TileCountdownReducer
 import org.hermestalk.aac.ui.theme.FitzgeraldPresets
 
+enum class TileEditDismissAction {
+    DISMISS_IMMEDIATELY,
+    SHOW_DISCARD_DIALOG
+}
+
 /**
  * Pure JVM helper for the streamlined 3-field Tile Editor (U03 / U04 / U10 / U15):
  * - Computes whether any form field has unsaved edits (driving the Discard Changes guard).
+ * - Resolves back/scrim/cancel dismissal into immediate close vs. discard confirmation (`T110`).
  * - Counts active advanced customizations to power the "More Options" badge.
  * - Determines whether "More Options" should auto-expand on open (when a non-default
  *   advanced option is already configured on the tile).
  */
 object TileEditFormState {
+
+    fun resolveDismissAction(hasUnsavedChanges: Boolean): TileEditDismissAction =
+        if (hasUnsavedChanges) {
+            TileEditDismissAction.SHOW_DISCARD_DIALOG
+        } else {
+            TileEditDismissAction.DISMISS_IMMEDIATELY
+        }
+
+    fun shouldBlockSheetHide(hasUnsavedChanges: Boolean): Boolean = hasUnsavedChanges
 
     fun defaultCustomColorHex(target: EditingTileTarget): String =
         target.customBorderColorHex?.takeIf { target.styleId == FitzgeraldPresets.STYLE_CUSTOM }

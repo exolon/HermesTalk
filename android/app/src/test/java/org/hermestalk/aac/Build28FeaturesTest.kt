@@ -199,11 +199,11 @@ class Build28FeaturesTest {
         assertEquals("Battery 100 percent", SystemMacroFormatter.formatBatterySpeech(150, "en"))
         assertEquals("Μπαταρία 0 τοις εκατό", SystemMacroFormatter.formatBatterySpeech(-5, null))
 
-        // Time macro formatting
-        assertEquals("Η ώρα είναι 3 και μισή", SystemMacroFormatter.formatCurrentTimeSpeech(15, 30, "el"))
-        assertEquals("Η ώρα είναι 12 ακριβώς", SystemMacroFormatter.formatCurrentTimeSpeech(12, 0, "el-GR"))
-        assertEquals("Η ώρα είναι 9 και τέταρτο", SystemMacroFormatter.formatCurrentTimeSpeech(9, 15, "el"))
-        assertEquals("Η ώρα είναι 7 και 42", SystemMacroFormatter.formatCurrentTimeSpeech(19, 42, "el"))
+        // Time macro formatting (feminine Greek hours + spelled-out spoken minutes since Build 42)
+        assertEquals("Η ώρα είναι τρεις και μισή", SystemMacroFormatter.formatCurrentTimeSpeech(15, 30, "el"))
+        assertEquals("Η ώρα είναι δώδεκα ακριβώς", SystemMacroFormatter.formatCurrentTimeSpeech(12, 0, "el-GR"))
+        assertEquals("Η ώρα είναι εννέα και τέταρτο", SystemMacroFormatter.formatCurrentTimeSpeech(9, 15, "el"))
+        assertEquals("Η ώρα είναι επτά και σαρανταδύο", SystemMacroFormatter.formatCurrentTimeSpeech(19, 42, "el"))
         assertEquals("The time is 3:30 PM", SystemMacroFormatter.formatCurrentTimeSpeech(15, 30, "en"))
         assertEquals("The time is 12 o'clock AM", SystemMacroFormatter.formatCurrentTimeSpeech(0, 0, "en-GB"))
         assertEquals("The time is 9 oh 5 AM", SystemMacroFormatter.formatCurrentTimeSpeech(9, 5, "en"))

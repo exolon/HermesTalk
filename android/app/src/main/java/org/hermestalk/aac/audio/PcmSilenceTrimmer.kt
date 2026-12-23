@@ -29,6 +29,92 @@ object PcmSilenceTrimmer {
     /** Inaudible -72.25 dBFS comfort dither (`±8 / 32768 ≈ ±0.000244f`), defeating hardware zero-gating. */
     const val COMFORT_DITHER_PCM16_AMPLITUDE: Short = 8
 
+    /** Short edge fade-in / fade-out (8 ms) preventing non-zero sample-0 clicks at stitch boundaries. */
+    const val DEFAULT_EDGE_FADE_MS: Int = 8
+
+    private const val DC_OFFSET_REMOVAL_THRESHOLD: Float = 0.002f
+    private const val RUNAWAY_CAP_FADE_MS: Int = 30
+
+    /**
+     * Sanitizes raw neural float samples before PCM-16 conversion:
+     * 1. Replaces non-finite values (`NaN`/`Inf`) with `0.0f` and clamps to `[-1.0f, 1.0f]`.
+     * 2. Removes significant DC offset (`|mean| > 0.002f`).
+     * 3. Caps runaway Pocket EOS hallucinations to a plausible duration for [promptText] with a smooth 30 ms fade-out.
+     */
+    fun sanitizePocketFloatSamples(
+        samples: FloatArray,
+        sampleRate: Int,
+        promptText: String
+    ): FloatArray {
+        if (samples.isEmpty() || sampleRate <= 0) return samples
+        val wordCount = promptText.trim().split(Regex("\\s+")).count { it.isNotEmpty() }.coerceAtLeast(1)
+        val maxDurationSec = maxOf(4.5f, wordCount * 1.25f + 3.0f)
+        val maxSamples = (sampleRate * maxDurationSec).toInt().coerceAtLeast(1)
+        val cappedLen = minOf(samples.size, maxSamples)
+        val wasCapped = cappedLen < samples.size
+
+        val out = FloatArray(cappedLen)
+        var sum = 0.0
+        for (i in 0 until cappedLen) {
+            val raw = samples[i]
+            val clean = if (raw.isFinite()) raw.coerceIn(-1.0f, 1.0f) else 0.0f
+            out[i] = clean
+            sum += clean.toDouble()
+        }
+        val mean = (sum / cappedLen.toDouble()).toFloat()
+        if (abs(mean) > DC_OFFSET_REMOVAL_THRESHOLD) {
+            for (i in out.indices) {
+                out[i] = (out[i] - mean).coerceIn(-1.0f, 1.0f)
+            }
+        }
+        if (wasCapped) {
+            val fadeSamples = ((sampleRate.toLong() * RUNAWAY_CAP_FADE_MS) / 1000L).toInt()
+                .coerceIn(1, out.size)
+            val fadeStart = out.size - fadeSamples
+            for (i in 0 until fadeSamples) {
+                val factor = 1.0f - (i.toFloat() / fadeSamples.toFloat())
+                out[fadeStart + i] *= factor
+            }
+        }
+        return out
+    }
+
+    /**
+     * Applies a short linear fade-in and fade-out ramp to [pcm16] so neural buffers starting or
+     * ending at a non-zero sample never produce an audible step click at AudioTrack or bilingual
+     * segment boundaries (T95 / T112).
+     */
+    fun applyEdgeFade(
+        pcm16: ShortArray,
+        sampleRate: Int,
+        fadeInMs: Int = DEFAULT_EDGE_FADE_MS,
+        fadeOutMs: Int = DEFAULT_EDGE_FADE_MS
+    ): ShortArray {
+        if (pcm16.size < 4 || sampleRate <= 0) return pcm16
+        val fadeInSamples = ((sampleRate.toLong() * fadeInMs.coerceAtLeast(0)) / 1000L).toInt()
+            .coerceAtMost(pcm16.size / 2)
+        val fadeOutSamples = ((sampleRate.toLong() * fadeOutMs.coerceAtLeast(0)) / 1000L).toInt()
+            .coerceAtMost(pcm16.size / 2)
+        if (fadeInSamples <= 1 && fadeOutSamples <= 1) return pcm16
+
+        val out = pcm16.copyOf()
+        if (fadeInSamples > 1) {
+            val denom = (fadeInSamples - 1).toFloat()
+            for (i in 0 until fadeInSamples) {
+                out[i] = (out[i].toFloat() * (i.toFloat() / denom)).toInt().toShort()
+            }
+        }
+        if (fadeOutSamples > 1) {
+            val denom = (fadeOutSamples - 1).toFloat()
+            val start = out.size - fadeOutSamples
+            for (i in 0 until fadeOutSamples) {
+                val factor = 1.0f - (i.toFloat() / denom)
+                out[start + i] = (out[start + i].toFloat() * factor).toInt().toShort()
+            }
+        }
+        return out
+    }
+
     /**
      * Wraps [pcm16] with non-zero inaudible `-72 dBFS` comfort dither: [leadMs] leading pre-roll
      * and [tailMs] trailing tail pad so Android HAL / Bluetooth zero-gating never clips initial or

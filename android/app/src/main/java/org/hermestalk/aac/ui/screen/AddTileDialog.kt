@@ -52,9 +52,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.hermestalk.aac.R
+import org.hermestalk.aac.board.ExpressiveSoundEffect
+import org.hermestalk.aac.board.SystemMacroType
+import org.hermestalk.aac.board.TileActionType
+import org.hermestalk.aac.board.TileCountdownReducer
 import org.hermestalk.aac.ui.components.AppPickerDialog
 import org.hermestalk.aac.ui.state.AddTileSlotTarget
 import org.hermestalk.aac.ui.state.EdgeToEdgeDialogWindowEffect
+import org.hermestalk.aac.ui.state.EditingTileTarget
+import org.hermestalk.aac.ui.state.TileEditFormState
 import org.hermestalk.aac.ui.theme.FitzgeraldPresets
 
 private enum class NewTileKind { WORD, FOLDER, OPEN_APP }
@@ -67,6 +73,8 @@ fun AddTileDialog(
     onTakePhoto: () -> Unit,
     onPickGalleryPhoto: () -> Unit,
     onClearPicture: () -> Unit,
+    onPreviewSoundEffect: (ExpressiveSoundEffect) -> Unit = {},
+    onPreviewSystemMacro: (SystemMacroType) -> Unit = {},
     onCreate: (
         displayLabel: String,
         spokenTextOverride: String?,
@@ -74,7 +82,10 @@ fun AddTileDialog(
         isFolder: Boolean,
         openCreatedFolder: Boolean,
         launchPackageName: String?,
-        customColorHex: String?
+        customColorHex: String?,
+        tileActionType: TileActionType?,
+        actionPayload: String?,
+        countdownSeconds: Int?
     ) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -87,6 +98,16 @@ fun AddTileDialog(
     }
     var selectedAppPkg by remember(slot.boardId, slot.row, slot.col) { mutableStateOf<String?>(null) }
     var selectedAppLabel by remember(slot.boardId, slot.row, slot.col) { mutableStateOf<String?>(null) }
+    var actionType by remember(slot.boardId, slot.row, slot.col) { mutableStateOf(TileActionType.SPEAK_TEXT) }
+    var selectedSoundEffect by remember(slot.boardId, slot.row, slot.col) {
+        mutableStateOf(ExpressiveSoundEffect.LAUGH)
+    }
+    var selectedSystemMacro by remember(slot.boardId, slot.row, slot.col) {
+        mutableStateOf(SystemMacroType.CURRENT_TIME)
+    }
+    var countdownSeconds by remember(slot.boardId, slot.row, slot.col) { mutableStateOf<Int?>(null) }
+    var customCountdownInput by remember(slot.boardId, slot.row, slot.col) { mutableStateOf("") }
+    var moreOptionsExpanded by remember(slot.boardId, slot.row, slot.col) { mutableStateOf(false) }
     var showAppPicker by remember { mutableStateOf(false) }
 
     Dialog(
@@ -145,10 +166,19 @@ fun AddTileDialog(
                             selected = tileKind == kind,
                             onClick = {
                                 tileKind = kind
-                                if (kind == NewTileKind.FOLDER && selectedStyleId == null) {
-                                    selectedStyleId = FitzgeraldPresets.STYLE_FOLDER
-                                } else if (kind != NewTileKind.FOLDER && selectedStyleId == FitzgeraldPresets.STYLE_FOLDER) {
-                                    selectedStyleId = null
+                                when (kind) {
+                                    NewTileKind.FOLDER -> {
+                                        if (selectedStyleId == null) selectedStyleId = FitzgeraldPresets.STYLE_FOLDER
+                                        actionType = TileActionType.SPEAK_TEXT
+                                    }
+                                    NewTileKind.OPEN_APP -> {
+                                        if (selectedStyleId == FitzgeraldPresets.STYLE_FOLDER) selectedStyleId = null
+                                        actionType = TileActionType.OPEN_APP
+                                    }
+                                    NewTileKind.WORD -> {
+                                        if (selectedStyleId == FitzgeraldPresets.STYLE_FOLDER) selectedStyleId = null
+                                        if (actionType == TileActionType.OPEN_APP) actionType = TileActionType.SPEAK_TEXT
+                                    }
                                 }
                             },
                             shape = SegmentedButtonDefaults.itemShape(index = idx, count = kinds.size)
@@ -180,27 +210,6 @@ fun AddTileDialog(
                     label = { Text(stringResource(R.string.tile_edit_display_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
-                )
-
-                if (tileKind != NewTileKind.FOLDER) {
-                    OutlinedTextField(
-                        value = spokenText,
-                        onValueChange = { spokenText = it },
-                        label = { Text(stringResource(R.string.tile_edit_spoken_text)) },
-                        supportingText = { Text(stringResource(R.string.tile_edit_spoken_text_hint)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                FitzgeraldColorSwatchRow(
-                    selectedStyleId = selectedStyleId,
-                    selectedCustomColorHex = customColorHex,
-                    onSelectStyleId = { selectedStyleId = it },
-                    onSelectCustomColorHex = { hex ->
-                        selectedStyleId = FitzgeraldPresets.STYLE_CUSTOM
-                        customColorHex = hex
-                    }
                 )
 
                 Row(
@@ -250,9 +259,94 @@ fun AddTileDialog(
                     }
                 }
 
+                // Collapsed "More Options" accordion unified with Edit Tile (T103 / T109):
+                // exposes How it sounds, Fitzgerald colors, Special Tile Action (SFX / Macros / Open App), and Timer.
+                val draftTarget = EditingTileTarget(
+                    boardId = slot.boardId,
+                    buttonId = "__new__",
+                    tileLabel = "",
+                    isFolder = tileKind == NewTileKind.FOLDER,
+                    isInsideFolder = false,
+                    tileActionType = if (tileKind == NewTileKind.OPEN_APP) TileActionType.OPEN_APP else TileActionType.SPEAK_TEXT
+                )
+                val activeAdvancedCount = TileEditFormState.countActiveAdvancedOptions(
+                    target = draftTarget,
+                    displayLabel = displayLabel,
+                    spokenText = spokenText,
+                    selectedStyleId = selectedStyleId,
+                    actionType = actionType,
+                    stayInFolder = false,
+                    countdownSeconds = countdownSeconds
+                )
+                TileEditMoreOptionsAccordion(
+                    target = draftTarget,
+                    expanded = moreOptionsExpanded,
+                    activeBadgeCount = activeAdvancedCount,
+                    onToggleExpanded = { moreOptionsExpanded = !moreOptionsExpanded },
+                    spokenText = spokenText,
+                    onSpokenTextChange = { spokenText = it },
+                    selectedStyleId = selectedStyleId,
+                    customColorHex = customColorHex,
+                    onSelectStyleId = { selectedStyleId = it },
+                    onSelectCustomColorHex = { hex ->
+                        selectedStyleId = FitzgeraldPresets.STYLE_CUSTOM
+                        customColorHex = hex
+                    },
+                    stayInFolder = false,
+                    onStayInFolderChange = {},
+                    showAdvancedActions = tileKind != NewTileKind.FOLDER,
+                    actionType = actionType,
+                    onActionTypeChange = { next ->
+                        actionType = next
+                        if (next == TileActionType.OPEN_APP && tileKind == NewTileKind.WORD) {
+                            tileKind = NewTileKind.OPEN_APP
+                        } else if (next != TileActionType.OPEN_APP && tileKind == NewTileKind.OPEN_APP) {
+                            tileKind = NewTileKind.WORD
+                        }
+                    },
+                    selectedSoundEffect = selectedSoundEffect,
+                    onSelectSoundEffect = { selectedSoundEffect = it },
+                    onPreviewSoundEffect = onPreviewSoundEffect,
+                    selectedSystemMacro = selectedSystemMacro,
+                    onSelectSystemMacro = { selectedSystemMacro = it },
+                    onPreviewSystemMacro = onPreviewSystemMacro,
+                    launchPkg = selectedAppPkg,
+                    launchAppLabel = selectedAppLabel,
+                    onOpenAppPicker = { showAppPicker = true },
+                    onClearLaunchApp = {
+                        selectedAppPkg = null
+                        selectedAppLabel = null
+                    },
+                    countdownSeconds = countdownSeconds,
+                    customCountdownInput = customCountdownInput,
+                    onCountdownChange = { secs, raw ->
+                        countdownSeconds = secs
+                        customCountdownInput = raw
+                    }
+                )
+
                 HorizontalDivider()
 
                 val activeCustomHex = if (selectedStyleId == FitzgeraldPresets.STYLE_CUSTOM) customColorHex else null
+                val resolvedActionType = if (tileKind == NewTileKind.FOLDER) {
+                    TileActionType.SPEAK_TEXT
+                } else if (tileKind == NewTileKind.OPEN_APP) {
+                    TileActionType.OPEN_APP
+                } else {
+                    actionType
+                }
+                val resolvedActionPayload = when (resolvedActionType) {
+                    TileActionType.SOUND_EFFECT -> selectedSoundEffect.payloadId
+                    TileActionType.SYSTEM_MACRO -> selectedSystemMacro.payloadId
+                    TileActionType.OPEN_APP -> selectedAppPkg
+                    TileActionType.SPEAK_TEXT -> null
+                }
+                val resolvedTimerSec = if (tileKind == NewTileKind.FOLDER) {
+                    null
+                } else {
+                    TileCountdownReducer.sanitizeSeconds(countdownSeconds)
+                }
+
                 when (tileKind) {
                     NewTileKind.FOLDER -> {
                         Row(
@@ -260,14 +354,24 @@ fun AddTileDialog(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             OutlinedButton(
-                                onClick = { onCreate(displayLabel, null, selectedStyleId, true, false, null, activeCustomHex) },
+                                onClick = {
+                                    onCreate(
+                                        displayLabel, null, selectedStyleId, true, false,
+                                        null, activeCustomHex, TileActionType.SPEAK_TEXT, null, null
+                                    )
+                                },
                                 enabled = displayLabel.isNotBlank(),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text(stringResource(R.string.add_tile_create_folder), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Button(
-                                onClick = { onCreate(displayLabel, null, selectedStyleId, true, true, null, activeCustomHex) },
+                                onClick = {
+                                    onCreate(
+                                        displayLabel, null, selectedStyleId, true, true,
+                                        null, activeCustomHex, TileActionType.SPEAK_TEXT, null, null
+                                    )
+                                },
                                 enabled = displayLabel.isNotBlank(),
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -280,7 +384,12 @@ fun AddTileDialog(
 
                     NewTileKind.OPEN_APP -> {
                         Button(
-                            onClick = { onCreate(displayLabel, spokenText, selectedStyleId, false, false, selectedAppPkg, activeCustomHex) },
+                            onClick = {
+                                onCreate(
+                                    displayLabel, spokenText, selectedStyleId, false, false,
+                                    selectedAppPkg, activeCustomHex, TileActionType.OPEN_APP, selectedAppPkg, resolvedTimerSec
+                                )
+                            },
                             enabled = displayLabel.isNotBlank() && !selectedAppPkg.isNullOrBlank(),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -292,7 +401,20 @@ fun AddTileDialog(
 
                     NewTileKind.WORD -> {
                         Button(
-                            onClick = { onCreate(displayLabel, spokenText, selectedStyleId, false, false, null, activeCustomHex) },
+                            onClick = {
+                                onCreate(
+                                    displayLabel,
+                                    if (resolvedActionType == TileActionType.SPEAK_TEXT) spokenText else null,
+                                    selectedStyleId,
+                                    false,
+                                    false,
+                                    null,
+                                    activeCustomHex,
+                                    resolvedActionType,
+                                    resolvedActionPayload,
+                                    resolvedTimerSec
+                                )
+                            },
                             enabled = displayLabel.isNotBlank(),
                             modifier = Modifier.fillMaxWidth()
                         ) {

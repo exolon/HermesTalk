@@ -118,10 +118,15 @@ data class PocketVoicePreset(
     val voiceId: String,
     val displayName: String,
     val description: String,
-    val gender: String
+    val gender: String,
+    val sourceDataset: String = "",
+    val licenseSpdx: String = "CC BY 4.0"
 ) {
     val label: String
         get() = "$displayName ($description)"
+
+    val isNonCommercial: Boolean
+        get() = licenseSpdx.contains("NC", ignoreCase = true)
 }
 
 object PocketVoicePresets {
@@ -129,13 +134,13 @@ object PocketVoicePresets {
 
     // Exact 7 curated Greek voices shipped in voice-pack-pocket-greek-v1 (giorgos excluded)
     val presets: List<PocketVoicePreset> = listOf(
-        PocketVoicePreset("athina", "Athina", "Female · Clear", "female"),
-        PocketVoicePreset("kostas", "Kostas", "Male · Clear", "male"),
-        PocketVoicePreset("eleni", "Eleni", "Female · Calm & Warm", "female"),
-        PocketVoicePreset("katerina", "Katerina", "Female · Expressive", "female"),
-        PocketVoicePreset("nikos", "Nikos", "Male · Deep & Friendly", "male"),
-        PocketVoicePreset("sophia", "Sophia", "Female · Bright (CY)", "female"),
-        PocketVoicePreset("spyros", "Spyros", "Male · Deep & Calm", "male")
+        PocketVoicePreset("athina", "Athina", "Female · Clear", "female", "myned-ai/pocket-tts-greek", "CC BY 4.0"),
+        PocketVoicePreset("kostas", "Kostas", "Male · Clear", "male", "myned-ai/pocket-tts-greek", "CC BY 4.0"),
+        PocketVoicePreset("eleni", "Eleni", "Female · Calm & Warm", "female", "myned-ai/pocket-tts-greek", "CC BY 4.0"),
+        PocketVoicePreset("katerina", "Katerina", "Female · Expressive", "female", "myned-ai/pocket-tts-greek", "CC BY 4.0"),
+        PocketVoicePreset("nikos", "Nikos", "Male · Deep & Friendly", "male", "myned-ai/pocket-tts-greek", "CC BY 4.0"),
+        PocketVoicePreset("sophia", "Sophia", "Female · Bright (CY)", "female", "myned-ai/pocket-tts-greek", "CC BY 4.0"),
+        PocketVoicePreset("spyros", "Spyros", "Male · Deep & Calm", "male", "myned-ai/pocket-tts-greek", "CC BY 4.0")
     )
 
     private val allowedIds: Set<String> = presets.map { it.voiceId }.toSet()
@@ -149,34 +154,58 @@ object PocketVoicePresets {
         val safe = sanitizeVoiceId(voiceId)
         return presets.firstOrNull { it.voiceId == safe }?.label ?: "Athina"
     }
+
+    fun genderFor(voiceId: String): String {
+        val safe = sanitizeVoiceId(voiceId)
+        return presets.firstOrNull { it.voiceId == safe }?.gender ?: "female"
+    }
 }
 
 object PocketEnglishVoicePresets {
-    const val DEFAULT_VOICE_ID = "alba"
+    const val DEFAULT_VOICE_ID = "eponine"
+    const val DEFAULT_MALE_VOICE_ID = "marius"
 
-    // Kyutai's 8 official Pocket TTS English voices (F53b; genders verified against actual reference clips)
+    // Acoustically verified Kyutai Pocket TTS English pack voices (T95 / G42 / Build 41 audit):
+    // Measured F0 via sherpa-onnx 2.0.3 host audit:
+    // - Female: eponine (153-160 Hz, cleanest 5/5), fantine (193-214 Hz), azelma (189-212 Hz, runaway on short "Yes."), cosette (194-209 Hz, CC BY-NC 4.0)
+    // - Male:   javert (109-113 Hz), marius (77-87 Hz), alba (131.7 Hz ref / 94.5-114.3 Hz synth, clipped onset), jean (92-100 Hz, CC BY-NC 4.0 + quiet)
     val presets: List<PocketVoicePreset> = listOf(
-        PocketVoicePreset("alba", "Alba", "Male · Casual & Clear", "male"),
-        PocketVoicePreset("marius", "Marius", "Male · Warm & Natural", "male"),
-        PocketVoicePreset("javert", "Javert", "Male · Deep & Crisp", "male"),
-        PocketVoicePreset("jean", "Jean", "Male · Conversational", "male"),
-        PocketVoicePreset("fantine", "Fantine", "Female · Gentle", "female"),
-        PocketVoicePreset("cosette", "Cosette", "Female · Expressive", "female"),
-        PocketVoicePreset("eponine", "Eponine", "Female · Bright", "female"),
-        PocketVoicePreset("azelma", "Azelma", "Female · Calm", "female")
+        PocketVoicePreset("eponine", "Eponine", "Female · Clear & Smooth", "female", "VCTK (p262)", "CC BY 4.0"),
+        PocketVoicePreset("fantine", "Fantine", "Female · Bright & Gentle", "female", "VCTK (p244)", "CC BY 4.0"),
+        PocketVoicePreset("javert", "Javert", "Male · Crisp & Clear", "male", "VCTK (p259)", "CC BY 4.0"),
+        PocketVoicePreset("marius", "Marius", "Male · Warm & Deep", "male", "VCTK (p254)", "CC BY 4.0"),
+        PocketVoicePreset("alba", "Alba", "Male · Casual", "male", "Alba MacKenna", "CC BY 4.0"),
+        PocketVoicePreset("azelma", "Azelma", "Female · Calm", "female", "VCTK (p303)", "CC BY 4.0"),
+        PocketVoicePreset("cosette", "Cosette", "Female · Expressive", "female", "Expresso (ex04)", "CC BY-NC 4.0"),
+        PocketVoicePreset("jean", "Jean", "Male · Conversational", "male", "EARS (p010)", "CC BY-NC 4.0")
     )
 
-    private val allowedIds: Set<String> = presets.map { it.voiceId }.toSet()
+    /**
+     * Curated CC BY 4.0 voices exposed in Caregiver Settings (2 Female + 2 Male).
+     * Excludes CC BY-NC 4.0 clips (`cosette`, `jean`), runaway-EOS `azelma`, and onset-clipped `alba`.
+     */
+    val pickerPresets: List<PocketVoicePreset> = listOf("eponine", "fantine", "javert", "marius")
+        .map { id -> presets.first { it.voiceId == id } }
+
+    private val allowedPickerIds: Set<String> = pickerPresets.map { it.voiceId }.toSet()
 
     fun sanitizeVoiceId(voiceId: String?): String {
         val normalized = voiceId?.trim()?.lowercase()
-        return if (normalized != null && normalized in allowedIds) normalized else DEFAULT_VOICE_ID
+        return if (normalized != null && normalized in allowedPickerIds) normalized else DEFAULT_VOICE_ID
     }
 
     fun labelFor(voiceId: String): String {
         val safe = sanitizeVoiceId(voiceId)
-        return presets.firstOrNull { it.voiceId == safe }?.label ?: "Alba"
+        return pickerPresets.firstOrNull { it.voiceId == safe }?.label ?: "Eponine"
     }
+
+    fun genderFor(voiceId: String): String {
+        val safe = sanitizeVoiceId(voiceId)
+        return pickerPresets.firstOrNull { it.voiceId == safe }?.gender ?: "female"
+    }
+
+    fun defaultVoiceForGender(gender: String): String =
+        if (gender.equals("male", ignoreCase = true)) DEFAULT_MALE_VOICE_ID else DEFAULT_VOICE_ID
 }
 
 interface SpeechEngine {

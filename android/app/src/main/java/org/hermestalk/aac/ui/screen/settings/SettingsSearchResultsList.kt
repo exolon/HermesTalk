@@ -65,6 +65,7 @@ internal fun SettingsSearchResultsList(
     isExploreMode: Boolean,
     isPrivateMode: Boolean = false,
     activeBoardName: String = "",
+    savedRoutinesCount: Int = 0,
     activeStarterId: String,
     lastAppliedSymbolPackId: String?,
     supertonicPackState: VoicePackUiState,
@@ -89,6 +90,7 @@ internal fun SettingsSearchResultsList(
     onOpenFindWord: () -> Unit,
     onOpenQuickAddWord: () -> Unit,
     onOpenBoardsManager: () -> Unit = {},
+    onSaveCurrentBoardAsRoutine: (String) -> Unit = {},
     onEnterEditMode: () -> Unit,
     onExploreModeChange: (Boolean) -> Unit,
     onSwitchStarterBoardset: (starterId: String, autoApplyPackId: String?) -> Unit,
@@ -207,6 +209,13 @@ internal fun SettingsSearchResultsList(
                     onOpenBoardsManager = onOpenBoardsManager,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
+                )
+                SettingCardId.SAVE_CUSTOM_ROUTINE -> SaveCustomRoutineSettingsCard(
+                    savedRoutinesCount = savedRoutinesCount,
+                    isBusy = isBackupBusy,
+                    onSaveCurrentBoardAsRoutine = onSaveCurrentBoardAsRoutine,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = onOpenBoardsManager
                 )
                 SettingCardId.SYMBOL_LIBRARIES -> ActionSettingsCard(
                     title = stringResource(R.string.symbols_nav_title),

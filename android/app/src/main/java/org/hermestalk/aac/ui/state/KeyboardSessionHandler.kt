@@ -62,25 +62,38 @@ internal class KeyboardSessionHandler(
         )
     }
 
-    fun toggleKeyboardLanguage() = uiState.update { state ->
-        val nextLang = state.keyboardLanguage.toggled()
-        val nextSuggestions = computeSuggestions(state.keyboardDraft.draftWord, state.settings.keyboardMode, nextLang)
-        state.copy(
-            keyboardLanguage = nextLang,
-            keyboardDraft = state.keyboardDraft.copy(isTonosArmed = false),
-            keyboardSuggestions = nextSuggestions,
-            lastLearningLetter = null
-        )
+    fun toggleKeyboardLanguage() {
+        var nextLang = KeyboardLanguage.GREEK
+        uiState.update { state ->
+            nextLang = state.keyboardLanguage.toggled()
+            val nextSuggestions = computeSuggestions(state.keyboardDraft.draftWord, state.settings.keyboardMode, nextLang)
+            state.copy(
+                keyboardLanguage = nextLang,
+                keyboardDraft = state.keyboardDraft.copy(isTonosArmed = false),
+                keyboardSuggestions = nextSuggestions,
+                lastLearningLetter = null
+            )
+        }
+        ttsSpeaker.warmUpLanguageEngine(if (nextLang == KeyboardLanguage.ENGLISH) "en" else "el")
     }
 
-    fun setKeyboardLanguage(language: KeyboardLanguage) = uiState.update { state ->
-        if (state.keyboardLanguage == language) state
-        else state.copy(
-            keyboardLanguage = language,
-            keyboardDraft = state.keyboardDraft.copy(isTonosArmed = false),
-            keyboardSuggestions = computeSuggestions(state.keyboardDraft.draftWord, state.settings.keyboardMode, language),
-            lastLearningLetter = null
-        )
+    fun setKeyboardLanguage(language: KeyboardLanguage) {
+        var changed = false
+        uiState.update { state ->
+            if (state.keyboardLanguage == language) state
+            else {
+                changed = true
+                state.copy(
+                    keyboardLanguage = language,
+                    keyboardDraft = state.keyboardDraft.copy(isTonosArmed = false),
+                    keyboardSuggestions = computeSuggestions(state.keyboardDraft.draftWord, state.settings.keyboardMode, language),
+                    lastLearningLetter = null
+                )
+            }
+        }
+        if (changed) {
+            ttsSpeaker.warmUpLanguageEngine(if (language == KeyboardLanguage.ENGLISH) "en" else "el")
+        }
     }
 
     fun onKeyboardKeyPressed(key: KeyboardKey) {

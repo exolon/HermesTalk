@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Download
@@ -38,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -59,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.R
+import org.hermestalk.aac.board.RoutineSwitcherPolicy
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
@@ -90,8 +93,11 @@ fun BoardsVocabularyTab(
     settings: CaregiverRuntimeSettings,
     activeBoardName: String,
     symbolPacks: SymbolPacksSnapshot,
+    savedRoutinesCount: Int = 0,
+    isBackupBusy: Boolean = false,
     onOpenBoardsManager: () -> Unit,
     onOpenSymbolLibraries: () -> Unit,
+    onSaveCurrentBoardAsRoutine: (String) -> Unit = {},
     onKeyguardFixedGeometryChange: (Boolean) -> Unit,
     onLabelPositionChange: (LabelPosition) -> Unit,
     onPagingModeChange: (PagingMode) -> Unit,
@@ -114,6 +120,7 @@ fun BoardsVocabularyTab(
         SymbolPackCatalog.ALL_PACKS.count { symbolPacks.isInstalled(it.packId) }
     }
     val expandAdvancedByDefault = CaregiverLockPolicy.isAdvancedExpandedByDefault(settings.caregiverPreset)
+    var showSaveRoutineDialog by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         // 1. Boards & Symbols Card
@@ -127,6 +134,18 @@ fun BoardsVocabularyTab(
                 hintSubtitle = stringResource(R.string.boards_nav_hint),
                 icon = Icons.Rounded.Dashboard,
                 onClick = onOpenBoardsManager
+            )
+            SettingsRowDivider()
+            SettingsNavRow(
+                title = stringResource(R.string.routine_save_current_title),
+                valueSubtitle = if (savedRoutinesCount > 0) {
+                    stringResource(R.string.routine_saved_count, savedRoutinesCount)
+                } else {
+                    null
+                },
+                hintSubtitle = stringResource(R.string.routine_save_card_desc),
+                icon = Icons.Rounded.BookmarkAdd,
+                onClick = { if (!isBackupBusy) showSaveRoutineDialog = true }
             )
             if (showSymbolLibraries) {
                 SettingsRowDivider()
@@ -242,6 +261,17 @@ fun BoardsVocabularyTab(
                 )
             }
         }
+    }
+
+    if (showSaveRoutineDialog) {
+        SaveCurrentBoardAsRoutineDialog(
+            isBusy = isBackupBusy,
+            onSave = { name ->
+                showSaveRoutineDialog = false
+                onSaveCurrentBoardAsRoutine(name)
+            },
+            onDismiss = { showSaveRoutineDialog = false }
+        )
     }
 }
 
@@ -365,6 +395,101 @@ internal fun RoutineSwitcherSettingsCard(
             Text(stringResource(R.string.routine_switcher_open_button))
         }
     }
+}
+
+@Composable
+internal fun SaveCustomRoutineSettingsCard(
+    savedRoutinesCount: Int,
+    isBusy: Boolean,
+    onSaveCurrentBoardAsRoutine: (String) -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    var showDialog by remember { mutableStateOf(false) }
+    val desc = if (savedRoutinesCount > 0) {
+        "${stringResource(R.string.routine_save_card_desc)} (${stringResource(R.string.routine_saved_count, savedRoutinesCount)})"
+    } else {
+        stringResource(R.string.routine_save_card_desc)
+    }
+    ActionSettingsCard(
+        title = stringResource(R.string.routine_save_current_title),
+        subtitle = desc,
+        tabBadgeRes = tabBadgeRes,
+        onJumpToTab = onJumpToTab
+    ) { buttonModifier ->
+        FilledTonalButton(
+            onClick = { showDialog = true },
+            enabled = !isBusy,
+            modifier = buttonModifier
+        ) {
+            Icon(Icons.Rounded.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.routine_save_current_button),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+
+    if (showDialog) {
+        SaveCurrentBoardAsRoutineDialog(
+            isBusy = isBusy,
+            onSave = { name ->
+                showDialog = false
+                onSaveCurrentBoardAsRoutine(name)
+            },
+            onDismiss = { showDialog = false }
+        )
+    }
+}
+
+@Composable
+internal fun SaveCurrentBoardAsRoutineDialog(
+    isBusy: Boolean,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var routineName by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.routine_save_current_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.routine_save_card_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = routineName,
+                    onValueChange = { routineName = it },
+                    placeholder = { Text(stringResource(R.string.routine_save_name_placeholder)) },
+                    singleLine = true,
+                    enabled = !isBusy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val trimmed = RoutineSwitcherPolicy.normalizeRoutineName(routineName)
+                    if (trimmed.isNotEmpty()) {
+                        onSave(trimmed)
+                    }
+                },
+                enabled = !isBusy && routineName.isNotBlank()
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
 }
 
 @Composable
@@ -492,6 +617,11 @@ internal fun CaregiverAutoRelockSettingsCard(
             text = stringResource(R.string.lock_auto_relock_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = stringResource(R.string.lock_auto_relock_screen_on_note),
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.primary
         )
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             val options = listOf(

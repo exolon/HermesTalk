@@ -119,7 +119,7 @@ internal class MainActivityScreenBindings(
     val onTakePhotoForAddDialog: () -> Unit = { onLaunchCamera(PhotoCaptureDestination.ADD_NEW_TILE) }
     val onPickGalleryPhotoForAddDialog: () -> Unit = { onLaunchGallery(PhotoCaptureDestination.ADD_NEW_TILE) }
     val onClearPictureForAddDialog: () -> Unit = viewModel::clearPendingSymbolForAddDialog
-    val onCreateTileAtOpenSlot: (String, String?, String?, Boolean, Boolean, String?, String?) -> Unit = viewModel::createTileAtOpenSlot
+    val onCreateTileAtOpenSlot: (String, String?, String?, Boolean, Boolean, String?, String?, TileActionType?, String?, Int?) -> Unit = viewModel::createTileAtOpenSlot
     val onDismissAddTileDialog: () -> Unit = viewModel::dismissAddTileDialog
     val onConfirmImportBackup: () -> Unit = viewModel::confirmPendingImport
     val onDismissImportPreview: () -> Unit = viewModel::dismissImportPreview
