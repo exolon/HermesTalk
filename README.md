@@ -53,3 +53,13 @@ npm run build    # production build to dist/
 The web editor makes no external requests by default. Only when a user explicitly submits a symbol search does it query `arasaac.org`, download the chosen pictogram, and embed it locally into the exported `.obz` archive.
 
 - **ARASAAC:** Pictograms author: Sergio Palao. Origin: ARASAAC (https://www.arasaac.org). License: CC BY-NC-SA 4.0. Owner: Government of Aragón (Spain).
+
+### Web Editor Multi-Format AAC Import
+
+Client-side conversion of third-party AAC board files runs 100% locally in the browser and is lazy-loaded only when importing non-OBF/OBZ files:
+
+- **Tested on real English exports (Greek UTF-8 verified via synthetic fixtures):** Grid 3 (`.gridset`), TD Snap (`.sps`), and TouchChat (`.ce`).
+- **Experimental (not yet tested on a real export):** TD Snap (`.spb`).
+- Proprietary symbols (Widgit, PCS, SymbolStix, Grid 3) are never bundled or fetched; embedded custom photos are preserved and stay intact when refilling blank tiles in HermesTalk Android (`Boards & Symbols → Offline Symbol Libraries → Apply to Board`).
+- **`@willwade/aac-processors`:** licensed under the **MIT License** (https://github.com/willwade/aac-processors).
+- **`sql.js`:** licensed under the **MIT License** (used locally in browser via self-hosted WASM for SQLite-based `.sps`/`.spb`/`.ce` files).

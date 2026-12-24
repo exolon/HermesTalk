@@ -42,6 +42,10 @@ import {
   type ContextMenuEntry,
   type ContextMenuState,
 } from './components/ContextMenu';
+import {
+  ConversionReportModal,
+  type ConversionJumpTarget,
+} from './components/ConversionReportModal';
 import { FileInfoModal } from './components/FileInfoModal';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { GridCanvas } from './components/GridCanvas';
@@ -54,6 +58,16 @@ import { Sidebar, type SidebarBoardDropData } from './components/Sidebar';
 import type { CellDragData } from './components/TileCell';
 import { TopBar } from './components/TopBar';
 import { WelcomeCanvas } from './components/WelcomeCanvas';
+import {
+  formatConversionReportJson,
+  formatConversionReportText,
+} from './converters/converterHelpers';
+import {
+  BOARD_FILE_PICKER_ACCEPT,
+  detectBoardFileRoute,
+  isAcceptedBoardFileName,
+  type ConversionReport,
+} from './converters/formatRouter';
 import { detectInitialLocale, getUiStrings, type UiLocale } from './i18n';
 import { useBlobUrls } from './media/blobUrls';
 import { extractImageFileFromClipboard, type EncodedTilePhoto } from './media/imagePipeline';
@@ -173,6 +187,9 @@ export function App() {
   const [fileInfoOpen, setFileInfoOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
+  const [conversionReport, setConversionReport] = useState<ConversionReport | null>(null);
+  const [conversionReportOpen, setConversionReportOpen] = useState(false);
+  const [conversionBannerDismissed, setConversionBannerDismissed] = useState(false);
   const [flashingCell, setFlashingCell] = useState<{
     boardId: string;
     row: number;
@@ -483,6 +500,9 @@ export function App() {
           setLastSavedDoc(null);
           setNoticeMessage(null);
           setErrorMessage(null);
+          setConversionReport(null);
+          setConversionReportOpen(false);
+          setConversionBannerDismissed(false);
           dispatch({ type: 'CLOSE_DOCUMENT' });
           window.location.hash = '#/';
         });
@@ -509,10 +529,65 @@ export function App() {
     async (file: File) => {
       setErrorMessage(null);
       setNoticeMessage(null);
+      const route = detectBoardFileRoute(file.name);
+
+      if (route.route === 'unsupported-encrypted-gridset') {
+        setErrorMessage(strings.errorEncryptedGridset);
+        return;
+      }
+
+      if (route.route === 'convert') {
+        setNoticeMessage(strings.statusConverting(file.name));
+        try {
+          const buffer = await file.arrayBuffer();
+          const { convertExternalAacFile } = await import('./converters/aacConverter');
+          const { doc, report } = await convertExternalAacFile(
+            new Uint8Array(buffer),
+            file.name,
+          );
+          setNoticeMessage(null);
+          setConversionReport(report);
+          setConversionReportOpen(true);
+          setConversionBannerDismissed(false);
+          dispatch({ type: 'LOAD_DOCUMENT', doc, dirty: true });
+          window.location.hash = '#/edit';
+          setLiveStatus(
+            strings.statusConverted(
+              file.name,
+              report.stats.boardsImported,
+              report.stats.tilesImported,
+            ),
+          );
+        } catch (err) {
+          setNoticeMessage(null);
+          if (err instanceof ObzSecurityError) {
+            switch (err.reason) {
+              case 'ZIP_SLIP':
+                setErrorMessage(strings.errorZipSlip);
+                break;
+              case 'TOO_LARGE':
+                setErrorMessage(strings.errorTooLarge);
+                break;
+              case 'TOO_MANY_ENTRIES':
+                setErrorMessage(strings.errorTooManyEntries);
+                break;
+              default:
+                setErrorMessage(strings.errorConvertFailed);
+            }
+          } else {
+            setErrorMessage(strings.errorConvertFailed);
+          }
+        }
+        return;
+      }
+
       try {
         const buffer = await file.arrayBuffer();
         const parsed = decodeObzOrObf(new Uint8Array(buffer), file.name);
         const info = inspectObzDocument(parsed);
+        setConversionReport(null);
+        setConversionReportOpen(false);
+        setConversionBannerDismissed(false);
         dispatch({ type: 'LOAD_DOCUMENT', doc: parsed, dirty: false });
         window.location.hash = '#/edit';
         setLiveStatus(strings.statusLoaded(file.name, info.boardCount, info.tileCount));
@@ -539,6 +614,43 @@ export function App() {
     [strings],
   );
 
+  const handleJumpToConvertedTile = useCallback(
+    (target: ConversionJumpTarget) => {
+      if (!state.doc || !state.doc.boardsById[target.boardId]) return;
+      setConversionReportOpen(false);
+      expandAncestorsForBoard(target.boardId);
+      dispatch({ type: 'SELECT_BOARD', boardId: target.boardId });
+      dispatch({ type: 'SELECT_PAGE', pageIndex: target.pageIndex });
+      if (target.buttonId !== null) {
+        dispatch({
+          type: 'SELECT_CELL',
+          cell: { boardId: target.boardId, row: target.row, col: target.col },
+        });
+        setFlashingCell({ boardId: target.boardId, row: target.row, col: target.col });
+      } else {
+        dispatch({ type: 'SELECT_CELL', cell: null });
+      }
+    },
+    [state.doc, expandAncestorsForBoard],
+  );
+
+  const handleDownloadReportText = useCallback(
+    (report: ConversionReport) => {
+      const content = formatConversionReportText(report, locale);
+      const bytes = new TextEncoder().encode(content);
+      const baseName = report.sourceFileName.replace(/\.[^.]+$/, '') || 'conversion-report';
+      triggerBlobDownload(bytes, 'text/plain;charset=utf-8', `${baseName}-report.txt`);
+    },
+    [locale],
+  );
+
+  const handleDownloadReportJson = useCallback((report: ConversionReport) => {
+    const content = formatConversionReportJson(report);
+    const bytes = new TextEncoder().encode(content);
+    const baseName = report.sourceFileName.replace(/\.[^.]+$/, '') || 'conversion-report';
+    triggerBlobDownload(bytes, 'application/json;charset=utf-8', `${baseName}-report.json`);
+  }, []);
+
   const handleOpenFile = useCallback(
     (file: File) => {
       runWithDirtyGuard(() => {
@@ -552,6 +664,9 @@ export function App() {
     const newDoc = createNewBoardset(options);
     setNoticeMessage(null);
     setErrorMessage(null);
+    setConversionReport(null);
+    setConversionReportOpen(false);
+    setConversionBannerDismissed(false);
     dispatch({ type: 'LOAD_DOCUMENT', doc: newDoc, dirty: true });
     window.location.hash = '#/edit';
   }, []);
@@ -998,7 +1113,7 @@ export function App() {
   const handleWindowDrop = (event: React.DragEvent) => {
     setWindowFileDrag(false);
     const files = Array.from(event.dataTransfer.files);
-    const boardFile = files.find((f) => /\.(obz|obf|zip)$/i.test(f.name));
+    const boardFile = files.find((f) => isAcceptedBoardFileName(f.name));
     if (boardFile) {
       event.preventDefault();
       handleOpenFile(boardFile);
@@ -1093,7 +1208,7 @@ export function App() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".obz,.obf,.zip,application/zip,application/json"
+        accept={BOARD_FILE_PICKER_ACCEPT}
         tabIndex={-1}
         aria-hidden="true"
         style={{ display: 'none' }}
@@ -1193,6 +1308,8 @@ export function App() {
               onNewBoardClick={() => runWithDirtyGuard(() => setNewBoardOpen(true))}
               onCloseBoardClick={handleCloseBoard}
               onOpenFileInfo={() => setFileInfoOpen(true)}
+              hasConversionReport={conversionReport !== null}
+              onOpenConversionReport={() => setConversionReportOpen(true)}
             />
 
             <GridCanvas
@@ -1284,6 +1401,35 @@ export function App() {
         </div>
       )}
 
+      {!conversionReportOpen &&
+        conversionReport &&
+        conversionReport.stats.missingSymbolsFlagged > 0 &&
+        !conversionBannerDismissed &&
+        !noticeMessage && (
+          <div className="notice-toast conversion-post-banner" role="status">
+            <Info size={16} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--accent)' }} />
+            <span>
+              {strings.conversionPostImportBanner(conversionReport.stats.missingSymbolsFlagged)}
+            </span>
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{ flexShrink: 0 }}
+              onClick={() => setConversionReportOpen(true)}
+            >
+              {strings.conversionReportBtn}
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={strings.closeBtn}
+              onClick={() => setConversionBannerDismissed(true)}
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
       {noticeMessage && (
         <div className="notice-toast" role="status">
           <Info size={16} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--accent)' }} />
@@ -1329,6 +1475,16 @@ export function App() {
         doc={state.doc}
         strings={strings}
         onClose={() => setFileInfoOpen(false)}
+      />
+
+      <ConversionReportModal
+        open={conversionReportOpen}
+        report={conversionReport}
+        strings={strings}
+        onClose={() => setConversionReportOpen(false)}
+        onJumpToTile={handleJumpToConvertedTile}
+        onDownloadText={handleDownloadReportText}
+        onDownloadJson={handleDownloadReportJson}
       />
 
       <GlobalSearchModal

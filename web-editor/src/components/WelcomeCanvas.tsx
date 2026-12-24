@@ -58,6 +58,8 @@ export function WelcomeCanvas({
           </button>
         </div>
 
+        <p className="welcome-formats-hint">{strings.welcomeFormatsHint}</p>
+
         {draft && (
           <div className="welcome-draft">
             <div className="welcome-draft-meta">
