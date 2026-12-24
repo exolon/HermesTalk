@@ -1,21 +1,100 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  pointerWithin,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
 import {
   AlertCircle,
-  Download,
-  FileArchive,
+  ClipboardPaste,
+  Copy,
+  Eye,
+  EyeOff,
+  FolderInput,
   FolderOpen,
-  ShieldCheck,
-  Upload,
+  FolderPlus,
+  ImagePlus,
+  Info,
+  Pencil,
+  Plus,
+  PlusSquare,
+  Trash2,
+  X,
 } from 'lucide-react';
+import { isButtonHidden } from './codec/hiddenState';
 import {
   decodeObzOrObf,
   encodeObz,
   encodeSingleObf,
   inspectObzDocument,
 } from './codec/obzCodec';
-import type { ObzDocument } from './codec/types';
+import type { ObfButton } from './codec/types';
 import { ObzSecurityError } from './codec/zipGuard';
+import { ConfirmModal, type ConfirmDialogRequest } from './components/ConfirmModal';
+import {
+  ContextMenu,
+  type ContextMenuEntry,
+  type ContextMenuState,
+} from './components/ContextMenu';
+import { FileInfoModal } from './components/FileInfoModal';
+import { GridCanvas } from './components/GridCanvas';
+import { ImageCropModal } from './components/ImageCropModal';
+import { Inspector } from './components/Inspector';
+import { NarrowScreenModal } from './components/NarrowScreenModal';
+import { NewBoardModal } from './components/NewBoardModal';
+import { Sidebar, type SidebarBoardDropData } from './components/Sidebar';
+import type { CellDragData } from './components/TileCell';
+import { TopBar } from './components/TopBar';
+import { WelcomeCanvas } from './components/WelcomeCanvas';
 import { detectInitialLocale, getUiStrings, type UiLocale } from './i18n';
+import { useBlobUrls } from './media/blobUrls';
+import { extractImageFileFromClipboard, type EncodedTilePhoto } from './media/imagePipeline';
+import { findFirstOpenSlot } from './state/docOps';
+import {
+  copyTileFromBoard,
+  resolveFolderPlacementBoardId,
+  type TileClipboardPayload,
+} from './state/folderAndClipOps';
+import {
+  buildFolderTree,
+  flattenBoardsForMoveMenu,
+  getAncestorIds,
+} from './state/folderTree';
+import {
+  countClippedOccupiedCells,
+  createNewBoardset,
+  findFirstOpenSlotPreferringPage,
+  findReferencingTileCount,
+  normalizeGridMatrix,
+  type NewBoardsetOptions,
+} from './state/gridOps';
+import {
+  INITIAL_WORKSPACE_STATE,
+  touchBoardsetRevisionForExport,
+  workspaceReducer,
+} from './state/workspaceReducer';
+import {
+  clearDraft,
+  loadDraft,
+  saveDraft,
+  type DraftSummary,
+} from './storage/draftStore';
+import {
+  applyColorSchemeToMeta,
+  readStoredColorScheme,
+  toggleColorScheme,
+  type StoredColorScheme,
+} from './theme/colorScheme';
+import { resolveTileVisualColors } from './theme/fitzgerald';
+
+const NARROW_DISMISSED_KEY = 'hermestalk_narrow_dismissed';
+const NARROW_MEDIA_QUERY = '(max-width: 820px)';
 
 function ensureHashRoute(): string {
   if (typeof window === 'undefined') return '#/';
@@ -24,6 +103,19 @@ function ensureHashRoute(): string {
     return '#/';
   }
   return window.location.hash;
+}
+
+function isNarrowDismissed(): boolean {
+  try {
+    return window.sessionStorage.getItem(NARROW_DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function shouldShowNarrowPrompt(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia(NARROW_MEDIA_QUERY).matches && !isNarrowDismissed();
 }
 
 function triggerBlobDownload(bytes: Uint8Array, mimeType: string, fileName: string): void {
@@ -40,53 +132,326 @@ function triggerBlobDownload(bytes: Uint8Array, mimeType: string, fileName: stri
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function makeExportFileName(sourceFileName: string, ext: '.obz' | '.obf'): string {
-  const stripped = sourceFileName.replace(/\.(obz|obf)$/i, '').trim() || 'hermestalk-board';
-  return `${stripped}-roundtrip${ext}`;
+function makeExportFileName(rawName: string, ext: '.obz' | '.obf'): string {
+  const cleaned =
+    rawName
+      .replace(/\.(obz|obf|zip)$/i, '')
+      .trim()
+      .replace(/\s+/g, '-') || 'hermestalk-board';
+  return `${cleaned}${ext}`;
 }
 
 export function App() {
   const [locale, setLocale] = useState<UiLocale>(detectInitialLocale);
-  const [, setHashRoute] = useState<string>(ensureHashRoute);
-  const [doc, setDoc] = useState<ObzDocument | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
+  const [storedScheme, setStoredScheme] = useState<StoredColorScheme>(readStoredColorScheme);
+  const [state, dispatch] = useReducer(workspaceReducer, INITIAL_WORKSPACE_STATE);
+  const [draftChecked, setDraftChecked] = useState(false);
+  const [draftSummary, setDraftSummary] = useState<DraftSummary | null>(null);
+  const [lastSavedDoc, setLastSavedDoc] = useState<typeof state.doc>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string>('');
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const fileInputId = useId();
-  const strings = useMemo(() => getUiStrings(locale), [locale]);
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
+  const [liveStatus, setLiveStatus] = useState('');
+  const [windowFileDrag, setWindowFileDrag] = useState(false);
+  const [draggingButton, setDraggingButton] = useState<ObfButton | null>(null);
+  const [narrowModalOpen, setNarrowModalOpen] = useState<boolean>(shouldShowNarrowPrompt);
 
+  // Context menu, tile clipboard & external inline-rename triggers
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const [tileClipboard, setTileClipboard] = useState<TileClipboardPayload | null>(null);
+  const [inlineEditTarget, setInlineEditTarget] = useState<{
+    boardId: string;
+    buttonId: string;
+  } | null>(null);
+  const [sidebarRenameBoardId, setSidebarRenameBoardId] = useState<string | null>(null);
+  const [collapsedFolderIds, setCollapsedFolderIds] = useState<Set<string>>(() => new Set());
+
+  // Modals
+  const [newBoardOpen, setNewBoardOpen] = useState(false);
+  const [fileInfoOpen, setFileInfoOpen] = useState(false);
+  const [confirmRequest, setConfirmRequest] = useState<ConfirmDialogRequest | null>(null);
+  const [cropRequest, setCropRequest] = useState<{
+    boardId: string;
+    buttonId: string;
+    file: Blob;
+  } | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const ctxImgInputRef = useRef<HTMLInputElement | null>(null);
+  const ctxImgTargetRef = useRef<{ boardId: string; buttonId: string } | null>(null);
+
+  const strings = useMemo(() => getUiStrings(locale), [locale]);
+  const blobUrls = useBlobUrls(state.doc?.binaryEntries);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor),
+  );
+
+  // Reactive < 820px listener (works live on resize & DevTools emulation)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia(NARROW_MEDIA_QUERY);
+    const onChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        if (!isNarrowDismissed()) setNarrowModalOpen(true);
+      } else {
+        setNarrowModalOpen(false);
+      }
+    };
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+
+  // Language persistence & <html lang>
   useEffect(() => {
     document.documentElement.lang = locale;
     try {
       window.localStorage.setItem('hermestalk_editor_locale', locale);
     } catch {
-      // Ignore restricted storage
+      // Ignore storage restriction
     }
   }, [locale]);
 
+  // Color scheme sync across tabs
   useEffect(() => {
-    const onHashChange = () => setHashRoute(ensureHashRoute());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    applyColorSchemeToMeta(storedScheme);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'hermestalk_color_scheme') {
+        const next = readStoredColorScheme();
+        setStoredScheme(next);
+        applyColorSchemeToMeta(next);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [storedScheme]);
+
+  // Hash routing normalization
+  useEffect(() => {
+    ensureHashRoute();
+    const onHash = () => ensureHashRoute();
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const summary = useMemo(() => (doc ? inspectObzDocument(doc) : null), [doc]);
+  // Auto-restore active draft directly into the 3-pane workbench on load / F5
+  useEffect(() => {
+    let active = true;
+    loadDraft()
+      .then((stored) => {
+        if (!active) return;
+        if (stored && stored.doc) {
+          const root = stored.doc.boardsById[stored.doc.rootBoardId];
+          setDraftSummary({
+            title: root?.name?.trim() || stored.doc.sourceFileName,
+            fileName: stored.doc.sourceFileName,
+            boardCount: Object.keys(stored.doc.boardsById).length,
+            savedAt: stored.savedAt,
+          });
+          setLastSavedDoc(stored.doc);
+          dispatch({
+            type: 'LOAD_DOCUMENT',
+            doc: stored.doc,
+            activeBoardId: stored.activeBoardId,
+            dirty: stored.dirty,
+          });
+          window.location.hash = '#/edit';
+        }
+        setDraftChecked(true);
+      })
+      .catch(() => {
+        if (active) setDraftChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const handleFile = useCallback(
+  // Debounced IndexedDB autosave (~800ms)
+  useEffect(() => {
+    if (!state.doc) return;
+    const docSnapshot = state.doc;
+    const boardIdSnapshot = state.activeBoardId;
+    const dirtySnapshot = state.dirty;
+
+    const timer = window.setTimeout(() => {
+      saveDraft(docSnapshot, boardIdSnapshot, dirtySnapshot)
+        .then((savedAt) => {
+          setLastSavedDoc(docSnapshot);
+          const root = docSnapshot.boardsById[docSnapshot.rootBoardId];
+          setDraftSummary({
+            title: root?.name?.trim() || docSnapshot.sourceFileName,
+            fileName: docSnapshot.sourceFileName,
+            boardCount: Object.keys(docSnapshot.boardsById).length,
+            savedAt,
+          });
+        })
+        .catch(() => {
+          // Ignore storage write failure
+        });
+    }, 800);
+
+    return () => window.clearTimeout(timer);
+  }, [state.doc, state.activeBoardId, state.dirty]);
+
+  // Auto-dismiss quiet info toast after 7 seconds
+  useEffect(() => {
+    if (!noticeMessage) return;
+    const timer = window.setTimeout(() => setNoticeMessage(null), 7000);
+    return () => window.clearTimeout(timer);
+  }, [noticeMessage]);
+
+  const folderTree = useMemo(
+    () => (state.doc ? buildFolderTree(state.doc, locale) : null),
+    [state.doc, locale],
+  );
+
+  const expandFolderId = useCallback((boardId: string) => {
+    setCollapsedFolderIds((prev) => {
+      if (!prev.has(boardId)) return prev;
+      const next = new Set(prev);
+      next.delete(boardId);
+      return next;
+    });
+  }, []);
+
+  const toggleCollapseFolderId = useCallback((boardId: string) => {
+    setCollapsedFolderIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(boardId)) {
+        next.delete(boardId);
+      } else {
+        next.add(boardId);
+      }
+      return next;
+    });
+  }, []);
+
+  const expandAncestorsForBoard = useCallback(
+    (boardId: string, includeSelf: boolean = false) => {
+      if (!folderTree) return;
+      const ancestors = getAncestorIds(folderTree, boardId);
+      if (includeSelf) ancestors.push(boardId);
+      if (ancestors.length === 0) return;
+      setCollapsedFolderIds((prev) => {
+        if (!ancestors.some((id) => prev.has(id))) return prev;
+        const next = new Set(prev);
+        for (const id of ancestors) next.delete(id);
+        return next;
+      });
+    },
+    [folderTree],
+  );
+
+  const handleSelectBoard = useCallback(
+    (boardId: string) => {
+      expandAncestorsForBoard(boardId);
+      dispatch({ type: 'SELECT_BOARD', boardId });
+    },
+    [expandAncestorsForBoard],
+  );
+
+  const activeBoard =
+    state.doc && state.activeBoardId
+      ? state.doc.boardsById[state.activeBoardId] ?? state.doc.boardsById[state.doc.rootBoardId] ?? null
+      : null;
+
+  const selectedBoard =
+    state.doc && state.selectedCell
+      ? state.doc.boardsById[state.selectedCell.boardId] ?? null
+      : null;
+
+  const selectedButton = useMemo(() => {
+    if (!selectedBoard || !state.selectedCell) return null;
+    const { order } = normalizeGridMatrix(selectedBoard);
+    const btnId = order[state.selectedCell.row]?.[state.selectedCell.col] ?? null;
+    if (!btnId) return null;
+    return (selectedBoard.buttons ?? []).find((b) => b.id === btnId) ?? null;
+  }, [selectedBoard, state.selectedCell]);
+
+  // Export actions
+  const handleExportObz = useCallback(() => {
+    if (!state.doc) return;
+    const exportDoc = state.dirty ? touchBoardsetRevisionForExport(state.doc) : state.doc;
+    const bytes = encodeObz(exportDoc);
+    const rootName = exportDoc.boardsById[exportDoc.rootBoardId]?.name || exportDoc.sourceFileName;
+    const fileName = makeExportFileName(rootName, '.obz');
+    triggerBlobDownload(bytes, 'application/zip', fileName);
+    dispatch({ type: 'MARK_CLEAN' });
+    setLiveStatus(strings.statusExported(fileName));
+  }, [state.doc, state.dirty, strings]);
+
+  const handleExportObf = useCallback(() => {
+    if (!activeBoard) return;
+    const bytes = encodeSingleObf(activeBoard);
+    const fileName = makeExportFileName(activeBoard.name || activeBoard.id, '.obf');
+    triggerBlobDownload(bytes, 'application/json', fileName);
+    setLiveStatus(strings.statusExported(fileName));
+  }, [activeBoard, strings]);
+
+  const runWithDirtyGuard = useCallback(
+    (proceed: () => void) => {
+      if (!state.doc || !state.dirty) {
+        proceed();
+        return;
+      }
+      setConfirmRequest({
+        title: strings.confirmDiscardTitle,
+        body: strings.confirmDiscardBody,
+        confirmLabel: strings.confirmDiscardAction,
+        cancelLabel: strings.cancelBtn,
+        secondaryLabel: strings.confirmExportFirst,
+        danger: true,
+        onSecondary: () => handleExportObz(),
+        onConfirm: proceed,
+      });
+    },
+    [state.doc, state.dirty, strings, handleExportObz],
+  );
+
+  const handleCloseBoard = useCallback(() => {
+    const performClose = () => {
+      void clearDraft()
+        .catch(() => undefined)
+        .finally(() => {
+          setDraftSummary(null);
+          setLastSavedDoc(null);
+          setNoticeMessage(null);
+          setErrorMessage(null);
+          dispatch({ type: 'CLOSE_DOCUMENT' });
+          window.location.hash = '#/';
+        });
+    };
+
+    if (!state.dirty) {
+      performClose();
+      return;
+    }
+
+    setConfirmRequest({
+      title: strings.confirmCloseTitle,
+      body: strings.confirmCloseBody,
+      confirmLabel: strings.confirmCloseAction,
+      cancelLabel: strings.cancelBtn,
+      secondaryLabel: strings.confirmExportFirst,
+      danger: true,
+      onSecondary: () => handleExportObz(),
+      onConfirm: performClose,
+    });
+  }, [state.dirty, strings, handleExportObz]);
+
+  const loadBoardFileNow = useCallback(
     async (file: File) => {
       setErrorMessage(null);
+      setNoticeMessage(null);
       try {
         const buffer = await file.arrayBuffer();
         const parsed = decodeObzOrObf(new Uint8Array(buffer), file.name);
-        const inspected = inspectObzDocument(parsed);
-        setDoc(parsed);
-        window.location.hash = '#/inspect';
-        setStatusMessage(
-          strings.statusLoaded(file.name, inspected.boardCount, inspected.tileCount),
-        );
+        const info = inspectObzDocument(parsed);
+        dispatch({ type: 'LOAD_DOCUMENT', doc: parsed, dirty: false });
+        window.location.hash = '#/edit';
+        setLiveStatus(strings.statusLoaded(file.name, info.boardCount, info.tileCount));
       } catch (err) {
-        setDoc(null);
         if (err instanceof ObzSecurityError) {
           switch (err.reason) {
             case 'ZIP_SLIP':
@@ -99,7 +464,7 @@ export function App() {
               setErrorMessage(strings.errorTooManyEntries);
               break;
             default:
-              setErrorMessage(`${strings.errorInvalid} (${err.message})`);
+              setErrorMessage(strings.errorInvalid);
           }
         } else {
           setErrorMessage(strings.errorInvalid);
@@ -109,284 +474,794 @@ export function App() {
     [strings],
   );
 
-  const onFileInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      void handleFile(file);
-    }
-    event.target.value = '';
-  };
+  const handleOpenFile = useCallback(
+    (file: File) => {
+      runWithDirtyGuard(() => {
+        void loadBoardFileNow(file);
+      });
+    },
+    [runWithDirtyGuard, loadBoardFileNow],
+  );
 
-  const onDrop = (event: React.DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    setIsDragging(false);
-    const file = event.dataTransfer.files?.[0];
-    if (file) {
-      void handleFile(file);
-    }
-  };
-
-  const handleReExportObz = () => {
-    if (!doc) return;
-    const outBytes = encodeObz(doc);
-    const fileName = makeExportFileName(doc.sourceFileName, '.obz');
-    triggerBlobDownload(outBytes, 'application/zip', fileName);
-    setStatusMessage(strings.statusExported(fileName));
-  };
-
-  const handleReExportObf = () => {
-    if (!doc) return;
-    const rootBoard = doc.boardsById[doc.rootBoardId];
-    if (!rootBoard) return;
-    const outBytes = encodeSingleObf(rootBoard);
-    const fileName = makeExportFileName(doc.sourceFileName, '.obf');
-    triggerBlobDownload(outBytes, 'application/json', fileName);
-    setStatusMessage(strings.statusExported(fileName));
-  };
-
-  const handleReset = () => {
-    setDoc(null);
+  const handleCreateNewBoardset = useCallback((options: NewBoardsetOptions) => {
+    const newDoc = createNewBoardset(options);
+    setNoticeMessage(null);
     setErrorMessage(null);
-    setStatusMessage('');
-    window.location.hash = '#/';
+    dispatch({ type: 'LOAD_DOCUMENT', doc: newDoc, dirty: true });
+    window.location.hash = '#/edit';
+  }, []);
+
+  const handleContinueDraft = useCallback(async () => {
+    try {
+      const stored = await loadDraft();
+      if (!stored) return;
+      setLastSavedDoc(stored.doc);
+      dispatch({
+        type: 'LOAD_DOCUMENT',
+        doc: stored.doc,
+        activeBoardId: stored.activeBoardId,
+        dirty: stored.dirty,
+      });
+      window.location.hash = '#/edit';
+    } catch {
+      // Ignore storage error
+    }
+  }, []);
+
+  const handleClearDraft = useCallback(async () => {
+    try {
+      await clearDraft();
+      setDraftSummary(null);
+    } catch {
+      // Ignore storage error
+    }
+  }, []);
+
+  // Auto-link folder creation from sidebar (+ Νέος φάκελος)
+  const handleCreateSidebarFolder = useCallback(
+    (name: string) => {
+      if (!state.doc) return;
+      const targetBoardId = resolveFolderPlacementBoardId(state.doc, state.activeBoardId);
+      const targetBoard = state.doc.boardsById[targetBoardId];
+      const preferredPage = targetBoardId === state.activeBoardId ? state.activePageIndex : 0;
+      const match = targetBoard
+        ? findFirstOpenSlotPreferringPage(targetBoard, preferredPage)
+        : null;
+
+      setErrorMessage(null);
+      // Auto-expand the parent folder (and its ancestors) when creating a nested folder
+      expandAncestorsForBoard(targetBoardId, true);
+      dispatch({
+        type: 'CREATE_AUTO_LINKED_FOLDER',
+        name,
+        navigateToNew: true,
+      });
+
+      if (!match) {
+        setNoticeMessage(strings.folderCreatedUnlinkedNotice);
+      } else if (match.pageIndex !== preferredPage) {
+        setNoticeMessage(strings.tilePlacedOnPageNotice(match.pageIndex + 1));
+      } else {
+        setNoticeMessage(null);
+      }
+    },
+    [state.doc, state.activeBoardId, state.activePageIndex, strings, expandAncestorsForBoard],
+  );
+
+  // Place linked folder tile for an existing unlinked folder
+  const handlePlaceFolderTile = useCallback(
+    (folderBoardId: string) => {
+      if (!state.doc) return;
+      const folderBoard = state.doc.boardsById[folderBoardId];
+      if (!folderBoard) return;
+      const candidateId =
+        state.activeBoardId === folderBoardId
+          ? state.doc.rootBoardId
+          : resolveFolderPlacementBoardId(state.doc, state.activeBoardId);
+      const targetBoard = state.doc.boardsById[candidateId];
+      if (!targetBoard) return;
+
+      const preferredPage = candidateId === state.activeBoardId ? state.activePageIndex : 0;
+      const match = findFirstOpenSlotPreferringPage(targetBoard, preferredPage);
+
+      if (!match) {
+        setNoticeMessage(null);
+        setErrorMessage(strings.placeFolderTileBoardFullNotice);
+        return;
+      }
+
+      setErrorMessage(null);
+      expandAncestorsForBoard(candidateId, true);
+      dispatch({ type: 'PLACE_FOLDER_TILE_ON_BOARD', folderBoardId });
+      if (match.pageIndex !== preferredPage) {
+        setNoticeMessage(strings.tilePlacedOnPageNotice(match.pageIndex + 1));
+      } else {
+        setNoticeMessage(null);
+      }
+      setLiveStatus(strings.statusFolderTilePlaced(folderBoard.name?.trim() || folderBoardId));
+    },
+    [state.doc, state.activeBoardId, state.activePageIndex, strings, expandAncestorsForBoard],
+  );
+
+  // Move tile to another board/folder with full-board guard
+  const handleMoveTileToBoard = useCallback(
+    (sourceBoardId: string, row: number, col: number, targetBoardId: string) => {
+      if (!state.doc || sourceBoardId === targetBoardId) return;
+      const sourceBoard = state.doc.boardsById[sourceBoardId];
+      const targetBoard = state.doc.boardsById[targetBoardId];
+      if (!sourceBoard || !targetBoard) return;
+
+      const targetName =
+        targetBoard.id === state.doc.rootBoardId
+          ? strings.homeBoardLabel
+          : targetBoard.name?.trim() || targetBoard.id;
+
+      if (!findFirstOpenSlot(targetBoard)) {
+        setErrorMessage(strings.errorBoardFull(targetName));
+        return;
+      }
+
+      const { order } = normalizeGridMatrix(sourceBoard);
+      const btnId = order[row]?.[col];
+      const btn = btnId ? (sourceBoard.buttons ?? []).find((b) => b.id === btnId) : null;
+      const label = btn?.label?.trim() || strings.emptyTilePlaceholder;
+
+      setErrorMessage(null);
+      dispatch({
+        type: 'MOVE_TILE_TO_BOARD',
+        sourceBoardId,
+        from: { row, col },
+        targetBoardId,
+      });
+      setLiveStatus(strings.statusMovedTile(label, targetName));
+    },
+    [state.doc, strings],
+  );
+
+  // Context menu builders
+  const openTileContextMenu = useCallback(
+    (
+      event: React.MouseEvent,
+      boardId: string,
+      row: number,
+      col: number,
+      button: ObfButton,
+    ) => {
+      if (!state.doc || !folderTree) return;
+      const hidden = isButtonHidden(button);
+      const otherBoardOptions = flattenBoardsForMoveMenu(
+        state.doc,
+        folderTree,
+        boardId,
+        strings.homeBoardLabel,
+        strings.coreWordsLabel,
+      );
+
+      const entries: ContextMenuEntry[] = [
+        {
+          kind: 'item',
+          id: 'rename',
+          label: strings.ctxRename,
+          icon: <Pencil size={14} />,
+          onSelect: () => setInlineEditTarget({ boardId, buttonId: button.id }),
+        },
+      ];
+
+      if (button.load_board?.id && state.doc.boardsById[button.load_board.id]) {
+        const targetId = button.load_board.id;
+        entries.push({
+          kind: 'item',
+          id: 'open-folder',
+          label: strings.ctxOpenFolder,
+          icon: <FolderOpen size={14} />,
+          onSelect: () => handleSelectBoard(targetId),
+        });
+      }
+
+      entries.push(
+        {
+          kind: 'item',
+          id: 'change-image',
+          label: strings.ctxChangeImage,
+          icon: <ImagePlus size={14} />,
+          onSelect: () => {
+            ctxImgTargetRef.current = { boardId, buttonId: button.id };
+            ctxImgInputRef.current?.click();
+          },
+        },
+        {
+          kind: 'item',
+          id: 'toggle-hidden',
+          label: hidden ? strings.ctxShow : strings.ctxHide,
+          icon: hidden ? <Eye size={14} /> : <EyeOff size={14} />,
+          onSelect: () =>
+            dispatch({
+              type: 'UPDATE_TILE',
+              boardId,
+              buttonId: button.id,
+              patch: { visibility: hidden ? 'visible' : 'hidden_slot' },
+            }),
+        },
+        {
+          kind: 'item',
+          id: 'copy-tile',
+          label: strings.ctxCopyTile,
+          icon: <Copy size={14} />,
+          onSelect: () => {
+            if (!state.doc) return;
+            const copied = copyTileFromBoard(state.doc, boardId, button.id);
+            if (copied) {
+              setTileClipboard(copied);
+              setLiveStatus(
+                strings.statusTileCopied(button.label?.trim() || strings.emptyTilePlaceholder),
+              );
+            }
+          },
+        },
+        {
+          kind: 'submenu',
+          id: 'move-to',
+          label: strings.ctxMoveTo,
+          icon: <FolderInput size={14} />,
+          disabled: otherBoardOptions.length === 0,
+          items: otherBoardOptions.map((opt) => ({
+            kind: 'item',
+            id: `move-${opt.boardId}`,
+            label: opt.name,
+            indentLevel: opt.depth,
+            onSelect: () => handleMoveTileToBoard(boardId, row, col, opt.boardId),
+          })),
+        },
+        { kind: 'divider', id: 'div-delete' },
+        {
+          kind: 'item',
+          id: 'delete-tile',
+          label: strings.ctxDelete,
+          icon: <Trash2 size={14} />,
+          danger: true,
+          onSelect: () => dispatch({ type: 'DELETE_TILE', boardId, row, col }),
+        },
+      );
+
+      setContextMenu({ x: event.clientX, y: event.clientY, entries });
+    },
+    [state.doc, folderTree, strings, handleMoveTileToBoard, handleSelectBoard],
+  );
+
+  const openEmptyCellContextMenu = useCallback(
+    (event: React.MouseEvent, boardId: string, row: number, col: number) => {
+      const entries: ContextMenuEntry[] = [
+        {
+          kind: 'item',
+          id: 'add-tile',
+          label: strings.ctxAddTile,
+          icon: <Plus size={14} />,
+          onSelect: () => dispatch({ type: 'ADD_TILE', boardId, row, col }),
+        },
+        {
+          kind: 'item',
+          id: 'add-folder-here',
+          label: strings.ctxAddFolderHere,
+          icon: <FolderPlus size={14} />,
+          onSelect: () => {
+            expandAncestorsForBoard(boardId, true);
+            dispatch({
+              type: 'CREATE_AUTO_LINKED_FOLDER',
+              name: strings.newFolderDefaultName,
+              preferredCell: { boardId, row, col },
+              navigateToNew: false,
+            });
+          },
+        },
+        {
+          kind: 'item',
+          id: 'paste-tile',
+          label: strings.ctxPasteTile,
+          icon: <ClipboardPaste size={14} />,
+          disabled: tileClipboard === null,
+          onSelect: () => {
+            if (!tileClipboard) return;
+            dispatch({
+              type: 'PASTE_TILE_AT_CELL',
+              boardId,
+              row,
+              col,
+              clipboard: tileClipboard,
+            });
+          },
+        },
+      ];
+      setContextMenu({ x: event.clientX, y: event.clientY, entries });
+    },
+    [strings, tileClipboard, expandAncestorsForBoard],
+  );
+
+  const handleRequestDeleteFolder = useCallback(
+    (boardId: string) => {
+      if (!state.doc) return;
+      const board = state.doc.boardsById[boardId];
+      if (!board) return;
+      const refs = findReferencingTileCount(state.doc, boardId);
+      const name = board.name?.trim() || boardId;
+      setConfirmRequest({
+        title: strings.confirmDeleteFolderTitle,
+        body: strings.confirmDeleteFolderBody(name, refs),
+        confirmLabel: strings.confirmDeleteAction,
+        cancelLabel: strings.cancelBtn,
+        danger: true,
+        onConfirm: () => dispatch({ type: 'DELETE_FOLDER_BOARD', boardId }),
+      });
+    },
+    [state.doc, strings],
+  );
+
+  const openFolderContextMenu = useCallback(
+    (event: React.MouseEvent, folderId: string, isUnlinked: boolean) => {
+      const entries: ContextMenuEntry[] = [
+        {
+          kind: 'item',
+          id: 'rename-folder',
+          label: strings.ctxRename,
+          icon: <Pencil size={14} />,
+          onSelect: () => setSidebarRenameBoardId(folderId),
+        },
+      ];
+      if (isUnlinked) {
+        entries.push({
+          kind: 'item',
+          id: 'place-folder-tile',
+          label: strings.placeTileOnBoardBtn,
+          icon: <PlusSquare size={14} />,
+          onSelect: () => handlePlaceFolderTile(folderId),
+        });
+      }
+      entries.push(
+        { kind: 'divider', id: 'div-folder-del' },
+        {
+          kind: 'item',
+          id: 'delete-folder',
+          label: strings.deleteFolderLabel,
+          icon: <Trash2 size={14} />,
+          danger: true,
+          onSelect: () => handleRequestDeleteFolder(folderId),
+        },
+      );
+      setContextMenu({ x: event.clientX, y: event.clientY, entries });
+    },
+    [strings, handlePlaceFolderTile, handleRequestDeleteFolder],
+  );
+
+  // Unified DnD handlers (grid Swap/Shift + drag-to-sidebar Move to Folder)
+  const handleDragStart = (event: DragStartEvent) => {
+    setContextMenu(null);
+    const data = event.active.data.current as CellDragData | undefined;
+    if (!data || data.kind !== 'cell' || !data.buttonId || !state.doc) return;
+    const board = state.doc.boardsById[data.boardId];
+    const btn = board?.buttons?.find((b) => b.id === data.buttonId) ?? null;
+    setDraggingButton(btn);
   };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    setDraggingButton(null);
+    const { active, over } = event;
+    if (!over) return;
+    const fromData = active.data.current as CellDragData | undefined;
+    const overData = over.data.current as CellDragData | SidebarBoardDropData | undefined;
+    if (!fromData || fromData.kind !== 'cell' || !overData) return;
+
+    if (overData.kind === 'sidebar-board') {
+      handleMoveTileToBoard(fromData.boardId, fromData.row, fromData.col, overData.boardId);
+      return;
+    }
+
+    if (overData.kind === 'cell') {
+      if (fromData.boardId !== overData.boardId) return;
+      if (fromData.row === overData.row && fromData.col === overData.col) return;
+      dispatch({
+        type: 'REORDER_TILE',
+        sourceBoardId: fromData.boardId,
+        targetBoardId: overData.boardId,
+        from: { row: fromData.row, col: fromData.col },
+        to: { row: overData.row, col: overData.col },
+      });
+    }
+  };
+
+  // Keyboard shortcuts: Ctrl/Cmd+Z, Ctrl/Cmd+Y, Ctrl/Cmd+Shift+Z, Ctrl+V image paste
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!state.doc) return;
+      const target = event.target as HTMLElement | null;
+      const isTextField =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable;
+
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !isTextField) {
+        const lower = event.key.toLowerCase();
+        if (lower === 'z') {
+          event.preventDefault();
+          if (event.shiftKey) {
+            dispatch({ type: 'REDO' });
+          } else {
+            dispatch({ type: 'UNDO' });
+          }
+        } else if (lower === 'y') {
+          event.preventDefault();
+          dispatch({ type: 'REDO' });
+        }
+      }
+    };
+
+    const onPaste = (event: ClipboardEvent) => {
+      if (!selectedBoard || !selectedButton) return;
+      const imgFile = extractImageFileFromClipboard(event.clipboardData);
+      if (!imgFile) return;
+      event.preventDefault();
+      setCropRequest({
+        boardId: selectedBoard.id,
+        buttonId: selectedButton.id,
+        file: imgFile,
+      });
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('paste', onPaste);
+    };
+  }, [state.doc, selectedBoard, selectedButton]);
+
+  const handleWindowDragOver = (event: React.DragEvent) => {
+    if (!Array.from(event.dataTransfer.types).includes('Files')) return;
+    event.preventDefault();
+    setWindowFileDrag(true);
+  };
+
+  const handleWindowDrop = (event: React.DragEvent) => {
+    setWindowFileDrag(false);
+    const files = Array.from(event.dataTransfer.files);
+    const boardFile = files.find((f) => /\.(obz|obf|zip)$/i.test(f.name));
+    if (boardFile) {
+      event.preventDefault();
+      handleOpenFile(boardFile);
+    }
+  };
+
+  const handleRequestResize = (boardId: string, rows: number, columns: number) => {
+    if (!state.doc) return;
+    const board = state.doc.boardsById[boardId];
+    if (!board) return;
+    const clipped = countClippedOccupiedCells(board, rows, columns);
+    if (clipped === 0) {
+      dispatch({ type: 'RESIZE_BOARD', boardId, rows, columns });
+      return;
+    }
+    setConfirmRequest({
+      title: strings.confirmResizeTitle,
+      body: strings.confirmResizeBody(clipped),
+      confirmLabel: strings.confirmResizeAction,
+      cancelLabel: strings.cancelBtn,
+      danger: true,
+      onConfirm: () => dispatch({ type: 'RESIZE_BOARD', boardId, rows, columns }),
+    });
+  };
+
+  const handleApplyCroppedPhoto = (encoded: EncodedTilePhoto) => {
+    if (!cropRequest) return;
+    dispatch({
+      type: 'ASSIGN_TILE_IMAGE',
+      boardId: cropRequest.boardId,
+      buttonId: cropRequest.buttonId,
+      image: encoded,
+    });
+    setCropRequest(null);
+    setLiveStatus(strings.statusPhotoApplied);
+  };
+
+  const handleDismissNarrowModal = () => {
+    setNarrowModalOpen(false);
+    try {
+      window.sessionStorage.setItem(NARROW_DISMISSED_KEY, '1');
+    } catch {
+      // Ignore storage error
+    }
+  };
+
+  const renderDragOverlay = () => {
+    if (!draggingButton) return null;
+    const colors = resolveTileVisualColors(draggingButton);
+    const style = {
+      '--tile-border-light': colors.lightBorder,
+      '--tile-accent-light': colors.lightAccent,
+      '--tile-border-dark': colors.darkBorder,
+      '--tile-accent-dark': colors.darkAccent,
+      width: 112,
+      height: 102,
+    } as CSSProperties;
+    return (
+      <div className="aac-tile aac-tile-drag-overlay" style={style}>
+        <span className="tile-label" style={{ marginTop: 'auto', marginBottom: 'auto' }}>
+          {draggingButton.label?.trim() || strings.emptyTilePlaceholder}
+        </span>
+      </div>
+    );
+  };
+
+  const rootBoard = state.doc ? state.doc.boardsById[state.doc.rootBoardId] ?? null : null;
+  const boardsetTitle = rootBoard?.name?.trim() || state.doc?.sourceFileName || '';
+  const saveStatusText = !state.doc
+    ? ''
+    : lastSavedDoc === state.doc
+      ? strings.savedLocally
+      : strings.unsavedChanges;
 
   return (
-    <div className="shell">
-      <a href="#main-content" className="skip-link">
+    <div
+      className="workbench"
+      onDragOver={handleWindowDragOver}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setWindowFileDrag(false);
+      }}
+      onDrop={handleWindowDrop}
+    >
+      <a href="#main-content" className="skip-link visually-hidden">
         {strings.skipToMain}
       </a>
 
-      <header className="top-header">
-        <div className="brand-group">
-          <h1>{strings.appTitle}</h1>
-          <p className="brand-subtitle">{strings.appSubtitle}</p>
-        </div>
+      <div className="visually-hidden" aria-live="polite" aria-atomic="true">
+        {liveStatus}
+      </div>
 
-        <div className="header-controls">
-          <span className="pill-badge">
-            <ShieldCheck size={16} aria-hidden="true" />
-            {strings.milestoneBadge}
-          </span>
-          <div className="lang-switch" role="group" aria-label={strings.languageLabel}>
-            <button
-              type="button"
-              className="lang-btn"
-              aria-pressed={locale === 'el'}
-              onClick={() => setLocale('el')}
-            >
-              ΕΛ
-            </button>
-            <button
-              type="button"
-              className="lang-btn"
-              aria-pressed={locale === 'en'}
-              onClick={() => setLocale('en')}
-            >
-              EN
-            </button>
-          </div>
-        </div>
-      </header>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".obz,.obf,.zip,application/zip,application/json"
+        tabIndex={-1}
+        aria-hidden="true"
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleOpenFile(file);
+          e.target.value = '';
+        }}
+      />
 
-      <main id="main-content" className="main-content" tabIndex={-1}>
-        <div className="sr-only" aria-live="polite" aria-atomic="true">
-          {statusMessage}
-        </div>
+      <input
+        ref={ctxImgInputRef}
+        type="file"
+        accept="image/*"
+        tabIndex={-1}
+        aria-hidden="true"
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          const target = ctxImgTargetRef.current;
+          if (file && target) {
+            setCropRequest({ boardId: target.boardId, buttonId: target.buttonId, file });
+          }
+          ctxImgTargetRef.current = null;
+          e.target.value = '';
+        }}
+      />
 
-        {errorMessage && (
-          <div className="error-banner" role="alert">
-            <AlertCircle size={20} aria-hidden="true" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
+      <TopBar
+        hasDoc={Boolean(state.doc)}
+        boardsetTitle={boardsetTitle}
+        activeBoardName={activeBoard?.name?.trim() || activeBoard?.id || ''}
+        isRootBoard={Boolean(state.doc && activeBoard && activeBoard.id === state.doc.rootBoardId)}
+        saveStatusText={saveStatusText}
+        dragMode={state.dragMode}
+        paintBrush={state.paintBrush}
+        canUndo={state.past.length > 0}
+        canRedo={state.future.length > 0}
+        locale={locale}
+        strings={strings}
+        onRenameBoardset={(title) => dispatch({ type: 'RENAME_BOARDSET', title })}
+        onSelectHomeBoard={() => {
+          if (state.doc) dispatch({ type: 'SELECT_BOARD', boardId: state.doc.rootBoardId });
+        }}
+        onSetDragMode={(mode) => dispatch({ type: 'SET_DRAG_MODE', mode })}
+        onSetPaintBrush={(brush) => dispatch({ type: 'SET_PAINT_BRUSH', brush })}
+        onUndo={() => dispatch({ type: 'UNDO' })}
+        onRedo={() => dispatch({ type: 'REDO' })}
+        onExportObz={handleExportObz}
+        onExportObf={handleExportObf}
+        onToggleLocale={setLocale}
+        onToggleColorScheme={() => setStoredScheme((prev) => toggleColorScheme(prev))}
+      />
 
-        <div
-          className={`dropzone${isDragging ? ' is-dragging' : ''}`}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={onDrop}
+      {!draftChecked ? (
+        <main id="main-content" className="welcome-canvas" tabIndex={-1} />
+      ) : !state.doc || !activeBoard ? (
+        <WelcomeCanvas
+          strings={strings}
+          locale={locale}
+          draft={draftSummary}
+          onOpenFileClick={() => fileInputRef.current?.click()}
+          onNewBoardClick={() => setNewBoardOpen(true)}
+          onContinueDraft={() => void handleContinueDraft()}
+          onClearDraft={() => void handleClearDraft()}
+        />
+      ) : (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={pointerWithin}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+          onDragCancel={() => setDraggingButton(null)}
         >
-          <Upload size={32} aria-hidden="true" />
-          <h2>{strings.dropzoneTitle}</h2>
-          <p>{strings.dropzoneHint}</p>
-          <input
-            ref={fileInputRef}
-            id={fileInputId}
-            type="file"
-            accept=".obz,.obf,application/zip,application/json"
-            className="sr-only"
-            onChange={onFileInputChange}
-          />
+          <div className="workbench-body">
+            <Sidebar
+              doc={state.doc}
+              folderTree={folderTree!}
+              activeBoardId={activeBoard.id}
+              collapsedFolderIds={collapsedFolderIds}
+              externalRenameBoardId={sidebarRenameBoardId}
+              strings={strings}
+              onSelectBoard={handleSelectBoard}
+              onToggleCollapseFolder={toggleCollapseFolderId}
+              onExpandFolder={expandFolderId}
+              onCreateFolder={handleCreateSidebarFolder}
+              onPlaceFolderTile={handlePlaceFolderTile}
+              onRenameBoard={(boardId, name) =>
+                dispatch({ type: 'UPDATE_BOARD_META', boardId, patch: { name } })
+              }
+              onClearExternalRename={() => setSidebarRenameBoardId(null)}
+              onRequestDeleteFolder={handleRequestDeleteFolder}
+              onFolderContextMenu={openFolderContextMenu}
+              onOpenFileClick={() => runWithDirtyGuard(() => fileInputRef.current?.click())}
+              onNewBoardClick={() => runWithDirtyGuard(() => setNewBoardOpen(true))}
+              onCloseBoardClick={handleCloseBoard}
+              onOpenFileInfo={() => setFileInfoOpen(true)}
+            />
+
+            <GridCanvas
+              doc={state.doc}
+              activeBoard={activeBoard}
+              activePageIndex={state.activePageIndex}
+              selectedCell={state.selectedCell}
+              inlineEditTarget={inlineEditTarget}
+              paintBrush={state.paintBrush}
+              blobUrls={blobUrls}
+              strings={strings}
+              onSelectCell={(cell) => dispatch({ type: 'SELECT_CELL', cell })}
+              onSelectPage={(pageIndex) => dispatch({ type: 'SELECT_PAGE', pageIndex })}
+              onSelectBoard={handleSelectBoard}
+              onAddTile={(boardId, row, col) => dispatch({ type: 'ADD_TILE', boardId, row, col })}
+              onInlineRename={(boardId, buttonId, label) =>
+                dispatch({ type: 'UPDATE_TILE', boardId, buttonId, patch: { label } })
+              }
+              onClearInlineEdit={() => setInlineEditTarget(null)}
+              onApplyBrush={(boardId, buttonId) =>
+                dispatch({ type: 'APPLY_BRUSH', boardId, buttonId })
+              }
+              onClearBrush={() => dispatch({ type: 'SET_PAINT_BRUSH', brush: null })}
+              onAddPage={(boardId) => dispatch({ type: 'ADD_PAGE', boardId })}
+              onPruneEmptyPage={(boardId) => dispatch({ type: 'PRUNE_EMPTY_PAGE', boardId })}
+              onDropImageOnTile={(boardId, buttonId, file) =>
+                setCropRequest({ boardId, buttonId, file })
+              }
+              onTileContextMenu={openTileContextMenu}
+              onEmptyCellContextMenu={openEmptyCellContextMenu}
+            />
+
+            <Inspector
+              doc={state.doc}
+              folderTree={folderTree!}
+              activeBoard={activeBoard}
+              selectedBoard={selectedBoard}
+              selectedButton={selectedButton}
+              selectedRow={state.selectedCell?.row ?? null}
+              selectedCol={state.selectedCell?.col ?? null}
+              blobUrls={blobUrls}
+              strings={strings}
+              onClearSelection={() => dispatch({ type: 'SELECT_CELL', cell: null })}
+              onUpdateTile={(boardId, buttonId, patch) =>
+                dispatch({ type: 'UPDATE_TILE', boardId, buttonId, patch })
+              }
+              onPickTileImage={(boardId, buttonId, file) =>
+                setCropRequest({ boardId, buttonId, file })
+              }
+              onRemoveTileImage={(boardId, buttonId) =>
+                dispatch({ type: 'REMOVE_TILE_IMAGE', boardId, buttonId })
+              }
+              onCreateAndLinkFolder={(boardId, buttonId, name) =>
+                dispatch({
+                  type: 'CREATE_FOLDER_BOARD',
+                  name,
+                  templateBoardId: boardId,
+                  linkFrom: { boardId, buttonId },
+                  navigateToNew: false,
+                })
+              }
+              onMoveTileToBoard={handleMoveTileToBoard}
+              onDeleteTile={(boardId, row, col) =>
+                dispatch({ type: 'DELETE_TILE', boardId, row, col })
+              }
+              onUpdateBoardMeta={(boardId, patch) =>
+                dispatch({ type: 'UPDATE_BOARD_META', boardId, patch })
+              }
+              onRequestResizeBoard={handleRequestResize}
+            />
+          </div>
+          <DragOverlay dropAnimation={null}>{renderDragOverlay()}</DragOverlay>
+        </DndContext>
+      )}
+
+      {windowFileDrag && (
+        <div className="window-drop-overlay">
+          <div className="window-drop-pill">{strings.dropAnywhereHint}</div>
+        </div>
+      )}
+
+      {noticeMessage && (
+        <div className="notice-toast" role="status">
+          <Info size={16} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--accent)' }} />
+          <span>{noticeMessage}</span>
           <button
             type="button"
-            className="btn btn-primary"
-            onClick={() => fileInputRef.current?.click()}
+            className="icon-btn"
+            aria-label={strings.closeBtn}
+            onClick={() => setNoticeMessage(null)}
           >
-            <FolderOpen size={18} aria-hidden="true" />
-            {strings.chooseFileButton}
+            <X size={14} aria-hidden="true" />
           </button>
-          <p>{strings.supportedFormats}</p>
-          <p>{strings.privacyLine}</p>
         </div>
+      )}
 
-        {doc && summary && (
-          <>
-            <section className="card" aria-labelledby="summary-heading">
-              <div className="summary-header">
-                <div>
-                  <h2 id="summary-heading">
-                    {strings.summaryHeading}: {summary.rootBoardName}
-                  </h2>
-                  <p className="file-meta">
-                    {summary.sourceFileName} · {summary.sourceKind.toUpperCase()}
-                  </p>
-                </div>
+      {errorMessage && (
+        <div className="error-toast" role="alert">
+          <AlertCircle size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
+          <span>{errorMessage}</span>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={strings.closeBtn}
+            onClick={() => setErrorMessage(null)}
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
-                <div className="btn-row">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={handleReExportObz}
-                  >
-                    <Download size={18} aria-hidden="true" />
-                    {strings.exportObzButton}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={handleReExportObf}
-                  >
-                    <FileArchive size={18} aria-hidden="true" />
-                    {strings.exportObfButton}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={handleReset}
-                  >
-                    {strings.clearFileButton}
-                  </button>
-                </div>
-              </div>
+      <ContextMenu menu={contextMenu} onClose={() => setContextMenu(null)} />
 
-              <dl className="stats-grid">
-                <div className="stat-item">
-                  <dt>{strings.statLocale}</dt>
-                  <dd>{summary.locale}</dd>
-                </div>
-                <div className="stat-item">
-                  <dt>{strings.statGrid}</dt>
-                  <dd>
-                    {summary.rows} × {summary.columns}
-                    {summary.pageRows && summary.pageRows < summary.rows
-                      ? ` (${summary.pageRows}/p)`
-                      : ''}
-                  </dd>
-                </div>
-                <div className="stat-item">
-                  <dt>{strings.statBoards}</dt>
-                  <dd>{summary.boardCount}</dd>
-                </div>
-                <div className="stat-item">
-                  <dt>{strings.statTiles}</dt>
-                  <dd>{summary.tileCount}</dd>
-                </div>
-                <div className="stat-item">
-                  <dt>{strings.statHidden}</dt>
-                  <dd>{summary.hiddenTileCount}</dd>
-                </div>
-                <div className="stat-item">
-                  <dt>{strings.statImages}</dt>
-                  <dd>{summary.imageEntryCount}</dd>
-                </div>
-                <div className="stat-item">
-                  <dt>{strings.statSounds}</dt>
-                  <dd>{summary.soundEntryCount}</dd>
-                </div>
-                <div className="stat-item">
-                  <dt>{strings.statDrawables}</dt>
-                  <dd>{summary.virtualDrawableCount}</dd>
-                </div>
-                <div className="stat-item">
-                  <dt>{strings.statExtraEntries}</dt>
-                  <dd>{summary.extraEntryCount}</dd>
-                </div>
-              </dl>
-            </section>
+      <NewBoardModal
+        open={newBoardOpen}
+        defaultLocale={locale}
+        strings={strings}
+        onClose={() => setNewBoardOpen(false)}
+        onCreate={handleCreateNewBoardset}
+      />
 
-            <section className="card" aria-labelledby="boards-heading">
-              <h2 id="boards-heading" className="section-heading">
-                {strings.boardsHeading}
-              </h2>
-              <div className="table-wrap">
-                <table className="boards-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{strings.tableColBoard}</th>
-                      <th scope="col">{strings.tableColPath}</th>
-                      <th scope="col">{strings.tableColGrid}</th>
-                      <th scope="col">{strings.tableColTiles}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {summary.boards.map((item) => (
-                      <tr key={item.id}>
-                        <td>
-                          <strong>{item.name}</strong>
-                          {(item.isRoot || item.isPinnedCore) && (
-                            <span className="inline-tags">
-                              {item.isRoot && <span className="tag">{strings.badgeRoot}</span>}
-                              {item.isPinnedCore && (
-                                <span className="tag">{strings.badgePinnedCore}</span>
-                              )}
-                            </span>
-                          )}
-                        </td>
-                        <td className="mono">{item.path}</td>
-                        <td>
-                          {item.rows} × {item.columns}
-                        </td>
-                        <td>
-                          {item.tileCount}
-                          {item.hiddenTileCount > 0 ? ` (${item.hiddenTileCount} ${strings.statHidden.toLowerCase()})` : ''}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+      <FileInfoModal
+        open={fileInfoOpen}
+        doc={state.doc}
+        strings={strings}
+        onClose={() => setFileInfoOpen(false)}
+      />
 
-            <section className="card" aria-labelledby="extensions-heading">
-              <h2 id="extensions-heading" className="section-heading">
-                {strings.extensionsHeading} ({summary.extensionKeysDetected.length})
-              </h2>
-              {summary.extensionKeysDetected.length === 0 ? (
-                <p className="brand-subtitle">{strings.noExtensionsFound}</p>
-              ) : (
-                <ul className="ext-list">
-                  {summary.extensionKeysDetected.map((key) => (
-                    <li key={key} className="ext-chip">
-                      {key}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </>
-        )}
+      <ImageCropModal
+        file={cropRequest?.file ?? null}
+        strings={strings}
+        onCancel={() => setCropRequest(null)}
+        onApply={handleApplyCroppedPhoto}
+        onDecodeError={() => setErrorMessage(strings.errorImageDecode)}
+      />
 
-        <section className="card roadmap-note" aria-labelledby="roadmap-heading">
-          <h2 id="roadmap-heading">{strings.milestone0BTitle}</h2>
-          <p>{strings.milestone0BNote}</p>
-        </section>
-      </main>
+      <ConfirmModal
+        request={confirmRequest}
+        closeLabel={strings.closeBtn}
+        onClose={() => setConfirmRequest(null)}
+      />
 
-      <footer className="footer">{strings.footerText}</footer>
+      <NarrowScreenModal
+        open={narrowModalOpen}
+        strings={strings}
+        onDismiss={handleDismissNarrowModal}
+      />
     </div>
   );
 }
