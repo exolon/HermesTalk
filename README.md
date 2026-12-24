@@ -66,6 +66,10 @@ Client-side conversion of third-party AAC board files runs 100% locally in the b
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full list of third-party libraries, fonts, and datasets.
 
+## License
+
+HermesTalk source code is licensed under the **GNU General Public License v3.0 (`GPL-3.0-only`)** — see [LICENSE](LICENSE) for the full text. Third-party dependencies, fonts, symbol services, and linguistic datasets remain under their respective licenses as listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Trademarks
 
 The **HermesTalk** name and logo (`assets/branding/`) are trademarks of HermesTalk and are excluded from any code license grant.

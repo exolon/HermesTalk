@@ -159,6 +159,9 @@ export interface UiStrings {
   aboutReleaseNoteTitle: string;
   aboutReleaseNoteBody: string;
   aboutCreditsHeading: string;
+  aboutSourceCodePrefix: string;
+  aboutSourceCodeLinkLabel: string;
+  aboutSourceCodeSuffix: string;
   aboutArasaacCreditPrefix: string;
   aboutArasaacCreditSuffix: string;
   aboutArasaacLogoAlt: string;

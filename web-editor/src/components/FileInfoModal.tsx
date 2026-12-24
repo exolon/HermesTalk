@@ -2,7 +2,7 @@ import { useId, useMemo } from 'react';
 import { inspectObzDocument } from '../codec/obzCodec';
 import type { ObzDocument } from '../codec/types';
 import type { UiStrings } from '../i18n';
-import { APP_GIT_SHA, APP_VERSION, PLAY_STORE_URL, SITE_URL } from '../links';
+import { APP_GIT_SHA, APP_VERSION, PLAY_STORE_URL, SITE_URL, SOURCE_CODE_URL } from '../links';
 import { ARASAAC_SITE_URL } from '../media/arasaac';
 import { ModalDialog } from './ModalDialog';
 
@@ -124,6 +124,18 @@ export function FileInfoModal({ open, doc, strings, onClose }: FileInfoModalProp
 
         <div className="field">
           <span className="field-label">{strings.aboutCreditsHeading}</span>
+          <p className="field-hint" style={{ marginBottom: 8 }}>
+            {strings.aboutSourceCodePrefix}
+            <a
+              href={SOURCE_CODE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="sidebar-site-link"
+            >
+              {strings.aboutSourceCodeLinkLabel}
+            </a>
+            {strings.aboutSourceCodeSuffix}
+          </p>
           <div className="arasaac-credit-block">
             <div className="arasaac-logo-plate">
               <img

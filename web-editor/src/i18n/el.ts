@@ -171,10 +171,14 @@ export const EL_STRINGS: UiStrings = {
   printEmptyNotice: 'Δεν υπάρχουν ορατά πλακίδια για εκτύπωση με αυτές τις επιλογές.',
   printCutoutBoardLabel: 'Κάρτες κοπής',
   aboutHeading: 'Σχετικά με την έκδοση',
-  aboutReleaseNoteTitle: 'v0.4.1',
+  aboutReleaseNoteTitle: 'v0.4.2',
   aboutReleaseNoteBody:
-    'Ενημέρωση αδειών τρίτων (@willwade/aac-processors με άδεια GNU GPL-3.0 και sql.js με άδεια MIT).',
+    'Διάθεση υπό άδεια GNU GPL-3.0 (GPL-3.0-only) με άμεσο σύνδεσμο στον αναγνώσιμο πηγαίο κώδικα.',
   aboutCreditsHeading: 'Πηγές και άδειες',
+  aboutSourceCodePrefix:
+    'Ο Επεξεργαστής Πινάκων HermesTalk διατίθεται με άδεια GNU GPL-3.0 (GPL-3.0-only): ',
+  aboutSourceCodeLinkLabel: 'Αναγνώσιμος πηγαίος κώδικας GPL-3.0 στο GitHub',
+  aboutSourceCodeSuffix: '.',
   aboutArasaacCreditPrefix: 'Δημιουργός εικονογραμμάτων: Sergio Palao. Προέλευση: ARASAAC (',
   aboutArasaacCreditSuffix:
     '). Άδεια: CC BY-NC-SA 4.0. Ιδιοκτήτης: Κυβέρνηση της Αραγονίας (Ισπανία).',
