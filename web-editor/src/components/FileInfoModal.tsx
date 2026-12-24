@@ -3,6 +3,7 @@ import { inspectObzDocument } from '../codec/obzCodec';
 import type { ObzDocument } from '../codec/types';
 import type { UiStrings } from '../i18n';
 import { APP_GIT_SHA, APP_VERSION, PLAY_STORE_URL, SITE_URL } from '../links';
+import { ARASAAC_LICENSE_NAME, ARASAAC_SITE_URL } from '../media/arasaac';
 import { ModalDialog } from './ModalDialog';
 
 interface FileInfoModalProps {
@@ -109,6 +110,32 @@ export function FileInfoModal({ open, doc, strings, onClose }: FileInfoModalProp
             ))}
           </ul>
         )}
+      </div>
+
+      <hr className="inspector-divider" />
+
+      <div className="info-about-section">
+        <div className="field">
+          <span className="field-label">
+            {strings.aboutHeading} · {strings.aboutReleaseNoteTitle}
+          </span>
+          <p className="field-hint">{strings.aboutReleaseNoteBody}</p>
+        </div>
+
+        <div className="field">
+          <span className="field-label">{strings.aboutCreditsHeading}</span>
+          <p className="field-hint">
+            {strings.aboutArasaacCredit}{' '}
+            <a
+              href={ARASAAC_SITE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="sidebar-site-link"
+            >
+              arasaac.org ({ARASAAC_LICENSE_NAME})
+            </a>
+          </p>
+        </div>
       </div>
     </ModalDialog>
   );

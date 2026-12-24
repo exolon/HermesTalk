@@ -17,10 +17,12 @@ import type {
   ObzDocument,
 } from '../codec/types';
 import type { UiStrings } from '../i18n';
+import type { EncodedTilePhoto } from '../media/imagePipeline';
 import {
   resolveStarterSymbolPreviewUrl,
   resolveVirtualIconKey,
 } from '../media/starterSymbols';
+import { ArasaacSearchPanel } from './ArasaacSearchPanel';
 import {
   flattenBoardsForMoveMenu,
   type FolderTreeResult,
@@ -47,6 +49,7 @@ interface InspectorProps {
   onClearSelection: () => void;
   onUpdateTile: (boardId: string, buttonId: string, patch: TilePatch) => void;
   onPickTileImage: (boardId: string, buttonId: string, file: Blob) => void;
+  onApplyTileSymbol: (boardId: string, buttonId: string, encoded: EncodedTilePhoto) => void;
   onRemoveTileImage: (boardId: string, buttonId: string) => void;
   onCreateAndLinkFolder: (boardId: string, buttonId: string, name: string) => void;
   onMoveTileToBoard: (
@@ -96,6 +99,7 @@ export function Inspector({
   onClearSelection,
   onUpdateTile,
   onPickTileImage,
+  onApplyTileSymbol,
   onRemoveTileImage,
   onCreateAndLinkFolder,
   onMoveTileToBoard,
@@ -318,6 +322,16 @@ export function Inspector({
                 <p className="field-hint">{strings.virtualIconNote(virtualKey)}</p>
               )}
             </div>
+
+            <ArasaacSearchPanel
+              key={`${selectedBoard.id}:${selectedButton.id}`}
+              tileLabel={selectedButton.label ?? ''}
+              boardLocale={selectedBoard.locale ?? doc.manifest.ext_hermes_boardset?.default_locale}
+              strings={strings}
+              onApplySymbol={(encoded) =>
+                onApplyTileSymbol(selectedBoard.id, selectedButton.id, encoded)
+              }
+            />
           </div>
 
           <div className="field">
@@ -647,25 +661,27 @@ export function Inspector({
           </select>
         </div>
 
-        <div className="field">
-          <label htmlFor={autoReturnId} className="field-label">
-            {strings.autoReturnField}
-          </label>
-          <select
-            id={autoReturnId}
-            className="select-input"
-            value={(activeBoard.ext_hermes_auto_return as ObfAutoReturn) ?? 'inherit'}
-            onChange={(e) =>
-              onUpdateBoardMeta(activeBoard.id, {
-                autoReturn: e.target.value as ObfAutoReturn,
-              })
-            }
-          >
-            <option value="inherit">{strings.autoReturnInherit}</option>
-            <option value="always">{strings.autoReturnAlways}</option>
-            <option value="never">{strings.autoReturnNever}</option>
-          </select>
-        </div>
+        {activeBoard.id !== doc.rootBoardId && (
+          <div className="field">
+            <label htmlFor={autoReturnId} className="field-label">
+              {strings.autoReturnField}
+            </label>
+            <select
+              id={autoReturnId}
+              className="select-input"
+              value={(activeBoard.ext_hermes_auto_return as ObfAutoReturn) ?? 'inherit'}
+              onChange={(e) =>
+                onUpdateBoardMeta(activeBoard.id, {
+                  autoReturn: e.target.value as ObfAutoReturn,
+                })
+              }
+            >
+              <option value="inherit">{strings.autoReturnInherit}</option>
+              <option value="always">{strings.autoReturnAlways}</option>
+              <option value="never">{strings.autoReturnNever}</option>
+            </select>
+          </div>
+        )}
 
         <hr className="inspector-divider" />
 

@@ -174,6 +174,76 @@ export async function cropAndEncodeTilePhoto(
   };
 }
 
+export interface ContainedDrawRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Fits a source image inside a square output canvas without cropping or upscaling distortion.
+ */
+export function calculateContainedSquareDrawRect(
+  srcWidth: number,
+  srcHeight: number,
+  outSize: number,
+): ContainedDrawRect {
+  const safeW = Math.max(1, srcWidth);
+  const safeH = Math.max(1, srcHeight);
+  const scale = Math.min(outSize / safeW, outSize / safeH);
+  const width = Math.max(1, Math.round(safeW * scale));
+  const height = Math.max(1, Math.round(safeH * scale));
+  const x = Math.floor((outSize - width) / 2);
+  const y = Math.floor((outSize - height) / 2);
+  return { x, y, width, height };
+}
+
+/**
+ * Decodes an image Blob (such as an opt-in ARASAAC PNG pictogram), preserves transparency
+ * while fitting inside a `<= maxDimensionPx` square canvas, and encodes to WebP/PNG with
+ * content-addressed `images/photo_<sha256_16>.<ext>` metadata.
+ */
+export async function encodeBlobAsTilePhoto(
+  sourceBlob: Blob,
+  maxDimensionPx: number = 512,
+): Promise<EncodedTilePhoto> {
+  const bitmap = await decodeImageFile(sourceBlob);
+  try {
+    const longestSide = Math.max(bitmap.width, bitmap.height);
+    const outSize = calculateDownscaledSquareSize(longestSide, maxDimensionPx);
+    const draw = calculateContainedSquareDrawRect(bitmap.width, bitmap.height, outSize);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = outSize;
+    canvas.height = outSize;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Could not initialize 2D canvas context.');
+    }
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.clearRect(0, 0, outSize, outSize);
+    ctx.drawImage(bitmap, 0, 0, bitmap.width, bitmap.height, draw.x, draw.y, draw.width, draw.height);
+
+    const encodedBlob = await canvasToBlob(canvas, 'image/webp', WEBP_EXPORT_QUALITY);
+    const arrayBuffer = await encodedBlob.arrayBuffer();
+    const bytes = new Uint8Array(arrayBuffer);
+    const { path, contentType } = await buildPhotoArchiveMetadata(bytes, encodedBlob.type);
+
+    return {
+      path,
+      contentType,
+      bytes,
+      width: outSize,
+      height: outSize,
+    };
+  } finally {
+    bitmap.close();
+  }
+}
+
 export function extractImageFileFromClipboard(
   clipboardData: DataTransfer | null,
 ): File | null {

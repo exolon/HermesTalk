@@ -1,5 +1,26 @@
 # HermesTalk
 
+Offline-first, Greek-first Augmentative and Alternative Communication (AAC) Android app and companion browser-based board editor for Open Board Format (`.obf` / `.obz`) files.
+
+- **Website:** https://hermes-talk.gr
+- **Web Editor:** https://editor.hermes-talk.gr
+- **Releases:** See GitHub Releases for current Android builds.
+
+## Repository Layout
+
+| Path | Description |
+| :--- | :--- |
+| `android/` | Native Android communicator application (Kotlin + Jetpack Compose, offline-first). |
+| `web-editor/` | Static client-side `.obf` / `.obz` board editor (Vite + React + TypeScript, hosted on Cloudflare Pages). |
+| `website/` | Static public website for `hermes-talk.gr`. |
+| `tools/` | Offline data pipelines and QA utilities (Greek morphology SQLite builder, overrides, TTS/board helpers). |
+| `lexicon-builder/` | Compile-time Greek morphology lexicon builder assets and pipeline workspace. |
+| `vocabularies/` | Greek AAC vocabulary packages and boardset assets. |
+| `assets/branding/` | HermesTalk app icon, logo, and brand artwork. |
+| `docs/` | Product and technical specifications (`docs/SPEC.md`, `docs/WEB_EDITOR_SPEC.md`, `docs/CHANGELOG.md`, and `docs/adr/`). |
+| `.agents/` & `AGENTS.md` | Contributor and AI agent invariants, rules, and repository skills. |
+| `.githooks/` | Tracked Git hooks, including the `main` branch pre-push guard. |
+
 ## Local Setup
 
 After cloning, enable the repository's tracked Git hooks (including the `main` branch pre-push guard):
@@ -8,9 +29,27 @@ After cloning, enable the repository's tracked Git hooks (including the `main` b
 git config core.hooksPath .githooks
 ```
 
-## Offline Greek Morphology Lexicon & Data Licenses
+### Web Editor (`web-editor/`)
+
+```bash
+cd web-editor
+npm ci
+npm run dev      # local dev server
+npm run test     # Vitest suite
+npm run build    # production build to dist/
+```
+
+## Data & Symbol Licenses
+
+### Offline Greek Morphology Lexicon
 
 `android/app/src/main/assets/greek_morphology.db` is compiled offline via `tools/build_greek_lexicon.py` and `tools/greek_aac_overrides.json` from open linguistic datasets:
 
 - **Kaikki.org Modern Greek Wiktionary extract (`el`):** Wiktionary contributors / Kaikki.org — licensed under **CC BY-SA 4.0** (with automatic fallback support for UniMorph Modern Greek `unimorph/ell`, **CC BY-SA 3.0**).
 - **hermitdave/FrequencyWords (`content/2016/el/el_50k.txt`):** licensed under the **MIT License**.
+
+### Optional Web Editor Symbol Search (ARASAAC)
+
+The web editor makes no external requests by default. Only when a user explicitly submits a symbol search does it query `arasaac.org`, download the chosen pictogram, and embed it locally into the exported `.obz` archive.
+
+- **ARASAAC:** Pictograms from ARASAAC (Government of Aragón) are licensed under **CC BY-NC-SA 4.0** — [arasaac.org](https://arasaac.org).

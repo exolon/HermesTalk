@@ -212,3 +212,9 @@
   font-size: 11.5px;
   color: var(--ink-muted);
 }
+
+.info-about-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
