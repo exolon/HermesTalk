@@ -23,6 +23,8 @@ export interface EncodedTilePhoto {
   bytes: Uint8Array;
   width: number;
   height: number;
+  imageSource?: 'arasaac';
+  arasaacId?: number;
 }
 
 /**

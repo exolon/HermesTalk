@@ -30,6 +30,8 @@ export interface AssignedImagePayload {
   contentType: string;
   width: number;
   height: number;
+  imageSource?: 'arasaac';
+  arasaacId?: number;
 }
 
 export function updateBoardInDoc(
@@ -228,18 +230,40 @@ export function assignImageToTile(
   const board = doc.boardsById[boardId];
   if (!board) return doc;
 
+  const targetButton = (board.buttons ?? []).find((btn) => btn.id === buttonId);
+  const previousImageId = targetButton?.image_id ?? null;
+  const previousImagePath = previousImageId
+    ? (board.images ?? []).find((img) => img.id === previousImageId)?.path ?? null
+    : null;
+
   const imageId = `img_${image.path.replace(/[^a-zA-Z0-9]/g, '_')}`;
   const existingImages = board.images ?? [];
-  const newImage: ObfImage = {
+  const baseImage: ObfImage = {
     id: imageId,
     path: image.path,
     content_type: image.contentType,
     width: image.width,
     height: image.height,
   };
-  const nextImages = existingImages.some((img) => img.id === imageId)
-    ? existingImages.map((img) => (img.id === imageId ? { ...img, ...newImage } : img))
-    : [...existingImages, newImage];
+  if (image.imageSource === 'arasaac') {
+    baseImage.ext_hermestalk_image_source = 'arasaac';
+    if (typeof image.arasaacId === 'number' && Number.isInteger(image.arasaacId)) {
+      baseImage.ext_hermestalk_arasaac_id = image.arasaacId;
+    }
+  }
+
+  const mergeImageEntry = (existing: ObfImage): ObfImage => {
+    const merged: ObfImage = { ...existing, ...baseImage };
+    if (image.imageSource !== 'arasaac') {
+      delete merged.ext_hermestalk_image_source;
+      delete merged.ext_hermestalk_arasaac_id;
+    }
+    return merged;
+  };
+
+  let nextImages = existingImages.some((img) => img.id === imageId)
+    ? existingImages.map((img) => (img.id === imageId ? mergeImageEntry(img) : img))
+    : [...existingImages, baseImage];
 
   const nextButtons = (board.buttons ?? []).map((btn) =>
     btn.id === buttonId
@@ -253,7 +277,16 @@ export function assignImageToTile(
       : btn,
   );
 
-  return {
+  // Drop replaced board image entry when no longer referenced on this board
+  if (
+    previousImageId &&
+    previousImageId !== imageId &&
+    !nextButtons.some((btn) => btn.image_id === previousImageId)
+  ) {
+    nextImages = nextImages.filter((img) => img.id !== previousImageId);
+  }
+
+  let nextDoc: ObzDocument = {
     ...doc,
     manifest: {
       ...doc.manifest,
@@ -278,6 +311,18 @@ export function assignImageToTile(
       [image.path]: image.bytes,
     },
   };
+
+  if (
+    previousImagePath &&
+    previousImagePath !== image.path &&
+    !isImagePathReferenced(nextDoc, previousImagePath)
+  ) {
+    const nextBinaryEntries = { ...nextDoc.binaryEntries };
+    delete nextBinaryEntries[previousImagePath];
+    nextDoc = { ...nextDoc, binaryEntries: nextBinaryEntries };
+  }
+
+  return nextDoc;
 }
 
 export function removeImageFromTile(

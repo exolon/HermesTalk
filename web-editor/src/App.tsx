@@ -43,11 +43,13 @@ import {
   type ContextMenuState,
 } from './components/ContextMenu';
 import { FileInfoModal } from './components/FileInfoModal';
+import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { GridCanvas } from './components/GridCanvas';
 import { ImageCropModal } from './components/ImageCropModal';
 import { Inspector } from './components/Inspector';
 import { NarrowScreenModal } from './components/NarrowScreenModal';
 import { NewBoardModal } from './components/NewBoardModal';
+import { PrintModal } from './components/PrintModal';
 import { Sidebar, type SidebarBoardDropData } from './components/Sidebar';
 import type { CellDragData } from './components/TileCell';
 import { TopBar } from './components/TopBar';
@@ -55,6 +57,7 @@ import { WelcomeCanvas } from './components/WelcomeCanvas';
 import { detectInitialLocale, getUiStrings, type UiLocale } from './i18n';
 import { useBlobUrls } from './media/blobUrls';
 import { extractImageFileFromClipboard, type EncodedTilePhoto } from './media/imagePipeline';
+import type { TileSearchResult } from './state/boardSearch';
 import { findFirstOpenSlot } from './state/docOps';
 import {
   copyTileFromBoard,
@@ -168,6 +171,13 @@ export function App() {
   // Modals
   const [newBoardOpen, setNewBoardOpen] = useState(false);
   const [fileInfoOpen, setFileInfoOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [printOpen, setPrintOpen] = useState(false);
+  const [flashingCell, setFlashingCell] = useState<{
+    boardId: string;
+    row: number;
+    col: number;
+  } | null>(null);
   const [confirmRequest, setConfirmRequest] = useState<ConfirmDialogRequest | null>(null);
   const [cropRequest, setCropRequest] = useState<{
     boardId: string;
@@ -178,6 +188,7 @@ export function App() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const ctxImgInputRef = useRef<HTMLInputElement | null>(null);
   const ctxImgTargetRef = useRef<{ boardId: string; buttonId: string } | null>(null);
+  const searchReturnFocusRef = useRef<HTMLElement | null>(null);
 
   const strings = useMemo(() => getUiStrings(locale), [locale]);
   const blobUrls = useBlobUrls(state.doc?.binaryEntries);
@@ -301,6 +312,13 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [noticeMessage]);
 
+  // Clear tile focus-flash highlight after animation completes
+  useEffect(() => {
+    if (!flashingCell) return;
+    const timer = window.setTimeout(() => setFlashingCell(null), 1500);
+    return () => window.clearTimeout(timer);
+  }, [flashingCell]);
+
   const folderTree = useMemo(
     () => (state.doc ? buildFolderTree(state.doc, locale) : null),
     [state.doc, locale],
@@ -349,6 +367,53 @@ export function App() {
       dispatch({ type: 'SELECT_BOARD', boardId });
     },
     [expandAncestorsForBoard],
+  );
+
+  const handleOpenSearch = useCallback(() => {
+    if (!state.doc) return;
+    const active = document.activeElement;
+    searchReturnFocusRef.current = active instanceof HTMLElement ? active : null;
+    setSearchOpen(true);
+  }, [state.doc]);
+
+  const handleCloseSearch = useCallback(() => {
+    setSearchOpen(false);
+    const prev = searchReturnFocusRef.current;
+    searchReturnFocusRef.current = null;
+    if (prev && prev.isConnected) {
+      window.requestAnimationFrame(() => prev.focus());
+    }
+  }, []);
+
+  const handleSelectSearchResult = useCallback(
+    (result: TileSearchResult) => {
+      if (!state.doc) return;
+      setSearchOpen(false);
+      searchReturnFocusRef.current = null;
+
+      const rootPinnedCoreId =
+        state.doc.boardsById[state.doc.rootBoardId]?.ext_hermes_pinned_core_board_id ?? null;
+      const isPinnedCoreResult = result.boardId === rootPinnedCoreId;
+
+      if (isPinnedCoreResult) {
+        const activePinned = state.activeBoardId
+          ? state.doc.boardsById[state.activeBoardId]?.ext_hermes_pinned_core_board_id ?? null
+          : null;
+        if (activePinned !== rootPinnedCoreId) {
+          dispatch({ type: 'SELECT_BOARD', boardId: state.doc.rootBoardId });
+        }
+      } else {
+        expandAncestorsForBoard(result.boardId);
+        dispatch({ type: 'SELECT_BOARD', boardId: result.boardId });
+        dispatch({ type: 'SELECT_PAGE', pageIndex: result.pageIndex });
+      }
+      dispatch({
+        type: 'SELECT_CELL',
+        cell: { boardId: result.boardId, row: result.row, col: result.col },
+      });
+      setFlashingCell({ boardId: result.boardId, row: result.row, col: result.col });
+    },
+    [state.doc, state.activeBoardId, expandAncestorsForBoard],
   );
 
   const activeBoard =
@@ -867,10 +932,22 @@ export function App() {
     }
   };
 
-  // Keyboard shortcuts: Ctrl/Cmd+Z, Ctrl/Cmd+Y, Ctrl/Cmd+Shift+Z, Ctrl+V image paste
+  // Keyboard shortcuts: Ctrl/Cmd+K search, Ctrl/Cmd+Z/Y/Shift+Z undo/redo, Ctrl+V image paste
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!state.doc) return;
+      const lower = event.key.toLowerCase();
+
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && lower === 'k') {
+        event.preventDefault();
+        if (searchOpen) {
+          handleCloseSearch();
+        } else {
+          handleOpenSearch();
+        }
+        return;
+      }
+
       const target = event.target as HTMLElement | null;
       const isTextField =
         target?.tagName === 'INPUT' ||
@@ -878,7 +955,6 @@ export function App() {
         target?.isContentEditable;
 
       if ((event.ctrlKey || event.metaKey) && !event.altKey && !isTextField) {
-        const lower = event.key.toLowerCase();
         if (lower === 'z') {
           event.preventDefault();
           if (event.shiftKey) {
@@ -911,7 +987,7 @@ export function App() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('paste', onPaste);
     };
-  }, [state.doc, selectedBoard, selectedButton]);
+  }, [state.doc, selectedBoard, selectedButton, searchOpen, handleOpenSearch, handleCloseSearch]);
 
   const handleWindowDragOver = (event: React.DragEvent) => {
     if (!Array.from(event.dataTransfer.types).includes('Files')) return;
@@ -1068,6 +1144,8 @@ export function App() {
         onRedo={() => dispatch({ type: 'REDO' })}
         onExportObz={handleExportObz}
         onExportObf={handleExportObf}
+        onOpenPrint={() => setPrintOpen(true)}
+        onOpenSearch={handleOpenSearch}
         onToggleLocale={setLocale}
         onToggleColorScheme={() => setStoredScheme((prev) => toggleColorScheme(prev))}
       />
@@ -1122,6 +1200,7 @@ export function App() {
               activeBoard={activeBoard}
               activePageIndex={state.activePageIndex}
               selectedCell={state.selectedCell}
+              flashingCell={flashingCell}
               inlineEditTarget={inlineEditTarget}
               paintBrush={state.paintBrush}
               blobUrls={blobUrls}
@@ -1250,6 +1329,27 @@ export function App() {
         doc={state.doc}
         strings={strings}
         onClose={() => setFileInfoOpen(false)}
+      />
+
+      <GlobalSearchModal
+        open={searchOpen}
+        doc={state.doc}
+        folderTree={folderTree}
+        blobUrls={blobUrls}
+        strings={strings}
+        onClose={handleCloseSearch}
+        onSelectResult={handleSelectSearchResult}
+      />
+
+      <PrintModal
+        open={printOpen}
+        doc={state.doc}
+        folderTree={folderTree}
+        activeBoardId={activeBoard?.id ?? null}
+        activePageIndex={state.activePageIndex}
+        blobUrls={blobUrls}
+        strings={strings}
+        onClose={() => setPrintOpen(false)}
       />
 
       <ImageCropModal

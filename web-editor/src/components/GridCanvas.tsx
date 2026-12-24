@@ -15,6 +15,7 @@ interface GridCanvasProps {
   activeBoard: ObfBoard;
   activePageIndex: number;
   selectedCell: CellSelection | null;
+  flashingCell: CellSelection | null;
   inlineEditTarget: { boardId: string; buttonId: string } | null;
   paintBrush: PaintBrush | null;
   blobUrls: Record<string, string>;
@@ -67,6 +68,7 @@ export function GridCanvas({
   activeBoard,
   activePageIndex,
   selectedCell,
+  flashingCell,
   inlineEditTarget,
   paintBrush,
   blobUrls,
@@ -166,6 +168,10 @@ export function GridCanvas({
                       selectedCell?.boardId === pinnedCoreBoard.id &&
                       selectedCell.row === r &&
                       selectedCell.col === c;
+                    const isFlash =
+                      flashingCell?.boardId === pinnedCoreBoard.id &&
+                      flashingCell.row === r &&
+                      flashingCell.col === c;
                     const extEditing = Boolean(
                       button &&
                         inlineEditTarget?.boardId === pinnedCoreBoard.id &&
@@ -183,6 +189,7 @@ export function GridCanvas({
                         folderTargetName={resolveFolderTargetName(button)}
                         hasSound={Boolean(button?.sound_id && coreLookups.soundIds.has(button.sound_id))}
                         isSelected={isSel}
+                        isFlashing={isFlash}
                         isBrushActive={paintBrush !== null}
                         externalEditing={extEditing}
                         strings={strings}
@@ -226,6 +233,10 @@ export function GridCanvas({
                     selectedCell?.boardId === activeBoard.id &&
                     selectedCell.row === actualRow &&
                     selectedCell.col === colIdx;
+                  const isFlash =
+                    flashingCell?.boardId === activeBoard.id &&
+                    flashingCell.row === actualRow &&
+                    flashingCell.col === colIdx;
                   const extEditing = Boolean(
                     button &&
                       inlineEditTarget?.boardId === activeBoard.id &&
@@ -243,6 +254,7 @@ export function GridCanvas({
                       folderTargetName={resolveFolderTargetName(button)}
                       hasSound={Boolean(button?.sound_id && mainLookups.soundIds.has(button.sound_id))}
                       isSelected={isSel}
+                      isFlashing={isFlash}
                       isBrushActive={paintBrush !== null}
                       externalEditing={extEditing}
                       strings={strings}

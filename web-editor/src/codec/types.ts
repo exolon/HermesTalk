@@ -64,9 +64,12 @@ export interface ObfGrid extends UnknownJsonFields {
 export interface ObfImage extends UnknownJsonFields {
   id: string;
   path?: string | null;
+  url?: string | null;
   content_type?: string | null;
   width?: number | null;
   height?: number | null;
+  ext_hermestalk_image_source?: 'arasaac' | string | null;
+  ext_hermestalk_arasaac_id?: number | null;
 }
 
 export interface ObfSound extends UnknownJsonFields {
