@@ -1,0 +1,294 @@
+:root {
+  /* Light mode — warm paper canvas, clean white panels, muted HermesTalk teal */
+  --canvas-light: #f7f5f0;
+  --panel-light: #ffffff;
+  --subtle-light: #f2efe9;
+  --hover-light: #eae6dd;
+  --hairline-light: #e5e1d8;
+  --hairline-strong-light: #cfc9bc;
+  --ink-light: #1c1b18;
+  --ink-muted-light: #646159;
+  --accent-light: #1b6b6b;
+  --accent-hover-light: #145656;
+  --accent-ink-light: #ffffff;
+  --cta-bg-light: #1b6b6b;
+  --cta-hover-light: #145656;
+  --cta-ink-light: #ffffff;
+  --accent-tint-light: #e6f2f2;
+  --danger-light: #b83232;
+  --danger-tint-light: #fdf0f0;
+  --tile-bg-light: #ffffff;
+  --dot-light: #ded9ce;
+
+  /* Dark mode — warm neutral graphite, zero cold blue-slate */
+  --canvas-dark: #151514;
+  --panel-dark: #1e1e1c;
+  --subtle-dark: #262623;
+  --hover-dark: #2f2f2b;
+  --hairline-dark: #2e2e2a;
+  --hairline-strong-dark: #42423c;
+  --ink-dark: #efece6;
+  --ink-muted-dark: #a4a096;
+  --accent-dark: #4da6a6;
+  --accent-hover-dark: #60b8b8;
+  --accent-ink-dark: #102020;
+  --cta-bg-dark: #1f7a7a;
+  --cta-hover-dark: #269191;
+  --cta-ink-dark: #ffffff;
+  --accent-tint-dark: #1d3030;
+  --danger-dark: #e66868;
+  --danger-tint-dark: #321d1d;
+  --tile-bg-dark: #22221f;
+  --dot-dark: #2a2a26;
+
+  /* Fallback defaults (light) */
+  --canvas: var(--canvas-light);
+  --panel: var(--panel-light);
+  --subtle: var(--subtle-light);
+  --hover: var(--hover-light);
+  --hairline: var(--hairline-light);
+  --hairline-strong: var(--hairline-strong-light);
+  --ink: var(--ink-light);
+  --ink-muted: var(--ink-muted-light);
+  --accent: var(--accent-light);
+  --accent-hover: var(--accent-hover-light);
+  --accent-ink: var(--accent-ink-light);
+  --cta-bg: var(--cta-bg-light);
+  --cta-hover: var(--cta-hover-light);
+  --cta-ink: var(--cta-ink-light);
+  --accent-tint: var(--accent-tint-light);
+  --danger: var(--danger-light);
+  --danger-tint: var(--danger-tint-light);
+  --tile-bg: var(--tile-bg-light);
+  --dot: var(--dot-light);
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-tile: 10px;
+  --radius-modal: 10px;
+  --topbar-h: 48px;
+  --sidebar-w: 248px;
+  --inspector-w: 304px;
+
+  color-scheme: light dark;
+  accent-color: var(--accent);
+  font-family: 'Google Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Reflect <meta name="color-scheme"> override cleanly in CSS */
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name='color-scheme'][content='light'])) {
+    --canvas: var(--canvas-dark);
+    --panel: var(--panel-dark);
+    --subtle: var(--subtle-dark);
+    --hover: var(--hover-dark);
+    --hairline: var(--hairline-dark);
+    --hairline-strong: var(--hairline-strong-dark);
+    --ink: var(--ink-dark);
+    --ink-muted: var(--ink-muted-dark);
+    --accent: var(--accent-dark);
+    --accent-hover: var(--accent-hover-dark);
+    --accent-ink: var(--accent-ink-dark);
+    --cta-bg: var(--cta-bg-dark);
+    --cta-hover: var(--cta-hover-dark);
+    --cta-ink: var(--cta-ink-dark);
+    --accent-tint: var(--accent-tint-dark);
+    --danger: var(--danger-dark);
+    --danger-tint: var(--danger-tint-dark);
+    --tile-bg: var(--tile-bg-dark);
+    --dot: var(--dot-dark);
+  }
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  --canvas: var(--canvas-dark);
+  --panel: var(--panel-dark);
+  --subtle: var(--subtle-dark);
+  --hover: var(--hover-dark);
+  --hairline: var(--hairline-dark);
+  --hairline-strong: var(--hairline-strong-dark);
+  --ink: var(--ink-dark);
+  --ink-muted: var(--ink-muted-dark);
+  --accent: var(--accent-dark);
+  --accent-hover: var(--accent-hover-dark);
+  --accent-ink: var(--accent-ink-dark);
+  --accent-tint: var(--accent-tint-dark);
+  --danger: var(--danger-dark);
+  --danger-tint: var(--danger-tint-dark);
+  --tile-bg: var(--tile-bg-dark);
+  --dot: var(--dot-dark);
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --canvas: light-dark(var(--canvas-light), var(--canvas-dark));
+    --panel: light-dark(var(--panel-light), var(--panel-dark));
+    --subtle: light-dark(var(--subtle-light), var(--subtle-dark));
+    --hover: light-dark(var(--hover-light), var(--hover-dark));
+    --hairline: light-dark(var(--hairline-light), var(--hairline-dark));
+    --hairline-strong: light-dark(var(--hairline-strong-light), var(--hairline-strong-dark));
+    --ink: light-dark(var(--ink-light), var(--ink-dark));
+    --ink-muted: light-dark(var(--ink-muted-light), var(--ink-muted-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+    --accent-ink: light-dark(var(--accent-ink-light), var(--accent-ink-dark));
+    --cta-bg: light-dark(var(--cta-bg-light), var(--cta-bg-dark));
+    --cta-hover: light-dark(var(--cta-hover-light), var(--cta-hover-dark));
+    --cta-ink: light-dark(var(--cta-ink-light), var(--cta-ink-dark));
+    --accent-tint: light-dark(var(--accent-tint-light), var(--accent-tint-dark));
+    --danger: light-dark(var(--danger-light), var(--danger-dark));
+    --danger-tint: light-dark(var(--danger-tint-light), var(--danger-tint-dark));
+    --tile-bg: light-dark(var(--tile-bg-light), var(--tile-bg-dark));
+    --dot: light-dark(var(--dot-light), var(--dot-dark));
+  }
+}
+
+/* Subtle negative GRAD on dark-mode body text for optical parity */
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name='color-scheme'][content='light'])) body {
+    font-variation-settings: 'GRAD' -25;
+  }
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) body {
+  font-variation-settings: 'GRAD' -25;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--canvas);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 200;
+  padding: 8px 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Native <dialog> scroll containment & top-layer hygiene */
+dialog {
+  padding: 0;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-modal);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+  max-width: min(92vw, 520px);
+  width: 100%;
+}
+
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(20, 19, 17, 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Theme toggle icon branching without JS-class FOUC */
+.theme-icon-sun {
+  display: none;
+}
+.theme-icon-moon {
+  display: inline-flex;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .theme-icon-sun {
+    display: inline-flex;
+  }
+  :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .theme-icon-moon {
+    display: none;
+  }
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) .theme-icon-sun {
+  display: inline-flex;
+}
+:root:has(> head > meta[name='color-scheme'][content='dark']) .theme-icon-moon {
+  display: none;
+}
+
+/* Tile custom property light/dark switching */
+.aac-tile {
+  --t-border: var(--tile-border-light);
+  --t-accent: var(--tile-accent-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .aac-tile {
+    --t-border: var(--tile-border-dark);
+    --t-accent: var(--tile-accent-dark);
+  }
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) .aac-tile {
+  --t-border: var(--tile-border-dark);
+  --t-accent: var(--tile-accent-dark);
+}

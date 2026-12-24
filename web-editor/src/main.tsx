@@ -1,7 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import './fonts.css';
+import './styles/tokens.css';
+import './styles/workbench.css';
+import './styles/modals.css';
 import { App } from './App';
-import './index.css';
 
 const rootEl = document.getElementById('root');
 if (rootEl) {

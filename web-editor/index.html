@@ -4,11 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var savedScheme = localStorage.getItem('hermestalk_color_scheme');
+        if (savedScheme === 'light' || savedScheme === 'dark') {
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.content = savedScheme;
+        }
+      } catch (e) {}
+    </script>
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <link rel="apple-touch-icon" href="./hermestalk-icon.png" />
     <meta
       name="description"
-      content="HermesTalk AAC Web Board Editor — offline-first client-side .obf/.obz editor"
+      content="HermesTalk — Τοπικός επεξεργαστής πινάκων επικοινωνίας .obf και .obz"
     />
-    <title>HermesTalk Web Board Editor</title>
+    <title>HermesTalk</title>
   </head>
   <body>
     <div id="root"></div>
