@@ -169,15 +169,16 @@ export const EN_STRINGS: UiStrings = {
   printEmptyNotice: 'No visible tiles to print with the current options.',
   printCutoutBoardLabel: 'Cutout cards',
   aboutHeading: 'About this release',
-  aboutReleaseNoteTitle: 'v0.4.0',
+  aboutReleaseNoteTitle: 'v0.4.1',
   aboutReleaseNoteBody:
-    'Client-side import for Grid 3 (.gridset), TD Snap (.sps), and TouchChat (.ce) — tested on real English exports with Greek UTF-8 verified via synthetic fixtures — plus experimental TD Snap (.spb) and a Conversion Report.',
+    'Updated third-party license notices (@willwade/aac-processors credited under GNU GPL-3.0 alongside MIT sql.js).',
   aboutCreditsHeading: 'Credits & licenses',
   aboutArasaacCreditPrefix: 'Pictograms author: Sergio Palao. Origin: ARASAAC (',
   aboutArasaacCreditSuffix: '). License: CC BY-NC-SA 4.0. Owner: Government of Aragón (Spain).',
   aboutArasaacLogoAlt: 'ARASAAC logo',
   aboutProcessorsCreditPrefix: 'Multi-format AAC import uses ',
-  aboutProcessorsCreditSuffix: ' (MIT License) and sql.js (MIT License) locally in your browser.',
+  aboutProcessorsCreditSuffix:
+    ' (GNU GPL-3.0) and sql.js (MIT License) locally in your browser.',
   welcomeFormatsHint:
     'Supports .obz / .obf natively; Grid 3 (.gridset), TD Snap (.sps), and TouchChat (.ce) tested on real English exports (Greek UTF-8 tested synthetically); TD Snap (.spb) experimental.',
   conversionReportBtn: 'Conversion Report',

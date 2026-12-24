@@ -61,5 +61,11 @@ Client-side conversion of third-party AAC board files runs 100% locally in the b
 - **Tested on real English exports (Greek UTF-8 verified via synthetic fixtures):** Grid 3 (`.gridset`), TD Snap (`.sps`), and TouchChat (`.ce`).
 - **Experimental (not yet tested on a real export):** TD Snap (`.spb`).
 - Proprietary symbols (Widgit, PCS, SymbolStix, Grid 3) are never bundled or fetched; embedded custom photos are preserved and stay intact when refilling blank tiles in HermesTalk Android (`Boards & Symbols → Offline Symbol Libraries → Apply to Board`).
-- **`@willwade/aac-processors`:** licensed under the **MIT License** (https://github.com/willwade/aac-processors).
+- **`@willwade/aac-processors`:** licensed under **GNU GPL-3.0** per the upstream `LICENSE` file (https://github.com/AACTools/AACProcessors-nodejs; note that upstream `package.json` lists `MIT`, while the shipped `LICENSE` file is GNU General Public License v3).
 - **`sql.js`:** licensed under the **MIT License** (used locally in browser via self-hosted WASM for SQLite-based `.sps`/`.spb`/`.ce` files).
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full list of third-party libraries, fonts, and datasets.
+
+## Trademarks
+
+The **HermesTalk** name and logo (`assets/branding/`) are trademarks of HermesTalk and are excluded from any code license grant.

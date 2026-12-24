@@ -149,7 +149,7 @@ export function FileInfoModal({ open, doc, strings, onClose }: FileInfoModalProp
           <p className="field-hint" style={{ marginTop: 8 }}>
             {strings.aboutProcessorsCreditPrefix}
             <a
-              href="https://github.com/willwade/aac-processors"
+              href="https://github.com/AACTools/AACProcessors-nodejs"
               target="_blank"
               rel="noopener noreferrer"
               className="sidebar-site-link"

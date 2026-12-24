@@ -171,16 +171,17 @@ export const EL_STRINGS: UiStrings = {
   printEmptyNotice: 'Δεν υπάρχουν ορατά πλακίδια για εκτύπωση με αυτές τις επιλογές.',
   printCutoutBoardLabel: 'Κάρτες κοπής',
   aboutHeading: 'Σχετικά με την έκδοση',
-  aboutReleaseNoteTitle: 'v0.4.0',
+  aboutReleaseNoteTitle: 'v0.4.1',
   aboutReleaseNoteBody:
-    'Τοπική εισαγωγή από Grid 3 (.gridset), TD Snap (.sps) και TouchChat (.ce) — δοκιμασμένα σε πραγματικές αγγλικές εξαγωγές με έλεγχο ελληνικών UTF-8 σε συνθετικά αρχεία — καθώς και πειραματική υποστήριξη TD Snap (.spb) με αναφορά μετατροπής.',
+    'Ενημέρωση αδειών τρίτων (@willwade/aac-processors με άδεια GNU GPL-3.0 και sql.js με άδεια MIT).',
   aboutCreditsHeading: 'Πηγές και άδειες',
   aboutArasaacCreditPrefix: 'Δημιουργός εικονογραμμάτων: Sergio Palao. Προέλευση: ARASAAC (',
   aboutArasaacCreditSuffix:
     '). Άδεια: CC BY-NC-SA 4.0. Ιδιοκτήτης: Κυβέρνηση της Αραγονίας (Ισπανία).',
   aboutArasaacLogoAlt: 'Λογότυπο ARASAAC',
   aboutProcessorsCreditPrefix: 'Η εισαγωγή αρχείων AAC χρησιμοποιεί το ',
-  aboutProcessorsCreditSuffix: ' (άδεια MIT) και το sql.js (άδεια MIT) τοπικά στον browser.',
+  aboutProcessorsCreditSuffix:
+    ' (άδεια GNU GPL-3.0) και το sql.js (άδεια MIT) τοπικά στον browser.',
   welcomeFormatsHint:
     'Εγγενώς .obz / .obf· Grid 3 (.gridset), TD Snap (.sps) και TouchChat (.ce) δοκιμασμένα σε πραγματικές αγγλικές εξαγωγές (ελληνικά UTF-8 σε συνθετικά τεστ)· TD Snap (.spb) πειραματικό.',
   conversionReportBtn: 'Αναφορά μετατροπής',

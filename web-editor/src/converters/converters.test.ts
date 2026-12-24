@@ -136,7 +136,7 @@ describe('formatRouter — native OBF/OBZ bypass & external format routing', () 
   });
 
   it('routes .gridset, .sps, .ce as tested and .spb as experimental SQLite format', () => {
-    expect(detectBoardFileRoute('CommBoard.gridset')).toEqual({
+    expect(detectBoardFileRoute('sample.gridset')).toEqual({
       route: 'convert',
       format: 'gridset',
       displayName: 'Grid 3 (.gridset)',
