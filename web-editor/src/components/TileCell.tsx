@@ -29,6 +29,7 @@ interface TileCellProps {
   folderTargetName: string | null;
   hasSound: boolean;
   isSelected: boolean;
+  isFlashing?: boolean;
   isBrushActive: boolean;
   externalEditing: boolean;
   strings: UiStrings;
@@ -57,6 +58,7 @@ export function TileCell({
   folderTargetName,
   hasSound,
   isSelected,
+  isFlashing = false,
   isBrushActive,
   externalEditing,
   strings,
@@ -223,6 +225,7 @@ export function TileCell({
         className={[
           'aac-tile',
           isSelected ? 'is-selected' : '',
+          isFlashing ? 'is-flash' : '',
           hidden ? 'is-hidden-slot' : '',
           textOnly ? 'is-text-only' : '',
           isCenteredLabel ? 'is-centered-label' : '',

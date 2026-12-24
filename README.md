@@ -52,4 +52,4 @@ npm run build    # production build to dist/
 
 The web editor makes no external requests by default. Only when a user explicitly submits a symbol search does it query `arasaac.org`, download the chosen pictogram, and embed it locally into the exported `.obz` archive.
 
-- **ARASAAC:** Pictograms from ARASAAC (Government of Aragón) are licensed under **CC BY-NC-SA 4.0** — [arasaac.org](https://arasaac.org).
+- **ARASAAC:** Pictograms author: Sergio Palao. Origin: ARASAAC (https://www.arasaac.org). License: CC BY-NC-SA 4.0. Owner: Government of Aragón (Spain).

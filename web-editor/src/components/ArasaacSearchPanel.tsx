@@ -1,14 +1,24 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Loader2, Search, X } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Loader2, RotateCcw, Search, X } from 'lucide-react';
 import type { UiStrings } from '../i18n';
 import {
+  ARASAAC_HAIR_SWATCHES,
   ARASAAC_INITIAL_VISIBLE,
+  ARASAAC_SKIN_SWATCHES,
   ArasaacError,
+  DEFAULT_ARASAAC_APPEARANCE,
   downloadAndEncodeArasaacPictogram,
+  hasCustomArasaacAppearance,
   normalizeArasaacLocale,
+  readArasaacAppearancePrefs,
+  resolveArasaacResultUrls,
+  saveArasaacAppearancePrefs,
   searchArasaacPictograms,
+  type ArasaacAppearancePrefs,
+  type ArasaacHair,
   type ArasaacLocale,
   type ArasaacPictogramResult,
+  type ArasaacSkin,
 } from '../media/arasaac';
 import type { EncodedTilePhoto } from '../media/imagePipeline';
 
@@ -30,6 +40,9 @@ export function ArasaacSearchPanel({
   const [searchLocale, setSearchLocale] = useState<ArasaacLocale>(() =>
     normalizeArasaacLocale(boardLocale),
   );
+  const [appearance, setAppearance] = useState<ArasaacAppearancePrefs>(() =>
+    readArasaacAppearancePrefs(),
+  );
   const [results, setResults] = useState<ArasaacPictogramResult[] | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -46,6 +59,37 @@ export function ArasaacSearchPanel({
     };
   }, []);
 
+  const updateAppearance = (next: ArasaacAppearancePrefs) => {
+    setAppearance(next);
+    saveArasaacAppearancePrefs(next);
+  };
+
+  const toggleSkin = (skin: ArasaacSkin) => {
+    updateAppearance({
+      ...appearance,
+      skin: appearance.skin === skin ? null : skin,
+    });
+  };
+
+  const toggleHair = (hair: ArasaacHair) => {
+    updateAppearance({
+      ...appearance,
+      hair: appearance.hair === hair ? null : hair,
+    });
+  };
+
+  const resolvedResults = useMemo(() => {
+    if (!results) return null;
+    return results.map((item) => {
+      const urls = resolveArasaacResultUrls(item, appearance);
+      return {
+        ...item,
+        previewUrl: urls.previewUrl,
+        downloadUrl: urls.downloadUrl,
+      };
+    });
+  }, [results, appearance]);
+
   const cancelInFlight = () => {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -54,6 +98,7 @@ export function ArasaacSearchPanel({
   const handleOpen = () => {
     setQuery(tileLabel.trim());
     setSearchLocale(normalizeArasaacLocale(boardLocale));
+    setAppearance(readArasaacAppearancePrefs());
     setResults(null);
     setShowAll(false);
     setErrorMsg(null);
@@ -90,6 +135,7 @@ export function ArasaacSearchPanel({
     try {
       const items = await searchArasaacPictograms(trimmed, targetLocale, {
         signal: controller.signal,
+        appearance,
       });
       if (abortRef.current === controller) {
         setResults(items);
@@ -124,6 +170,9 @@ export function ArasaacSearchPanel({
     try {
       const encoded = await downloadAndEncodeArasaacPictogram(item.id, {
         signal: controller.signal,
+        appearance,
+        supportsSkin: item.supportsSkin,
+        supportsHair: item.supportsHair,
       });
       if (abortRef.current === controller) {
         onApplySymbol(encoded);
@@ -155,11 +204,14 @@ export function ArasaacSearchPanel({
 
   const otherLocale: ArasaacLocale = searchLocale === 'el' ? 'en' : 'el';
   const otherLocaleLabel = otherLocale === 'en' ? 'EN' : 'ΕΛ';
+  const hasAppearance = hasCustomArasaacAppearance(appearance);
   const visibleResults =
-    results && !showAll ? results.slice(0, ARASAAC_INITIAL_VISIBLE) : results ?? [];
+    resolvedResults && !showAll
+      ? resolvedResults.slice(0, ARASAAC_INITIAL_VISIBLE)
+      : resolvedResults ?? [];
   const hiddenCount =
-    results && results.length > ARASAAC_INITIAL_VISIBLE
-      ? results.length - ARASAAC_INITIAL_VISIBLE
+    resolvedResults && resolvedResults.length > ARASAAC_INITIAL_VISIBLE
+      ? resolvedResults.length - ARASAAC_INITIAL_VISIBLE
       : 0;
 
   return (
@@ -214,6 +266,68 @@ export function ArasaacSearchPanel({
         </button>
       </form>
 
+      <div className="arasaac-appearance">
+        <div className="arasaac-appearance-head">
+          <span>{strings.arasaacAppearanceHeading}</span>
+          {hasAppearance && (
+            <button
+              type="button"
+              className="arasaac-reset-btn"
+              onClick={() => updateAppearance(DEFAULT_ARASAAC_APPEARANCE)}
+              aria-label={strings.arasaacAppearanceResetBtn}
+              title={strings.arasaacAppearanceResetBtn}
+            >
+              <RotateCcw size={11} aria-hidden="true" />
+              <span>{strings.arasaacAppearanceResetBtn}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="arasaac-swatch-row" role="group" aria-label={strings.arasaacSkinLabel}>
+          <span className="arasaac-swatch-label">{strings.arasaacSkinLabel}</span>
+          <div className="arasaac-swatch-list">
+            {ARASAAC_SKIN_SWATCHES.map((opt) => {
+              const selected = appearance.skin === opt.value;
+              const name = strings.arasaacSkinNames[opt.value];
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className="arasaac-tone-dot"
+                  style={{ backgroundColor: opt.color }}
+                  aria-pressed={selected}
+                  aria-label={`${strings.arasaacSkinLabel}: ${name}`}
+                  title={name}
+                  onClick={() => toggleSkin(opt.value)}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="arasaac-swatch-row" role="group" aria-label={strings.arasaacHairLabel}>
+          <span className="arasaac-swatch-label">{strings.arasaacHairLabel}</span>
+          <div className="arasaac-swatch-list">
+            {ARASAAC_HAIR_SWATCHES.map((opt) => {
+              const selected = appearance.hair === opt.value;
+              const name = strings.arasaacHairNames[opt.value];
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className="arasaac-tone-dot"
+                  style={{ backgroundColor: opt.color }}
+                  aria-pressed={selected}
+                  aria-label={`${strings.arasaacHairLabel}: ${name}`}
+                  title={name}
+                  onClick={() => toggleHair(opt.value)}
+                />
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
       {loading && (
         <div className="arasaac-status" role="status">
           <Loader2 size={14} className="arasaac-spin" aria-hidden="true" />
@@ -234,7 +348,7 @@ export function ArasaacSearchPanel({
         </p>
       )}
 
-      {!loading && results !== null && results.length === 0 && !errorMsg && (
+      {!loading && resolvedResults !== null && resolvedResults.length === 0 && !errorMsg && (
         <div className="arasaac-empty">
           <p className="field-hint">
             <strong>{strings.arasaacEmptyTitle}</strong>{' '}

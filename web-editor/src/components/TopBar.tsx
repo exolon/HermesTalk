@@ -10,7 +10,9 @@ import {
   Moon,
   MoveHorizontal,
   Paintbrush,
+  Printer,
   Redo2,
+  Search,
   Sun,
   Undo2,
 } from 'lucide-react';
@@ -39,6 +41,8 @@ interface TopBarProps {
   onRedo: () => void;
   onExportObz: () => void;
   onExportObf: () => void;
+  onOpenPrint: () => void;
+  onOpenSearch: () => void;
   onToggleLocale: (next: UiLocale) => void;
   onToggleColorScheme: () => void;
 }
@@ -63,6 +67,8 @@ export function TopBar({
   onRedo,
   onExportObz,
   onExportObf,
+  onOpenPrint,
+  onOpenSearch,
   onToggleLocale,
   onToggleColorScheme,
 }: TopBarProps) {
@@ -294,6 +300,21 @@ export function TopBar({
 
       <div className="topbar-right">
         {hasDoc && (
+          <button
+            type="button"
+            className="icon-btn search-trigger-btn"
+            aria-label={`${strings.globalSearchBtn} (${strings.globalSearchShortcut})`}
+            onClick={onOpenSearch}
+          >
+            <Search size={14} aria-hidden="true" />
+            <span>{strings.globalSearchBtn}</span>
+            <kbd className="search-shortcut-kbd" aria-hidden="true">
+              {strings.globalSearchShortcut}
+            </kbd>
+          </button>
+        )}
+
+        {hasDoc && (
           <div className="popover-anchor" ref={exportWrapRef}>
             <button
               type="button"
@@ -343,6 +364,17 @@ export function TopBar({
                 >
                   <FileCode2 size={14} aria-hidden="true" />
                   <span>{strings.exportObfBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  className="dropdown-item"
+                  onClick={() => {
+                    setExportOpen(false);
+                    onOpenPrint();
+                  }}
+                >
+                  <Printer size={14} aria-hidden="true" />
+                  <span>{strings.printPdfBtn}</span>
                 </button>
               </div>
             )}
