@@ -1,5 +1,5 @@
 import { defaultBoardArchivePath, generateBoardId, generateButtonId } from '../codec/ids';
-import type { ObfBoard, ObfButton, ObzDocument } from '../codec/types';
+import type { ObfBoard, ObfButton, ObfImage, ObzDocument } from '../codec/types';
 import {
   createDefaultStyleCatalog,
   FITZGERALD_STYLE_IDS,
@@ -22,16 +22,50 @@ export const BOARD_SIZE_PRESETS: ReadonlyArray<{ label: string; columns: number;
   { label: '10 × 6', columns: 10, rows: 6 },
 ];
 
+/**
+ * Exact bundled Android vector drawable keys (`drawable/sym_*`) for the default
+ * starter sample tiles, audited read-only against `GreekStarterBuilderDsl.kt`,
+ * `StarterLevel1Early.kt`, `StarterLevel2CoreFringe.kt`, `StarterLevel3Expanding.kt`,
+ * and `StarterEnglishCoreFringe.kt`. Words without a bundled symbol (`εγώ`/`I`,
+ * `ευχαριστώ`/`thank you`) intentionally stay text-only.
+ */
+export const STARTER_SAMPLE_ICON_KEYS: Readonly<Record<string, string>> = {
+  θέλω: 'sym_want',
+  want: 'sym_want',
+  όχι: 'sym_no',
+  no: 'sym_no',
+  ναι: 'sym_yes',
+  yes: 'sym_yes',
+  'κι άλλο': 'sym_more',
+  more: 'sym_more',
+  βοήθεια: 'sym_help',
+  help: 'sym_help',
+  νερό: 'sym_water',
+  water: 'sym_water',
+  φαγητό: 'sym_folder_food',
+  food: 'sym_folder_food',
+  παίζω: 'sym_ball',
+  play: 'sym_ball',
+};
+
 export function createEmptyButton(
   label: string,
   styleId: string | null = null,
   randomHex12?: () => string,
+  iconKey?: string | null,
 ): ObfButton {
   const colors = obfColorsForStyle(styleId);
+  const resolvedIcon = iconKey?.trim() || null;
   return {
     id: generateButtonId(randomHex12),
     label,
     vocalization: null,
+    ...(resolvedIcon
+      ? {
+          image_id: `img_${resolvedIcon}`,
+          ext_hermestalk_icon_key: resolvedIcon,
+        }
+      : {}),
     background_color: colors.background_color,
     border_color: colors.border_color,
     ext_hermes_style_id: styleId,
@@ -39,6 +73,22 @@ export function createEmptyButton(
     ext_hermestalk_hidden: false,
     ext_hermes_text_position: 'inherit',
   };
+}
+
+function registerVirtualStarterImage(
+  imagesById: Map<string, ObfImage>,
+  iconKey: string | null | undefined,
+): void {
+  const trimmed = iconKey?.trim();
+  if (!trimmed) return;
+  const imgId = `img_${trimmed}`;
+  if (!imagesById.has(imgId)) {
+    imagesById.set(imgId, {
+      id: imgId,
+      path: `drawable/${trimmed}`,
+      content_type: 'image/xml+vector',
+    });
+  }
 }
 
 export function createNewBoardset(
@@ -62,6 +112,7 @@ export function createNewBoardset(
     pinnedCoreId = generateBoardId(randomHex12);
     const corePath = defaultBoardArchivePath(pinnedCoreId);
     const coreButtons: ObfButton[] = [];
+    const coreImages = new Map<string, ObfImage>();
     const coreOrder: Array<Array<string | null>> = [
       [null, null],
       [null, null],
@@ -89,7 +140,9 @@ export function createNewBoardset(
             ];
 
       sampleCore.forEach(([label, styleId], idx) => {
-        const btn = createEmptyButton(label, styleId, randomHex12);
+        const iconKey = STARTER_SAMPLE_ICON_KEYS[label] ?? null;
+        const btn = createEmptyButton(label, styleId, randomHex12, iconKey);
+        registerVirtualStarterImage(coreImages, iconKey);
         coreButtons.push(btn);
         coreOrder[Math.floor(idx / 2)]![idx % 2] = btn.id;
       });
@@ -102,7 +155,7 @@ export function createNewBoardset(
       name: locale === 'el' ? 'Βασικές λέξεις' : 'Core Words',
       buttons: coreButtons,
       grid: { rows: 3, columns: 2, order: coreOrder },
-      images: [],
+      images: Array.from(coreImages.values()),
       sounds: [],
       ext_hermes_board_type: 'grid',
       ext_hermes_pinned_core_board_id: null,
@@ -118,6 +171,7 @@ export function createNewBoardset(
     Array.from({ length: safeCols }, () => null),
   );
   const homeButtons: ObfButton[] = [];
+  const homeImages = new Map<string, ObfImage>();
 
   if (options.includeSampleTiles) {
     const sampleHome: Array<[string, string]> =
@@ -139,7 +193,9 @@ export function createNewBoardset(
       const r = Math.floor(idx / safeCols);
       const c = idx % safeCols;
       if (r < safeRows && c < safeCols) {
-        const btn = createEmptyButton(label, styleId, randomHex12);
+        const iconKey = STARTER_SAMPLE_ICON_KEYS[label] ?? null;
+        const btn = createEmptyButton(label, styleId, randomHex12, iconKey);
+        registerVirtualStarterImage(homeImages, iconKey);
         homeButtons.push(btn);
         homeOrder[r]![c] = btn.id;
       }
@@ -153,7 +209,7 @@ export function createNewBoardset(
     name: title,
     buttons: homeButtons,
     grid: { rows: safeRows, columns: safeCols, order: homeOrder },
-    images: [],
+    images: Array.from(homeImages.values()),
     sounds: [],
     ext_hermes_board_type: 'grid',
     ext_hermes_pinned_core_board_id: pinnedCoreId,

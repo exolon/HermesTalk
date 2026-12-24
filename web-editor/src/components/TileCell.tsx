@@ -130,6 +130,8 @@ export function TileCell({
   const virtualKey = resolveVirtualIconKey(button, imageDef);
   const starterPreviewUrl = !imageUrl ? resolveStarterSymbolPreviewUrl(virtualKey) : null;
   const displayImageUrl = imageUrl || starterPreviewUrl;
+  const hasVisualMedia = !textOnly && Boolean(displayImageUrl || virtualKey);
+  const isCenteredLabel = !hasVisualMedia;
 
   const hasSpecialAction = Boolean(
     (button.ext_hermes_tile_action && button.ext_hermes_tile_action !== 'speak_text') ||
@@ -223,6 +225,7 @@ export function TileCell({
           isSelected ? 'is-selected' : '',
           hidden ? 'is-hidden-slot' : '',
           textOnly ? 'is-text-only' : '',
+          isCenteredLabel ? 'is-centered-label' : '',
           isDragging ? 'is-dragging' : '',
           isBrushActive ? 'is-brush-mode' : '',
         ]
@@ -255,7 +258,7 @@ export function TileCell({
           </button>
         )}
 
-        {!textOnly && (
+        {hasVisualMedia && (
           <div className="tile-media">
             {displayImageUrl ? (
               <img src={displayImageUrl} alt="" />

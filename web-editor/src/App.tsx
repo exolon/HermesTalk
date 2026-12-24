@@ -1164,6 +1164,15 @@ export function App() {
               onPickTileImage={(boardId, buttonId, file) =>
                 setCropRequest({ boardId, buttonId, file })
               }
+              onApplyTileSymbol={(boardId, buttonId, encoded) => {
+                dispatch({
+                  type: 'ASSIGN_TILE_IMAGE',
+                  boardId,
+                  buttonId,
+                  image: encoded,
+                });
+                setLiveStatus(strings.statusSymbolApplied);
+              }}
               onRemoveTileImage={(boardId, buttonId) =>
                 dispatch({ type: 'REMOVE_TILE_IMAGE', boardId, buttonId })
               }

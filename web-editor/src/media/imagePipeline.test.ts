@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildPhotoArchiveMetadata,
+  calculateContainedSquareDrawRect,
   calculateDownscaledSquareSize,
   calculateSquareCropRect,
   resolveImageFormatFromBlobType,
@@ -23,6 +24,29 @@ describe('imagePipeline', () => {
     expect(calculateDownscaledSquareSize(2400)).toBe(1024);
     expect(calculateDownscaledSquareSize(1024)).toBe(1024);
     expect(calculateDownscaledSquareSize(512)).toBe(512);
+    expect(calculateDownscaledSquareSize(500, 512)).toBe(500);
+    expect(calculateDownscaledSquareSize(1000, 512)).toBe(512);
+  });
+
+  it('centers non-square images inside a transparent square output canvas without clipping', () => {
+    expect(calculateContainedSquareDrawRect(500, 500, 500)).toEqual({
+      x: 0,
+      y: 0,
+      width: 500,
+      height: 500,
+    });
+    expect(calculateContainedSquareDrawRect(1000, 500, 512)).toEqual({
+      x: 0,
+      y: 128,
+      width: 512,
+      height: 256,
+    });
+    expect(calculateContainedSquareDrawRect(250, 500, 500)).toEqual({
+      x: 125,
+      y: 0,
+      width: 250,
+      height: 500,
+    });
   });
 
   it('matches filename extension and content_type strictly to actual blob.type', async () => {
