@@ -218,3 +218,195 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* Conversion Report modal */
+.conversion-report-dialog {
+  max-width: min(94vw, 680px);
+}
+
+.conversion-meta-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.conversion-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.conversion-filename {
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.conversion-format-pill,
+.conversion-experimental-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  border: 1px solid var(--hairline-strong);
+  background: var(--canvas);
+  color: var(--ink-muted);
+}
+
+.conversion-experimental-pill {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+
+.conversion-stats-grid {
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+}
+
+.conversion-clean-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.conversion-f50-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline-strong);
+  background: var(--canvas);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.conversion-f50-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.conversion-f50-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.conversion-f50-text strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.conversion-f50-text p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.conversion-post-banner {
+  max-width: min(92vw, 760px);
+}
+
+.conversion-issues-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.conversion-issues-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.conversion-issue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 290px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.conversion-issue-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+}
+
+.conversion-issue-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.conversion-issue-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversion-issue-sub {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversion-issue-tag {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline-strong);
+  background: var(--panel);
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 500;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversion-jump-btn {
+  flex-shrink: 0;
+}
+
+.conversion-download-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.welcome-formats-hint {
+  margin: -4px 0 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+  max-width: 440px;
+  line-height: 1.45;
+}

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import {
+  ClipboardList,
   FolderOpen,
   FolderPlus,
   Home,
@@ -38,6 +39,8 @@ interface SidebarProps {
   onNewBoardClick: () => void;
   onCloseBoardClick: () => void;
   onOpenFileInfo: () => void;
+  hasConversionReport?: boolean;
+  onOpenConversionReport?: () => void;
 }
 
 function DroppablePinnedRow({
@@ -91,6 +94,8 @@ export function Sidebar({
   onNewBoardClick,
   onCloseBoardClick,
   onOpenFileInfo,
+  hasConversionReport = false,
+  onOpenConversionReport,
 }: SidebarProps) {
   const [localRenamingId, setLocalRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState<{ boardId: string; value: string } | null>(null);
@@ -250,6 +255,17 @@ export function Sidebar({
         </div>
         <div className="sidebar-footer-right">
           <span className="sidebar-version">{APP_VERSION}</span>
+          {hasConversionReport && onOpenConversionReport && (
+            <button
+              type="button"
+              className="sidebar-mini-btn"
+              title={strings.conversionReportBtn}
+              aria-label={strings.conversionReportBtn}
+              onClick={onOpenConversionReport}
+            >
+              <ClipboardList size={14} aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             className="sidebar-mini-btn"

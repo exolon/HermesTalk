@@ -146,6 +146,18 @@ export function FileInfoModal({ open, doc, strings, onClose }: FileInfoModalProp
               {strings.aboutArasaacCreditSuffix}
             </p>
           </div>
+          <p className="field-hint" style={{ marginTop: 8 }}>
+            {strings.aboutProcessorsCreditPrefix}
+            <a
+              href="https://github.com/willwade/aac-processors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="sidebar-site-link"
+            >
+              @willwade/aac-processors
+            </a>
+            {strings.aboutProcessorsCreditSuffix}
+          </p>
         </div>
       </div>
     </ModalDialog>
