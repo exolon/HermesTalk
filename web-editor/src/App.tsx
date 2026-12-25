@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -69,6 +69,7 @@ import {
   type ConversionReport,
 } from './converters/formatRouter';
 import { detectInitialLocale, getUiStrings, type UiLocale } from './i18n';
+import { useDriveSync } from './drive/useDriveSync';
 import { useBlobUrls } from './media/blobUrls';
 import { extractImageFileFromClipboard, type EncodedTilePhoto } from './media/imagePipeline';
 import type { TileSearchResult } from './state/boardSearch';
@@ -112,6 +113,10 @@ import { resolveTileVisualColors } from './theme/fitzgerald';
 
 const NARROW_DISMISSED_KEY = 'hermestalk_narrow_dismissed';
 const NARROW_MEDIA_QUERY = '(max-width: 820px)';
+
+const LazyDriveConflictModal = lazy(() =>
+  import('./components/DriveConflictModal').then((m) => ({ default: m.DriveConflictModal })),
+);
 
 function ensureHashRoute(): string {
   if (typeof window === 'undefined') return '#/';
@@ -210,6 +215,26 @@ export function App() {
   const strings = useMemo(() => getUiStrings(locale), [locale]);
   const blobUrls = useBlobUrls(state.doc?.binaryEntries);
 
+  const clearConversionUi = useCallback(() => {
+    setConversionReport(null);
+    setConversionReportOpen(false);
+    setConversionBannerDismissed(false);
+  }, []);
+
+  const drive = useDriveSync({
+    state,
+    locale,
+    strings,
+    dispatch,
+    setNoticeMessage,
+    setErrorMessage,
+    setLiveStatus,
+    setConfirmRequest,
+    onBeforeDocumentLoad: clearConversionUi,
+  });
+  const setDriveLink = drive.setDriveLink;
+  const clearDriveLink = drive.clearDriveLink;
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor),
@@ -277,6 +302,7 @@ export function App() {
             savedAt: stored.savedAt,
           });
           setLastSavedDoc(stored.doc);
+          setDriveLink(stored.driveLink ?? null);
           dispatch({
             type: 'LOAD_DOCUMENT',
             doc: stored.doc,
@@ -293,7 +319,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [setDriveLink]);
 
   // Debounced IndexedDB autosave (~800ms)
   useEffect(() => {
@@ -301,9 +327,10 @@ export function App() {
     const docSnapshot = state.doc;
     const boardIdSnapshot = state.activeBoardId;
     const dirtySnapshot = state.dirty;
+    const driveLinkSnapshot = drive.driveLink;
 
     const timer = window.setTimeout(() => {
-      saveDraft(docSnapshot, boardIdSnapshot, dirtySnapshot)
+      saveDraft(docSnapshot, boardIdSnapshot, dirtySnapshot, undefined, driveLinkSnapshot)
         .then((savedAt) => {
           setLastSavedDoc(docSnapshot);
           const root = docSnapshot.boardsById[docSnapshot.rootBoardId];
@@ -320,7 +347,7 @@ export function App() {
     }, 800);
 
     return () => window.clearTimeout(timer);
-  }, [state.doc, state.activeBoardId, state.dirty]);
+  }, [state.doc, state.activeBoardId, state.dirty, drive.driveLink]);
 
   // Auto-dismiss quiet info toast after 7 seconds
   useEffect(() => {
@@ -503,6 +530,7 @@ export function App() {
           setConversionReport(null);
           setConversionReportOpen(false);
           setConversionBannerDismissed(false);
+          clearDriveLink();
           dispatch({ type: 'CLOSE_DOCUMENT' });
           window.location.hash = '#/';
         });
@@ -523,7 +551,7 @@ export function App() {
       onSecondary: () => handleExportObz(),
       onConfirm: performClose,
     });
-  }, [state.dirty, strings, handleExportObz]);
+  }, [state.dirty, strings, handleExportObz, clearDriveLink]);
 
   const loadBoardFileNow = useCallback(
     async (file: File) => {
@@ -549,6 +577,7 @@ export function App() {
           setConversionReport(report);
           setConversionReportOpen(true);
           setConversionBannerDismissed(false);
+          clearDriveLink();
           dispatch({ type: 'LOAD_DOCUMENT', doc, dirty: true });
           window.location.hash = '#/edit';
           setLiveStatus(
@@ -588,6 +617,7 @@ export function App() {
         setConversionReport(null);
         setConversionReportOpen(false);
         setConversionBannerDismissed(false);
+        clearDriveLink();
         dispatch({ type: 'LOAD_DOCUMENT', doc: parsed, dirty: false });
         window.location.hash = '#/edit';
         setLiveStatus(strings.statusLoaded(file.name, info.boardCount, info.tileCount));
@@ -611,7 +641,7 @@ export function App() {
         }
       }
     },
-    [strings],
+    [strings, clearDriveLink],
   );
 
   const handleJumpToConvertedTile = useCallback(
@@ -667,15 +697,17 @@ export function App() {
     setConversionReport(null);
     setConversionReportOpen(false);
     setConversionBannerDismissed(false);
+    clearDriveLink();
     dispatch({ type: 'LOAD_DOCUMENT', doc: newDoc, dirty: true });
     window.location.hash = '#/edit';
-  }, []);
+  }, [clearDriveLink]);
 
   const handleContinueDraft = useCallback(async () => {
     try {
       const stored = await loadDraft();
       if (!stored) return;
       setLastSavedDoc(stored.doc);
+      setDriveLink(stored.driveLink ?? null);
       dispatch({
         type: 'LOAD_DOCUMENT',
         doc: stored.doc,
@@ -686,7 +718,7 @@ export function App() {
     } catch {
       // Ignore storage error
     }
-  }, []);
+  }, [setDriveLink]);
 
   const handleClearDraft = useCallback(async () => {
     try {
@@ -1263,6 +1295,13 @@ export function App() {
         onOpenSearch={handleOpenSearch}
         onToggleLocale={setLocale}
         onToggleColorScheme={() => setStoredScheme((prev) => toggleColorScheme(prev))}
+        driveEnabled={drive.driveEnabled}
+        driveBusy={drive.driveBusy}
+        hasDriveLink={drive.driveLink !== null}
+        canDisconnectDrive={drive.driveConnected || drive.driveLink !== null}
+        onSaveToDrive={() => drive.handleSaveToDrive('save')}
+        onSaveCopyToDrive={() => drive.handleSaveToDrive('save-copy')}
+        onDisconnectDrive={drive.handleDisconnectDrive}
       />
 
       {!draftChecked ? (
@@ -1276,6 +1315,9 @@ export function App() {
           onNewBoardClick={() => setNewBoardOpen(true)}
           onContinueDraft={() => void handleContinueDraft()}
           onClearDraft={() => void handleClearDraft()}
+          driveEnabled={drive.driveEnabled}
+          driveBusy={drive.driveBusy}
+          onOpenDriveClick={drive.handleOpenFromDrive}
         />
       ) : (
         <DndContext
@@ -1310,6 +1352,11 @@ export function App() {
               onOpenFileInfo={() => setFileInfoOpen(true)}
               hasConversionReport={conversionReport !== null}
               onOpenConversionReport={() => setConversionReportOpen(true)}
+              driveEnabled={drive.driveEnabled}
+              driveBusy={drive.driveBusy}
+              canDisconnectDrive={drive.driveConnected || drive.driveLink !== null}
+              onOpenDriveClick={() => runWithDirtyGuard(() => drive.handleOpenFromDrive())}
+              onDisconnectDriveClick={drive.handleDisconnectDrive}
             />
 
             <GridCanvas
@@ -1521,6 +1568,21 @@ export function App() {
         closeLabel={strings.closeBtn}
         onClose={() => setConfirmRequest(null)}
       />
+
+      {drive.conflictInfo && (
+        <Suspense fallback={null}>
+          <LazyDriveConflictModal
+            conflict={drive.conflictInfo}
+            busy={drive.driveBusy}
+            locale={locale}
+            strings={strings}
+            onClose={drive.handleDismissConflict}
+            onReload={drive.handleResolveConflictReload}
+            onSaveCopy={drive.handleResolveConflictSaveCopy}
+            onOverwrite={drive.handleResolveConflictOverwrite}
+          />
+        </Suspense>
+      )}
 
       <NarrowScreenModal
         open={narrowModalOpen}

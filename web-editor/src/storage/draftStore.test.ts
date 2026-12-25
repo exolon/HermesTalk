@@ -54,4 +54,46 @@ describe('draftStore (IndexedDB autosave & auto-restore)', () => {
     expect(await loadDraft(dbName)).toBeNull();
     expect(await getDraftSummary(dbName)).toBeNull();
   });
+
+  it('persists and restores optional driveLink metadata, handles legacy drafts, and strips unknown/token fields', async () => {
+    const dbName = `hermestalk-drive-link-${Date.now()}-${Math.random()}`;
+    const doc = createNewBoardset({
+      title: 'Drive Draft',
+      locale: 'en',
+      rows: 2,
+      columns: 2,
+      includePinnedCore: false,
+      includeSampleTiles: false,
+    });
+
+    // Legacy draft without driveLink loads cleanly with driveLink === null
+    await saveDraft(doc, doc.rootBoardId, false, dbName);
+    const legacy = await loadDraft(dbName);
+    expect(legacy).not.toBeNull();
+    expect(legacy?.driveLink).toBeNull();
+
+    // Draft with driveLink persists non-secret metadata only (strips any accidental extra/token fields)
+    const dirtyLink = {
+      fileId: 'drive-id-99',
+      fileName: 'School.obz',
+      headRevisionId: 'rev-7',
+      modifiedTime: '2026-12-24T12:00:00.000Z',
+      md5Checksum: 'deadbeef',
+      syncedAt: 1700000123456,
+      accessToken: 'SHOULD_NEVER_BE_STORED',
+    } as unknown as Parameters<typeof saveDraft>[4];
+
+    await saveDraft(doc, doc.rootBoardId, true, dbName, dirtyLink);
+    const loaded = await loadDraft(dbName);
+    expect(loaded?.driveLink).toEqual({
+      fileId: 'drive-id-99',
+      fileName: 'School.obz',
+      headRevisionId: 'rev-7',
+      modifiedTime: '2026-12-24T12:00:00.000Z',
+      md5Checksum: 'deadbeef',
+      syncedAt: 1700000123456,
+    });
+    expect(loaded?.driveLink && 'accessToken' in loaded.driveLink).toBe(false);
+    expect(JSON.stringify(loaded)).not.toContain('SHOULD_NEVER_BE_STORED');
+  });
 });

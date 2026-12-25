@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import {
   ClipboardList,
+  Cloud,
+  CloudOff,
   FolderOpen,
   FolderPlus,
   Home,
@@ -41,6 +43,11 @@ interface SidebarProps {
   onOpenFileInfo: () => void;
   hasConversionReport?: boolean;
   onOpenConversionReport?: () => void;
+  driveEnabled?: boolean;
+  driveBusy?: boolean;
+  canDisconnectDrive?: boolean;
+  onOpenDriveClick?: () => void;
+  onDisconnectDriveClick?: () => void;
 }
 
 function DroppablePinnedRow({
@@ -96,6 +103,11 @@ export function Sidebar({
   onOpenFileInfo,
   hasConversionReport = false,
   onOpenConversionReport,
+  driveEnabled = false,
+  driveBusy = false,
+  canDisconnectDrive = false,
+  onOpenDriveClick,
+  onDisconnectDriveClick,
 }: SidebarProps) {
   const [localRenamingId, setLocalRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState<{ boardId: string; value: string } | null>(null);
@@ -140,6 +152,21 @@ export function Sidebar({
             <span>{strings.newShortBtn}</span>
           </button>
         </div>
+
+        {driveEnabled && onOpenDriveClick && (
+          <div style={{ marginBottom: 10 }}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{ width: '100%' }}
+              disabled={driveBusy}
+              onClick={onOpenDriveClick}
+            >
+              <Cloud size={13} aria-hidden="true" />
+              <span>{strings.driveOpenBtn}</span>
+            </button>
+          </div>
+        )}
 
         <nav aria-label={strings.sidebarNavLabel}>
           <ul className="sidebar-list">
@@ -229,6 +256,17 @@ export function Sidebar({
               <LogOut size={13} aria-hidden="true" />
               <span>{strings.closeBoardBtn}</span>
             </button>
+            {driveEnabled && canDisconnectDrive && onDisconnectDriveClick && (
+              <button
+                type="button"
+                className="sidebar-close-btn"
+                disabled={driveBusy}
+                onClick={onDisconnectDriveClick}
+              >
+                <CloudOff size={13} aria-hidden="true" />
+                <span>{strings.driveDisconnectBtn}</span>
+              </button>
+            )}
           </div>
         </nav>
       </div>

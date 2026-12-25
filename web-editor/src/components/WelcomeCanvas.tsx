@@ -1,4 +1,4 @@
-import { FolderOpen, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Cloud, FolderOpen, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { UiLocale, UiStrings } from '../i18n';
 import { APP_VERSION, PLAY_STORE_URL, SITE_URL } from '../links';
 import type { DraftSummary } from '../storage/draftStore';
@@ -11,6 +11,9 @@ interface WelcomeCanvasProps {
   onNewBoardClick: () => void;
   onContinueDraft: () => void;
   onClearDraft: () => void;
+  driveEnabled?: boolean;
+  driveBusy?: boolean;
+  onOpenDriveClick?: () => void;
 }
 
 function formatDraftTime(ts: number, locale: UiLocale): string {
@@ -32,6 +35,9 @@ export function WelcomeCanvas({
   onNewBoardClick,
   onContinueDraft,
   onClearDraft,
+  driveEnabled = false,
+  driveBusy = false,
+  onOpenDriveClick,
 }: WelcomeCanvasProps) {
   return (
     <main id="main-content" className="welcome-canvas" tabIndex={-1}>
@@ -56,6 +62,17 @@ export function WelcomeCanvas({
             <Plus size={17} aria-hidden="true" />
             {strings.newBoardBtn}
           </button>
+          {driveEnabled && onOpenDriveClick && (
+            <button
+              type="button"
+              className="btn btn-lg"
+              disabled={driveBusy}
+              onClick={onOpenDriveClick}
+            >
+              <Cloud size={17} aria-hidden="true" />
+              {strings.driveOpenBtn}
+            </button>
+          )}
         </div>
 
         <p className="welcome-formats-hint">{strings.welcomeFormatsHint}</p>
