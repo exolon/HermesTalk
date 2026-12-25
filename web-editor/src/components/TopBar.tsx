@@ -3,6 +3,9 @@ import {
   ArrowLeftRight,
   ChevronDown,
   ChevronRight,
+  Cloud,
+  CloudOff,
+  Copy,
   Download,
   Eye,
   EyeOff,
@@ -45,6 +48,13 @@ interface TopBarProps {
   onOpenSearch: () => void;
   onToggleLocale: (next: UiLocale) => void;
   onToggleColorScheme: () => void;
+  driveEnabled?: boolean;
+  driveBusy?: boolean;
+  hasDriveLink?: boolean;
+  canDisconnectDrive?: boolean;
+  onSaveToDrive?: () => void;
+  onSaveCopyToDrive?: () => void;
+  onDisconnectDrive?: () => void;
 }
 
 export function TopBar({
@@ -71,6 +81,13 @@ export function TopBar({
   onOpenSearch,
   onToggleLocale,
   onToggleColorScheme,
+  driveEnabled = false,
+  driveBusy = false,
+  hasDriveLink = false,
+  canDisconnectDrive = false,
+  onSaveToDrive,
+  onSaveCopyToDrive,
+  onDisconnectDrive,
 }: TopBarProps) {
   const [editingTitle, setEditingTitle] = useState<string | null>(null);
   const [paintOpen, setPaintOpen] = useState(false);
@@ -376,6 +393,51 @@ export function TopBar({
                   <Printer size={14} aria-hidden="true" />
                   <span>{strings.printPdfBtn}</span>
                 </button>
+                {driveEnabled && onSaveToDrive && (
+                  <>
+                    <hr className="inspector-divider" style={{ margin: '4px 0' }} />
+                    <button
+                      type="button"
+                      className="dropdown-item"
+                      disabled={driveBusy}
+                      onClick={() => {
+                        setExportOpen(false);
+                        onSaveToDrive();
+                      }}
+                    >
+                      <Cloud size={14} aria-hidden="true" />
+                      <span>{strings.driveSaveBtn}</span>
+                    </button>
+                    {hasDriveLink && onSaveCopyToDrive && (
+                      <button
+                        type="button"
+                        className="dropdown-item"
+                        disabled={driveBusy}
+                        onClick={() => {
+                          setExportOpen(false);
+                          onSaveCopyToDrive();
+                        }}
+                      >
+                        <Copy size={14} aria-hidden="true" />
+                        <span>{strings.driveSaveCopyBtn}</span>
+                      </button>
+                    )}
+                    {canDisconnectDrive && onDisconnectDrive && (
+                      <button
+                        type="button"
+                        className="dropdown-item"
+                        disabled={driveBusy}
+                        onClick={() => {
+                          setExportOpen(false);
+                          onDisconnectDrive();
+                        }}
+                      >
+                        <CloudOff size={14} aria-hidden="true" />
+                        <span>{strings.driveDisconnectBtn}</span>
+                      </button>
+                    )}
+                  </>
+                )}
               </div>
             )}
           </div>

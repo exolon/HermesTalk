@@ -171,9 +171,9 @@ export const EL_STRINGS: UiStrings = {
   printEmptyNotice: 'Δεν υπάρχουν ορατά πλακίδια για εκτύπωση με αυτές τις επιλογές.',
   printCutoutBoardLabel: 'Κάρτες κοπής',
   aboutHeading: 'Σχετικά με την έκδοση',
-  aboutReleaseNoteTitle: 'v0.4.2',
+  aboutReleaseNoteTitle: 'v0.5.0',
   aboutReleaseNoteBody:
-    'Διάθεση υπό άδεια GNU GPL-3.0 (GPL-3.0-only) με άμεσο σύνδεσμο στον αναγνώσιμο πηγαίο κώδικα.',
+    'Προαιρετικό άνοιγμα και αποθήκευση αρχείων .obz στο Google Drive μέσω GIS (drive.file) & Google Picker στον browser: φόρτωση μόνο με κλικ, token αποκλειστικά στη μνήμη με επανάληψη σε 401, έλεγχος συγκρούσεων (Επαναφόρτωση / Νέο αντίγραφο / Αντικατάσταση), άνοιγμα .obf ως αντίγραφο, ρητή αποσύνδεση και αυτόματη απόκρυψη όταν δεν έχουν οριστεί μεταβλητές περιβάλλοντος Drive.',
   aboutCreditsHeading: 'Πηγές και άδειες',
   aboutSourceCodePrefix:
     'Ο Επεξεργαστής Πινάκων HermesTalk διατίθεται με άδεια GNU GPL-3.0 (GPL-3.0-only): ',
@@ -326,4 +326,40 @@ export const EL_STRINGS: UiStrings = {
   errorTooLarge: 'Το αρχείο ξεπερνά το όριο των 250 MB.',
   errorTooManyEntries: 'Το αρχείο ZIP περιέχει πάνω από 2.000 εγγραφές.',
   errorImageDecode: 'Δεν ήταν δυνατή η ανάγνωση της εικόνας.',
+  driveOpenBtn: 'Άνοιγμα από Google Drive',
+  driveSaveBtn: 'Αποθήκευση στο Google Drive',
+  driveSaveCopyBtn: 'Αποθήκευση αντιγράφου στο Drive',
+  driveDisconnectBtn: 'Αποσύνδεση Google Drive',
+  driveBusyOpen: 'Άνοιγμα από το Google Drive…',
+  driveBusySave: 'Αποθήκευση στο Google Drive…',
+  driveSavedStatus: (fileName) => `Αποθηκεύτηκε το «${fileName}» στο Google Drive.`,
+  driveReloadedStatus: (fileName) => `Επαναφορτώθηκε το «${fileName}» από το Google Drive.`,
+  driveDisconnectedNotice: 'Αποσυνδεθήκατε από το Google Drive.',
+  driveObfOpenedAsCopyNotice:
+    'Άνοιξε ως αντίγραφο — η αποθήκευση στο Drive θα δημιουργήσει νέο αρχείο .obz.',
+  driveConflictTitle: 'Το αρχείο άλλαξε στο Google Drive',
+  driveConflictBody: (fileName) =>
+    `Το «${fileName}» ενημερώθηκε στο Google Drive από την τελευταία φόρτωση ή αποθήκευσή σας. Επιλέξτε πώς θέλετε να συνεχίσετε:`,
+  driveConflictLocalTimeLabel: 'Τελευταία συγχρονισμένη έκδοση',
+  driveConflictRemoteTimeLabel: 'Τρέχουσα έκδοση στο Google Drive',
+  driveConflictUnknownTime: 'Άγνωστο',
+  driveConflictReloadBtn: 'Επαναφόρτωση από το Drive',
+  driveConflictSaveCopyBtn: 'Αποθήκευση ως νέο αντίγραφο',
+  driveConflictOverwriteBtn: 'Αντικατάσταση αρχείου στο Drive',
+  driveNotFoundTitle: 'Το αρχείο δεν βρέθηκε στο Drive',
+  driveNotFoundBody: (fileName) =>
+    `Το «${fileName}» διαγράφηκε ή δεν είναι πλέον προσβάσιμο στο Google Drive. Θέλετε να αποθηκεύσετε τον πίνακα ως νέο αρχείο .obz;`,
+  driveNotFoundSaveCopyBtn: 'Αποθήκευση ως νέο .obz στο Drive',
+  driveErrorScriptLoad:
+    'Δεν ήταν δυνατή η φόρτωση του Google Drive. Ελέγξτε τη σύνδεσή σας ή τυχόν αποκλεισμό scripts.',
+  driveErrorScopeDenied:
+    'Δεν δόθηκε άδεια πρόσβασης αρχείων Google Drive. Επιτρέψτε την πρόσβαση στα αρχεία του HermesTalk.',
+  driveErrorForbidden: 'Δεν έχετε δικαίωμα επεξεργασίας για αυτό το αρχείο στο Google Drive.',
+  driveErrorQuota: 'Ο χώρος αποθήκευσης στο Google Drive είναι γεμάτος.',
+  driveErrorNotFound: 'Το αρχείο δεν βρέθηκε στο Google Drive ή βρίσκεται στον Κάδο.',
+  driveErrorNetwork:
+    'Σφάλμα δικτύου κατά την επικοινωνία με το Google Drive. Το τοπικό πρόχειρο είναι ασφαλές.',
+  driveErrorTooLarge: 'Το αρχείο στο Google Drive ξεπερνά το όριο των 250 MB.',
+  driveErrorUnknown:
+    'Η ενέργεια στο Google Drive απέτυχε. Το τοπικό σας πρόχειρο παραμένει ασφαλές.',
 };

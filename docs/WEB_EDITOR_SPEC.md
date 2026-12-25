@@ -191,10 +191,14 @@ Implementers of `/web-editor` must follow the **current Android wire contract** 
 
 ---
 
-## 4. Out of Scope (Deferred Phases)
+## 4. Phased Roadmap & `Q14` Google Drive Sync Split
 
-- **Phase 1:** Multi-format AAC converters via `@willwade/aac-processors` (`.gridset`, `.spb`/`.sps`, `.touchChat`/`.ce`), Wikimedia / Openverse / ARASAAC online symbol search, URL image import, and printable PDF board export.
-- **Phase 2:** Zero-backend Google Drive sync via Google Identity Services (`drive.file` scope + Google Picker) paired with `F69` local profiles, Android Wi-Fi Direct HTTP transfer, and opt-in `.obl` usage analytics heatmaps.
+- **Phase 1–2 (shipped in `v0.2.0`–`v0.4.2`):** Opt-in ARASAAC pictogram search & `F13` skin/hair tinting, `Ctrl+K` Greek-normalized global search, printable A4 board & cutout PDF export, and lazy client-side multi-format AAC converters via `@willwade/aac-processors` (`.gridset`, `.sps`, `.ce`, experimental `.spb`) + `sql.js` WASM.
+- **Phase 3A — Single-`.obz` Google Drive Open/Save (`Q14`, shipped in `v0.5.0`, gated behind `VITE_GOOGLE_*` env vars):**
+  - Direct client-side open/save of single `.obz` archives (and open-as-copy for `.obf`) via Google Identity Services (`drive.file` narrow scope) + Google Picker (**My Drive** and **Shared with me** tabs), immediately compatible with HermesTalk Android's SAF `.obz` import/export.
+  - Zero backend, zero Google network requests until user click, in-memory-only access tokens with `401` re-auth retry, optimistic conflict resolution (`Reload` / `Save copy` / `Overwrite`), and graceful hidden UI when `VITE_GOOGLE_CLIENT_ID` / `VITE_GOOGLE_PICKER_API_KEY` are unset.
+  - **Third-party cookie note:** Google Picker's embedded `docs.google.com` iframe requires third-party cookies to be allowed (Private/Incognito windows or strict cookie blockers show Google's cookie prompt), while local `.obz`/`.obf` editing remains 100% cookie-free.
+- **Phase 3B (deferred):** Unpacked Google Drive folder sync (`manifest.json`, per-board `.obf`, content-hashed `assets/images/` & `assets/sounds/`, per-board `conflicts/`), `logs/` `.obl` usage analytics heatmaps (`F15`), multi-profile/caseload switching (`F69`), Android companion Drive sync, and local Wi-Fi Direct HTTP fallback.
 - **Later:** `F86` Web Board Studio AI prompt bridge; VSD polygon hotspot editing; SLP-gated clinical behavior editors (`glp_stem`, `grammar_modifier`, `delay_ms`, `audio_slice`, `sequence_list` — Open Item #4).
 
 ---

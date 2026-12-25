@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [Web Editor 0.5.0] - 2026-12-25
+
+### Added
+- **Phase 3A Single-`.obz` Google Drive Open/Save (`Q14`, `web-editor/src/drive/*`, `DriveConflictModal`):**
+  - Client-side Google Identity Services (`https://www.googleapis.com/auth/drive.file` narrow scope) + Google Picker (**My Drive** and **Shared with me** tabs) with zero backend servers.
+  - Click-gated lazy script and chunk loading (`driveSyncService` + `DriveConflictModal` split into dynamic chunks; zero Google network requests on startup).
+  - Strictly in-memory OAuth access tokens (`60 s` expiry buffer, zero persistence to `localStorage`, `sessionStorage`, IndexedDB, or cookies), `hasGrantedAllScopes` check (`SCOPE_DENIED`), automatic single `401` re-auth retry preserving IndexedDB drafts, and explicit **Disconnect Google Drive** token revocation.
+  - Optimistic conflict detection via `headRevisionId` / `modifiedTime` before encoding or `PATCH`, offering **Reload from Drive**, **Save as new copy**, or **Overwrite Drive file**, plus trashed/`404` recovery and an unlinked `.obf` open-as-copy guard so `.obf` files are never overwritten with ZIP archives.
+  - Environment-variable gating (`VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_PICKER_API_KEY`, optional `VITE_GOOGLE_APP_ID` with `.env.example` placeholders) that hides all Drive UI cleanly when unset for CI and forks.
+  - Verified locally under Cloudflare Pages CSP headers (`wrangler pages dev` on `localhost:8788`) with `Referrer-Policy: strict-origin-when-cross-origin` and zero CSP violations, plus 24 new offline Vitest unit tests (`87/87` passing).
+
 ## [1.9.2] - 2026-12-23 (Build 45)
 
 ### Fixed

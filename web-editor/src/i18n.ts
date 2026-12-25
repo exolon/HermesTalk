@@ -288,6 +288,36 @@ export interface UiStrings {
   errorTooLarge: string;
   errorTooManyEntries: string;
   errorImageDecode: string;
+  // Google Drive single-.obz sync (Phase 3A)
+  driveOpenBtn: string;
+  driveSaveBtn: string;
+  driveSaveCopyBtn: string;
+  driveDisconnectBtn: string;
+  driveBusyOpen: string;
+  driveBusySave: string;
+  driveSavedStatus: (fileName: string) => string;
+  driveReloadedStatus: (fileName: string) => string;
+  driveDisconnectedNotice: string;
+  driveObfOpenedAsCopyNotice: string;
+  driveConflictTitle: string;
+  driveConflictBody: (fileName: string) => string;
+  driveConflictLocalTimeLabel: string;
+  driveConflictRemoteTimeLabel: string;
+  driveConflictUnknownTime: string;
+  driveConflictReloadBtn: string;
+  driveConflictSaveCopyBtn: string;
+  driveConflictOverwriteBtn: string;
+  driveNotFoundTitle: string;
+  driveNotFoundBody: (fileName: string) => string;
+  driveNotFoundSaveCopyBtn: string;
+  driveErrorScriptLoad: string;
+  driveErrorScopeDenied: string;
+  driveErrorForbidden: string;
+  driveErrorQuota: string;
+  driveErrorNotFound: string;
+  driveErrorNetwork: string;
+  driveErrorTooLarge: string;
+  driveErrorUnknown: string;
 }
 
 export function getUiStrings(locale: UiLocale): UiStrings {
