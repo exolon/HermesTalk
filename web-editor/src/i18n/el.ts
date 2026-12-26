@@ -84,6 +84,7 @@ export const EL_STRINGS: UiStrings = {
   statusTileCopied: (label) => `Αντιγράφηκε το «${label}».`,
   fileInfoBtn: 'Πληροφορίες αρχείου',
   googlePlayLabel: 'Google Play',
+  privacyPolicyLabel: 'Πολιτική Απορρήτου',
   pageLabel: (n) => `Σελίδα ${n}`,
   addPageBtn: 'Νέα σελίδα',
   removeEmptyPageBtn: 'Αφαίρεση κενής σελίδας',

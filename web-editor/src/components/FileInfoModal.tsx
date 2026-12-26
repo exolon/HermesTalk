@@ -2,7 +2,14 @@ import { useId, useMemo } from 'react';
 import { inspectObzDocument } from '../codec/obzCodec';
 import type { ObzDocument } from '../codec/types';
 import type { UiStrings } from '../i18n';
-import { APP_GIT_SHA, APP_VERSION, PLAY_STORE_URL, SITE_URL, SOURCE_CODE_URL } from '../links';
+import {
+  APP_GIT_SHA,
+  APP_VERSION,
+  PLAY_STORE_URL,
+  PRIVACY_POLICY_URL,
+  SITE_URL,
+  SOURCE_CODE_URL,
+} from '../links';
 import { ARASAAC_SITE_URL } from '../media/arasaac';
 import { ModalDialog } from './ModalDialog';
 
@@ -49,6 +56,15 @@ export function FileInfoModal({ open, doc, strings, onClose }: FileInfoModalProp
               className="sidebar-site-link"
             >
               {strings.googlePlayLabel}
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href={PRIVACY_POLICY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="sidebar-site-link"
+            >
+              {strings.privacyPolicyLabel}
             </a>
           </div>
           <button type="button" className="btn" onClick={onClose}>

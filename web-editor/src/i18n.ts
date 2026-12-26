@@ -83,6 +83,7 @@ export interface UiStrings {
   statusTileCopied: (label: string) => string;
   fileInfoBtn: string;
   googlePlayLabel: string;
+  privacyPolicyLabel: string;
   pageLabel: (n: number) => string;
   addPageBtn: string;
   removeEmptyPageBtn: string;
