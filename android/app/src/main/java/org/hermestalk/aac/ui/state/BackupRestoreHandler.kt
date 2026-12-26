@@ -67,15 +67,28 @@ internal class BackupRestoreHandler(
         }
     }
 
-    fun confirmPendingImport() {
+    fun confirmPendingImport(
+        searchSinglePack: (suspend (packId: String, query: String) -> List<SymbolSearchHit>)? = null
+    ) {
         val state = uiState.value
         val preview = state.pendingImportPreview ?: return
         val currentBoardset = state.boardset ?: return
         val currentCustomizations = TileCustomizations(state.tileSymbolOverrides, state.tileVisibilityOverrides)
+        val activePackId = BatchSymbolApplier.resolveActiveInstalledPackId(
+            packsSnapshot = state.symbolPacks,
+            lastAppliedSymbolPackId = currentBoardset.profile.lastAppliedSymbolPackId
+        )
         uiState.update { it.copy(isBackupBusy = true, pendingImportPreview = null, backupFeedback = null) }
         scope.launch {
             runCatching {
-                boardsetOps.applyBackupImport(preview, currentBoardset, currentCustomizations, loadPackBlob)
+                boardsetOps.applyBackupImport(
+                    preview = preview,
+                    currentBoardset = currentBoardset,
+                    currentCustomizations = currentCustomizations,
+                    loadPackBlob = loadPackBlob,
+                    autoSymbolPackId = activePackId,
+                    searchSinglePack = if (activePackId != null) searchSinglePack else null
+                )
             }.onSuccess { (imported, customizations) ->
                 onBoardsetReplaced(imported, customizations)
                 uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.IMPORT_SUCCESS) }

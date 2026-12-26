@@ -7,6 +7,9 @@ import org.hermestalk.aac.board.MyBoardsNamingPolicy
 import org.hermestalk.aac.board.starters.GreekStarterCatalog
 import org.hermestalk.aac.data.model.ObfJson
 import org.hermestalk.aac.data.model.UserProfile
+import org.hermestalk.aac.symbols.BatchApplyOptions
+import org.hermestalk.aac.symbols.BatchSymbolApplier
+import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import java.io.File
@@ -341,12 +344,14 @@ class MyBoardsStore(
         return DeleteBoardResult.Deleted(remaining, nextActiveId, switched)
     }
 
-    fun importObzAsNewBoard(
+    suspend fun importObzAsNewBoard(
         preview: ObzImportPreview,
         profile: UserProfile,
         preferGreek: Boolean = Locale.getDefault().language.equals("el", ignoreCase = true),
         nowEpochMs: Long = System.currentTimeMillis(),
-        idGenerator: () -> String = { "board-${UUID.randomUUID().toString().take(12)}" }
+        idGenerator: () -> String = { "board-${UUID.randomUUID().toString().take(12)}" },
+        autoSymbolPackId: String? = null,
+        searchSinglePack: (suspend (packId: String, query: String) -> List<SymbolSearchHit>)? = null
     ): Triple<LoadedBoardset, TileCustomizations, UserBoardRecord> {
         val index = ensureInitialized(profile, preferGreek = preferGreek, nowEpochMs = nowEpochMs)
         val newId = generateUniqueBoardId(index, idGenerator)
@@ -359,16 +364,32 @@ class MyBoardsStore(
             profile = profile,
             tileAudioDir = tileAudioDir
         )
-        val rawTitle = importedBoardset.boardsById[importedBoardset.rootBoardId]?.name
+        val (enrichedBoardset, enrichedCust) = if (!autoSymbolPackId.isNullOrBlank() && searchSinglePack != null) {
+            val applied = BatchSymbolApplier.applyPackToBoardset(
+                boardset = importedBoardset,
+                currentCustomizations = importedCust,
+                options = BatchApplyOptions(
+                    packId = autoSymbolPackId,
+                    keepCustomPhotos = true,
+                    includeFallbackMatches = true,
+                    onlyMissingImages = true
+                ),
+                searchSinglePack = searchSinglePack
+            )
+            applied.boardset to applied.customizations
+        } else {
+            importedBoardset to importedCust
+        }
+        val rawTitle = enrichedBoardset.boardsById[enrichedBoardset.rootBoardId]?.name
         val baseTitle = BuiltInBoardLibrary.resolveHumanTitle(
             candidateName = rawTitle,
             starterIdHint = null,
             preferGreek = preferGreek
         )
         val uniqueTitle = MyBoardsNamingPolicy.deduplicateTitle(baseTitle, index.boards.map { it.name })
-        val finalBoardset = MyBoardsDiskIo.applyRootBoardName(importedBoardset, uniqueTitle)
+        val finalBoardset = MyBoardsDiskIo.applyRootBoardName(enrichedBoardset, uniqueTitle)
         MyBoardsDiskIo.writeBoardsetFiles(newDir, finalBoardset)
-        overridesStoreFor(newId).saveCustomizations(importedCust)
+        overridesStoreFor(newId).saveCustomizations(enrichedCust)
 
         val record = MyBoardsDiskIo.buildRecordFromBoardset(
             id = newId,
@@ -379,7 +400,7 @@ class MyBoardsStore(
             updatedAtMs = nowEpochMs
         )
         writeIndex(index.copy(activeBoardId = newId, boards = index.boards + record))
-        return Triple(finalBoardset, importedCust, record)
+        return Triple(finalBoardset, enrichedCust, record)
     }
 
     private fun generateUniqueBoardId(index: MyBoardsIndex, idGenerator: () -> String): String {

@@ -19,6 +19,7 @@ import org.hermestalk.aac.keyboard.GreekAutocompleteEngine
 import org.hermestalk.aac.keyboard.PersonalWordFrequencyStore
 import org.hermestalk.aac.security.SecureStorageCipher
 import org.hermestalk.aac.symbols.SymbolBlobPayload
+import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
@@ -241,7 +242,9 @@ class BoardsetRepository internal constructor(
         preview: ObzImportPreview,
         currentBoardset: LoadedBoardset,
         currentCustomizations: TileCustomizations,
-        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?,
+        autoSymbolPackId: String? = null,
+        searchSinglePack: (suspend (packId: String, query: String) -> List<SymbolSearchHit>)? = null
     ): Pair<LoadedBoardset, TileCustomizations> = withContext(Dispatchers.IO) {
         saveSafetySnapshot(
             fileName = PRE_IMPORT_BACKUP_FILE,
@@ -252,7 +255,9 @@ class BoardsetRepository internal constructor(
 
         val (importedBoardset, importedCustomizations, _) = myBoardsStore.importObzAsNewBoard(
             preview = preview,
-            profile = currentBoardset.profile
+            profile = currentBoardset.profile,
+            autoSymbolPackId = autoSymbolPackId,
+            searchSinglePack = searchSinglePack
         )
         importedBoardset to importedCustomizations
     }
