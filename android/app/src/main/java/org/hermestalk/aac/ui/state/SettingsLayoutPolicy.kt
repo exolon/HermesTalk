@@ -24,7 +24,9 @@ object SettingsLayoutPolicy {
     const val TWO_PANE_WIDTH_THRESHOLD_DP: Float = 600f
     const val TWO_PANE_LEFT_PANE_FRACTION: Float = 0.35f
     const val CATEGORY_BADGE_MIN_LEFT_PANE_DP: Float = 260f
-    const val SHORT_LANDSCAPE_HEIGHT_THRESHOLD_DP: Float = 500f
+    // Flagship phones in landscape at small display scaling can measure ~496–520dp tall,
+    // while landscape tablets remain >= 600dp tall (~552–752dp after system bars).
+    const val SHORT_LANDSCAPE_HEIGHT_THRESHOLD_DP: Float = 540f
     const val PORTRAIT_DIALOG_MAX_HEIGHT_FRACTION: Float = 0.85f
     const val LANDSCAPE_DIALOG_MAX_HEIGHT_FRACTION: Float = 0.92f
     const val MIN_BOTTOM_SCROLL_BREATHING_DP: Float = 32f

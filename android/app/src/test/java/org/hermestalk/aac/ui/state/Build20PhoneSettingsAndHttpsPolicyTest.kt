@@ -32,7 +32,8 @@ class Build20PhoneSettingsAndHttpsPolicyTest {
         assertEquals(20, phonePortrait.verticalPaddingDp)
         assertEquals(SettingsLayoutPolicy.PORTRAIT_DIALOG_MAX_HEIGHT_FRACTION, phonePortrait.dialogMaxHeightFraction, 0.001f)
 
-        // 2. Landscape phone (800 x 360 dp): short landscape header + compact tabs (never rail), tight vertical pad
+        // 2. Landscape phones (standard 800x360 dp and large flagship 1000x510 dp):
+        //    short landscape header + single-pane (never two-pane or rail), tight vertical pad
         val phoneLandscape = SettingsLayoutPolicy.resolve(widthDp = 800f, heightDp = 360f)
         assertTrue(phoneLandscape.isCompactViewport)
         assertTrue(phoneLandscape.isShortLandscapePhone)
@@ -41,6 +42,12 @@ class Build20PhoneSettingsAndHttpsPolicyTest {
         assertEquals(14, phoneLandscape.horizontalPaddingDp)
         assertEquals(10, phoneLandscape.verticalPaddingDp)
         assertEquals(SettingsLayoutPolicy.LANDSCAPE_DIALOG_MAX_HEIGHT_FRACTION, phoneLandscape.dialogMaxHeightFraction, 0.001f)
+
+        val largeFlagshipLandscape = SettingsLayoutPolicy.resolve(widthDp = 1000f, heightDp = 510f)
+        assertTrue(largeFlagshipLandscape.isCompactViewport)
+        assertTrue(largeFlagshipLandscape.isShortLandscapePhone)
+        assertFalse(largeFlagshipLandscape.useNavigationRail)
+        assertFalse(largeFlagshipLandscape.useTwoPane)
 
         // 3. Portrait tablet (800 x 1200 dp): full padding, top tab bar (not landscape rail)
         val tabletPortrait = SettingsLayoutPolicy.resolve(widthDp = 800f, heightDp = 1200f)

@@ -35,6 +35,16 @@ class SettingsLayoutPolicyTest {
         assertTrue(landscapeTablet.useTwoPane)
         assertEquals(0.35f, landscapeTablet.leftPaneFraction, 0.0001f)
         assertEquals(448f, landscapeTablet.leftPaneWidthDp, 0.01f)
+
+        // Compact 8" landscape tablet after system bars (~552dp usable height) keeps two-pane
+        val compactLandscapeTablet = SettingsLayoutPolicy.resolve(widthDp = 960f, heightDp = 552f)
+        assertTrue(compactLandscapeTablet.useTwoPane)
+        assertFalse(compactLandscapeTablet.isShortLandscapePhone)
+
+        // Large landscape phone at small display scaling (~506dp) stays single-pane
+        val largeLandscapePhone = SettingsLayoutPolicy.resolve(widthDp = 1000f, heightDp = 506f)
+        assertFalse(largeLandscapePhone.useTwoPane)
+        assertTrue(largeLandscapePhone.isShortLandscapePhone)
     }
 
     @Test

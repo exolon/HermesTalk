@@ -75,6 +75,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -473,6 +474,13 @@ fun CommunicatorScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .then(
+                if (uiState.isCaregiverSheetOpen) {
+                    Modifier.clearAndSetSemantics {}
+                } else {
+                    Modifier
+                }
+            )
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
             .systemGestureExclusion()
