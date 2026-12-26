@@ -153,6 +153,12 @@
     <string name="tile_edit_reveal_tile_desc">Show this tile again in its saved position on the board.</string>
     <string name="tile_edit_reset_icon">Reset to Default Icon</string>
     <string name="tile_edit_hidden_badge">Hidden</string>
+    <string name="tile_edit_visibility_title">Visibility</string>
+    <string name="tile_edit_visibility_visible">Visible</string>
+    <string name="tile_edit_visibility_hidden">Hidden</string>
+    <string name="tile_edit_visibility_text_only">Text only</string>
+    <string name="tile_edit_text_only_image_hidden_note">Saved image is hidden while set to Text only.</string>
+    <string name="tile_edit_remove_image">Remove image</string>
     <string name="tile_edit_delete_tile">Delete Tile</string>
     <string name="tile_edit_delete_confirm_title">Delete “%1$s”?</string>
     <string name="tile_edit_delete_word_body">This slot will become an empty space without moving any neighboring tiles.</string>

@@ -17,6 +17,7 @@ import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.data.repository.BoardsetRepository
 import org.hermestalk.aac.data.repository.LoadedBoardset
+import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.ui.state.BoardsetPersistenceOps
 import org.hermestalk.aac.ui.state.CommunicatorViewModel
 import org.hermestalk.aac.ui.state.PhotoCaptureDestination
@@ -59,6 +60,7 @@ class Build15CameraAndKeyboardErgonomicsTest {
         var currentBoardset = repo.loadActiveBoardset()
         val persistedBoardsets = mutableListOf<LoadedBoardset>()
         val saveCompleted = CompletableDeferred<Unit>()
+        val postSaveRefreshCompleted = CompletableDeferred<Unit>()
         val baseOps = BoardsetPersistenceOps.fromRepository(repo)
         val persistenceOps = object : BoardsetPersistenceOps by baseOps {
             override suspend fun saveBoardset(boardset: LoadedBoardset) {
@@ -66,6 +68,14 @@ class Build15CameraAndKeyboardErgonomicsTest {
                 persistedBoardsets += boardset
                 baseOps.saveBoardset(boardset)
                 saveCompleted.complete(Unit)
+            }
+
+            override suspend fun loadMyBoardsSnapshot(): Pair<List<UserBoardRecord>, String> {
+                val res = baseOps.loadMyBoardsSnapshot()
+                if (saveCompleted.isCompleted) {
+                    postSaveRefreshCompleted.complete(Unit)
+                }
+                return res
             }
         }
 
@@ -132,6 +142,18 @@ class Build15CameraAndKeyboardErgonomicsTest {
         val updatedButton = updatedBoard.buttons.first { it.id == targetButton.id }
         val resolvedImagePath = updatedBoard.images.firstOrNull { it.id == updatedButton.imageId }?.path
         assertEquals(savedRelPath, resolvedImagePath)
+
+        // Drain vm1/vm2 init + post-save Dispatchers.IO refreshMyBoards() before @After calls Dispatchers.resetMain()
+        val deadline = System.currentTimeMillis() + 3_000L
+        while (System.currentTimeMillis() < deadline &&
+            (!postSaveRefreshCompleted.isCompleted ||
+                vm1.uiState.value.myBoards.isEmpty() ||
+                vm2.uiState.value.myBoards.isEmpty())
+        ) {
+            advanceUntilIdle()
+            Thread.sleep(10)
+        }
+        advanceUntilIdle()
     }
 
     @Test

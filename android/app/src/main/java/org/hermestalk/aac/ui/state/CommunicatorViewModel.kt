@@ -705,7 +705,8 @@ class CommunicatorViewModel(
         tileActionType: TileActionType? = null,
         actionPayload: String? = null,
         countdownSeconds: Int? = null,
-        updateCountdownSeconds: Boolean = false
+        updateCountdownSeconds: Boolean = false,
+        visibility: String? = null
     ) {
         photoHandler.syncDismissEditingTile()
         val editingTarget = _uiState.value.tileEditSheetTarget
@@ -722,7 +723,8 @@ class CommunicatorViewModel(
             tileActionType = tileActionType,
             actionPayload = actionPayload,
             countdownSeconds = countdownSeconds,
-            updateCountdownSeconds = updateCountdownSeconds
+            updateCountdownSeconds = updateCountdownSeconds,
+            visibility = visibility
         )
     }
 
@@ -930,6 +932,7 @@ class CommunicatorViewModel(
         photoHandler.syncDismissEditingTile()
         editorHandler.toggleEditingTileVisibility()
     }
+    fun clearEditingTileImage() = editorHandler.clearEditingTileImage()
     fun resetEditingTileSymbol() = editorHandler.resetEditingTileSymbol()
     fun openSymbolBrowser() = editorHandler.openSymbolBrowser()
     fun closeSymbolPicker() = editorHandler.closeSymbolPicker()

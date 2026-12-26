@@ -17,6 +17,7 @@ import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.BoardsetEditorEngine
 import org.hermestalk.aac.data.repository.GridPagerSlicer
 import org.hermestalk.aac.data.repository.LoadedBoardset
+import org.hermestalk.aac.data.repository.ObzArchiveManager
 import org.hermestalk.aac.data.repository.TileAudioBoardBinder
 import org.hermestalk.aac.symbols.SymbolLibraryController
 import org.hermestalk.aac.symbols.SymbolSearchHit
@@ -151,6 +152,10 @@ internal class TileEditorHandler(
         val boardset = state.boardset ?: return
         val key = TileSymbolOverrideStore.keyFor(boardId, button.id)
         val isHidden = TileSymbolOverrideStore.isTileHidden(button, boardId, state.tileVisibilityOverrides)
+        val resolvedVisibility = ObzArchiveManager.resolveVisibility(
+            rawVisibility = button.extHermesVisibility,
+            isHidden = isHidden
+        )
         val linkedFolderId = resolveTargetBoardId(button, boardset)
         val board = boardset.boardsById[boardId]
         val imagePath = button.imageId?.let { id ->
@@ -171,9 +176,11 @@ internal class TileEditorHandler(
                     isFolder = button.isFolder,
                     linkedFolderBoardId = linkedFolderId,
                     launchPackageName = button.extHermestalkLaunchPackage,
-                    isCurrentlyHidden = isHidden,
+                    isCurrentlyHidden = resolvedVisibility == ObfButton.Visibility.HIDDEN_SLOT,
+                    visibility = resolvedVisibility,
                     hasCustomSymbol = state.tileSymbolOverrides.containsKey(key),
                     tileImagePath = imagePath,
+                    iconKey = button.extHermestalkIconKey,
                     soundPath = soundPath,
                     stayInFolder = button.stayInFolder,
                     isInsideFolder = isInsideFolder,
@@ -238,7 +245,8 @@ internal class TileEditorHandler(
         tileActionType: TileActionType? = null,
         actionPayload: String? = null,
         countdownSeconds: Int? = null,
-        updateCountdownSeconds: Boolean = false
+        updateCountdownSeconds: Boolean = false,
+        visibility: String? = null
     ) {
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
@@ -256,10 +264,27 @@ internal class TileEditorHandler(
             tileActionType = tileActionType,
             actionPayload = actionPayload,
             countdownSeconds = countdownSeconds,
-            updateCountdownSeconds = updateCountdownSeconds
+            updateCountdownSeconds = updateCountdownSeconds,
+            visibility = visibility
         )
-        uiState.update { it.copy(boardset = updated, tileEditSheetTarget = null, tileEditInlineSymbols = emptyList()) }
+        val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
+        val nextVisibilityOverrides = if (visibility != null) {
+            state.tileVisibilityOverrides + (key to (visibility == ObfButton.Visibility.HIDDEN_SLOT))
+        } else {
+            state.tileVisibilityOverrides
+        }
+        uiState.update {
+            it.copy(
+                boardset = updated,
+                tileVisibilityOverrides = nextVisibilityOverrides,
+                tileEditSheetTarget = null,
+                tileEditInlineSymbols = emptyList()
+            )
+        }
         onPersistBoardset(updated)
+        if (visibility != null) {
+            onPersistCustomizations()
+        }
     }
 
     fun assignCustomAudioToEditingTile(relativeAudioPath: String) {
@@ -372,6 +397,10 @@ internal class TileEditorHandler(
             val button = board?.buttons?.firstOrNull { it.id == buttonId }
             if (button != null) {
                 val isHidden = TileSymbolOverrideStore.isTileHidden(button, boardId, state.tileVisibilityOverrides)
+                val resolvedVisibility = ObzArchiveManager.resolveVisibility(
+                    rawVisibility = button.extHermesVisibility,
+                    isHidden = isHidden
+                )
                 val coreBoardId = updatedBoardset.boardsById[updatedBoardset.rootBoardId]?.extHermesPinnedCoreBoardId
                 EditingTileTarget(
                     boardId = boardId,
@@ -383,9 +412,11 @@ internal class TileEditorHandler(
                     isFolder = button.isFolder,
                     linkedFolderBoardId = resolveTargetBoardId(button, updatedBoardset),
                     launchPackageName = button.extHermestalkLaunchPackage,
-                    isCurrentlyHidden = isHidden,
+                    isCurrentlyHidden = resolvedVisibility == ObfButton.Visibility.HIDDEN_SLOT,
+                    visibility = resolvedVisibility,
                     hasCustomSymbol = false,
                     tileImagePath = relativePhotoPath,
+                    iconKey = button.extHermestalkIconKey,
                     soundPath = TileAudioBoardBinder.resolveSoundPath(board, updatedBoardset.manifest, button),
                     stayInFolder = button.stayInFolder,
                     isInsideFolder = boardId != updatedBoardset.rootBoardId && boardId != coreBoardId,
@@ -554,6 +585,27 @@ internal class TileEditorHandler(
                 boardset = updatedBoardset,
                 tileVisibilityOverrides = it.tileVisibilityOverrides + (key to nextHidden),
                 tileEditSheetTarget = null
+            )
+        }
+        onPersistBoardset(updatedBoardset)
+        onPersistCustomizations()
+    }
+
+    fun clearEditingTileImage() {
+        val state = uiState.value
+        val target = state.tileEditSheetTarget ?: return
+        val boardset = state.boardset ?: return
+        val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
+        val updatedBoardset = BoardsetEditorEngine.clearTileImage(boardset, target.boardId, target.buttonId)
+        uiState.update {
+            it.copy(
+                boardset = updatedBoardset,
+                tileSymbolOverrides = it.tileSymbolOverrides - key,
+                tileEditSheetTarget = it.tileEditSheetTarget?.copy(
+                    hasCustomSymbol = false,
+                    tileImagePath = null,
+                    iconKey = null
+                )
             )
         }
         onPersistBoardset(updatedBoardset)

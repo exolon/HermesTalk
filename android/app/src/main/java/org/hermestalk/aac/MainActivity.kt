@@ -134,7 +134,7 @@ class MainActivity : AppCompatActivity() {
                 cancelActiveVoiceRecording()
                 viewModel.openFolderFromEditSheet()
             },
-            onSaveEditingTileDetails = { label, spoken, styleId, launchPkg, customHex, stayInFolder, actionType, actionPayload, countdownSec ->
+            onSaveEditingTileDetails = { label, spoken, styleId, launchPkg, customHex, stayInFolder, actionType, actionPayload, countdownSec, visibility ->
                 cancelActiveVoiceRecording()
                 viewModel.saveEditingTileDetails(
                     displayLabel = label,
@@ -146,7 +146,8 @@ class MainActivity : AppCompatActivity() {
                     tileActionType = actionType,
                     actionPayload = actionPayload,
                     countdownSeconds = countdownSec,
-                    updateCountdownSeconds = true
+                    updateCountdownSeconds = true,
+                    visibility = visibility
                 )
             },
             onStartTileVoiceRecording = ::requestOrStartTileVoiceRecording,
