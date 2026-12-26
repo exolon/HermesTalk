@@ -1028,7 +1028,8 @@ fun CaregiverSettingsScreen(
                                             onImportBackup = onImportBackup,
                                             onExportPdf = onExportPdf,
                                             onResetToDefaultBoard = onResetToDefaultBoard,
-                                            onPrivateModeChange = onPrivateModeChange
+                                            onPrivateModeChange = onPrivateModeChange,
+                                            onOpenExternalUrl = guardedOpenExternalUrl
                                         )
 
                                         CaregiverSettingsTab.APP_GUIDE -> when (appGuideSubView) {
@@ -1223,33 +1224,6 @@ fun CaregiverSettingsScreen(
                 }
             }
         }
-    }
-
-    if (pendingImportPreview != null) {
-        AlertDialog(
-            onDismissRequest = onDismissImportPreview,
-            title = { Text(stringResource(R.string.backup_import_confirm_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.backup_import_confirm_body,
-                        pendingImportPreview.boardCount,
-                        pendingImportPreview.tileCount,
-                        pendingImportPreview.rootBoardName
-                    )
-                )
-            },
-            confirmButton = {
-                Button(onClick = onConfirmImportBackup) {
-                    Text(stringResource(R.string.backup_import_confirm_action))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissImportPreview) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
-        )
     }
 
     val gatedUrl = pendingExternalUrl

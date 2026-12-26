@@ -211,6 +211,19 @@
     <string name="backup_feedback_error_too_large">Import blocked: the backup file exceeds the 50 MB / 2,000-file safety limit.</string>
     <string name="backup_feedback_error_invalid">Could not read this file as a valid board backup. Your current board was left unchanged.</string>
     <string name="backup_feedback_error_io">Could not complete the backup operation. Please try again.</string>
+    <string name="backup_open_web_editor_button">Web Board Editor</string>
+    <string name="backup_web_editor_hint">Edit .obz boards or convert Grid 3, TD Snap, and TouchChat files in a browser at editor.hermes-talk.gr.</string>
+    <string name="incoming_file_unsupported_toast">This file is not a supported HermesTalk board (.obz or .obf). Your current board was left unchanged.</string>
+    <string name="incoming_import_gate_title">Caregiver Unlock Required</string>
+    <string name="incoming_import_gate_body">A board file was opened with HermesTalk. Hold the lock button for 2 seconds to review and import it.</string>
+    <string name="incoming_commercial_gate_title">Caregiver Unlock Required</string>
+    <string name="incoming_commercial_gate_body">A %1$s board file was opened. Hold the lock button for 2 seconds to view conversion steps for the Web Board Editor.</string>
+    <string name="incoming_file_hold_instruction">Hold lock for 2 seconds to continue</string>
+    <string name="commercial_format_dialog_title">Convert Board in Web Editor First</string>
+    <string name="commercial_format_dialog_body">%1$s files cannot be imported directly on Android yet. Open %2$s in a browser to convert the file locally to .obz, then import the .obz into HermesTalk.</string>
+    <string name="commercial_format_open_browser">Open in browser</string>
+    <string name="commercial_format_copy_link">Copy link</string>
+    <string name="commercial_format_link_copied">Web Board Editor link copied.</string>
 
     <!-- Device Lockdown & Home Mode (F48) -->
     <string name="lockdown_section_title">Device Lockdown &amp; Home Mode</string>

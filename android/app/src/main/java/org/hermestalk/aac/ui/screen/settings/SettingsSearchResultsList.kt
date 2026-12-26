@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import org.hermestalk.aac.data.repository.IncomingBoardFileClassifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
@@ -464,6 +465,7 @@ internal fun SettingsSearchResultsList(
                     backupFeedback = backupFeedback,
                     onExportBackup = onExportBackup,
                     onImportBackup = onImportBackup,
+                    onOpenWebEditor = { onOpenExternalUrl(IncomingBoardFileClassifier.WEB_EDITOR_URL) },
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )

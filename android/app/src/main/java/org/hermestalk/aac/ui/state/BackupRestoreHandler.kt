@@ -91,9 +91,29 @@ internal class BackupRestoreHandler(
                 )
             }.onSuccess { (imported, customizations) ->
                 onBoardsetReplaced(imported, customizations)
-                uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.IMPORT_SUCCESS) }
+                uiState.update { cur ->
+                    cur.copy(
+                        isBackupBusy = false,
+                        backupFeedback = BackupFeedbackKind.IMPORT_SUCCESS,
+                        incomingFileNotice = if (!cur.isCaregiverSheetOpen) {
+                            IncomingFileNoticeKind.IMPORT_SUCCESS
+                        } else {
+                            cur.incomingFileNotice
+                        }
+                    )
+                }
             }.onFailure {
-                uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.ERROR_IO) }
+                uiState.update { cur ->
+                    cur.copy(
+                        isBackupBusy = false,
+                        backupFeedback = BackupFeedbackKind.ERROR_IO,
+                        incomingFileNotice = if (!cur.isCaregiverSheetOpen) {
+                            IncomingFileNoticeKind.ERROR_IO
+                        } else {
+                            cur.incomingFileNotice
+                        }
+                    )
+                }
             }
         }
     }

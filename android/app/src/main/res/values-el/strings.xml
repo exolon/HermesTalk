@@ -211,6 +211,19 @@
     <string name="backup_feedback_error_too_large">Η εισαγωγή ακυρώθηκε: το αρχείο υπερβαίνει το όριο ασφαλείας (50 MB / 2.000 αρχεία).</string>
     <string name="backup_feedback_error_invalid">Το αρχείο δεν είναι έγκυρο αντίγραφο πίνακα. Ο τρέχων πίνακας παρέμεινε αμετάβλητος.</string>
     <string name="backup_feedback_error_io">Δεν ήταν δυνατή η ολοκλήρωση της ενέργειας αντιγράφου ασφαλείας. Δοκιμάστε ξανά.</string>
+    <string name="backup_open_web_editor_button">Web Editor Πινάκων</string>
+    <string name="backup_web_editor_hint">Επεξεργαστείτε πίνακες .obz ή μετατρέψτε αρχεία Grid 3, TD Snap και TouchChat στον browser στο editor.hermes-talk.gr.</string>
+    <string name="incoming_file_unsupported_toast">Αυτό το αρχείο δεν είναι υποστηριζόμενος πίνακας HermesTalk (.obz ή .obf). Ο τρέχων πίνακας παρέμεινε αμετάβλητος.</string>
+    <string name="incoming_import_gate_title">Απαιτείται ξεκλείδωμα φροντιστή</string>
+    <string name="incoming_import_gate_body">Ανοίχτηκε ένα αρχείο πίνακα με το HermesTalk. Κρατήστε πατημένο το λουκέτο για 2 δευτερόλεπτα για προεπισκόπηση και εισαγωγή.</string>
+    <string name="incoming_commercial_gate_title">Απαιτείται ξεκλείδωμα φροντιστή</string>
+    <string name="incoming_commercial_gate_body">Ανοίχτηκε ένα αρχείο πίνακα %1$s. Κρατήστε πατημένο το λουκέτο για 2 δευτερόλεπτα για οδηγίες μετατροπής στον Web Editor.</string>
+    <string name="incoming_file_hold_instruction">Κρατήστε πατημένο το λουκέτο για 2 δευτερόλεπτα</string>
+    <string name="commercial_format_dialog_title">Μετατροπή πίνακα στον Web Editor</string>
+    <string name="commercial_format_dialog_body">Τα αρχεία %1$s πρέπει πρώτα να μετατραπούν τοπικά στον browser στο %2$s σε μορφή .obz, και στη συνέχεια να εισαχθούν στο HermesTalk.</string>
+    <string name="commercial_format_open_browser">Άνοιγμα στον browser</string>
+    <string name="commercial_format_copy_link">Αντιγραφή συνδέσμου</string>
+    <string name="commercial_format_link_copied">Ο σύνδεσμος του Web Editor αντιγράφηκε.</string>
 
     <!-- Device Lockdown & Home Mode (F48) -->
     <string name="lockdown_section_title">Κλείδωμα συσκευής &amp; Αρχική Οθόνη</string>

@@ -268,7 +268,7 @@ internal object ObzArchiveImporter {
 
     private fun parseSingleObf(rawBytes: ByteArray): ParsedObzPayload {
         val board = runCatching {
-            ObfJson.codec.decodeFromString<ObfBoard>(rawBytes.toString(Charsets.UTF_8))
+            ObfJson.codec.decodeFromString<ObfBoard>(rawBytes.toString(Charsets.UTF_8).trimStart('\uFEFF'))
         }.getOrElse { exc ->
             throw ObzImportException(ObzImportErrorReason.INVALID_FORMAT, "Not a valid OBZ or OBF file: ${exc.message}")
         }

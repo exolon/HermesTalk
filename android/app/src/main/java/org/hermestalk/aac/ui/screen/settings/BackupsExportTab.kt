@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.hermestalk.aac.R
+import org.hermestalk.aac.data.repository.IncomingBoardFileClassifier
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
@@ -29,7 +30,8 @@ fun BackupsExportTab(
     onImportBackup: () -> Unit,
     onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
     onResetToDefaultBoard: () -> Unit,
-    onPrivateModeChange: (Boolean) -> Unit
+    onPrivateModeChange: (Boolean) -> Unit,
+    onOpenExternalUrl: (String) -> Unit = {}
 ) {
     val showPrivateMode = CaregiverTierPolicy.isVisibleInTier(SettingCardId.PRIVATE_MODE, settings.caregiverTier)
 
@@ -45,7 +47,8 @@ fun BackupsExportTab(
                     isBusy = isBackupBusy || isPdfExportBusy,
                     backupFeedback = backupFeedback,
                     onExportBackup = onExportBackup,
-                    onImportBackup = onImportBackup
+                    onImportBackup = onImportBackup,
+                    onOpenWebEditor = { onOpenExternalUrl(IncomingBoardFileClassifier.WEB_EDITOR_URL) }
                 )
             }
             SettingsRowDivider()

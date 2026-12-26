@@ -1,6 +1,9 @@
 package org.hermestalk.aac
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -30,6 +33,8 @@ import org.hermestalk.aac.audio.SpeechCoordinator
 import org.hermestalk.aac.audio.TileVoiceRecorder
 import org.hermestalk.aac.board.SystemMacroFormatter
 import org.hermestalk.aac.data.repository.BoardsetRepository
+import org.hermestalk.aac.data.repository.IncomingBoardFileClassifier
+import org.hermestalk.aac.data.repository.IncomingBoardFileLoader
 import org.hermestalk.aac.data.repository.SentenceHistoryReducer
 import org.hermestalk.aac.export.BoardPdfExporter
 import org.hermestalk.aac.export.MessageCardRenderer
@@ -44,6 +49,7 @@ import org.hermestalk.aac.ui.state.ApplySystemBarsEffect
 import org.hermestalk.aac.ui.state.BoardsetPersistenceOps
 import org.hermestalk.aac.ui.state.CommunicatorViewModel
 import org.hermestalk.aac.ui.state.DeviceLockdownManager
+import org.hermestalk.aac.ui.state.IncomingFileNoticeKind
 import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PhotoCaptureDestination
 import org.hermestalk.aac.ui.state.StripItem
@@ -187,6 +193,7 @@ class MainActivity : AppCompatActivity() {
             onExportPdf = ::exportPrintableBoardPdf,
             onStartUpdateDownload = { viewModel.startFlexibleAppUpdate(this) },
             onOpenExternalUrl = ::openExternalBrowserSafely,
+            onCopyWebEditorUrl = ::copyWebEditorUrlToClipboard,
             onShareStripAsText = ::shareComposedPhraseAsText,
             onShareStripAsCardPng = ::shareComposedPhraseAsCardPng
         )
@@ -275,7 +282,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             BoardPdfExporter.pruneStaleExports(applicationContext.cacheDir)
         }
-        handleIncomingShareIntent(intent)
+        handleIncomingIntent(intent)
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -285,6 +292,20 @@ class MainActivity : AppCompatActivity() {
                 viewModel.launchAppEvents.collect { pkgName ->
                     launchExternalAppSafely(pkgName)
                 }
+            }
+
+            LaunchedEffect(uiState.incomingFileNotice) {
+                val notice = uiState.incomingFileNotice ?: return@LaunchedEffect
+                val resId = when (notice) {
+                    IncomingFileNoticeKind.UNSUPPORTED_FILE -> R.string.incoming_file_unsupported_toast
+                    IncomingFileNoticeKind.IMPORT_SUCCESS -> R.string.backup_feedback_import_ok
+                    IncomingFileNoticeKind.ERROR_ZIP_SLIP -> R.string.backup_feedback_error_zip_slip
+                    IncomingFileNoticeKind.ERROR_TOO_LARGE -> R.string.backup_feedback_error_too_large
+                    IncomingFileNoticeKind.ERROR_INVALID_FORMAT -> R.string.backup_feedback_error_invalid
+                    IncomingFileNoticeKind.ERROR_IO -> R.string.backup_feedback_error_io
+                }
+                Toast.makeText(this@MainActivity, getString(resId), Toast.LENGTH_LONG).show()
+                viewModel.consumeIncomingFileNotice()
             }
 
             val systemDark = isSystemInDarkTheme()
@@ -324,17 +345,38 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleIncomingShareIntent(intent)
+        handleIncomingIntent(intent)
     }
 
-    private fun handleIncomingShareIntent(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND) return
-        val mime = intent.type ?: return
-        if (!mime.startsWith("image/")) return
-        val streamUri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: return
-        // Consume intent action so configuration changes do not re-trigger the cropper
+    private fun handleIncomingIntent(intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
+            val streamUri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: return
+            clearIncomingIntentPayload(intent)
+            viewModel.onIncomingShareImage(streamUri.toString())
+            return
+        }
+
+        val incomingUri: Uri? = when (action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            else -> null
+        }
+        if (incomingUri == null) return
+
+        // Clear immediately so configuration changes or activity recreation never replay the import
+        clearIncomingIntentPayload(intent)
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            val result = IncomingBoardFileLoader.loadFromUri(applicationContext, incomingUri)
+            viewModel.onIncomingBoardFileResult(result)
+        }
+    }
+
+    private fun clearIncomingIntentPayload(intent: Intent) {
         intent.action = null
-        viewModel.onIncomingShareImage(streamUri.toString())
+        intent.data = null
+        intent.removeExtra(Intent.EXTRA_STREAM)
     }
 
     private fun launchGalleryPick(destination: PhotoCaptureDestination) {
@@ -543,5 +585,13 @@ class MainActivity : AppCompatActivity() {
             addCategory(Intent.CATEGORY_BROWSABLE)
         }
         runCatching { startActivity(intent) }
+    }
+
+    private fun copyWebEditorUrlToClipboard() {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        clipboard.setPrimaryClip(
+            ClipData.newPlainText("HermesTalk Web Board Editor", IncomingBoardFileClassifier.WEB_EDITOR_URL)
+        )
+        Toast.makeText(this, getString(R.string.commercial_format_link_copied), Toast.LENGTH_SHORT).show()
     }
 }

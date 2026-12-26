@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
@@ -950,6 +951,7 @@ internal fun BackupExportImportSettingsCard(
     backupFeedback: BackupFeedbackKind?,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
+    onOpenWebEditor: (() -> Unit)? = null,
     @StringRes tabBadgeRes: Int? = null,
     onJumpToTab: (() -> Unit)? = null
 ) {
@@ -1017,6 +1019,24 @@ internal fun BackupExportImportSettingsCard(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(stringResource(R.string.backup_import_button), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            if (onOpenWebEditor != null) {
+                OutlinedButton(onClick = onOpenWebEditor, enabled = !isBusy) {
+                    Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        stringResource(R.string.backup_open_web_editor_button),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        if (onOpenWebEditor != null) {
+            Text(
+                text = stringResource(R.string.backup_web_editor_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

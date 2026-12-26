@@ -33,6 +33,7 @@ import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.model.UserProfile
 import org.hermestalk.aac.data.repository.BoardsetEditorEngine
 import org.hermestalk.aac.data.repository.HistoryPhraseEntry
+import org.hermestalk.aac.data.repository.IncomingBoardFileLoadResult
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.OnboardingPersonalizer
 import org.hermestalk.aac.data.repository.SentenceHistoryData
@@ -1147,6 +1148,50 @@ class CommunicatorViewModel(
     fun exportBackupToStream(outputStream: OutputStream) = backupHandler.exportToStream(outputStream)
     fun inspectBackupForImport(inputStream: InputStream) = backupHandler.inspectForImport(inputStream)
     fun dismissImportPreview() = _uiState.update { it.copy(pendingImportPreview = null) }
+    fun dismissIncomingExternalFile() = _uiState.update {
+        it.copy(pendingImportPreview = null, pendingCommercialFormatRedirect = null)
+    }
+    fun consumeIncomingFileNotice() = _uiState.update { it.copy(incomingFileNotice = null) }
+
+    fun onIncomingBoardFileResult(result: IncomingBoardFileLoadResult) {
+        when (result) {
+            is IncomingBoardFileLoadResult.ImportPreviewReady -> _uiState.update {
+                it.copy(
+                    pendingImportPreview = result.preview,
+                    pendingCommercialFormatRedirect = null,
+                    incomingFileNotice = null
+                )
+            }
+            is IncomingBoardFileLoadResult.CommercialFormatDetected -> _uiState.update {
+                it.copy(
+                    pendingImportPreview = null,
+                    pendingCommercialFormatRedirect = PendingCommercialFormatRedirect(
+                        format = result.format,
+                        displayName = result.displayName
+                    ),
+                    incomingFileNotice = null
+                )
+            }
+            is IncomingBoardFileLoadResult.UnsupportedFile -> _uiState.update {
+                it.copy(incomingFileNotice = IncomingFileNoticeKind.UNSUPPORTED_FILE)
+            }
+            is IncomingBoardFileLoadResult.ImportFailed -> {
+                val notice = when (result.feedbackKind) {
+                    BackupFeedbackKind.ERROR_ZIP_SLIP -> IncomingFileNoticeKind.ERROR_ZIP_SLIP
+                    BackupFeedbackKind.ERROR_TOO_LARGE -> IncomingFileNoticeKind.ERROR_TOO_LARGE
+                    BackupFeedbackKind.ERROR_INVALID_FORMAT -> IncomingFileNoticeKind.ERROR_INVALID_FORMAT
+                    else -> IncomingFileNoticeKind.ERROR_IO
+                }
+                _uiState.update { it.copy(incomingFileNotice = notice) }
+            }
+        }
+    }
+
+    fun unlockCaregiverSession() {
+        val nextLock = CaregiverLockPolicy.onHoldUnlockCompleted(_uiState.value.caregiverLockState)
+        settingsHandler.markSettingsUnlockedOnce()
+        _uiState.update { it.copy(isCaregiverSessionUnlocked = nextLock.isSessionUnlocked) }
+    }
     fun confirmPendingImport() = backupHandler.confirmPendingImport(
         searchSinglePack = symbolLibrary?.let { library ->
             { packId, query -> library.search(query = query, packFilter = packId, limit = 12) }

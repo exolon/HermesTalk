@@ -172,10 +172,10 @@ object InAppDocumentation {
                     bodyEl = "Επιλέξτε Αυτόματο, Φωτεινό, Σκοτεινό ή Απόλυτο Μαύρο (OLED) θέμα και Πλήρη Οθόνη. Οι ρυθμίσεις προστατεύονται από κράτημα 2 δευτερολέπτων, ενώ το Καρφίτσωμα Οθόνης και η Λειτουργία Αρχικής Οθόνης αποτρέπουν τυχαίες εξόδους."
                 ),
                 DocTopic(
-                    headingEn = "Offline .obz Backups & Printable A4 PDFs",
-                    headingEl = "Αντίγραφα .obz & Εκτυπώσιμα PDF A4 Εκτός Σύνδεσης",
-                    bodyEn = "Export complete .obz backups (including custom photos and voice recordings) to share across tablets. Generate offline Printable PDFs as an A4 Landscape Full Board or A4 Portrait 24-Card laminated cut-out sheets.",
-                    bodyEl = "Εξαγάγετε πλήρη αντίγραφα .obz (μαζί με φωτογραφίες και ηχογραφήσεις) για μεταφορά σε άλλο tablet. Δημιουργήστε εκτυπώσιμα PDF εκτός σύνδεσης ως πλήρη πίνακα A4 ή φύλλα 24 καρτών κοπής για πλαστικοποίηση."
+                    headingEn = "Offline .obz Backups, Web Editor & Printable A4 PDFs",
+                    headingEl = "Αντίγραφα .obz, Web Editor & Εκτυπώσιμα PDF A4",
+                    bodyEn = "Export complete .obz backups (including custom photos and voice recordings) to share across devices or save via device storage and Google Drive. You can also edit .obz boards on a computer at editor.hermes-talk.gr (with optional Google Drive .obz open/save) and generate offline Printable PDFs as an A4 Landscape Full Board or A4 Portrait 24-Card laminated cut-out sheets.",
+                    bodyEl = "Εξαγάγετε πλήρη αντίγραφα .obz (μαζί με φωτογραφίες και ηχογραφήσεις) για μεταφορά σε άλλη συσκευή ή αποθήκευση μέσω τοπικού χώρου και Google Drive. Μπορείτε επίσης να επεξεργάζεστε πίνακες .obz από υπολογιστή στο editor.hermes-talk.gr (με προαιρετικό άνοιγμα/αποθήκευση .obz στο Google Drive) και να δημιουργείτε εκτυπώσιμα PDF εκτός σύνδεσης ως πλήρη πίνακα A4 ή φύλλα 24 καρτών κοπής για πλαστικοποίηση."
                 ),
                 DocTopic(
                     headingEn = "Privacy & Independent Security Audit (Quokka)",

@@ -99,6 +99,7 @@ import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.GridPagerSlicer
 import org.hermestalk.aac.data.repository.HistoryPhraseEntry
+import org.hermestalk.aac.data.repository.IncomingBoardFileClassifier
 import org.hermestalk.aac.data.repository.SpokenToken
 import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.export.PdfExportLayout
@@ -110,6 +111,7 @@ import org.hermestalk.aac.symbols.BatchApplyOptions
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 import org.hermestalk.aac.ui.components.CaregiverHoldLockOverlayButton
+import org.hermestalk.aac.ui.components.IncomingBoardFileOverlayHost
 import org.hermestalk.aac.ui.components.DeviceStatusAlertPills
 import org.hermestalk.aac.ui.components.FlippedBannerOverlay
 import org.hermestalk.aac.ui.components.FringeGridPane
@@ -229,6 +231,9 @@ fun CommunicatorScreen(
     onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
     onConfirmImportBackup: () -> Unit,
     onDismissImportPreview: () -> Unit,
+    onUnlockCaregiverSession: () -> Unit = {},
+    onDismissIncomingExternalFile: () -> Unit = onDismissImportPreview,
+    onCopyWebEditorUrl: () -> Unit = {},
     onResetToDefaultBoard: () -> Unit,
     onApplySymbolPackToBoard: (BatchApplyOptions) -> Unit,
     onUndoBatchSymbolApply: () -> Unit,
@@ -1366,6 +1371,20 @@ fun CommunicatorScreen(
                 onOpenExternalUrl = onOpenExternalUrl
             )
         }
+
+        IncomingBoardFileOverlayHost(
+            isCaregiverSheetOpen = uiState.isCaregiverSheetOpen,
+            caregiverLockState = uiState.caregiverLockState,
+            holdDurationMs = holdDurationMs,
+            pendingImportPreview = uiState.pendingImportPreview,
+            pendingCommercialRedirect = uiState.pendingCommercialFormatRedirect,
+            onUnlockCaregiverSession = onUnlockCaregiverSession,
+            onConfirmImportBackup = onConfirmImportBackup,
+            onDismissImportPreview = onDismissImportPreview,
+            onOpenWebEditorUrl = { onOpenExternalUrl(IncomingBoardFileClassifier.WEB_EDITOR_URL) },
+            onCopyWebEditorUrl = onCopyWebEditorUrl,
+            onDismissIncomingExternalFile = onDismissIncomingExternalFile
+        )
 
         uiState.wordFormsPopoverTarget?.let { popover ->
             WordFormsPopover(

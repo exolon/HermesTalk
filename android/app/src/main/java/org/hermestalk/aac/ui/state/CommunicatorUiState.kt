@@ -18,6 +18,7 @@ import org.hermestalk.aac.board.TileCountdownState
 import org.hermestalk.aac.board.TileDragReorderMode
 import org.hermestalk.aac.data.model.ObfBoard
 import org.hermestalk.aac.data.model.ObfButton
+import org.hermestalk.aac.data.repository.CommercialAacFormat
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzImportPreview
 import org.hermestalk.aac.data.repository.OnboardingPersonalDraft
@@ -73,6 +74,20 @@ enum class BackupFeedbackKind {
     STARTER_SWITCH_SUCCESS,
     ROUTINE_SWITCH_SUCCESS,
     ROUTINE_SAVED_SUCCESS,
+    ERROR_ZIP_SLIP,
+    ERROR_TOO_LARGE,
+    ERROR_INVALID_FORMAT,
+    ERROR_IO
+}
+
+data class PendingCommercialFormatRedirect(
+    val format: CommercialAacFormat,
+    val displayName: String? = null
+)
+
+enum class IncomingFileNoticeKind {
+    UNSUPPORTED_FILE,
+    IMPORT_SUCCESS,
     ERROR_ZIP_SLIP,
     ERROR_TOO_LARGE,
     ERROR_INVALID_FORMAT,
@@ -283,6 +298,8 @@ data class CommunicatorUiState(
     val batchApplyProgress: BatchApplyProgress = BatchApplyProgress(),
     val batchApplySummary: BatchApplySummary? = null,
     val pendingImportPreview: ObzImportPreview? = null,
+    val pendingCommercialFormatRedirect: PendingCommercialFormatRedirect? = null,
+    val incomingFileNotice: IncomingFileNoticeKind? = null,
     val isBackupBusy: Boolean = false,
     val backupFeedback: BackupFeedbackKind? = null,
     val settings: CaregiverRuntimeSettings = CaregiverRuntimeSettings(),
