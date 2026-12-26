@@ -1232,6 +1232,22 @@ fun CommunicatorScreen(
             )
         }
 
+        val incomingBoardFileOverlay: @Composable () -> Unit = {
+            IncomingBoardFileOverlayHost(
+                isCaregiverSheetOpen = uiState.isCaregiverSheetOpen,
+                caregiverLockState = uiState.caregiverLockState,
+                holdDurationMs = holdDurationMs,
+                pendingImportPreview = uiState.pendingImportPreview,
+                pendingCommercialRedirect = uiState.pendingCommercialFormatRedirect,
+                onUnlockCaregiverSession = onUnlockCaregiverSession,
+                onConfirmImportBackup = onConfirmImportBackup,
+                onDismissImportPreview = onDismissImportPreview,
+                onOpenWebEditorUrl = { onOpenExternalUrl(IncomingBoardFileClassifier.WEB_EDITOR_URL) },
+                onCopyWebEditorUrl = onCopyWebEditorUrl,
+                onDismissIncomingExternalFile = onDismissIncomingExternalFile
+            )
+        }
+
         if (uiState.isCaregiverSheetOpen) {
             CaregiverSettingsScreen(
                 selectedTab = uiState.caregiverSettingsTab,
@@ -1270,7 +1286,6 @@ fun CommunicatorScreen(
                 isBackupBusy = uiState.isBackupBusy,
                 isPdfExportBusy = isPdfExportBusy,
                 backupFeedback = uiState.backupFeedback,
-                pendingImportPreview = uiState.pendingImportPreview,
                 onSelectTab = onSelectCaregiverTab,
                 onDismiss = onCloseCaregiverSheet,
                 onOpenFindWord = onOpenFindWord,
@@ -1308,8 +1323,6 @@ fun CommunicatorScreen(
                 onExportBackup = onExportBackup,
                 onImportBackup = onImportBackup,
                 onExportPdf = onExportPdf,
-                onConfirmImportBackup = onConfirmImportBackup,
-                onDismissImportPreview = onDismissImportPreview,
                 onResetToDefaultBoard = onResetToDefaultBoard,
                 onBrowseSymbols = onBrowseSymbols,
                 onStartSymbolPackDownload = onStartSymbolPackDownload,
@@ -1368,23 +1381,12 @@ fun CommunicatorScreen(
                 onCheckForUpdates = onCheckForUpdates,
                 onStartUpdateDownload = onStartUpdateDownload,
                 onCompleteAppUpdate = onCompleteAppUpdate,
-                onOpenExternalUrl = onOpenExternalUrl
+                onOpenExternalUrl = onOpenExternalUrl,
+                overlayContent = incomingBoardFileOverlay
             )
+        } else {
+            incomingBoardFileOverlay()
         }
-
-        IncomingBoardFileOverlayHost(
-            isCaregiverSheetOpen = uiState.isCaregiverSheetOpen,
-            caregiverLockState = uiState.caregiverLockState,
-            holdDurationMs = holdDurationMs,
-            pendingImportPreview = uiState.pendingImportPreview,
-            pendingCommercialRedirect = uiState.pendingCommercialFormatRedirect,
-            onUnlockCaregiverSession = onUnlockCaregiverSession,
-            onConfirmImportBackup = onConfirmImportBackup,
-            onDismissImportPreview = onDismissImportPreview,
-            onOpenWebEditorUrl = { onOpenExternalUrl(IncomingBoardFileClassifier.WEB_EDITOR_URL) },
-            onCopyWebEditorUrl = onCopyWebEditorUrl,
-            onDismissIncomingExternalFile = onDismissIncomingExternalFile
-        )
 
         uiState.wordFormsPopoverTarget?.let { popover ->
             WordFormsPopover(

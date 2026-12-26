@@ -447,6 +447,8 @@ class ObzTextOnlyAndAutoSymbolsTest {
             importedImagesDir = File(rootDir, "imported_images"),
             backupsDir = File(rootDir, "backups")
         )
+        // Seed initial workspace profile/index before concurrent ViewModel init IO coroutines
+        repo.loadActiveBoardset()
         val obzBytes = buildWebEditorStyleObz()
         val fakeLibrary = FakeSymbolLibrary(snapshot = SymbolPacksSnapshot())
 

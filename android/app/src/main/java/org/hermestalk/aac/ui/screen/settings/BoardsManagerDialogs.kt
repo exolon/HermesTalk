@@ -27,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
 import org.hermestalk.aac.board.BuiltInBoardLibrary
@@ -100,16 +102,30 @@ internal fun NewEmptyBoardDialog(
                     SegmentedButton(
                         selected = selectedLanguage == "el",
                         onClick = { selectedLanguage = "el" },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        icon = {}
                     ) {
-                        Text("EL · ${stringResource(R.string.lang_greek)}")
+                        Text(
+                            text = "EL · ${stringResource(R.string.lang_greek)}",
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            softWrap = true,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     SegmentedButton(
                         selected = selectedLanguage == "en",
                         onClick = { selectedLanguage = "en" },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        icon = {}
                     ) {
-                        Text("EN · ${stringResource(R.string.lang_english)}")
+                        Text(
+                            text = "EN · ${stringResource(R.string.lang_english)}",
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            softWrap = true,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }

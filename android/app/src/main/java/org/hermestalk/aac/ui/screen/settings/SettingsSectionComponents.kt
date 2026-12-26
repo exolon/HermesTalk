@@ -356,7 +356,8 @@ internal fun SettingsSegmentedRow(
                 SegmentedButton(
                     selected = isSelected,
                     onClick = { onOptionSelected(idx) },
-                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size)
+                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                    icon = {}
                 ) {
                     Text(
                         text = label,

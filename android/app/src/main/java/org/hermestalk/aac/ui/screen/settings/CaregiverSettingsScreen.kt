@@ -84,7 +84,6 @@ import org.hermestalk.aac.audio.VoicePackUiState
 import org.hermestalk.aac.board.MessageStripHeightPreset
 import org.hermestalk.aac.board.SavedRoutineSnapshot
 import org.hermestalk.aac.data.model.AppChangelog
-import org.hermestalk.aac.data.repository.ObzImportPreview
 import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
@@ -165,7 +164,6 @@ fun CaregiverSettingsScreen(
     isBackupBusy: Boolean,
     isPdfExportBusy: Boolean,
     backupFeedback: BackupFeedbackKind?,
-    pendingImportPreview: ObzImportPreview?,
     onSelectTab: (CaregiverSettingsTab) -> Unit,
     onDismiss: () -> Unit,
     onOpenFindWord: () -> Unit = {},
@@ -201,8 +199,6 @@ fun CaregiverSettingsScreen(
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
-    onConfirmImportBackup: () -> Unit,
-    onDismissImportPreview: () -> Unit,
     onResetToDefaultBoard: () -> Unit,
     onBrowseSymbols: () -> Unit,
     onStartSymbolPackDownload: (String) -> Unit,
@@ -266,7 +262,8 @@ fun CaregiverSettingsScreen(
     onCheckForUpdates: () -> Unit = {},
     onStartUpdateDownload: () -> Unit = {},
     onCompleteAppUpdate: () -> Unit = {},
-    onOpenExternalUrl: (String) -> Unit = {}
+    onOpenExternalUrl: (String) -> Unit = {},
+    overlayContent: @Composable () -> Unit = {}
 ) {
     var pendingExternalUrl by remember { mutableStateOf<String?>(null) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -415,6 +412,8 @@ fun CaregiverSettingsScreen(
                 val useTwoPane = layoutMetrics.useTwoPane
                 val showCategoryIconBadges = layoutMetrics.showCategoryIconBadges
                 val isShortLandscapePhone = layoutMetrics.isShortLandscapePhone
+                val isNarrowPhone = maxWidth < 420.dp
+                val isUltraNarrowPhone = maxWidth < 380.dp
                 val horizontalContentPad = layoutMetrics.horizontalPaddingDp.dp
                 val verticalContentPad = layoutMetrics.verticalPaddingDp.dp
                 val searchMatches = remember(searchQuery) { SettingsSearchCatalog.search(searchQuery) }
@@ -526,31 +525,49 @@ fun CaregiverSettingsScreen(
                                             contentDescription = null,
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier
-                                                .size(32.dp)
+                                                .size(if (isNarrowPhone) 28.dp else 32.dp)
                                                 .clip(RoundedCornerShape(8.dp))
                                         )
-                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Spacer(modifier = Modifier.width(if (isNarrowPhone) 8.dp else 10.dp))
                                     }
                                     Text(
                                         text = headerTitle,
-                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                                        maxLines = 1,
+                                        style = (if (isNarrowPhone) {
+                                            MaterialTheme.typography.titleMedium
+                                        } else {
+                                            MaterialTheme.typography.titleLarge
+                                        }).copy(fontWeight = FontWeight.SemiBold),
+                                        maxLines = if (isNarrowPhone) 2 else 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             },
                             actions = {
-                                FilledTonalButton(
-                                    onClick = onDismiss,
-                                    modifier = Modifier.padding(end = 12.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(stringResource(R.string.action_close))
+                                if (isUltraNarrowPhone) {
+                                    FilledTonalButton(
+                                        onClick = onDismiss,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        modifier = Modifier.padding(end = 8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = stringResource(R.string.action_close),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                } else {
+                                    FilledTonalButton(
+                                        onClick = onDismiss,
+                                        modifier = Modifier.padding(end = 12.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(stringResource(R.string.action_close))
+                                    }
                                 }
                             }
                         )
@@ -751,7 +768,8 @@ fun CaregiverSettingsScreen(
                                     if (showCategoryHeader) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier.fillMaxWidth()
                                         ) {
                                             TextButton(onClick = { appGuideSubView = AppGuideSubView.NONE }) {
                                                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -761,7 +779,10 @@ fun CaregiverSettingsScreen(
                                             Text(
                                                 text = stringResource(R.string.settings_tab_changelog),
                                                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = MaterialTheme.colorScheme.onBackground
+                                                color = MaterialTheme.colorScheme.onBackground,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
                                             )
                                         }
                                     }
@@ -812,7 +833,8 @@ fun CaregiverSettingsScreen(
                                         if (selectedTab == CaregiverSettingsTab.BOARDS_DISPLAY && isBoardsManagerOpen) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier.fillMaxWidth()
                                             ) {
                                                 TextButton(onClick = onCloseBoardsManager) {
                                                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -822,13 +844,17 @@ fun CaregiverSettingsScreen(
                                                 Text(
                                                     text = stringResource(R.string.boards_nav_title),
                                                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = MaterialTheme.colorScheme.onBackground
+                                                    color = MaterialTheme.colorScheme.onBackground,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f)
                                                 )
                                             }
                                         } else if (selectedTab == CaregiverSettingsTab.BOARDS_DISPLAY && isSymbolLibrariesOpen) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier.fillMaxWidth()
                                             ) {
                                                 TextButton(onClick = onCloseSymbolLibraries) {
                                                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -838,13 +864,17 @@ fun CaregiverSettingsScreen(
                                                 Text(
                                                     text = stringResource(R.string.symbols_nav_title),
                                                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = MaterialTheme.colorScheme.onBackground
+                                                    color = MaterialTheme.colorScheme.onBackground,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f)
                                                 )
                                             }
                                         } else if (selectedTab == CaregiverSettingsTab.APP_GUIDE && appGuideSubView != AppGuideSubView.NONE) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier.fillMaxWidth()
                                             ) {
                                                 TextButton(onClick = { appGuideSubView = AppGuideSubView.NONE }) {
                                                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -860,7 +890,10 @@ fun CaregiverSettingsScreen(
                                                         }
                                                     ),
                                                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = MaterialTheme.colorScheme.onBackground
+                                                    color = MaterialTheme.colorScheme.onBackground,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f)
                                                 )
                                             }
                                         } else {
@@ -1224,30 +1257,32 @@ fun CaregiverSettingsScreen(
                 }
             }
         }
-    }
 
-    val gatedUrl = pendingExternalUrl
-    if (gatedUrl != null) {
-        AlertDialog(
-            onDismissRequest = { pendingExternalUrl = null },
-            title = { Text(stringResource(R.string.external_link_gate_title)) },
-            text = { Text(stringResource(R.string.external_link_gate_body, gatedUrl)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        pendingExternalUrl = null
-                        onOpenExternalUrl(gatedUrl)
+        overlayContent()
+
+        val gatedUrl = pendingExternalUrl
+        if (gatedUrl != null) {
+            AlertDialog(
+                onDismissRequest = { pendingExternalUrl = null },
+                title = { Text(stringResource(R.string.external_link_gate_title)) },
+                text = { Text(stringResource(R.string.external_link_gate_body, gatedUrl)) },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            pendingExternalUrl = null
+                            onOpenExternalUrl(gatedUrl)
+                        }
+                    ) {
+                        Text(stringResource(R.string.external_link_gate_confirm))
                     }
-                ) {
-                    Text(stringResource(R.string.external_link_gate_confirm))
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingExternalUrl = null }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingExternalUrl = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
-        )
+            )
+        }
     }
 }
 

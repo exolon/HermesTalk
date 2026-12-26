@@ -3,6 +3,7 @@ package org.hermestalk.aac.ui.screen.settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -533,7 +534,12 @@ internal fun SaveCurrentBoardAsRoutineDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.routine_save_current_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text(
                     text = stringResource(R.string.routine_save_card_desc),
                     style = MaterialTheme.typography.bodySmall,
@@ -661,7 +667,8 @@ internal fun CaregiverLanguageSettingsCard(
                         selectedLanguage = lang
                         CaregiverLocaleHelper.applySelection(lang)
                     },
-                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size)
+                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                    icon = {}
                 ) {
                     Text(
                         text = stringResource(labelRes),
@@ -701,26 +708,63 @@ internal fun CaregiverAutoRelockSettingsCard(
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
             color = MaterialTheme.colorScheme.primary
         )
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            val options = listOf(
-                0 to R.string.lock_auto_relock_off,
-                2 to R.string.lock_auto_relock_2m,
-                5 to R.string.lock_auto_relock_5m,
-                10 to R.string.lock_auto_relock_10m
-            )
-            options.forEachIndexed { idx, (minutes, labelRes) ->
-                SegmentedButton(
-                    selected = autoRelockMinutes == minutes,
-                    onClick = { onAutoRelockMinutesChange(minutes) },
-                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size)
+        val options = listOf(
+            0 to R.string.lock_auto_relock_off,
+            2 to R.string.lock_auto_relock_2m,
+            5 to R.string.lock_auto_relock_5m,
+            10 to R.string.lock_auto_relock_10m
+        )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (maxWidth < 400.dp) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = stringResource(labelRes),
-                        style = MaterialTheme.typography.labelMedium,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    options.chunked(2).forEach { rowOptions ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            rowOptions.forEach { (minutes, labelRes) ->
+                                FilterChip(
+                                    selected = autoRelockMinutes == minutes,
+                                    onClick = { onAutoRelockMinutesChange(minutes) },
+                                    label = {
+                                        Text(
+                                            text = stringResource(labelRes),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            softWrap = true,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    options.forEachIndexed { idx, (minutes, labelRes) ->
+                        SegmentedButton(
+                            selected = autoRelockMinutes == minutes,
+                            onClick = { onAutoRelockMinutesChange(minutes) },
+                            shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                            icon = {}
+                        ) {
+                            Text(
+                                text = stringResource(labelRes),
+                                style = MaterialTheme.typography.labelMedium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                softWrap = true,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -1012,12 +1056,22 @@ internal fun BackupExportImportSettingsCard(
             Button(onClick = onExportBackup, enabled = !isBusy) {
                 Icon(Icons.Rounded.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.backup_export_button), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.backup_export_button),
+                    maxLines = 2,
+                    softWrap = true,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             FilledTonalButton(onClick = onImportBackup, enabled = !isBusy) {
                 Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.backup_import_button), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.backup_import_button),
+                    maxLines = 2,
+                    softWrap = true,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             if (onOpenWebEditor != null) {
                 OutlinedButton(onClick = onOpenWebEditor, enabled = !isBusy) {
@@ -1025,7 +1079,8 @@ internal fun BackupExportImportSettingsCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         stringResource(R.string.backup_open_web_editor_button),
-                        maxLines = 1,
+                        maxLines = 2,
+                        softWrap = true,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

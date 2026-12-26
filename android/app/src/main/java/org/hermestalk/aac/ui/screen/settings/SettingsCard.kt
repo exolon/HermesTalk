@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
 import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
@@ -155,6 +158,7 @@ fun SettingsSegmentedGroup(
  * Automatically adapts corner radii to [LocalSegmentedCardPosition] when nested inside
  * [SettingsSegmentedGroup] and applies calibrated `#121214` surfaces in OLED True Black mode.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsCard(
     modifier: Modifier = Modifier,
@@ -190,19 +194,22 @@ fun SettingsCard(
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             if (tabBadgeRes != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                FlowRow(
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                        modifier = Modifier.align(Alignment.CenterVertically)
                     ) {
                         Text(
                             text = stringResource(tabBadgeRes),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -210,6 +217,7 @@ fun SettingsCard(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
+                                .align(Alignment.CenterVertically)
                                 .clickable(onClick = onJumpToTab)
                                 .padding(horizontal = 4.dp, vertical = 2.dp)
                         ) {

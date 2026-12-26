@@ -139,7 +139,8 @@ internal fun CaregiverTierSwitcherBar(
                                 fontWeight = if (activeTier == tier) FontWeight.SemiBold else FontWeight.Medium
                             ),
                             textAlign = TextAlign.Center,
-                            maxLines = 1,
+                            maxLines = 2,
+                            softWrap = true,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
