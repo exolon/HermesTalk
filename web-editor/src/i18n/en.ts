@@ -8,6 +8,8 @@ export const EN_STRINGS: UiStrings = {
   switchToLight: 'Light theme',
   welcomeTitle: 'HermesTalk Board Editor',
   welcomeSubtitle: 'Open a board file from your computer or start a new one.',
+  welcomeSubtitleWithDrive:
+    'Open a board file from your computer or Google Drive, or start a new one.',
   openFileBtn: 'Open file',
   openShortBtn: 'Open',
   openObzObfBtn: 'Open board file',

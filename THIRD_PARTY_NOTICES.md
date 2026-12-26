@@ -46,7 +46,7 @@ Used at build time via `tools/build_greek_lexicon.py` to generate `android/app/s
 
 ### ARASAAC Pictograms
 - **Attribution:** Pictograms author: Sergio Palao. Origin: ARASAAC (https://www.arasaac.org). License: **CC BY-NC-SA 4.0**. Owner: Government of Aragón (Spain).
-- **Important Note:** ARASAAC pictograms are **not** bundled in this repository or in Web Editor builds. The Web Editor makes zero external requests by default; only when a user explicitly submits a symbol search does the browser query `arasaac.org` and embed the chosen pictogram locally into the user's exported `.obz` archive. Master and optimized ARASAAC logos under `assets/third-party/arasaac/` and `web-editor/public/attribution/` are included strictly for required CC BY-NC-SA 4.0 attribution.
+- **Important Note:** ARASAAC pictograms are **not** bundled in this repository or in Web Editor builds. The Web Editor makes zero external requests while editing locally; external calls happen only on explicit ARASAAC symbol searches (querying `arasaac.org` and embedding the chosen pictogram locally into the exported `.obz` archive) or click-gated client-side Google Drive sync (Google Identity Services `drive.file` + Google Picker). Master and optimized ARASAAC logos under `assets/third-party/arasaac/` and `web-editor/public/attribution/` are included strictly for required CC BY-NC-SA 4.0 attribution.
 
 ---
 
