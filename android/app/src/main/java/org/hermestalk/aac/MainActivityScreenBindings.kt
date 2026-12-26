@@ -70,6 +70,7 @@ internal class MainActivityScreenBindings(
     val onExportPdf: (PdfExportLayout, Boolean) -> Unit,
     val onStartUpdateDownload: () -> Unit,
     val onOpenExternalUrl: (String) -> Unit,
+    val onCopyWebEditorUrl: () -> Unit,
     val onShareStripAsText: (String) -> Unit,
     val onShareStripAsCardPng: (List<StripItem>, String) -> Unit
 ) {
@@ -124,6 +125,8 @@ internal class MainActivityScreenBindings(
     val onDismissAddTileDialog: () -> Unit = viewModel::dismissAddTileDialog
     val onConfirmImportBackup: () -> Unit = viewModel::confirmPendingImport
     val onDismissImportPreview: () -> Unit = viewModel::dismissImportPreview
+    val onUnlockCaregiverSession: () -> Unit = viewModel::unlockCaregiverSession
+    val onDismissIncomingExternalFile: () -> Unit = viewModel::dismissIncomingExternalFile
     val onResetToDefaultBoard: () -> Unit = viewModel::resetBoardsetToDefault
     val onApplySymbolPackToBoard: (BatchApplyOptions) -> Unit = viewModel::applySymbolPackToBoard
     val onUndoBatchSymbolApply: () -> Unit = viewModel::undoBatchSymbolApply
@@ -342,6 +345,9 @@ internal fun MainActivityCommunicatorHost(
         onExportPdf = bindings.onExportPdf,
         onConfirmImportBackup = bindings.onConfirmImportBackup,
         onDismissImportPreview = bindings.onDismissImportPreview,
+        onUnlockCaregiverSession = bindings.onUnlockCaregiverSession,
+        onDismissIncomingExternalFile = bindings.onDismissIncomingExternalFile,
+        onCopyWebEditorUrl = bindings.onCopyWebEditorUrl,
         onResetToDefaultBoard = bindings.onResetToDefaultBoard,
         onApplySymbolPackToBoard = bindings.onApplySymbolPackToBoard,
         onUndoBatchSymbolApply = bindings.onUndoBatchSymbolApply,

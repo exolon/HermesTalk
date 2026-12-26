@@ -48,6 +48,117 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>
+            <!-- Open Board Format explicit MIME types (F94) — matches opaque content:// URIs safely -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/vnd.openboard.obz" />
+                <data android:mimeType="application/vnd.openboard.obf" />
+            </intent-filter>
+            <!-- Extension-scoped ACTION_VIEW for .obz/.obf and commercial AAC formats (F94; never bare */*) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="application/vnd.openboard.obz" />
+                <data android:mimeType="application/vnd.openboard.obf" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/json" />
+                <data android:pathPattern=".*\\.obz" />
+                <data android:pathPattern=".*\\..*\\.obz" />
+                <data android:pathPattern=".*\\..*\\..*\\.obz" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.obz" />
+                <data android:pathPattern=".*\\.OBZ" />
+                <data android:pathPattern=".*\\..*\\.OBZ" />
+                <data android:pathPattern=".*\\.obf" />
+                <data android:pathPattern=".*\\..*\\.obf" />
+                <data android:pathPattern=".*\\..*\\..*\\.obf" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.obf" />
+                <data android:pathPattern=".*\\.OBF" />
+                <data android:pathPattern=".*\\..*\\.OBF" />
+                <data android:pathPattern=".*\\.gridset" />
+                <data android:pathPattern=".*\\..*\\.gridset" />
+                <data android:pathPattern=".*\\..*\\..*\\.gridset" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.gridset" />
+                <data android:pathPattern=".*\\.GRIDSET" />
+                <data android:pathPattern=".*\\..*\\.GRIDSET" />
+                <data android:pathPattern=".*\\.spb" />
+                <data android:pathPattern=".*\\..*\\.spb" />
+                <data android:pathPattern=".*\\..*\\..*\\.spb" />
+                <data android:pathPattern=".*\\.SPB" />
+                <data android:pathPattern=".*\\..*\\.SPB" />
+                <data android:pathPattern=".*\\.sps" />
+                <data android:pathPattern=".*\\..*\\.sps" />
+                <data android:pathPattern=".*\\..*\\..*\\.sps" />
+                <data android:pathPattern=".*\\.SPS" />
+                <data android:pathPattern=".*\\..*\\.SPS" />
+                <data android:pathPattern=".*\\.ce" />
+                <data android:pathPattern=".*\\..*\\.ce" />
+                <data android:pathPattern=".*\\..*\\..*\\.ce" />
+                <data android:pathPattern=".*\\.CE" />
+                <data android:pathPattern=".*\\..*\\.CE" />
+            </intent-filter>
+            <!-- Extension-scoped ACTION_VIEW when file manager omits MIME type (F94) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:pathPattern=".*\\.obz" />
+                <data android:pathPattern=".*\\..*\\.obz" />
+                <data android:pathPattern=".*\\..*\\..*\\.obz" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.obz" />
+                <data android:pathPattern=".*\\.OBZ" />
+                <data android:pathPattern=".*\\..*\\.OBZ" />
+                <data android:pathPattern=".*\\.obf" />
+                <data android:pathPattern=".*\\..*\\.obf" />
+                <data android:pathPattern=".*\\..*\\..*\\.obf" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.obf" />
+                <data android:pathPattern=".*\\.OBF" />
+                <data android:pathPattern=".*\\..*\\.OBF" />
+                <data android:pathPattern=".*\\.gridset" />
+                <data android:pathPattern=".*\\..*\\.gridset" />
+                <data android:pathPattern=".*\\..*\\..*\\.gridset" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.gridset" />
+                <data android:pathPattern=".*\\.GRIDSET" />
+                <data android:pathPattern=".*\\..*\\.GRIDSET" />
+                <data android:pathPattern=".*\\.spb" />
+                <data android:pathPattern=".*\\..*\\.spb" />
+                <data android:pathPattern=".*\\..*\\..*\\.spb" />
+                <data android:pathPattern=".*\\.SPB" />
+                <data android:pathPattern=".*\\..*\\.SPB" />
+                <data android:pathPattern=".*\\.sps" />
+                <data android:pathPattern=".*\\..*\\.sps" />
+                <data android:pathPattern=".*\\..*\\..*\\.sps" />
+                <data android:pathPattern=".*\\.SPS" />
+                <data android:pathPattern=".*\\..*\\.SPS" />
+                <data android:pathPattern=".*\\.ce" />
+                <data android:pathPattern=".*\\..*\\.ce" />
+                <data android:pathPattern=".*\\..*\\..*\\.ce" />
+                <data android:pathPattern=".*\\.CE" />
+                <data android:pathPattern=".*\\..*\\.CE" />
+            </intent-filter>
+            <!-- Share-to-HermesTalk board files target (F94) — verified at runtime via DISPLAY_NAME & magic bytes -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.openboard.obz" />
+                <data android:mimeType="application/vnd.openboard.obf" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
         </activity>
 
         <!-- FileProvider for direct camera capture via TakePicture (no CAMERA permission required) -->
