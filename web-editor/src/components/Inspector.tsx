@@ -160,6 +160,7 @@ export function Inspector({
       : selectedButton.ext_hermes_visibility === 'text_only'
         ? 'text_only'
         : 'visible';
+    const hasSavedImage = Boolean(selectedButton.image_id || virtualKey);
 
     const currentStyleId = selectedButton.ext_hermes_style_id ?? null;
     const preservedAction = describePreservedAndroidAction(selectedButton);
@@ -253,86 +254,103 @@ export function Inspector({
             <p className="field-hint">{strings.fieldVocalizationHint}</p>
           </div>
 
-          <div className="field">
-            <span className="field-label">{strings.fieldImage}</span>
-            <div
-              className={`image-drop-box${imgDropOver ? ' is-over' : ''}`}
-              onDragOver={(e) => {
-                if (Array.from(e.dataTransfer.types).includes('Files')) {
-                  e.preventDefault();
-                  setImgDropOver(true);
-                }
-              }}
-              onDragLeave={() => setImgDropOver(false)}
-              onDrop={(e) => {
-                setImgDropOver(false);
-                const imgFile = Array.from(e.dataTransfer.files).find((f) =>
-                  f.type.startsWith('image/'),
-                );
-                if (imgFile) {
-                  e.preventDefault();
-                  onPickTileImage(selectedBoard.id, selectedButton.id, imgFile);
-                }
-              }}
-            >
-              {previewUrl && (
-                <div className="image-preview-frame">
-                  <img src={previewUrl} alt="" />
-                </div>
-              )}
-
-              <input
-                ref={imgInputRef}
-                type="file"
-                accept="image/*"
-                tabIndex={-1}
-                aria-hidden="true"
-                style={{ display: 'none' }}
-                onChange={handleFileSelect}
-              />
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={() => imgInputRef.current?.click()}
-                >
-                  <ImagePlus size={13} aria-hidden="true" />
-                  {strings.pickImageBtn}
-                </button>
-                {imgBytes && (
-                  <button type="button" className="btn btn-sm" onClick={handleCropExisting}>
-                    <Crop size={13} aria-hidden="true" />
-                    {strings.cropImageBtn}
-                  </button>
+          {currentVisibility !== 'text_only' ? (
+            <div className="field">
+              <span className="field-label">{strings.fieldImage}</span>
+              <div
+                className={`image-drop-box${imgDropOver ? ' is-over' : ''}`}
+                onDragOver={(e) => {
+                  if (Array.from(e.dataTransfer.types).includes('Files')) {
+                    e.preventDefault();
+                    setImgDropOver(true);
+                  }
+                }}
+                onDragLeave={() => setImgDropOver(false)}
+                onDrop={(e) => {
+                  setImgDropOver(false);
+                  const imgFile = Array.from(e.dataTransfer.files).find((f) =>
+                    f.type.startsWith('image/'),
+                  );
+                  if (imgFile) {
+                    e.preventDefault();
+                    onPickTileImage(selectedBoard.id, selectedButton.id, imgFile);
+                  }
+                }}
+              >
+                {previewUrl && (
+                  <div className="image-preview-frame">
+                    <img src={previewUrl} alt="" />
+                  </div>
                 )}
-                {(imgUrl || virtualKey) && (
+
+                <input
+                  ref={imgInputRef}
+                  type="file"
+                  accept="image/*"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  style={{ display: 'none' }}
+                  onChange={handleFileSelect}
+                />
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
                   <button
                     type="button"
                     className="btn btn-sm"
-                    onClick={() => onRemoveTileImage(selectedBoard.id, selectedButton.id)}
+                    onClick={() => imgInputRef.current?.click()}
                   >
-                    {strings.removeImageBtn}
+                    <ImagePlus size={13} aria-hidden="true" />
+                    {strings.pickImageBtn}
                   </button>
+                  {imgBytes && (
+                    <button type="button" className="btn btn-sm" onClick={handleCropExisting}>
+                      <Crop size={13} aria-hidden="true" />
+                      {strings.cropImageBtn}
+                    </button>
+                  )}
+                  {(imgUrl || virtualKey) && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => onRemoveTileImage(selectedBoard.id, selectedButton.id)}
+                    >
+                      {strings.removeImageBtn}
+                    </button>
+                  )}
+                </div>
+
+                <p className="field-hint">{strings.pasteImageHint}</p>
+                {!imgUrl && virtualKey && (
+                  <p className="field-hint">{strings.virtualIconNote(virtualKey)}</p>
                 )}
               </div>
 
-              <p className="field-hint">{strings.pasteImageHint}</p>
-              {!imgUrl && virtualKey && (
-                <p className="field-hint">{strings.virtualIconNote(virtualKey)}</p>
-              )}
+              <ArasaacSearchPanel
+                key={`${selectedBoard.id}:${selectedButton.id}`}
+                tileLabel={selectedButton.label ?? ''}
+                boardLocale={
+                  selectedBoard.locale ?? doc.manifest.ext_hermes_boardset?.default_locale
+                }
+                strings={strings}
+                onApplySymbol={(encoded) =>
+                  onApplyTileSymbol(selectedBoard.id, selectedButton.id, encoded)
+                }
+              />
             </div>
-
-            <ArasaacSearchPanel
-              key={`${selectedBoard.id}:${selectedButton.id}`}
-              tileLabel={selectedButton.label ?? ''}
-              boardLocale={selectedBoard.locale ?? doc.manifest.ext_hermes_boardset?.default_locale}
-              strings={strings}
-              onApplySymbol={(encoded) =>
-                onApplyTileSymbol(selectedBoard.id, selectedButton.id, encoded)
-              }
-            />
-          </div>
+          ) : (
+            hasSavedImage && (
+              <div className="text-only-image-note">
+                <span className="field-hint">{strings.textOnlyImageHiddenHint}</span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => onRemoveTileImage(selectedBoard.id, selectedButton.id)}
+                >
+                  {strings.removeImageBtn}
+                </button>
+              </div>
+            )
+          )}
 
           <div className="field">
             <span className="field-label">{strings.fieldColor}</span>
