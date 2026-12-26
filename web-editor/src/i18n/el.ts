@@ -241,6 +241,8 @@ export const EL_STRINGS: UiStrings = {
   styleFolder: 'Φάκελος',
   styleQuestion: 'Ερώτηση',
   fieldVisibility: 'Ορατότητα',
+  fieldVisibilityHint:
+    'Στην εισαγωγή .obz στο HermesTalk Android v1.9.3+, τα ορατά πλακίδια χωρίς εικόνα συμπληρώνονται αυτόματα από το ενεργό πακέτο συμβόλων· τα «Μόνο κείμενο» μένουν χωρίς σύμβολο.',
   visVisible: 'Ορατό',
   visHidden: 'Κρυφό',
   visTextOnly: 'Μόνο κείμενο',
