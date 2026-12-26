@@ -233,9 +233,11 @@ class MainActivity : AppCompatActivity() {
 
     private var pendingExportBoardId: String? = null
 
-    // Storage Access Framework launchers for .obz Export and .obz/.obf Import (Q11)
+    // Storage Access Framework launchers for .obz Export and .obz/.obf Import (Q11).
+    // Use application/octet-stream (no MimeTypeMap extension) so SAF preserves the exact .obz
+    // filename across Local Storage, Google Files, OEM providers, and Google Drive without appending .zip.
     private val exportObzLauncher = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("application/zip")
+        ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri ->
         val targetBoardId = pendingExportBoardId
         pendingExportBoardId = null

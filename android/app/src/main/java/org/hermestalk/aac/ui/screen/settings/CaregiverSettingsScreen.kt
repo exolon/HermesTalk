@@ -11,12 +11,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -63,16 +64,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import org.hermestalk.aac.BuildConfig
 import org.hermestalk.aac.R
 import org.hermestalk.aac.audio.GreekVoiceInfo
@@ -101,7 +103,6 @@ import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
 import org.hermestalk.aac.ui.state.CaregiverTierPolicy
-import org.hermestalk.aac.ui.state.EdgeToEdgeDialogWindowEffect
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.LockdownStatus
 import org.hermestalk.aac.ui.state.PagingMode
@@ -112,7 +113,6 @@ import org.hermestalk.aac.ui.state.SettingsFocusTarget
 import org.hermestalk.aac.ui.state.SettingsLayoutPolicy
 import org.hermestalk.aac.ui.state.SettingsSearchCatalog
 import org.hermestalk.aac.ui.state.SettingsSearchEntry
-import org.hermestalk.aac.ui.state.rememberDialogBottomInsetsDp
 import org.hermestalk.aac.ui.state.rememberSystemReducedMotion
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
@@ -354,49 +354,60 @@ fun CaregiverSettingsScreen(
         }
     }
 
-    Dialog(
-        onDismissRequest = handleBackNavigation,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
+    // Restore top status bar inside Caregiver Settings so Wi-Fi & battery stay visible during downloads
+    ApplySystemBarsEffect(
+        hideStatusBar = false,
+        isDarkTheme = LocalIsDarkTheme.current
+    )
+    // Intercept hardware/gesture Back at every level inside the in-Activity Settings overlay (F77 / F84)
+    BackHandler(
+        enabled = true,
+        onBack = handleBackNavigation
+    )
+
+    val isOled = LocalOledTrueBlack.current
+    val canvasColor = settingsGroupedPageCanvasColor()
+    val dividerColor = if (isOled) {
+        SettingsOledPalette.Divider
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+    }
+    val categorySubtitles = rememberSettingsCategorySubtitles(
+        activeBoardName = activeBoardName,
+        symbolPacks = symbolPacks,
+        settings = settings,
+        lockdownStatus = lockdownStatus
+    )
+
+    // Reactive Activity-window insets: Scaffold consumes full WindowInsets.safeDrawing on all 4 sides
+    // (status bar, cutout, nav bar, and IME), so scroll panes only need base bottom breathing room
+    // and layout-breakpoint height ignores transient IME shrinkage.
+    val navBottomDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val imeBottomDp = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+    val extraImeHeightDp = (imeBottomDp - navBottomDp).coerceAtLeast(0.dp)
+    val bottomScrollClearance = SettingsLayoutPolicy.computeBottomScrollClearanceDp(
+        navBarInsetDp = 0f,
+        imeInsetDp = 0f
+    ).dp
+
+    Surface(
+        color = canvasColor,
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent().changes.forEach { it.consume() }
+                    }
+                }
+            }
+            .semantics { isTraversalGroup = true }
     ) {
-        EdgeToEdgeDialogWindowEffect()
-        // Restore top status bar inside Caregiver Settings so Wi-Fi & battery stay visible during downloads
-        ApplySystemBarsEffect(
-            hideStatusBar = false,
-            isDarkTheme = LocalIsDarkTheme.current
-        )
-        val isOled = LocalOledTrueBlack.current
-        val canvasColor = settingsGroupedPageCanvasColor()
-        val dividerColor = if (isOled) {
-            SettingsOledPalette.Divider
-        } else {
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
-        }
-        val categorySubtitles = rememberSettingsCategorySubtitles(
-            activeBoardName = activeBoardName,
-            symbolPacks = symbolPacks,
-            settings = settings,
-            lockdownStatus = lockdownStatus
-        )
-
-        val (safeNavBottomDp, safeImeBottomDp) = rememberDialogBottomInsetsDp()
-        val bottomScrollClearance = SettingsLayoutPolicy.computeBottomScrollClearanceDp(
-            navBarInsetDp = safeNavBottomDp.value,
-            imeInsetDp = safeImeBottomDp.value
-        ).dp
-
         Scaffold(
             containerColor = canvasColor,
-            contentWindowInsets = WindowInsets.safeDrawing.only(
-                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-            ),
+            contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = {
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier.padding(bottom = safeNavBottomDp)
-                )
+                SnackbarHost(hostState = snackbarHostState)
             },
             modifier = Modifier.fillMaxSize()
         ) { scaffoldInnerPadding ->
@@ -407,7 +418,7 @@ fun CaregiverSettingsScreen(
             ) {
                 val layoutMetrics = SettingsLayoutPolicy.resolve(
                     widthDp = maxWidth.value,
-                    heightDp = maxHeight.value
+                    heightDp = (maxHeight + extraImeHeightDp).value
                 )
                 val useTwoPane = layoutMetrics.useTwoPane
                 val showCategoryIconBadges = layoutMetrics.showCategoryIconBadges
@@ -423,14 +434,9 @@ fun CaregiverSettingsScreen(
                     currentUseTwoPane = useTwoPane
                 }
 
-                // Intercept hardware Back inside phone drill-down or subviews before dismissing Settings (F77 / F84)
                 val inAppGuideSubView = selectedTab == CaregiverSettingsTab.APP_GUIDE && appGuideSubView != AppGuideSubView.NONE
                 val inBoardsSubView = selectedTab == CaregiverSettingsTab.BOARDS_DISPLAY && isBoardsManagerOpen
                 val inSymbolsSubView = selectedTab == CaregiverSettingsTab.BOARDS_DISPLAY && isSymbolLibrariesOpen
-                BackHandler(
-                    enabled = inAppGuideSubView || inBoardsSubView || inSymbolsSubView || (!useTwoPane && (isCompactDetailOpen || isSearchActive)),
-                    onBack = handleBackNavigation
-                )
 
                 val inAnySubView = inAppGuideSubView || inBoardsSubView || inSymbolsSubView
                 val showCompactBackArrow = SettingsLayoutPolicy.shouldShowOuterTopBarBackArrow(
@@ -763,7 +769,7 @@ fun CaregiverSettingsScreen(
                             ChangelogTab(
                                 horizontalPadding = horizontalContentPad,
                                 verticalPadding = verticalContentPad,
-                                bottomInsetPadding = maxOf(safeNavBottomDp, safeImeBottomDp),
+                                bottomInsetPadding = 0.dp,
                                 headerContent = {
                                     if (showCategoryHeader) {
                                         Row(
@@ -1257,32 +1263,32 @@ fun CaregiverSettingsScreen(
                 }
             }
         }
+    }
 
-        overlayContent()
+    overlayContent()
 
-        val gatedUrl = pendingExternalUrl
-        if (gatedUrl != null) {
-            AlertDialog(
-                onDismissRequest = { pendingExternalUrl = null },
-                title = { Text(stringResource(R.string.external_link_gate_title)) },
-                text = { Text(stringResource(R.string.external_link_gate_body, gatedUrl)) },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            pendingExternalUrl = null
-                            onOpenExternalUrl(gatedUrl)
-                        }
-                    ) {
-                        Text(stringResource(R.string.external_link_gate_confirm))
+    val gatedUrl = pendingExternalUrl
+    if (gatedUrl != null) {
+        AlertDialog(
+            onDismissRequest = { pendingExternalUrl = null },
+            title = { Text(stringResource(R.string.external_link_gate_title)) },
+            text = { Text(stringResource(R.string.external_link_gate_body, gatedUrl)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingExternalUrl = null
+                        onOpenExternalUrl(gatedUrl)
                     }
-                },
-                dismissButton = {
-                    TextButton(onClick = { pendingExternalUrl = null }) {
-                        Text(stringResource(R.string.action_cancel))
-                    }
+                ) {
+                    Text(stringResource(R.string.external_link_gate_confirm))
                 }
-            )
-        }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingExternalUrl = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }
 

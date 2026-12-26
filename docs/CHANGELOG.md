@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.3] - 2026-12-26 (Build 46)
+
+### Added
+- **OS "Open With" & Share Board File Associations (`F94`, `AndroidManifest.xml`, `IncomingBoardFileClassifier`, `IncomingBoardFileLoader`, `IncomingBoardFileDialogs`, `MainActivity`):**
+  - Registered `ACTION_VIEW` (explicit Open Board MIME types + extension-scoped MIME/MIME-less filters for `content://` and `file://`, without bare `*/*`) and `ACTION_SEND` for `.obz`, `.obf`, and commercial AAC exports (`.gridset`, `.spb`, `.sps`, `.ce`).
+  - Added runtime file classification (`OpenableColumns.DISPLAY_NAME` → URI path → magic bytes `PK\x03\x04` vs JSON `{`), size-capped stream inspection catching `SecurityException`/`FileNotFoundException`/`IOException`, immediate intent payload clearing after URI capture, and calm bilingual unsupported-file toasts leaving the current board untouched.
+  - Gated OS-launched `.obz`/`.obf` import previews and commercial-format redirect prompts behind the 2-second Caregiver Hold Lock (`CaregiverHoldLockOverlayButton` / `CaregiverLockPolicy`), with a bilingual conversion dialog pointing to `https://editor.hermes-talk.gr` (**Open in browser**, **Copy link**, **Dismiss**).
+- **`.obz` Import Auto-Symbol Lookup (`BatchSymbolApplier`, `MyBoardsStore`, `BoardsetRepository`, `BackupRestoreHandler`, `CommunicatorViewModel`):**
+  - Added `onlyMissingImages = true` mode to `BatchApplyOptions` and `resolveActiveInstalledPackId(...)` matching `StarterBoardsetCard` precedence (`lastAppliedSymbolPackId` if installed, else first installed pack in `SymbolPackCatalog.ALL_PACKS` order).
+  - Wired `.obz` import enrichment on `Dispatchers.IO` immediately after `materializeImport` to fill high-confidence symbols only for imageless `visible` tiles (strictly skipping `text_only`, `hidden_slot`, custom photos, `drawable/` starter icons, and existing pack symbols) and persist both `.obf` boards and `tile_symbol_overrides.json`, performing a clean no-op when no pack is installed.
+- **Caregiver Web Board Editor Pointer & Updated Help & Guide (`BoardDisplayTab`, `BackupsExportTab`, `SettingsSearchResultsList`, `InAppDocumentation`):**
+  - Added a `Web Board Editor` / `Web Editor Πινάκων` button in `Backup & Restore` reusing `CaregiverSettingsScreen`'s `pendingExternalUrl` gate, and updated the bilingual `Help & Guide` (`Safety & Print` section) to mention `editor.hermes-talk.gr`, optional Google Drive `.obz` open/save, and `"devices"` / `"συσκευή"`.
+
+### Fixed
+- **`.obz` `text_only` Preservation & Archive Manager Split (`ObzArchiveManager`, `ObzArchiveExporter`, `ObzArchiveImporter`, `BatchSymbolApplier`):**
+  - Split `ObzArchiveManager.kt` into thin facade + decoupled `ObzArchiveExporter.kt` and `ObzArchiveImporter.kt`, fixed `resolveVisibility(...)` so both export and import preserve `text_only` instead of collapsing to `visible`, trimmed UTF-8 BOM in standalone `.obf` parsing, and guarded manual `BatchSymbolApplier` so `text_only` tiles are always skipped.
+- **Phone Caregiver Settings Overflows, Greek Wrapping & Dialog Z-Order (`SettingsLayoutPolicy`, `CaregiverSettingsScreen`, `CommunicatorScreen`, `VoicesSpeechTab`, `BoardDisplayTab`, `SettingsCard`, `SettingsQuickActionsCard`, `CaregiverTierSwitcherBar`, `TouchActivationCard`, `SymbolLibrariesScreen`, `VoiceEnginePanels`, `LockdownHomeCard`, `BoardsManagerDialogs`, `IncomingBoardFileDialogs`):**
+  - Gated `useTwoPane` on `!isShortLandscape` so rotated landscape phones (`800–915×360–412dp`) stay in single-pane mode.
+  - Switched `SpeechEngineSelectorCard` (`<420dp`) and `CaregiverAutoRelockSettingsCard` (`<400dp`) to balanced 2×2 `FilterChip` grids on narrow screens, passed `icon = {}` and `maxLines = 2, softWrap = true` across segmented controls and long Greek buttons, converted search-result and symbol-pack headers to `FlowRow`, added a compact `<380dp` icon-only Close button and weighted breadcrumbs, and added `verticalScroll` to routine and incoming-file `AlertDialog` bodies.
+  - Removed 3 unused `CaregiverSettingsScreen` parameters and moved `pendingExternalUrl` plus `IncomingBoardFileOverlayHost` (`overlayContent`) inside `CaregiverSettingsScreen`'s `Dialog` when open to eliminate sibling-dialog z-order ambiguity.
+
 ## [Web Editor 0.5.0] - 2026-12-25
 
 ### Added
