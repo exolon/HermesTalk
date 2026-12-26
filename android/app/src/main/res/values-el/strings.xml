@@ -153,6 +153,12 @@
     <string name="tile_edit_reveal_tile_desc">Επαναφέρει το πλακίδιο στην ίδια θέση του πίνακα.</string>
     <string name="tile_edit_reset_icon">Επαναφορά αρχικού εικονιδίου</string>
     <string name="tile_edit_hidden_badge">Κρυφό</string>
+    <string name="tile_edit_visibility_title">Ορατότητα</string>
+    <string name="tile_edit_visibility_visible">Ορατό</string>
+    <string name="tile_edit_visibility_hidden">Κρυφό</string>
+    <string name="tile_edit_visibility_text_only">Μόνο κείμενο</string>
+    <string name="tile_edit_text_only_image_hidden_note">Η αποθηκευμένη εικόνα είναι κρυφή όσο η επιλογή είναι «Μόνο κείμενο».</string>
+    <string name="tile_edit_remove_image">Αφαίρεση εικόνας</string>
     <string name="tile_edit_delete_tile">Διαγραφή πλακιδίου</string>
     <string name="tile_edit_delete_confirm_title">Διαγραφή του «%1$s»;</string>
     <string name="tile_edit_delete_word_body">Η θέση θα μείνει κενή χωρίς να μετακινηθούν τα διπλανά πλακίδια.</string>

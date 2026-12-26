@@ -52,7 +52,7 @@ internal class MainActivityScreenBindings(
     val onUnlockCaregiverAndOpenSettings: () -> Unit,
     val onExitEditMode: () -> Unit,
     val onOpenFolderFromEditSheet: () -> Unit,
-    val onSaveEditingTileDetails: (String, String?, String?, String?, String?, Boolean?, TileActionType?, String?, Int?) -> Unit,
+    val onSaveEditingTileDetails: (String, String?, String?, String?, String?, Boolean?, TileActionType?, String?, Int?, String) -> Unit,
     val onStartTileVoiceRecording: () -> Unit,
     val onStopTileVoiceRecording: () -> Unit,
     val onDeleteEditingTile: () -> Unit,
@@ -116,7 +116,7 @@ internal class MainActivityScreenBindings(
     val onTileEditQuickSelectInlineSymbol: (SymbolSearchHit) -> Unit = viewModel::applyInlineSymbolToEditingTile
     val onTakePhotoForEditingTile: () -> Unit = { onLaunchCamera(PhotoCaptureDestination.EDIT_EXISTING_TILE) }
     val onPickGalleryPhotoForEditingTile: () -> Unit = { onLaunchGallery(PhotoCaptureDestination.EDIT_EXISTING_TILE) }
-    val onToggleEditingTileVisibility: () -> Unit = viewModel::toggleEditingTileVisibility
+    val onClearEditingTileImage: () -> Unit = viewModel::clearEditingTileImage
     val onPickPictureForAddDialog: (String) -> Unit = viewModel::openPicturePickerForAddDialog
     val onTakePhotoForAddDialog: () -> Unit = { onLaunchCamera(PhotoCaptureDestination.ADD_NEW_TILE) }
     val onPickGalleryPhotoForAddDialog: () -> Unit = { onLaunchGallery(PhotoCaptureDestination.ADD_NEW_TILE) }
@@ -327,7 +327,7 @@ internal fun MainActivityCommunicatorHost(
         onTileEditQuickSelectInlineSymbol = bindings.onTileEditQuickSelectInlineSymbol,
         onTakePhotoForEditingTile = bindings.onTakePhotoForEditingTile,
         onPickGalleryPhotoForEditingTile = bindings.onPickGalleryPhotoForEditingTile,
-        onToggleEditingTileVisibility = bindings.onToggleEditingTileVisibility,
+        onClearEditingTileImage = bindings.onClearEditingTileImage,
         onDismissTileEditSheet = bindings.onDismissTileEditSheet,
         onPickPictureForAddDialog = bindings.onPickPictureForAddDialog,
         onTakePhotoForAddDialog = bindings.onTakePhotoForAddDialog,

@@ -83,9 +83,11 @@ object TileEditFormState {
         selectedSystemMacro: SystemMacroType,
         launchPkg: String?,
         stayInFolder: Boolean,
-        countdownSeconds: Int?
+        countdownSeconds: Int?,
+        visibility: String = target.visibility
     ): Boolean {
         if (displayLabel.trim() != target.tileLabel.trim()) return true
+        if (visibility != target.visibility) return true
         if (selectedStyleId != target.styleId) return true
         if (selectedStyleId == FitzgeraldPresets.STYLE_CUSTOM &&
             !customColorHex.equals(defaultCustomColorHex(target), ignoreCase = true)

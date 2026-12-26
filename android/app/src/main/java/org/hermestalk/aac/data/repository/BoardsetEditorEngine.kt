@@ -40,7 +40,8 @@ object BoardsetEditorEngine {
         tileActionType: TileActionType? = null,
         actionPayload: String? = null,
         countdownSeconds: Int? = null,
-        updateCountdownSeconds: Boolean = false
+        updateCountdownSeconds: Boolean = false,
+        visibility: String? = null
     ): LoadedBoardset {
         val board = boardset.boardsById[boardId] ?: return boardset
         val cleanLabel = displayLabel.trim()
@@ -69,6 +70,7 @@ object BoardsetEditorEngine {
                     resolvedTimerSec = resolvedTimerSec,
                     existingFolderBehavior = btn.extHermesBehavior
                 )
+                val normalizedVisibility = visibility?.let(::normalizeVisibility)
                 btn.copy(
                     label = cleanLabel,
                     vocalization = if (btn.isFolder) null else cleanVocalization,
@@ -76,6 +78,9 @@ object BoardsetEditorEngine {
                     backgroundColor = bgColor,
                     borderColor = borderColor,
                     loadBoard = btn.loadBoard?.copy(name = cleanLabel),
+                    extHermesVisibility = normalizedVisibility ?: btn.extHermesVisibility,
+                    extHermestalkHidden = normalizedVisibility?.let { it == ObfButton.Visibility.HIDDEN_SLOT }
+                        ?: btn.extHermestalkHidden,
                     extHermesBehavior = action.behavior,
                     extHermestalkLaunchPackage = action.launchPackage,
                     extHermestalkStayInFolder = if (btn.isFolder) false else (stayInFolder ?: btn.extHermestalkStayInFolder),
@@ -262,23 +267,93 @@ object BoardsetEditorEngine {
         )
     }
 
-    fun setTileHidden(
+    fun setTileVisibility(
         boardset: LoadedBoardset,
         boardId: String,
         buttonId: String,
-        hidden: Boolean
+        visibility: String
     ): LoadedBoardset {
         val board = boardset.boardsById[boardId] ?: return boardset
+        val normalized = normalizeVisibility(visibility)
+        val isHidden = normalized == ObfButton.Visibility.HIDDEN_SLOT
         val updatedButtons = board.buttons.map { btn ->
             if (btn.id != buttonId) btn
             else btn.copy(
-                extHermesVisibility = if (hidden) ObfButton.Visibility.HIDDEN_SLOT else ObfButton.Visibility.VISIBLE,
-                extHermestalkHidden = hidden
+                extHermesVisibility = normalized,
+                extHermestalkHidden = isHidden
             )
         }
         return boardset.copy(
             boardsById = boardset.boardsById + (boardId to board.copy(buttons = updatedButtons))
         )
+    }
+
+    fun setTileHidden(
+        boardset: LoadedBoardset,
+        boardId: String,
+        buttonId: String,
+        hidden: Boolean
+    ): LoadedBoardset = setTileVisibility(
+        boardset = boardset,
+        boardId = boardId,
+        buttonId = buttonId,
+        visibility = if (hidden) ObfButton.Visibility.HIDDEN_SLOT else ObfButton.Visibility.VISIBLE
+    )
+
+    /**
+     * Clears any saved image/icon/symbol-pack reference on a tile and prunes its `board.images`
+     * (and manifest image path) entry if no other tile references the same `imageId`.
+     */
+    fun clearTileImage(
+        boardset: LoadedBoardset,
+        boardId: String,
+        buttonId: String
+    ): LoadedBoardset {
+        val board = boardset.boardsById[boardId] ?: return boardset
+        val target = board.buttons.firstOrNull { it.id == buttonId } ?: return boardset
+        val removedImageId = target.imageId
+
+        val updatedButtons = board.buttons.map { btn ->
+            if (btn.id != buttonId) btn
+            else btn.copy(
+                imageId = null,
+                extHermestalkIconKey = null,
+                extHermestalkSymbolPack = null,
+                extHermestalkSymbolId = null
+            )
+        }
+
+        val stillUsedOnBoard = removedImageId != null && updatedButtons.any { it.imageId == removedImageId }
+        val updatedImages = if (removedImageId != null && !stillUsedOnBoard) {
+            board.images.filterNot { it.id == removedImageId }
+        } else {
+            board.images
+        }
+
+        val updatedBoard = board.copy(buttons = updatedButtons, images = updatedImages)
+        val updatedBoards = boardset.boardsById + (boardId to updatedBoard)
+        val stillUsedAnywhere = removedImageId != null &&
+            updatedBoards.values.any { b -> b.buttons.any { it.imageId == removedImageId } }
+        val updatedManifest = if (removedImageId != null && !stillUsedAnywhere) {
+            boardset.manifest.copy(
+                paths = boardset.manifest.paths.copy(
+                    images = boardset.manifest.paths.images - removedImageId
+                )
+            )
+        } else {
+            boardset.manifest
+        }
+
+        return boardset.copy(
+            manifest = updatedManifest,
+            boardsById = updatedBoards
+        )
+    }
+
+    private fun normalizeVisibility(visibility: String): String = when (visibility) {
+        ObfButton.Visibility.HIDDEN_SLOT -> ObfButton.Visibility.HIDDEN_SLOT
+        ObfButton.Visibility.TEXT_ONLY -> ObfButton.Visibility.TEXT_ONLY
+        else -> ObfButton.Visibility.VISIBLE
     }
 
     /**

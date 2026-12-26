@@ -3,6 +3,8 @@ package org.hermestalk.aac.data.repository
 import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import org.hermestalk.aac.BuildConfig
@@ -28,6 +30,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.UUID
 
 data class LoadedBoardset(
     val boardsetId: String,
@@ -73,14 +76,17 @@ class BoardsetRepository internal constructor(
     private val tileOverrideStore: TileSymbolOverrideStore
         get() = TileSymbolOverrideStore(legacyOverridesFile)
 
-    val myBoardsStore: MyBoardsStore
-        get() = MyBoardsStore(
+    private val storeMutex = Mutex()
+
+    val myBoardsStore: MyBoardsStore by lazy {
+        MyBoardsStore(
             workspaceRoot = workspaceRoot,
             importedImagesDir = importedImagesDir,
             tileAudioDir = tileAudioDir,
             routinesDir = routinesDir,
             legacyOverridesFile = legacyOverridesFile
         )
+    }
 
     private val devBoardsetDir: File
         get() = myBoardsStore.boardDirFor(DEV_BOARDSET_ID)
@@ -115,50 +121,66 @@ class BoardsetRepository internal constructor(
         }
 
     suspend fun loadActiveBoardset(): LoadedBoardset = withContext(Dispatchers.IO) {
-        val profile = ensureProfileSeeded()
-        myBoardsStore.loadActiveBoardset(profile).first
+        storeMutex.withLock {
+            val profile = ensureProfileSeededLocked()
+            myBoardsStore.loadActiveBoardset(profile).first
+        }
     }
 
     suspend fun loadMyBoardsSnapshot(): Pair<List<UserBoardRecord>, String> = withContext(Dispatchers.IO) {
-        val profile = ensureProfileSeeded()
-        val index = myBoardsStore.ensureInitialized(profile)
-        index.boards to index.activeBoardId
+        storeMutex.withLock {
+            val profile = ensureProfileSeededLocked()
+            val index = myBoardsStore.ensureInitialized(profile)
+            index.boards to index.activeBoardId
+        }
     }
 
     suspend fun saveBoardset(boardset: LoadedBoardset) = withContext(Dispatchers.IO) {
-        myBoardsStore.saveBoardset(boardset)
+        storeMutex.withLock {
+            myBoardsStore.saveBoardset(boardset)
+        }
     }
 
     suspend fun saveProfile(profile: UserProfile) = withContext(Dispatchers.IO) {
-        defaultProfileFile.parentFile?.mkdirs()
-        atomicWriteText(defaultProfileFile, ObfJson.codec.encodeToString(profile))
+        storeMutex.withLock {
+            defaultProfileFile.parentFile?.mkdirs()
+            atomicWriteText(defaultProfileFile, ObfJson.codec.encodeToString(profile))
+        }
     }
 
     suspend fun loadTileCustomizations(): TileCustomizations =
         withContext(Dispatchers.IO) {
-            val profile = ensureProfileSeeded()
-            myBoardsStore.loadActiveBoardset(profile).second
+            storeMutex.withLock {
+                val profile = ensureProfileSeededLocked()
+                myBoardsStore.loadActiveBoardset(profile).second
+            }
         }
 
     suspend fun saveTileCustomizations(customizations: TileCustomizations) =
         withContext(Dispatchers.IO) {
-            val profile = ensureProfileSeeded()
-            val activeId = myBoardsStore.activeBoardId(profile)
-            myBoardsStore.saveBoardCustomizations(activeId, customizations)
+            storeMutex.withLock {
+                val profile = ensureProfileSeededLocked()
+                val activeId = myBoardsStore.activeBoardId(profile)
+                myBoardsStore.saveBoardCustomizations(activeId, customizations)
+            }
         }
 
     suspend fun activateUserBoard(boardId: String): Pair<LoadedBoardset, TileCustomizations>? =
         withContext(Dispatchers.IO) {
-            val profile = ensureProfileSeeded()
-            myBoardsStore.activateBoard(boardId, profile)
+            storeMutex.withLock {
+                val profile = ensureProfileSeededLocked()
+                myBoardsStore.activateBoard(boardId, profile)
+            }
         }
 
     suspend fun addBoardFromTemplate(
         templateId: String,
         preferredTitle: String? = null
     ): Triple<LoadedBoardset, TileCustomizations, UserBoardRecord> = withContext(Dispatchers.IO) {
-        val profile = ensureProfileSeeded()
-        myBoardsStore.addFromBuiltInTemplate(templateId, preferredTitle, profile)
+        storeMutex.withLock {
+            val profile = ensureProfileSeededLocked()
+            myBoardsStore.addFromBuiltInTemplate(templateId, preferredTitle, profile)
+        }
     }
 
     suspend fun createEmptyUserBoard(
@@ -167,26 +189,34 @@ class BoardsetRepository internal constructor(
         gridColumns: Int,
         language: String
     ): Triple<LoadedBoardset, TileCustomizations, UserBoardRecord> = withContext(Dispatchers.IO) {
-        val profile = ensureProfileSeeded()
-        myBoardsStore.createEmptyBoard(name, gridRows, gridColumns, language, profile)
+        storeMutex.withLock {
+            val profile = ensureProfileSeededLocked()
+            myBoardsStore.createEmptyBoard(name, gridRows, gridColumns, language, profile)
+        }
     }
 
     suspend fun renameUserBoard(boardId: String, newName: String): List<UserBoardRecord> =
         withContext(Dispatchers.IO) {
-            val profile = ensureProfileSeeded()
-            myBoardsStore.renameBoard(boardId, newName, profile)
+            storeMutex.withLock {
+                val profile = ensureProfileSeededLocked()
+                myBoardsStore.renameBoard(boardId, newName, profile)
+            }
         }
 
     suspend fun duplicateUserBoard(boardId: String): Pair<UserBoardRecord, List<UserBoardRecord>>? =
         withContext(Dispatchers.IO) {
-            val profile = ensureProfileSeeded()
-            myBoardsStore.duplicateBoard(boardId, profile)
+            storeMutex.withLock {
+                val profile = ensureProfileSeededLocked()
+                myBoardsStore.duplicateBoard(boardId, profile)
+            }
         }
 
     suspend fun deleteUserBoard(boardId: String): DeleteBoardResult =
         withContext(Dispatchers.IO) {
-            val profile = ensureProfileSeeded()
-            myBoardsStore.deleteBoard(boardId, profile)
+            storeMutex.withLock {
+                val profile = ensureProfileSeededLocked()
+                myBoardsStore.deleteBoard(boardId, profile)
+            }
         }
 
     suspend fun exportBoardByIdToStream(
@@ -194,8 +224,10 @@ class BoardsetRepository internal constructor(
         outputStream: OutputStream,
         loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
     ): Boolean = withContext(Dispatchers.IO) {
-        val profile = ensureProfileSeeded()
-        val (boardset, customizations) = myBoardsStore.loadBoardsetById(boardId, profile) ?: return@withContext false
+        val (boardset, customizations) = storeMutex.withLock {
+            val profile = ensureProfileSeededLocked()
+            myBoardsStore.loadBoardsetById(boardId, profile)
+        } ?: return@withContext false
         ObzArchiveManager.exportObz(
             boardset = boardset,
             customizations = customizations,
@@ -246,20 +278,22 @@ class BoardsetRepository internal constructor(
         autoSymbolPackId: String? = null,
         searchSinglePack: (suspend (packId: String, query: String) -> List<SymbolSearchHit>)? = null
     ): Pair<LoadedBoardset, TileCustomizations> = withContext(Dispatchers.IO) {
-        saveSafetySnapshot(
-            fileName = PRE_IMPORT_BACKUP_FILE,
-            boardset = currentBoardset,
-            customizations = currentCustomizations,
-            loadPackBlob = loadPackBlob
-        )
+        storeMutex.withLock {
+            saveSafetySnapshot(
+                fileName = PRE_IMPORT_BACKUP_FILE,
+                boardset = currentBoardset,
+                customizations = currentCustomizations,
+                loadPackBlob = loadPackBlob
+            )
 
-        val (importedBoardset, importedCustomizations, _) = myBoardsStore.importObzAsNewBoard(
-            preview = preview,
-            profile = currentBoardset.profile,
-            autoSymbolPackId = autoSymbolPackId,
-            searchSinglePack = searchSinglePack
-        )
-        importedBoardset to importedCustomizations
+            val (importedBoardset, importedCustomizations, _) = myBoardsStore.importObzAsNewBoard(
+                preview = preview,
+                profile = currentBoardset.profile,
+                autoSymbolPackId = autoSymbolPackId,
+                searchSinglePack = searchSinglePack
+            )
+            importedBoardset to importedCustomizations
+        }
     }
 
     suspend fun savePreBatchApplySnapshot(
@@ -278,20 +312,22 @@ class BoardsetRepository internal constructor(
     suspend fun restorePreBatchApplySnapshot(
         currentBoardset: LoadedBoardset
     ): Pair<LoadedBoardset, TileCustomizations>? = withContext(Dispatchers.IO) {
-        val snapshotFile = File(backupsDir, PRE_BATCH_APPLY_BACKUP_FILE)
-        if (!snapshotFile.isFile) return@withContext null
-        val preview = snapshotFile.inputStream().use { ObzArchiveManager.inspectImportStream(it) }
-        val (restoredBoardset, restoredCustomizations) = ObzArchiveManager.materializeImport(
-            preview = preview,
-            boardsetId = currentBoardset.boardsetId,
-            boardsetDir = currentBoardset.boardsetDir,
-            importedImagesDir = importedImagesDir,
-            profile = currentBoardset.profile,
-            tileAudioDir = tileAudioDir
-        )
-        myBoardsStore.saveBoardset(restoredBoardset)
-        myBoardsStore.saveBoardCustomizations(restoredBoardset.boardsetId, restoredCustomizations)
-        restoredBoardset to restoredCustomizations
+        storeMutex.withLock {
+            val snapshotFile = File(backupsDir, PRE_BATCH_APPLY_BACKUP_FILE)
+            if (!snapshotFile.isFile) return@withLock null
+            val preview = snapshotFile.inputStream().use { ObzArchiveManager.inspectImportStream(it) }
+            val (restoredBoardset, restoredCustomizations) = ObzArchiveManager.materializeImport(
+                preview = preview,
+                boardsetId = currentBoardset.boardsetId,
+                boardsetDir = currentBoardset.boardsetDir,
+                importedImagesDir = importedImagesDir,
+                profile = currentBoardset.profile,
+                tileAudioDir = tileAudioDir
+            )
+            myBoardsStore.saveBoardset(restoredBoardset)
+            myBoardsStore.saveBoardCustomizations(restoredBoardset.boardsetId, restoredCustomizations)
+            restoredBoardset to restoredCustomizations
+        }
     }
 
     suspend fun switchToStarterBoardset(
@@ -300,14 +336,16 @@ class BoardsetRepository internal constructor(
         currentCustomizations: TileCustomizations,
         loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
     ): Pair<LoadedBoardset, TileCustomizations> = withContext(Dispatchers.IO) {
-        // Always save an automatic pre-switch .obz snapshot before replacing boards (Q13)
-        saveSafetySnapshot(
-            fileName = PRE_STARTER_SWITCH_BACKUP_FILE,
-            boardset = currentBoardset,
-            customizations = currentCustomizations,
-            loadPackBlob = loadPackBlob
-        )
-        replaceWithStarter(starterId = starterId, baseProfile = currentBoardset.profile)
+        storeMutex.withLock {
+            // Always save an automatic pre-switch .obz snapshot before replacing boards (Q13)
+            saveSafetySnapshot(
+                fileName = PRE_STARTER_SWITCH_BACKUP_FILE,
+                boardset = currentBoardset,
+                customizations = currentCustomizations,
+                loadPackBlob = loadPackBlob
+            )
+            replaceWithStarterLocked(starterId = starterId, baseProfile = currentBoardset.profile)
+        }
     }
 
     suspend fun listSavedRoutines(): List<SavedRoutineSnapshot> =
@@ -331,8 +369,10 @@ class BoardsetRepository internal constructor(
         currentCustomizations: TileCustomizations,
         loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
     ): Pair<LoadedBoardset, TileCustomizations> = withContext(Dispatchers.IO) {
-        routineSnapshotStore.writePreRoutineSwitchBackup(currentBoardset, currentCustomizations, loadPackBlob)
-        replaceWithStarter(starterId = starterId, baseProfile = currentBoardset.profile)
+        storeMutex.withLock {
+            routineSnapshotStore.writePreRoutineSwitchBackup(currentBoardset, currentCustomizations, loadPackBlob)
+            replaceWithStarterLocked(starterId = starterId, baseProfile = currentBoardset.profile)
+        }
     }
 
     suspend fun switchToSavedRoutine(
@@ -341,19 +381,21 @@ class BoardsetRepository internal constructor(
         currentCustomizations: TileCustomizations,
         loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
     ): Pair<LoadedBoardset, TileCustomizations>? = withContext(Dispatchers.IO) {
-        val preview = routineSnapshotStore.inspectSavedRoutine(routineId) ?: return@withContext null
-        routineSnapshotStore.writePreRoutineSwitchBackup(currentBoardset, currentCustomizations, loadPackBlob)
-        val (restoredBoardset, restoredCustomizations) = ObzArchiveManager.materializeImport(
-            preview = preview,
-            boardsetId = currentBoardset.boardsetId,
-            boardsetDir = currentBoardset.boardsetDir,
-            importedImagesDir = importedImagesDir,
-            profile = currentBoardset.profile,
-            tileAudioDir = tileAudioDir
-        )
-        myBoardsStore.saveBoardset(restoredBoardset)
-        myBoardsStore.saveBoardCustomizations(restoredBoardset.boardsetId, restoredCustomizations)
-        restoredBoardset to restoredCustomizations
+        storeMutex.withLock {
+            val preview = routineSnapshotStore.inspectSavedRoutine(routineId) ?: return@withLock null
+            routineSnapshotStore.writePreRoutineSwitchBackup(currentBoardset, currentCustomizations, loadPackBlob)
+            val (restoredBoardset, restoredCustomizations) = ObzArchiveManager.materializeImport(
+                preview = preview,
+                boardsetId = currentBoardset.boardsetId,
+                boardsetDir = currentBoardset.boardsetDir,
+                importedImagesDir = importedImagesDir,
+                profile = currentBoardset.profile,
+                tileAudioDir = tileAudioDir
+            )
+            myBoardsStore.saveBoardset(restoredBoardset)
+            myBoardsStore.saveBoardCustomizations(restoredBoardset.boardsetId, restoredCustomizations)
+            restoredBoardset to restoredCustomizations
+        }
     }
 
     suspend fun resetToDefaultBoardset(
@@ -361,19 +403,21 @@ class BoardsetRepository internal constructor(
         currentCustomizations: TileCustomizations,
         loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
     ): Pair<LoadedBoardset, TileCustomizations> = withContext(Dispatchers.IO) {
-        saveSafetySnapshot(
-            fileName = PRE_RESET_BACKUP_FILE,
-            boardset = currentBoardset,
-            customizations = currentCustomizations,
-            loadPackBlob = loadPackBlob
-        )
-        replaceWithStarter(
-            starterId = currentBoardset.profile.activeStarterId,
-            baseProfile = currentBoardset.profile
-        )
+        storeMutex.withLock {
+            saveSafetySnapshot(
+                fileName = PRE_RESET_BACKUP_FILE,
+                boardset = currentBoardset,
+                customizations = currentCustomizations,
+                loadPackBlob = loadPackBlob
+            )
+            replaceWithStarterLocked(
+                starterId = currentBoardset.profile.activeStarterId,
+                baseProfile = currentBoardset.profile
+            )
+        }
     }
 
-    private fun replaceWithStarter(
+    private fun replaceWithStarterLocked(
         starterId: String,
         baseProfile: UserProfile
     ): Pair<LoadedBoardset, TileCustomizations> {
@@ -413,22 +457,30 @@ class BoardsetRepository internal constructor(
         runCatching {
             backupsDir.mkdirs()
             val target = File(backupsDir, fileName)
-            val tmp = File(backupsDir, "$fileName.tmp")
-            tmp.outputStream().use { out ->
-                ObzArchiveManager.exportObz(
-                    boardset = boardset,
-                    customizations = customizations,
-                    outputStream = out,
-                    importedImagesDir = importedImagesDir,
-                    tileAudioDir = tileAudioDir,
-                    loadPackBlob = loadPackBlob
-                )
+            val tmp = File(backupsDir, "$fileName.${UUID.randomUUID()}.tmp")
+            var moved = false
+            try {
+                tmp.outputStream().use { out ->
+                    ObzArchiveManager.exportObz(
+                        boardset = boardset,
+                        customizations = customizations,
+                        outputStream = out,
+                        importedImagesDir = importedImagesDir,
+                        tileAudioDir = tileAudioDir,
+                        loadPackBlob = loadPackBlob
+                    )
+                }
+                Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                moved = true
+            } finally {
+                if (!moved) {
+                    runCatching { tmp.delete() }
+                }
             }
-            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
     }
 
-    private fun ensureProfileSeeded(): UserProfile {
+    private fun ensureProfileSeededLocked(): UserProfile {
         if (defaultProfileFile.isFile) {
             return ObfJson.codec.decodeFromString(defaultProfileFile.readText(Charsets.UTF_8))
         }
@@ -450,9 +502,17 @@ class BoardsetRepository internal constructor(
 
     private fun atomicWriteText(target: File, content: String) {
         target.parentFile?.mkdirs()
-        val tmp = File(target.parentFile, "${target.name}.tmp")
-        tmp.writeText(content, Charsets.UTF_8)
-        Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        val tmp = File(target.parentFile, "${target.name}.${UUID.randomUUID()}.tmp")
+        var moved = false
+        try {
+            tmp.writeText(content, Charsets.UTF_8)
+            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            moved = true
+        } finally {
+            if (!moved) {
+                runCatching { tmp.delete() }
+            }
+        }
     }
 
     companion object {

@@ -8,6 +8,7 @@ import org.hermestalk.aac.data.model.ObfJson
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.UUID
 
 @Serializable
 data class TileSymbolOverridesFile(
@@ -42,13 +43,21 @@ class TileSymbolOverrideStore(
 
     fun saveCustomizations(customizations: TileCustomizations) {
         file.parentFile?.mkdirs()
-        val temp = File(file.parentFile, "${file.name}.tmp")
+        val temp = File(file.parentFile, "${file.name}.${UUID.randomUUID()}.tmp")
         val payload = TileSymbolOverridesFile(
             overrides = customizations.symbolOverrides,
             visibilityOverrides = customizations.visibilityOverrides
         )
-        temp.writeText(ObfJson.codec.encodeToString(payload), Charsets.UTF_8)
-        Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        var moved = false
+        try {
+            temp.writeText(ObfJson.codec.encodeToString(payload), Charsets.UTF_8)
+            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            moved = true
+        } finally {
+            if (!moved) {
+                runCatching { temp.delete() }
+            }
+        }
     }
 
     fun load(): Map<String, TileSymbolOverride> = loadCustomizations().symbolOverrides

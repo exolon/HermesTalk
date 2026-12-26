@@ -240,8 +240,16 @@ internal object MyBoardsDiskIo {
 
     fun atomicWriteText(target: File, content: String) {
         target.parentFile?.mkdirs()
-        val tmp = File(target.parentFile, "${target.name}.tmp")
-        tmp.writeText(content, Charsets.UTF_8)
-        Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        val tmp = File(target.parentFile, "${target.name}.${UUID.randomUUID()}.tmp")
+        var moved = false
+        try {
+            tmp.writeText(content, Charsets.UTF_8)
+            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            moved = true
+        } finally {
+            if (!moved) {
+                runCatching { tmp.delete() }
+            }
+        }
     }
 }

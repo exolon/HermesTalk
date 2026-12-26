@@ -138,15 +138,19 @@ object BoardPdfExporter {
                     val btnId = page.rows.getOrNull(cell.row)?.getOrNull(cell.col) ?: continue
                     val btn = buttonMap[btnId] ?: continue
                     if (TileSymbolOverrideStore.isTileHidden(btn, board.id, tileVisibilityOverrides)) continue
-                    val bitmap = loadTileBitmap(
-                        context = context,
-                        boardset = boardset,
-                        board = board,
-                        button = btn,
-                        imagePath = btn.imageId?.let { imageMap[it]?.path ?: boardset.manifest.paths.images[it] },
-                        symbolOverride = tileSymbolOverrides[TileSymbolOverrideStore.keyFor(board.id, btn.id)],
-                        symbolBitmapLoader = symbolBitmapLoader
-                    )
+                    val bitmap = if (shouldLoadTileBitmapForPdf(btn)) {
+                        loadTileBitmap(
+                            context = context,
+                            boardset = boardset,
+                            board = board,
+                            button = btn,
+                            imagePath = btn.imageId?.let { imageMap[it]?.path ?: boardset.manifest.paths.images[it] },
+                            symbolOverride = tileSymbolOverrides[TileSymbolOverrideStore.keyFor(board.id, btn.id)],
+                            symbolBitmapLoader = symbolBitmapLoader
+                        )
+                    } else {
+                        null
+                    }
                     drawPrintableTileCard(
                         canvas = canvas,
                         rect = cell.rect,
@@ -208,15 +212,19 @@ object BoardPdfExporter {
             for (placement in pagePlacements) {
                 val (board, btn) = visibleItems[placement.cardIndex]
                 val imageMap = board.imageMap()
-                val bitmap = loadTileBitmap(
-                    context = context,
-                    boardset = boardset,
-                    board = board,
-                    button = btn,
-                    imagePath = btn.imageId?.let { imageMap[it]?.path ?: boardset.manifest.paths.images[it] },
-                    symbolOverride = tileSymbolOverrides[TileSymbolOverrideStore.keyFor(board.id, btn.id)],
-                    symbolBitmapLoader = symbolBitmapLoader
-                )
+                val bitmap = if (shouldLoadTileBitmapForPdf(btn)) {
+                    loadTileBitmap(
+                        context = context,
+                        boardset = boardset,
+                        board = board,
+                        button = btn,
+                        imagePath = btn.imageId?.let { imageMap[it]?.path ?: boardset.manifest.paths.images[it] },
+                        symbolOverride = tileSymbolOverrides[TileSymbolOverrideStore.keyFor(board.id, btn.id)],
+                        symbolBitmapLoader = symbolBitmapLoader
+                    )
+                } else {
+                    null
+                }
                 drawPrintableTileCard(
                     canvas = canvas,
                     rect = placement.rect,
@@ -322,6 +330,9 @@ object BoardPdfExporter {
         val textY = cardRect.bottom - 7f
         canvas.drawText(label, cardRect.centerX(), textY, textPaint)
     }
+
+    internal fun shouldLoadTileBitmapForPdf(button: ObfButton): Boolean =
+        button.extHermesVisibility != ObfButton.Visibility.TEXT_ONLY
 
     private fun resolvePrintAccentHex(button: ObfButton): String {
         val styleId = button.extHermesStyleId

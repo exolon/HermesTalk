@@ -34,13 +34,12 @@ import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -70,6 +69,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -80,6 +80,7 @@ import org.hermestalk.aac.board.SystemMacroType
 import org.hermestalk.aac.board.TileActionType
 import org.hermestalk.aac.board.TileCountdownReducer
 import org.hermestalk.aac.data.DeviceAppCatalog
+import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.ui.components.AppPickerDialog
@@ -132,12 +133,13 @@ fun TileEditSheet(
         stayInFolder: Boolean?,
         tileActionType: TileActionType?,
         actionPayload: String?,
-        countdownSeconds: Int?
+        countdownSeconds: Int?,
+        visibility: String
     ) -> Unit,
     onChangePicture: () -> Unit,
     onTakePhoto: () -> Unit,
     onPickGalleryPhoto: () -> Unit,
-    onToggleVisibility: () -> Unit,
+    onClearTileImage: () -> Unit = {},
     onResetToDefaultIcon: () -> Unit,
     onDeleteTile: () -> Unit,
     onDismiss: () -> Unit
@@ -145,6 +147,7 @@ fun TileEditSheet(
     val context = LocalContext.current
     var displayLabel by remember(target.boardId, target.buttonId) { mutableStateOf(target.tileLabel) }
     var spokenText by remember(target.boardId, target.buttonId) { mutableStateOf(target.vocalization.orEmpty()) }
+    var selectedVisibility by remember(target.boardId, target.buttonId) { mutableStateOf(target.visibility) }
     var selectedStyleId by remember(target.boardId, target.buttonId) { mutableStateOf(target.styleId) }
     var customColorHex by remember(target.boardId, target.buttonId) {
         mutableStateOf(TileEditFormState.defaultCustomColorHex(target))
@@ -185,7 +188,8 @@ fun TileEditSheet(
         selectedSystemMacro = selectedSystemMacro,
         launchPkg = launchPkg,
         stayInFolder = stayInFolder,
-        countdownSeconds = countdownSeconds
+        countdownSeconds = countdownSeconds,
+        visibility = selectedVisibility
     )
     val activeAdvancedCount = TileEditFormState.countActiveAdvancedOptions(
         target = target,
@@ -259,15 +263,21 @@ fun TileEditSheet(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
-                    if (target.isCurrentlyHidden) {
+                    val statusBadgeRes = when (selectedVisibility) {
+                        ObfButton.Visibility.HIDDEN_SLOT -> R.string.tile_edit_hidden_badge
+                        ObfButton.Visibility.TEXT_ONLY -> R.string.tile_edit_visibility_text_only
+                        else -> null
+                    }
+                    if (statusBadgeRes != null) {
                         Surface(
                             shape = RoundedCornerShape(6.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer
                         ) {
                             Text(
-                                text = stringResource(R.string.tile_edit_hidden_badge),
+                                text = stringResource(statusBadgeRes),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                maxLines = 1,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -290,6 +300,11 @@ fun TileEditSheet(
             }
 
             // Primary Field 1: Word / Display Label + live inline symbol auto-matching
+            val isTextOnly = selectedVisibility == ObfButton.Visibility.TEXT_ONLY
+            val hasAttachedImage = symbolOverride != null ||
+                !target.tileImagePath.isNullOrBlank() ||
+                !target.iconKey.isNullOrBlank()
+
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = displayLabel,
@@ -302,7 +317,7 @@ fun TileEditSheet(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                if (inlineSymbolSuggestions.isNotEmpty()) {
+                if (!isTextOnly && inlineSymbolSuggestions.isNotEmpty()) {
                     InlineSymbolSuggestionsStrip(
                         suggestions = inlineSymbolSuggestions,
                         activeOverride = symbolOverride,
@@ -311,105 +326,182 @@ fun TileEditSheet(
                 }
             }
 
-            // Primary Field 2: Picture preview + 3 prominent 1-tap actions (Symbols, Camera, Gallery)
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.padding(14.dp)
+            // 3-State Visibility Selector (Visible / Hidden / Text only)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = stringResource(R.string.tile_edit_visibility_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            modifier = Modifier.size(64.dp)
-                        ) {
-                            SymbolImage(
-                                imagePath = target.tileImagePath,
-                                contentDescription = displayLabel.ifBlank { target.tileLabel },
-                                boardsetDir = boardsetDir,
-                                isFolder = target.isFolder,
-                                symbolOverride = symbolOverride,
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .padding(6.dp)
-                            )
-                        }
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                    val visibilityOptions = listOf(
+                        ObfButton.Visibility.VISIBLE to R.string.tile_edit_visibility_visible,
+                        ObfButton.Visibility.HIDDEN_SLOT to R.string.tile_edit_visibility_hidden,
+                        ObfButton.Visibility.TEXT_ONLY to R.string.tile_edit_visibility_text_only
+                    )
+                    visibilityOptions.forEach { (visValue, labelRes) ->
+                        FilterChip(
+                            selected = selectedVisibility == visValue,
+                            onClick = { selectedVisibility = visValue },
+                            leadingIcon = null,
+                            label = {
+                                Text(
+                                    text = stringResource(labelRes),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            },
                             modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                if (selectedVisibility == ObfButton.Visibility.HIDDEN_SLOT) {
+                    Text(
+                        text = stringResource(R.string.tile_edit_hide_tile_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            // Primary Field 2: Picture preview + 3 prominent 1-tap actions (hidden while Text only)
+            if (!isTextOnly) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(14.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = stringResource(R.string.tile_edit_picture_section),
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.tile_edit_picture_section_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                modifier = Modifier.size(64.dp)
+                            ) {
+                                SymbolImage(
+                                    imagePath = target.tileImagePath,
+                                    contentDescription = displayLabel.ifBlank { target.tileLabel },
+                                    boardsetDir = boardsetDir,
+                                    isFolder = target.isFolder,
+                                    symbolOverride = symbolOverride,
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .padding(6.dp)
+                                )
+                            }
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.tile_edit_picture_section),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = stringResource(R.string.tile_edit_picture_section_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (target.hasCustomSymbol) {
+                                IconButton(onClick = onResetToDefaultIcon) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.RestartAlt,
+                                        contentDescription = stringResource(R.string.tile_edit_reset_icon),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                         }
-                        if (target.hasCustomSymbol) {
-                            IconButton(onClick = onResetToDefaultIcon) {
-                                Icon(
-                                    imageVector = Icons.Rounded.RestartAlt,
-                                    contentDescription = stringResource(R.string.tile_edit_reset_icon),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            FilledTonalButton(
+                                onClick = onChangePicture,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Rounded.ImageSearch, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = stringResource(R.string.tile_edit_action_symbols),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            FilledTonalButton(
+                                onClick = onTakePhoto,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = stringResource(R.string.tile_edit_action_camera),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            FilledTonalButton(
+                                onClick = onPickGalleryPhoto,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = stringResource(R.string.tile_edit_action_gallery),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
                     }
-
+                }
+            } else if (hasAttachedImage) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
-                        FilledTonalButton(
-                            onClick = onChangePicture,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                        Text(
+                            text = stringResource(R.string.tile_edit_text_only_image_hidden_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            onClick = onClearTileImage,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Icon(Icons.Rounded.ImageSearch, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = stringResource(R.string.tile_edit_action_symbols),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        FilledTonalButton(
-                            onClick = onTakePhoto,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(5.dp))
-                            Text(
-                                text = stringResource(R.string.tile_edit_action_camera),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        FilledTonalButton(
-                            onClick = onPickGalleryPhoto,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(5.dp))
-                            Text(
-                                text = stringResource(R.string.tile_edit_action_gallery),
-                                maxLines = 1,
+                                text = stringResource(R.string.tile_edit_remove_image),
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -506,7 +598,8 @@ fun TileEditSheet(
                             stayOverride,
                             resolvedType,
                             resolvedPayload,
-                            resolvedTimerSec
+                            resolvedTimerSec,
+                            selectedVisibility
                         )
                     },
                     enabled = displayLabel.isNotBlank(),
@@ -520,34 +613,14 @@ fun TileEditSheet(
 
             HorizontalDivider()
 
-            // Distinct Hide (keeps slot fixed for motor planning) vs Delete Tile
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(
-                    onClick = onToggleVisibility,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = if (target.isCurrentlyHidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        stringResource(
-                            if (target.isCurrentlyHidden) R.string.tile_edit_reveal_tile else R.string.tile_edit_hide_tile
-                        )
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = { showDeleteConfirm = true },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.tile_edit_delete_tile))
-                }
+            OutlinedButton(
+                onClick = { showDeleteConfirm = true },
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.tile_edit_delete_tile))
             }
         }
     }

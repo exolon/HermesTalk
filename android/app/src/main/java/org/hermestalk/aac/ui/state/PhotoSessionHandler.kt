@@ -3,7 +3,9 @@ package org.hermestalk.aac.ui.state
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.LoadedBoardset
+import org.hermestalk.aac.data.repository.ObzArchiveManager
 import org.hermestalk.aac.data.repository.TileAudioBoardBinder
 import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
@@ -249,6 +251,10 @@ internal class PhotoSessionHandler(
             val button = board.buttons.firstOrNull { it.id == btnId } ?: return@run null
             val key = TileSymbolOverrideStore.keyFor(bId, button.id)
             val isHidden = TileSymbolOverrideStore.isTileHidden(button, bId, customizations.visibilityOverrides)
+            val resolvedVisibility = ObzArchiveManager.resolveVisibility(
+                rawVisibility = button.extHermesVisibility,
+                isHidden = isHidden
+            )
             val imagePath = button.imageId?.let { id ->
                 board.images.firstOrNull { it.id == id }?.path ?: loaded.manifest.paths.images[id]
             }
@@ -262,9 +268,11 @@ internal class PhotoSessionHandler(
                 isFolder = button.isFolder,
                 linkedFolderBoardId = resolveTargetBoardId(button, loaded),
                 launchPackageName = button.extHermestalkLaunchPackage,
-                isCurrentlyHidden = isHidden,
+                isCurrentlyHidden = resolvedVisibility == ObfButton.Visibility.HIDDEN_SLOT,
+                visibility = resolvedVisibility,
                 hasCustomSymbol = customizations.symbolOverrides.containsKey(key),
                 tileImagePath = imagePath,
+                iconKey = button.extHermestalkIconKey,
                 soundPath = TileAudioBoardBinder.resolveSoundPath(board, loaded.manifest, button)
             )
         }
