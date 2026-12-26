@@ -8,6 +8,8 @@ export const EL_STRINGS: UiStrings = {
   switchToLight: 'Φωτεινό θέμα',
   welcomeTitle: 'Επεξεργαστής Πινάκων HermesTalk',
   welcomeSubtitle: 'Ανοίξτε ένα αρχείο από τη συσκευή σας ή ξεκινήστε έναν νέο πίνακα.',
+  welcomeSubtitleWithDrive:
+    'Ανοίξτε ένα αρχείο από τη συσκευή σας ή το Google Drive, ή ξεκινήστε έναν νέο πίνακα.',
   openFileBtn: 'Άνοιγμα αρχείου',
   openShortBtn: 'Άνοιγμα',
   openObzObfBtn: 'Άνοιγμα αρχείου πίνακα',

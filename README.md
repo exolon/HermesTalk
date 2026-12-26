@@ -39,6 +39,8 @@ npm run test     # Vitest suite
 npm run build    # production build to dist/
 ```
 
+Optional Google Drive `.obz` open/save is configured via environment variables (`VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_PICKER_API_KEY`; see `web-editor/.env.example`). When unset, all Google Drive controls remain hidden and the editor runs purely locally.
+
 ## Data & Symbol Licenses
 
 ### Offline Greek Morphology Lexicon
@@ -48,9 +50,12 @@ npm run build    # production build to dist/
 - **Kaikki.org Modern Greek Wiktionary extract (`el`):** Wiktionary contributors / Kaikki.org — licensed under **CC BY-SA 4.0** (with automatic fallback support for UniMorph Modern Greek `unimorph/ell`, **CC BY-SA 3.0**).
 - **hermitdave/FrequencyWords (`content/2016/el/el_50k.txt`):** licensed under the **MIT License**.
 
-### Optional Web Editor Symbol Search (ARASAAC)
+### Optional Web Editor Symbol Search (ARASAAC) & Google Drive Sync
 
-The web editor makes no external requests by default. Only when a user explicitly submits a symbol search does it query `arasaac.org`, download the chosen pictogram, and embed it locally into the exported `.obz` archive.
+The web editor makes no external requests by default. External network calls occur only when you explicitly trigger an opt-in feature:
+
+- **ARASAAC symbol search:** Queries `arasaac.org` on submission, downloads the chosen pictogram, and embeds it locally into the exported `.obz` archive.
+- **Google Drive `.obz` sync (click-gated):** Uses client-side Google Identity Services (`drive.file` narrow scope) and Google Picker to open or save `.obz` files directly between your browser and your own Google Drive, with strictly in-memory OAuth tokens and zero HermesTalk backend servers.
 
 - **ARASAAC:** Pictograms author: Sergio Palao. Origin: ARASAAC (https://www.arasaac.org). License: CC BY-NC-SA 4.0. Owner: Government of Aragón (Spain).
 

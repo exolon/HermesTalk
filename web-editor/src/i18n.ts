@@ -11,6 +11,7 @@ export interface UiStrings {
   switchToLight: string;
   welcomeTitle: string;
   welcomeSubtitle: string;
+  welcomeSubtitleWithDrive: string;
   openFileBtn: string;
   openShortBtn: string;
   openObzObfBtn: string;

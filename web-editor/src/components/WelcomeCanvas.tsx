@@ -51,7 +51,9 @@ export function WelcomeCanvas({
         />
 
         <h1 id="welcome-heading">{strings.welcomeTitle}</h1>
-        <p className="welcome-subtitle">{strings.welcomeSubtitle}</p>
+        <p className="welcome-subtitle">
+          {driveEnabled ? strings.welcomeSubtitleWithDrive : strings.welcomeSubtitle}
+        </p>
 
         <div className="welcome-actions">
           <button type="button" className="btn btn-primary btn-lg" onClick={onOpenFileClick}>
