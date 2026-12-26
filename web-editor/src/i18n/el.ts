@@ -107,6 +107,8 @@ export const EL_STRINGS: UiStrings = {
   pasteImageHint: 'ή σύρετε εικόνα / πατήστε Ctrl+V',
   cropImageBtn: 'Περικοπή 1:1',
   removeImageBtn: 'Αφαίρεση',
+  textOnlyImageHiddenHint:
+    'Η αποθηκευμένη εικόνα είναι κρυφή όσο η επιλογή είναι «Μόνο κείμενο».',
   virtualIconNote: (key) => `Ενσωματωμένο εικονίδιο εφαρμογής (${key}) — διατηρείται αυτόματα.`,
   arasaacSearchBtn: 'Αναζήτηση συμβόλου',
   arasaacNotice: 'Αναζητά στο arasaac.org',

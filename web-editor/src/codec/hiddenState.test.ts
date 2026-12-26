@@ -36,10 +36,17 @@ describe('hiddenState & ids', () => {
     expect(revealed.ext_hermestalk_hidden).toBe(false);
     expect(isButtonHidden(revealed)).toBe(false);
 
-    // visible -> text_only
-    const textOnly = setButtonVisibility(revealed, 'text_only');
+    // visible -> text_only preserves image_id & ext_hermestalk_icon_key intact
+    const withMedia: ObfButton = {
+      ...revealed,
+      image_id: 'img_water',
+      ext_hermestalk_icon_key: 'sym_water',
+    };
+    const textOnly = setButtonVisibility(withMedia, 'text_only');
     expect(textOnly.ext_hermes_visibility).toBe('text_only');
     expect(textOnly.ext_hermestalk_hidden).toBe(false);
+    expect(textOnly.image_id).toBe('img_water');
+    expect(textOnly.ext_hermestalk_icon_key).toBe('sym_water');
     expect(isButtonHidden(textOnly)).toBe(false);
 
     // hidden_slot -> text_only explicitly

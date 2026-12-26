@@ -105,6 +105,7 @@ export const EN_STRINGS: UiStrings = {
   pasteImageHint: 'or drop an image / press Ctrl+V',
   cropImageBtn: 'Crop 1:1',
   removeImageBtn: 'Remove',
+  textOnlyImageHiddenHint: 'Saved image is hidden while set to Text only.',
   virtualIconNote: (key) => `Built-in app icon (${key}) — preserved automatically.`,
   arasaacSearchBtn: 'Search symbol',
   arasaacNotice: 'Searches arasaac.org',

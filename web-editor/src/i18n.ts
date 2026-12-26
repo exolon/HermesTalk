@@ -105,6 +105,7 @@ export interface UiStrings {
   pasteImageHint: string;
   cropImageBtn: string;
   removeImageBtn: string;
+  textOnlyImageHiddenHint: string;
   virtualIconNote: (key: string) => string;
   arasaacSearchBtn: string;
   arasaacNotice: string;
