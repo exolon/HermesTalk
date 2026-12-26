@@ -1,6 +1,6 @@
 import { Cloud, FolderOpen, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { UiLocale, UiStrings } from '../i18n';
-import { APP_VERSION, PLAY_STORE_URL, SITE_URL } from '../links';
+import { APP_VERSION, PLAY_STORE_URL, PRIVACY_POLICY_URL, SITE_URL } from '../links';
 import type { DraftSummary } from '../storage/draftStore';
 
 interface WelcomeCanvasProps {
@@ -115,6 +115,15 @@ export function WelcomeCanvas({
             className="sidebar-site-link"
           >
             {strings.googlePlayLabel}
+          </a>
+          <span aria-hidden="true">·</span>
+          <a
+            href={PRIVACY_POLICY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="sidebar-site-link"
+          >
+            {strings.privacyPolicyLabel}
           </a>
           <span aria-hidden="true">·</span>
           <span>{APP_VERSION}</span>

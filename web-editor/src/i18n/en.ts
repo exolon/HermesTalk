@@ -82,6 +82,7 @@ export const EN_STRINGS: UiStrings = {
   statusTileCopied: (label) => `Copied "${label}".`,
   fileInfoBtn: 'File Info',
   googlePlayLabel: 'Google Play',
+  privacyPolicyLabel: 'Privacy Policy',
   pageLabel: (n) => `Page ${n}`,
   addPageBtn: 'Add page',
   removeEmptyPageBtn: 'Remove empty page',
