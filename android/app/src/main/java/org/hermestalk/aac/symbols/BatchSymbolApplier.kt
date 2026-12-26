@@ -7,7 +7,8 @@ import org.hermestalk.aac.data.repository.LoadedBoardset
 data class BatchApplyOptions(
     val packId: String,
     val keepCustomPhotos: Boolean = true,
-    val includeFallbackMatches: Boolean = true
+    val includeFallbackMatches: Boolean = true,
+    val onlyMissingImages: Boolean = false
 )
 
 data class BatchApplyProgress(
@@ -62,6 +63,7 @@ object BatchSymbolApplier {
                 val key = TileSymbolOverrideStore.keyFor(boardId, btn.id)
                 val existingOverride = currentCustomizations.symbolOverrides[key]
 
+                val isTextOnly = btn.extHermesVisibility == ObfButton.Visibility.TEXT_ONLY
                 val isCustomPhoto = isCustomOrImportedPhoto(
                     button = btn,
                     board = board,
@@ -70,35 +72,51 @@ object BatchSymbolApplier {
                     existingOverride = existingOverride
                 )
 
-                val resultButton = if (options.keepCustomPhotos && isCustomPhoto) {
-                    skippedCustomPhotoCount += 1
-                    btn
-                } else {
-                    val query = btn.label.trim()
-                    val bestHit = if (query.isNotEmpty()) {
-                        resolveBestHitForLabel(
-                            rawLabel = query,
-                            packId = options.packId,
-                            includeFallbackMatches = options.includeFallbackMatches,
-                            searchSinglePack = searchSinglePack
-                        )
-                    } else {
-                        null
-                    }
-
-                    if (bestHit != null) {
-                        nextSymbolOverrides[key] = TileSymbolOverride(
-                            symbolPackId = bestHit.packId,
-                            symbolId = bestHit.symbolId
-                        )
-                        updatedCount += 1
-                        btn.copy(
-                            extHermestalkSymbolPack = bestHit.packId,
-                            extHermestalkSymbolId = bestHit.symbolId
-                        )
-                    } else {
+                val resultButton = when {
+                    isTextOnly -> {
                         unchangedCount += 1
                         btn
+                    }
+                    options.keepCustomPhotos && isCustomPhoto -> {
+                        skippedCustomPhotoCount += 1
+                        btn
+                    }
+                    options.onlyMissingImages && !isEligibleForMissingImageLookup(
+                        button = btn,
+                        boardId = boardId,
+                        visibilityOverrides = currentCustomizations.visibilityOverrides,
+                        existingOverride = existingOverride
+                    ) -> {
+                        unchangedCount += 1
+                        btn
+                    }
+                    else -> {
+                        val query = btn.label.trim()
+                        val bestHit = if (query.isNotEmpty()) {
+                            resolveBestHitForLabel(
+                                rawLabel = query,
+                                packId = options.packId,
+                                includeFallbackMatches = options.includeFallbackMatches,
+                                searchSinglePack = searchSinglePack
+                            )
+                        } else {
+                            null
+                        }
+
+                        if (bestHit != null) {
+                            nextSymbolOverrides[key] = TileSymbolOverride(
+                                symbolPackId = bestHit.packId,
+                                symbolId = bestHit.symbolId
+                            )
+                            updatedCount += 1
+                            btn.copy(
+                                extHermestalkSymbolPack = bestHit.packId,
+                                extHermestalkSymbolId = bestHit.symbolId
+                            )
+                        } else {
+                            unchangedCount += 1
+                            btn
+                        }
                     }
                 }
 
@@ -123,6 +141,43 @@ object BatchSymbolApplier {
             customizations = nextCustomizations,
             summary = summary
         )
+    }
+
+    /**
+     * Resolves the active installed SQLite symbol pack ID using the same precedence as
+     * `StarterBoardsetCard`: prefer `lastAppliedSymbolPackId` if currently installed, otherwise
+     * fall back to the first installed pack in [SymbolPackCatalog.ALL_PACKS] order.
+     */
+    fun resolveActiveInstalledPackId(
+        packsSnapshot: SymbolPacksSnapshot,
+        lastAppliedSymbolPackId: String?
+    ): String? {
+        val installedPackIds = SymbolPackCatalog.ALL_PACKS
+            .map { it.packId }
+            .filter { packsSnapshot.isInstalled(it) }
+        if (installedPackIds.isEmpty()) return null
+        return installedPackIds.firstOrNull { it == lastAppliedSymbolPackId }
+            ?: installedPackIds.first()
+    }
+
+    /**
+     * Returns true ONLY for visible, non-hidden, imageless tiles carrying no image reference,
+     * built-in icon key, or symbol-pack assignment. Used during `.obz` import auto-lookup.
+     */
+    fun isEligibleForMissingImageLookup(
+        button: ObfButton,
+        boardId: String,
+        visibilityOverrides: Map<String, Boolean>,
+        existingOverride: TileSymbolOverride?
+    ): Boolean {
+        if (button.extHermesVisibility != ObfButton.Visibility.VISIBLE) return false
+        if (TileSymbolOverrideStore.isTileHidden(button, boardId, visibilityOverrides)) return false
+        if (!button.imageId.isNullOrBlank()) return false
+        if (!button.extHermestalkIconKey.isNullOrBlank()) return false
+        if (!button.extHermestalkSymbolPack.isNullOrBlank()) return false
+        if (!button.extHermestalkSymbolId.isNullOrBlank()) return false
+        if (existingOverride != null) return false
+        return true
     }
 
     /**

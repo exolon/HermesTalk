@@ -7,6 +7,7 @@ import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzImportPreview
 import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.symbols.SymbolBlobPayload
+import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileCustomizations
 import java.io.InputStream
 import java.io.OutputStream
@@ -33,7 +34,9 @@ interface BoardsetPersistenceOps {
         preview: ObzImportPreview,
         currentBoardset: LoadedBoardset,
         currentCustomizations: TileCustomizations,
-        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?,
+        autoSymbolPackId: String? = null,
+        searchSinglePack: (suspend (packId: String, query: String) -> List<SymbolSearchHit>)? = null
     ): Pair<LoadedBoardset, TileCustomizations> = currentBoardset to currentCustomizations
 
     suspend fun resetToDefaultBoardset(
@@ -135,9 +138,18 @@ interface BoardsetPersistenceOps {
                     preview: ObzImportPreview,
                     currentBoardset: LoadedBoardset,
                     currentCustomizations: TileCustomizations,
-                    loadPackBlob: suspend (String, String) -> SymbolBlobPayload?
+                    loadPackBlob: suspend (String, String) -> SymbolBlobPayload?,
+                    autoSymbolPackId: String?,
+                    searchSinglePack: (suspend (String, String) -> List<SymbolSearchHit>)?
                 ): Pair<LoadedBoardset, TileCustomizations> =
-                    repository.applyBackupImport(preview, currentBoardset, currentCustomizations, loadPackBlob)
+                    repository.applyBackupImport(
+                        preview = preview,
+                        currentBoardset = currentBoardset,
+                        currentCustomizations = currentCustomizations,
+                        loadPackBlob = loadPackBlob,
+                        autoSymbolPackId = autoSymbolPackId,
+                        searchSinglePack = searchSinglePack
+                    )
 
                 override suspend fun resetToDefaultBoardset(
                     currentBoardset: LoadedBoardset,

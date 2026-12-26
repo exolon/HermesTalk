@@ -1147,7 +1147,11 @@ class CommunicatorViewModel(
     fun exportBackupToStream(outputStream: OutputStream) = backupHandler.exportToStream(outputStream)
     fun inspectBackupForImport(inputStream: InputStream) = backupHandler.inspectForImport(inputStream)
     fun dismissImportPreview() = _uiState.update { it.copy(pendingImportPreview = null) }
-    fun confirmPendingImport() = backupHandler.confirmPendingImport()
+    fun confirmPendingImport() = backupHandler.confirmPendingImport(
+        searchSinglePack = symbolLibrary?.let { library ->
+            { packId, query -> library.search(query = query, packFilter = packId, limit = 12) }
+        }
+    )
     fun resetBoardsetToDefault() = backupHandler.resetToDefault()
     fun switchStarterBoardset(starterId: String, autoApplyPackId: String?) = backupHandler.switchStarterBoardset(
         starterId = starterId,
