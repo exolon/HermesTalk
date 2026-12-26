@@ -67,7 +67,7 @@ object SettingsLayoutPolicy {
         val isCompact = safeW < COMPACT_WIDTH_THRESHOLD_DP || safeH < SHORT_LANDSCAPE_HEIGHT_THRESHOLD_DP
         val isShortLandscape = safeH < SHORT_LANDSCAPE_HEIGHT_THRESHOLD_DP
         val useRail = !isCompact && safeW >= COMPACT_WIDTH_THRESHOLD_DP && safeW > safeH
-        val useTwoPane = safeW >= TWO_PANE_WIDTH_THRESHOLD_DP
+        val useTwoPane = safeW >= TWO_PANE_WIDTH_THRESHOLD_DP && !isShortLandscape
         val leftPaneWidthDp = if (useTwoPane) safeW * TWO_PANE_LEFT_PANE_FRACTION else safeW
         return SettingsViewportMetrics(
             isCompactViewport = isCompact,

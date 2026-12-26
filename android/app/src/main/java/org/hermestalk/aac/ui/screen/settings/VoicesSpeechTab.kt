@@ -2,6 +2,7 @@ package org.hermestalk.aac.ui.screen.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -430,36 +432,48 @@ private fun PocketRuntimeFallbackBanner(
         color = MaterialTheme.colorScheme.tertiaryContainer,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.WarningAmber,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                modifier = Modifier.size(22.dp)
-            )
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.weight(1f)
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = stringResource(R.string.voice_pack_fallback_notice_title),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                Icon(
+                    imageVector = Icons.Rounded.WarningAmber,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .size(22.dp)
                 )
-                Text(
-                    text = stringResource(R.string.voice_pack_fallback_notice_body, fallbackName),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                )
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.voice_pack_fallback_notice_title),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                    Text(
+                        text = stringResource(R.string.voice_pack_fallback_notice_body, fallbackName),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                }
             }
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.whats_new_dismiss))
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.whats_new_dismiss))
+                }
             }
         }
     }
@@ -501,40 +515,77 @@ internal fun SpeechEngineSelectorCard(
     onJumpToTab: (() -> Unit)? = null
 ) {
     SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            val engineTabs = listOf(
-                SpeechEngineId.SYSTEM to R.string.voice_engine_system,
-                SpeechEngineId.SUPERTONIC to R.string.voice_engine_supertonic,
-                SpeechEngineId.POCKET_GREEK to R.string.voice_engine_pocket,
-                SpeechEngineId.POCKET_ENGLISH to R.string.voice_engine_pocket_en
-            )
-            engineTabs.forEachIndexed { idx, (engineId, labelRes) ->
-                SegmentedButton(
-                    selected = visibleEngineId == engineId,
-                    onClick = {
-                        onViewEngine(engineId)
-                        if (VoiceEngineTabPolicy.shouldActivateOnSelect(
-                                engineId = engineId,
-                                isSupertonicInstalled = supertonicInstalled,
-                                isPocketInstalled = pocketInstalled,
-                                isPocketRamEligible = isPocketRamEligible,
-                                isPocketEnglishInstalled = pocketEnglishInstalled,
-                                pocketRuntimeFallbackActive = pocketRuntimeFallbackActive
-                            )
-                        ) {
-                            onSelectSpeechEngine(engineId)
-                        }
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = engineTabs.size)
+        val engineTabs = listOf(
+            SpeechEngineId.SYSTEM to R.string.voice_engine_system,
+            SpeechEngineId.SUPERTONIC to R.string.voice_engine_supertonic,
+            SpeechEngineId.POCKET_GREEK to R.string.voice_engine_pocket,
+            SpeechEngineId.POCKET_ENGLISH to R.string.voice_engine_pocket_en
+        )
+        val onSelectTab: (String) -> Unit = { engineId ->
+            onViewEngine(engineId)
+            if (VoiceEngineTabPolicy.shouldActivateOnSelect(
+                    engineId = engineId,
+                    isSupertonicInstalled = supertonicInstalled,
+                    isPocketInstalled = pocketInstalled,
+                    isPocketRamEligible = isPocketRamEligible,
+                    isPocketEnglishInstalled = pocketEnglishInstalled,
+                    pocketRuntimeFallbackActive = pocketRuntimeFallbackActive
+                )
+            ) {
+                onSelectSpeechEngine(engineId)
+            }
+        }
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (maxWidth < 420.dp) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = stringResource(labelRes),
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        softWrap = true,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    engineTabs.chunked(2).forEach { rowTabs ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            rowTabs.forEach { (engineId, labelRes) ->
+                                FilterChip(
+                                    selected = visibleEngineId == engineId,
+                                    onClick = { onSelectTab(engineId) },
+                                    label = {
+                                        Text(
+                                            text = stringResource(labelRes),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            softWrap = true,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    engineTabs.forEachIndexed { idx, (engineId, labelRes) ->
+                        SegmentedButton(
+                            selected = visibleEngineId == engineId,
+                            onClick = { onSelectTab(engineId) },
+                            shape = SegmentedButtonDefaults.itemShape(index = idx, count = engineTabs.size),
+                            icon = {}
+                        ) {
+                            Text(
+                                text = stringResource(labelRes),
+                                style = MaterialTheme.typography.labelSmall,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                softWrap = true,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
         }

@@ -4,10 +4,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,6 +34,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.BuildConfig
@@ -184,7 +188,9 @@ internal fun SettingsQuickActionsCard(
             // Compact action row: Switch Board (Tier 2+) · Quick Add · Find Word
             Row(
                 horizontalArrangement = Arrangement.spacedBy(if (compactForLeftRail) 6.dp else 8.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max)
             ) {
                 if (showSwitchBoard) {
                     QuickActionMiniButton(
@@ -192,7 +198,9 @@ internal fun SettingsQuickActionsCard(
                         label = stringResource(R.string.board_switcher_title),
                         compact = compactForLeftRail,
                         onClick = onOpenBoardSwitcher,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
                     )
                 }
                 QuickActionMiniButton(
@@ -200,14 +208,18 @@ internal fun SettingsQuickActionsCard(
                     label = stringResource(R.string.quick_action_quick_add),
                     compact = compactForLeftRail,
                     onClick = onOpenQuickAddWord,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
                 )
                 QuickActionMiniButton(
                     icon = Icons.Rounded.Search,
                     label = stringResource(R.string.find_word_title),
                     compact = compactForLeftRail,
                     onClick = onOpenFindWord,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
                 )
             }
 
@@ -276,7 +288,9 @@ private fun QuickActionMiniButton(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                maxLines = 1,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                softWrap = true,
                 overflow = TextOverflow.Ellipsis
             )
         }

@@ -73,7 +73,8 @@ internal fun TouchActivationSettingsCard(
                                     label = {
                                         Text(
                                             text = stringResource(labelRes),
-                                            maxLines = 1,
+                                            maxLines = 2,
+                                            softWrap = true,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     },

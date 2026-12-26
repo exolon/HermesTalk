@@ -128,7 +128,8 @@ internal fun DedicatedHomeSettingsCard(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         stringResource(R.string.lockdown_home_switch_launcher),
-                        maxLines = 1,
+                        maxLines = 2,
+                        softWrap = true,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -138,7 +139,8 @@ internal fun DedicatedHomeSettingsCard(
                 ) {
                     Text(
                         stringResource(R.string.lockdown_home_disable_button),
-                        maxLines = 1,
+                        maxLines = 2,
+                        softWrap = true,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

@@ -37,6 +37,7 @@ class Build20PhoneSettingsAndHttpsPolicyTest {
         assertTrue(phoneLandscape.isCompactViewport)
         assertTrue(phoneLandscape.isShortLandscapePhone)
         assertFalse(phoneLandscape.useNavigationRail)
+        assertFalse(phoneLandscape.useTwoPane)
         assertEquals(14, phoneLandscape.horizontalPaddingDp)
         assertEquals(10, phoneLandscape.verticalPaddingDp)
         assertEquals(SettingsLayoutPolicy.LANDSCAPE_DIALOG_MAX_HEIGHT_FRACTION, phoneLandscape.dialogMaxHeightFraction, 0.001f)
