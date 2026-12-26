@@ -412,6 +412,7 @@ export function Inspector({
                 </button>
               ))}
             </div>
+            <p className="field-hint">{strings.fieldVisibilityHint}</p>
           </div>
 
           <div className="field">

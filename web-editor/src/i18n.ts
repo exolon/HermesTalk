@@ -211,6 +211,7 @@ export interface UiStrings {
   styleFolder: string;
   styleQuestion: string;
   fieldVisibility: string;
+  fieldVisibilityHint: string;
   visVisible: string;
   visHidden: string;
   visTextOnly: string;

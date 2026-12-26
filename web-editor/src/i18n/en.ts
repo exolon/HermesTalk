@@ -237,6 +237,8 @@ export const EN_STRINGS: UiStrings = {
   styleFolder: 'Folder',
   styleQuestion: 'Question',
   fieldVisibility: 'Visibility',
+  fieldVisibilityHint:
+    'On .obz import in HermesTalk Android v1.9.3+, Visible tiles without an image auto-fill from the active symbol pack; Text only tiles keep no symbol.',
   visVisible: 'Visible',
   visHidden: 'Hidden',
   visTextOnly: 'Text only',
