@@ -34,7 +34,7 @@ import {
   encodeSingleObf,
   inspectObzDocument,
 } from './codec/obzCodec';
-import type { ObfButton } from './codec/types';
+import type { ObfButton, ObzDocument } from './codec/types';
 import { ObzSecurityError } from './codec/zipGuard';
 import { ConfirmModal, type ConfirmDialogRequest } from './components/ConfirmModal';
 import {
@@ -69,6 +69,7 @@ import {
   type ConversionReport,
 } from './converters/formatRouter';
 import { detectInitialLocale, getUiStrings, type UiLocale } from './i18n';
+import type { DriveFileLink } from './drive/driveTypes';
 import { useDriveSync } from './drive/useDriveSync';
 import { useBlobUrls } from './media/blobUrls';
 import { extractImageFileFromClipboard, type EncodedTilePhoto } from './media/imagePipeline';
@@ -103,6 +104,7 @@ import {
   saveDraft,
   type DraftSummary,
 } from './storage/draftStore';
+import { useLocalSnapshots } from './storage/useLocalSnapshots';
 import {
   applyColorSchemeToMeta,
   readStoredColorScheme,
@@ -116,6 +118,10 @@ const NARROW_MEDIA_QUERY = '(max-width: 820px)';
 
 const LazyDriveConflictModal = lazy(() =>
   import('./components/DriveConflictModal').then((m) => ({ default: m.DriveConflictModal })),
+);
+
+const LazyVersionHistoryModal = lazy(() =>
+  import('./components/VersionHistoryModal').then((m) => ({ default: m.VersionHistoryModal })),
 );
 
 function ensureHashRoute(): string {
@@ -221,6 +227,27 @@ export function App() {
     setConversionBannerDismissed(false);
   }, []);
 
+  const snapshotHooksRef = useRef({
+    onBeforeReplaceDirty: () => {},
+    onBeforeDriveReload: () => {},
+    onDocumentOpened: (_openedDoc: ObzDocument, _openedLink: DriveFileLink | null) => {},
+  });
+
+  const onDriveBeforeReplaceDirty = useCallback(
+    () => snapshotHooksRef.current.onBeforeReplaceDirty(),
+    [],
+  );
+  const onDriveBeforeDriveReload = useCallback(
+    () => snapshotHooksRef.current.onBeforeDriveReload(),
+    [],
+  );
+  const onDriveDocumentOpened = useCallback(
+    (openedDoc: ObzDocument, openedLink: DriveFileLink | null) => {
+      snapshotHooksRef.current.onDocumentOpened(openedDoc, openedLink);
+    },
+    [],
+  );
+
   const drive = useDriveSync({
     state,
     locale,
@@ -231,9 +258,37 @@ export function App() {
     setLiveStatus,
     setConfirmRequest,
     onBeforeDocumentLoad: clearConversionUi,
+    onBeforeReplaceDirty: onDriveBeforeReplaceDirty,
+    onBeforeDriveReload: onDriveBeforeDriveReload,
+    onDocumentOpened: onDriveDocumentOpened,
   });
   const setDriveLink = drive.setDriveLink;
   const clearDriveLink = drive.clearDriveLink;
+
+  const localSnapshots = useLocalSnapshots({
+    doc: state.doc,
+    activeBoardId: state.activeBoardId,
+    dirty: state.dirty,
+    driveLink: drive.driveLink,
+    strings,
+    dispatch,
+    setNoticeMessage,
+    setErrorMessage,
+    setLiveStatus,
+    setConfirmRequest,
+  });
+  const ensureOnOpenSnapshotIfEmpty = localSnapshots.ensureOnOpenSnapshotIfEmpty;
+  const captureCurrentSnapshot = localSnapshots.captureCurrentSnapshot;
+  const captureSnapshot = localSnapshots.captureSnapshot;
+
+  useEffect(() => {
+    snapshotHooksRef.current = {
+      onBeforeReplaceDirty: () => captureCurrentSnapshot('pre-replace'),
+      onBeforeDriveReload: () => captureCurrentSnapshot('pre-drive-reload'),
+      onDocumentOpened: (openedDoc, openedLink) =>
+        captureSnapshot(openedDoc, openedDoc.rootBoardId, 'on-open', openedLink),
+    };
+  }, [captureCurrentSnapshot, captureSnapshot]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -309,6 +364,11 @@ export function App() {
             activeBoardId: stored.activeBoardId,
             dirty: stored.dirty,
           });
+          ensureOnOpenSnapshotIfEmpty(
+            stored.doc,
+            stored.activeBoardId,
+            stored.driveLink ?? null,
+          );
           window.location.hash = '#/edit';
         }
         setDraftChecked(true);
@@ -319,7 +379,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [setDriveLink]);
+  }, [setDriveLink, ensureOnOpenSnapshotIfEmpty]);
 
   // Debounced IndexedDB autosave (~800ms)
   useEffect(() => {
@@ -486,7 +546,11 @@ export function App() {
     const rootName = exportDoc.boardsById[exportDoc.rootBoardId]?.name || exportDoc.sourceFileName;
     const fileName = makeExportFileName(rootName, '.obz');
     triggerBlobDownload(bytes, 'application/zip', fileName);
-    dispatch({ type: 'MARK_CLEAN' });
+    dispatch({
+      type: 'SYNC_EXPORTED_REVISION',
+      exportedDoc: exportDoc,
+      sourceDoc: state.doc,
+    });
     setLiveStatus(strings.statusExported(fileName));
   }, [state.doc, state.dirty, strings]);
 
@@ -520,6 +584,9 @@ export function App() {
 
   const handleCloseBoard = useCallback(() => {
     const performClose = () => {
+      if (state.doc && state.dirty) {
+        localSnapshots.captureCurrentSnapshot('pre-replace');
+      }
       void clearDraft()
         .catch(() => undefined)
         .finally(() => {
@@ -551,7 +618,7 @@ export function App() {
       onSecondary: () => handleExportObz(),
       onConfirm: performClose,
     });
-  }, [state.dirty, strings, handleExportObz, clearDriveLink]);
+  }, [state.doc, state.dirty, strings, handleExportObz, clearDriveLink, localSnapshots]);
 
   const loadBoardFileNow = useCallback(
     async (file: File) => {
@@ -574,11 +641,15 @@ export function App() {
             file.name,
           );
           setNoticeMessage(null);
+          if (state.doc && state.dirty) {
+            localSnapshots.captureCurrentSnapshot('pre-replace');
+          }
           setConversionReport(report);
           setConversionReportOpen(true);
           setConversionBannerDismissed(false);
           clearDriveLink();
           dispatch({ type: 'LOAD_DOCUMENT', doc, dirty: true });
+          localSnapshots.captureSnapshot(doc, doc.rootBoardId, 'on-open', null);
           window.location.hash = '#/edit';
           setLiveStatus(
             strings.statusConverted(
@@ -614,11 +685,15 @@ export function App() {
         const buffer = await file.arrayBuffer();
         const parsed = decodeObzOrObf(new Uint8Array(buffer), file.name);
         const info = inspectObzDocument(parsed);
+        if (state.doc && state.dirty) {
+          localSnapshots.captureCurrentSnapshot('pre-replace');
+        }
         setConversionReport(null);
         setConversionReportOpen(false);
         setConversionBannerDismissed(false);
         clearDriveLink();
         dispatch({ type: 'LOAD_DOCUMENT', doc: parsed, dirty: false });
+        localSnapshots.captureSnapshot(parsed, parsed.rootBoardId, 'on-open', null);
         window.location.hash = '#/edit';
         setLiveStatus(strings.statusLoaded(file.name, info.boardCount, info.tileCount));
       } catch (err) {
@@ -641,7 +716,7 @@ export function App() {
         }
       }
     },
-    [strings, clearDriveLink],
+    [state.doc, state.dirty, strings, clearDriveLink, localSnapshots],
   );
 
   const handleJumpToConvertedTile = useCallback(
@@ -690,17 +765,24 @@ export function App() {
     [runWithDirtyGuard, loadBoardFileNow],
   );
 
-  const handleCreateNewBoardset = useCallback((options: NewBoardsetOptions) => {
-    const newDoc = createNewBoardset(options);
-    setNoticeMessage(null);
-    setErrorMessage(null);
-    setConversionReport(null);
-    setConversionReportOpen(false);
-    setConversionBannerDismissed(false);
-    clearDriveLink();
-    dispatch({ type: 'LOAD_DOCUMENT', doc: newDoc, dirty: true });
-    window.location.hash = '#/edit';
-  }, [clearDriveLink]);
+  const handleCreateNewBoardset = useCallback(
+    (options: NewBoardsetOptions) => {
+      if (state.doc && state.dirty) {
+        localSnapshots.captureCurrentSnapshot('pre-replace');
+      }
+      const newDoc = createNewBoardset(options);
+      setNoticeMessage(null);
+      setErrorMessage(null);
+      setConversionReport(null);
+      setConversionReportOpen(false);
+      setConversionBannerDismissed(false);
+      clearDriveLink();
+      dispatch({ type: 'LOAD_DOCUMENT', doc: newDoc, dirty: true });
+      localSnapshots.captureSnapshot(newDoc, newDoc.rootBoardId, 'on-open', null);
+      window.location.hash = '#/edit';
+    },
+    [state.doc, state.dirty, clearDriveLink, localSnapshots],
+  );
 
   const handleContinueDraft = useCallback(async () => {
     try {
@@ -830,6 +912,27 @@ export function App() {
     [state.doc, strings],
   );
 
+  // Delete tile with pre-delete snapshot when deleting a folder tile that may prune child boards
+  const handleDeleteTile = useCallback(
+    (boardId: string, row: number, col: number) => {
+      if (state.doc) {
+        const board = state.doc.boardsById[boardId];
+        if (board) {
+          const { order } = normalizeGridMatrix(board);
+          const buttonId = order[row]?.[col] ?? null;
+          const removedBtn = buttonId
+            ? (board.buttons ?? []).find((b) => b.id === buttonId)
+            : null;
+          if (removedBtn?.load_board?.id) {
+            localSnapshots.captureCurrentSnapshot('pre-delete');
+          }
+        }
+      }
+      dispatch({ type: 'DELETE_TILE', boardId, row, col });
+    },
+    [state.doc, localSnapshots],
+  );
+
   // Context menu builders
   const openTileContextMenu = useCallback(
     (
@@ -931,13 +1034,13 @@ export function App() {
           label: strings.ctxDelete,
           icon: <Trash2 size={14} />,
           danger: true,
-          onSelect: () => dispatch({ type: 'DELETE_TILE', boardId, row, col }),
+          onSelect: () => handleDeleteTile(boardId, row, col),
         },
       );
 
       setContextMenu({ x: event.clientX, y: event.clientY, entries });
     },
-    [state.doc, folderTree, strings, handleMoveTileToBoard, handleSelectBoard],
+    [state.doc, folderTree, strings, handleMoveTileToBoard, handleSelectBoard, handleDeleteTile],
   );
 
   const openEmptyCellContextMenu = useCallback(
@@ -1001,10 +1104,13 @@ export function App() {
         confirmLabel: strings.confirmDeleteAction,
         cancelLabel: strings.cancelBtn,
         danger: true,
-        onConfirm: () => dispatch({ type: 'DELETE_FOLDER_BOARD', boardId }),
+        onConfirm: () => {
+          localSnapshots.captureCurrentSnapshot('pre-delete');
+          dispatch({ type: 'DELETE_FOLDER_BOARD', boardId });
+        },
       });
     },
-    [state.doc, strings],
+    [state.doc, strings, localSnapshots],
   );
 
   const openFolderContextMenu = useCallback(
@@ -1167,7 +1273,10 @@ export function App() {
       confirmLabel: strings.confirmResizeAction,
       cancelLabel: strings.cancelBtn,
       danger: true,
-      onConfirm: () => dispatch({ type: 'RESIZE_BOARD', boardId, rows, columns }),
+      onConfirm: () => {
+        localSnapshots.captureCurrentSnapshot('pre-resize');
+        dispatch({ type: 'RESIZE_BOARD', boardId, rows, columns });
+      },
     });
   };
 
@@ -1293,6 +1402,7 @@ export function App() {
         onExportObf={handleExportObf}
         onOpenPrint={() => setPrintOpen(true)}
         onOpenSearch={handleOpenSearch}
+        onOpenVersionHistory={localSnapshots.openHistoryModal}
         onToggleLocale={setLocale}
         onToggleColorScheme={() => setStoredScheme((prev) => toggleColorScheme(prev))}
         driveEnabled={drive.driveEnabled}
@@ -1429,9 +1539,7 @@ export function App() {
                 })
               }
               onMoveTileToBoard={handleMoveTileToBoard}
-              onDeleteTile={(boardId, row, col) =>
-                dispatch({ type: 'DELETE_TILE', boardId, row, col })
-              }
+              onDeleteTile={handleDeleteTile}
               onUpdateBoardMeta={(boardId, patch) =>
                 dispatch({ type: 'UPDATE_BOARD_META', boardId, patch })
               }
@@ -1580,6 +1688,22 @@ export function App() {
             onReload={drive.handleResolveConflictReload}
             onSaveCopy={drive.handleResolveConflictSaveCopy}
             onOverwrite={drive.handleResolveConflictOverwrite}
+          />
+        </Suspense>
+      )}
+
+      {localSnapshots.historyOpen && (
+        <Suspense fallback={null}>
+          <LazyVersionHistoryModal
+            open={localSnapshots.historyOpen}
+            snapshots={localSnapshots.snapshots}
+            loading={localSnapshots.historyLoading}
+            busy={localSnapshots.historyBusy}
+            locale={locale}
+            strings={strings}
+            onClose={localSnapshots.closeHistoryModal}
+            onRestoreSnapshot={localSnapshots.restoreSnapshot}
+            onClearHistory={localSnapshots.requestClearHistory}
           />
         </Suspense>
       )}

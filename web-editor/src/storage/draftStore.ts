@@ -3,8 +3,46 @@ import type { ObzDocument } from '../codec/types';
 import type { DriveFileLink } from '../drive/driveTypes';
 
 export const DEFAULT_DRAFT_DB_NAME = 'hermestalk-web-editor-v1';
+export const DRAFT_DB_VERSION = 2;
 const DRAFT_STORE_NAME = 'drafts';
+export const SNAPSHOTS_STORE_NAME = 'snapshots';
+export const SNAPSHOT_BLOBS_STORE_NAME = 'snapshotBlobs';
 const ACTIVE_DRAFT_KEY = 'active';
+
+export type SnapshotReason =
+  | 'on-open'
+  | 'pre-delete'
+  | 'pre-resize'
+  | 'pre-replace'
+  | 'pre-drive-reload'
+  | 'pre-restore'
+  | 'periodic';
+
+export type SnapshotDocumentJson = Omit<ObzDocument, 'binaryEntries'>;
+
+export interface StoredSnapshotRecord {
+  id: string;
+  createdAt: number;
+  reason: SnapshotReason;
+  pinned: boolean;
+  boardCount: number;
+  tileCount: number;
+  sourceFileName: string;
+  title: string;
+  activeBoardId: string | null;
+  driveLink: DriveFileLink | null;
+  docJson: SnapshotDocumentJson;
+  /** Maps archive entry path (e.g. "images/photo.webp") -> SHA-256 content hash. */
+  binaryRefs: Record<string, string>;
+  /** Fingerprint of docJson + binaryRefs for periodic checkpoint deduplication. */
+  contentHash: string;
+}
+
+export interface StoredSnapshotBlobRecord {
+  hash: string;
+  bytes: Uint8Array;
+  byteLength: number;
+}
 
 export interface StoredDraftRecord {
   id: typeof ACTIVE_DRAFT_KEY;
@@ -23,24 +61,42 @@ export interface DraftSummary {
   savedAt: number;
 }
 
-interface HermesEditorDb extends DBSchema {
+export interface HermesEditorDb extends DBSchema {
   drafts: {
     key: string;
     value: StoredDraftRecord;
   };
+  snapshots: {
+    key: string;
+    value: StoredSnapshotRecord;
+    indexes: {
+      'by-createdAt': number;
+    };
+  };
+  snapshotBlobs: {
+    key: string;
+    value: StoredSnapshotBlobRecord;
+  };
 }
 
-function openDraftDb(dbName: string): Promise<IDBPDatabase<HermesEditorDb>> {
-  return openDB<HermesEditorDb>(dbName, 1, {
+export function openEditorDb(dbName: string): Promise<IDBPDatabase<HermesEditorDb>> {
+  return openDB<HermesEditorDb>(dbName, DRAFT_DB_VERSION, {
     upgrade(db) {
       if (!db.objectStoreNames.contains(DRAFT_STORE_NAME)) {
         db.createObjectStore(DRAFT_STORE_NAME, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(SNAPSHOTS_STORE_NAME)) {
+        const snapStore = db.createObjectStore(SNAPSHOTS_STORE_NAME, { keyPath: 'id' });
+        snapStore.createIndex('by-createdAt', 'createdAt');
+      }
+      if (!db.objectStoreNames.contains(SNAPSHOT_BLOBS_STORE_NAME)) {
+        db.createObjectStore(SNAPSHOT_BLOBS_STORE_NAME, { keyPath: 'hash' });
       }
     },
   });
 }
 
-function normalizeBinaryEntries(
+export function normalizeBinaryEntries(
   rawEntries: Record<string, Uint8Array | ArrayBuffer>,
 ): Record<string, Uint8Array> {
   const result: Record<string, Uint8Array> = {};
@@ -50,7 +106,7 @@ function normalizeBinaryEntries(
   return result;
 }
 
-function sanitizeDriveLink(raw?: DriveFileLink | null): DriveFileLink | null {
+export function sanitizeDriveLink(raw?: DriveFileLink | null): DriveFileLink | null {
   if (!raw || typeof raw.fileId !== 'string' || !raw.fileId.trim()) {
     return null;
   }
@@ -71,7 +127,7 @@ export async function saveDraft(
   dbName: string = DEFAULT_DRAFT_DB_NAME,
   driveLink?: DriveFileLink | null,
 ): Promise<number> {
-  const db = await openDraftDb(dbName);
+  const db = await openEditorDb(dbName);
   const savedAt = Date.now();
   try {
     const cleanDriveLink = sanitizeDriveLink(driveLink);
@@ -93,7 +149,7 @@ export async function saveDraft(
 export async function loadDraft(
   dbName: string = DEFAULT_DRAFT_DB_NAME,
 ): Promise<StoredDraftRecord | null> {
-  const db = await openDraftDb(dbName);
+  const db = await openEditorDb(dbName);
   try {
     const record = await db.get(DRAFT_STORE_NAME, ACTIVE_DRAFT_KEY);
     if (!record || !record.doc) return null;
@@ -125,7 +181,7 @@ export async function getDraftSummary(
 }
 
 export async function clearDraft(dbName: string = DEFAULT_DRAFT_DB_NAME): Promise<void> {
-  const db = await openDraftDb(dbName);
+  const db = await openEditorDb(dbName);
   try {
     await db.delete(DRAFT_STORE_NAME, ACTIVE_DRAFT_KEY);
   } finally {

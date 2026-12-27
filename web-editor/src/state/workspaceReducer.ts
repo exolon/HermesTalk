@@ -393,6 +393,28 @@ export function workspaceReducer(
       return commitDoc(state, nextDoc);
     }
 
+    case 'SYNC_EXPORTED_REVISION': {
+      if (!state.doc) return state;
+      const nextMeta = action.exportedDoc.manifest.ext_hermes_boardset;
+      const nextDoc: ObzDocument =
+        nextMeta !== undefined
+          ? {
+              ...state.doc,
+              manifest: {
+                ...state.doc.manifest,
+                ext_hermes_boardset: nextMeta,
+              },
+            }
+          : state.doc;
+      const stillMatchesSource =
+        action.sourceDoc === undefined || state.doc === action.sourceDoc;
+      return {
+        ...state,
+        doc: nextDoc,
+        dirty: stillMatchesSource ? false : state.dirty,
+      };
+    }
+
     case 'MARK_CLEAN':
       return { ...state, dirty: false };
 

@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   FileCode2,
+  History,
   Moon,
   MoveHorizontal,
   Paintbrush,
@@ -46,6 +47,7 @@ interface TopBarProps {
   onExportObf: () => void;
   onOpenPrint: () => void;
   onOpenSearch: () => void;
+  onOpenVersionHistory: () => void;
   onToggleLocale: (next: UiLocale) => void;
   onToggleColorScheme: () => void;
   driveEnabled?: boolean;
@@ -79,6 +81,7 @@ export function TopBar({
   onExportObf,
   onOpenPrint,
   onOpenSearch,
+  onOpenVersionHistory,
   onToggleLocale,
   onToggleColorScheme,
   driveEnabled = false,
@@ -392,6 +395,17 @@ export function TopBar({
                 >
                   <Printer size={14} aria-hidden="true" />
                   <span>{strings.printPdfBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  className="dropdown-item"
+                  onClick={() => {
+                    setExportOpen(false);
+                    onOpenVersionHistory();
+                  }}
+                >
+                  <History size={14} aria-hidden="true" />
+                  <span>{strings.versionHistoryBtn}</span>
                 </button>
                 {driveEnabled && onSaveToDrive && (
                   <>

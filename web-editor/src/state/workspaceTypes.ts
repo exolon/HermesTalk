@@ -96,6 +96,7 @@ export type WorkspaceAction =
     }
   | { type: 'DELETE_FOLDER_BOARD'; boardId: string }
   | { type: 'RENAME_BOARDSET'; title: string }
+  | { type: 'SYNC_EXPORTED_REVISION'; exportedDoc: ObzDocument; sourceDoc?: ObzDocument }
   | { type: 'MARK_CLEAN' }
   | { type: 'UNDO' }
   | { type: 'REDO' };

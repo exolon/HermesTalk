@@ -369,4 +369,32 @@ export const EL_STRINGS: UiStrings = {
   driveErrorTooLarge: 'Το αρχείο στο Google Drive ξεπερνά το όριο των 250 MB.',
   driveErrorUnknown:
     'Η ενέργεια στο Google Drive απέτυχε. Το τοπικό σας πρόχειρο παραμένει ασφαλές.',
+  versionHistoryBtn: 'Ιστορικό εκδόσεων',
+  historyModalTitle: 'Ιστορικό εκδόσεων',
+  historyTabsLabel: 'Πηγές ιστορικού εκδόσεων',
+  historyLocalTab: 'Τοπικά σημεία επαναφοράς',
+  historyLocalIntro:
+    'Τα αυτόματα σημεία επαναφοράς αποθηκεύονται μόνο σε αυτόν τον browser (όταν ανοίγετε πίνακα και πριν από διαγραφές, αλλαγές μεγέθους ή επαναφορτώσεις — κρατώντας έως 5 πρόσφατα σημεία). Η επαναφορά κρατά πρώτα αντίγραφο του τρέχοντος πίνακα ώστε να μη χαθεί τίποτα.',
+  historyEmptyLocal: 'Δεν υπάρχουν ακόμη τοπικά σημεία επαναφοράς.',
+  historyLoading: 'Φόρτωση σημείων επαναφοράς…',
+  historyPinnedBadge: 'Καρφιτσωμένο',
+  historyReasonOnOpen: 'Κατά το άνοιγμα',
+  historyReasonPreDelete: 'Πριν από διαγραφή',
+  historyReasonPreResize: 'Πριν από αλλαγή μεγέθους',
+  historyReasonPreReplace: 'Πριν από αντικατάσταση',
+  historyReasonPreDriveReload: 'Πριν από επαναφόρτωση Drive',
+  historyReasonPreRestore: 'Πριν από επαναφορά',
+  historyReasonPeriodic: 'Αυτόματο σημείο',
+  historyItemCounts: (boards, tiles) =>
+    `${boards} ${boards === 1 ? 'πίνακας' : 'πίνακες'} · ${tiles} ${tiles === 1 ? 'πλακίδιο' : 'πλακίδια'}`,
+  historyRestoreBtn: 'Επαναφορά',
+  historyClearBtn: 'Εκκαθάριση τοπικού ιστορικού',
+  historyClearConfirmTitle: 'Εκκαθάριση τοπικού ιστορικού εκδόσεων;',
+  historyClearConfirmBody:
+    'Θα διαγραφούν όλα τα αυτόματα σημεία επαναφοράς σε αυτόν τον browser. Ο ανοιχτός σας πίνακας δεν θα επηρεαστεί.',
+  historyClearConfirmAction: 'Εκκαθάριση',
+  historyRestoredNotice:
+    'Το σημείο επαναφοράς φορτώθηκε. Ελέγξτε τις αλλαγές πριν εξάγετε ή αποθηκεύσετε στο Drive.',
+  historyClearedNotice: 'Το τοπικό ιστορικό εκδόσεων εκκαθαρίστηκε.',
+  historyRestoreError: 'Δεν ήταν δυνατή η επαναφορά αυτού του σημείου.',
 };
