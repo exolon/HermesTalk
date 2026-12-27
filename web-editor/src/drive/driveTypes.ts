@@ -52,6 +52,17 @@ export interface DriveFileMetadata {
   trashed?: boolean;
 }
 
+export interface DriveRevisionMetadata {
+  id: string;
+  modifiedTime: string;
+  size?: string;
+  keepForever?: boolean;
+  lastModifyingUser?: {
+    displayName?: string;
+  };
+  originalFilename?: string;
+}
+
 export interface PickedDriveFile {
   fileId: string;
   name: string;

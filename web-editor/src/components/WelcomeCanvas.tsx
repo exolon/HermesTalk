@@ -1,4 +1,4 @@
-import { Cloud, FolderOpen, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Cloud, FolderOpen, History, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { UiLocale, UiStrings } from '../i18n';
 import { APP_VERSION, PLAY_STORE_URL, PRIVACY_POLICY_URL, SITE_URL } from '../links';
 import type { DraftSummary } from '../storage/draftStore';
@@ -14,6 +14,8 @@ interface WelcomeCanvasProps {
   driveEnabled?: boolean;
   driveBusy?: boolean;
   onOpenDriveClick?: () => void;
+  hasLocalHistory?: boolean;
+  onOpenLocalHistory?: () => void;
 }
 
 function formatDraftTime(ts: number, locale: UiLocale): string {
@@ -38,6 +40,8 @@ export function WelcomeCanvas({
   driveEnabled = false,
   driveBusy = false,
   onOpenDriveClick,
+  hasLocalHistory = false,
+  onOpenLocalHistory,
 }: WelcomeCanvasProps) {
   return (
     <main id="main-content" className="welcome-canvas" tabIndex={-1}>
@@ -78,6 +82,17 @@ export function WelcomeCanvas({
         </div>
 
         <p className="welcome-formats-hint">{strings.welcomeFormatsHint}</p>
+
+        {hasLocalHistory && onOpenLocalHistory && (
+          <button
+            type="button"
+            className="btn btn-sm welcome-history-btn"
+            onClick={onOpenLocalHistory}
+          >
+            <History size={14} aria-hidden="true" />
+            <span>{strings.welcomeRestoreLocalHistoryBtn}</span>
+          </button>
+        )}
 
         {draft && (
           <div className="welcome-draft">

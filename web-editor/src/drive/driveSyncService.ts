@@ -2,7 +2,10 @@ import type { UiLocale } from '../i18n';
 import {
   createObzFile,
   downloadFileBytes,
+  downloadRevisionBytes,
   getFileMetadata,
+  listFileRevisions,
+  pinRevisionKeepForever,
   updateObzFile,
   type FetchLike,
 } from './driveClient';
@@ -12,6 +15,7 @@ import {
   type DriveConflictInfo,
   type DriveFileLink,
   type DriveFileMetadata,
+  type DriveRevisionMetadata,
   type DriveSaveMode,
   type GoogleWindowGlobals,
 } from './driveTypes';
@@ -36,6 +40,12 @@ export interface DriveReloadResult {
   bytes: Uint8Array;
   fileName: string;
   driveLink: DriveFileLink;
+}
+
+export interface DriveRevisionRestoreResult {
+  bytes: Uint8Array;
+  fileName: string;
+  pinnedKeepForever: boolean;
 }
 
 export interface DriveSyncDeps {
@@ -245,6 +255,64 @@ export async function reloadBoardFromDrive(
       bytes,
       fileName: meta.name || link.fileName,
       driveLink: metadataToFileLink(meta, now()),
+    };
+  }, authDeps);
+}
+
+export async function listDriveBoardRevisions(
+  link: DriveFileLink,
+  deps?: DriveSyncDeps,
+): Promise<DriveRevisionMetadata[]> {
+  await ensureReady(deps);
+  const authDeps = buildAuthDeps(deps);
+
+  return await withDriveAuthRetry(async (accessToken) => {
+    return await listFileRevisions(accessToken, link.fileId, deps?.fetchImpl);
+  }, authDeps);
+}
+
+export async function restoreDriveBoardRevision(
+  link: DriveFileLink,
+  revision: DriveRevisionMetadata,
+  deps?: DriveSyncDeps,
+): Promise<DriveRevisionRestoreResult> {
+  await ensureReady(deps);
+  const authDeps = buildAuthDeps(deps);
+  const fileName = revision.originalFilename?.trim() || link.fileName;
+
+  return await withDriveAuthRetry(async (accessToken) => {
+    // Check live remote headRevisionId so stale local links never download the wrong revision
+    // or unnecessarily pin a newer remote head with keepForever.
+    const meta = await getFileMetadata(accessToken, link.fileId, deps?.fetchImpl);
+    if (meta.trashed) {
+      throw new DriveError('NOT_FOUND', 'Google Drive file is in Trash.', 404);
+    }
+
+    const remoteHeadId = meta.headRevisionId ?? null;
+    if (remoteHeadId && revision.id === remoteHeadId) {
+      const bytes = await downloadFileBytes(accessToken, link.fileId, {
+        expectedSize: revision.size ?? meta.size,
+        fetchImpl: deps?.fetchImpl,
+      });
+      return {
+        bytes,
+        fileName,
+        pinnedKeepForever: Boolean(revision.keepForever),
+      };
+    }
+
+    // Older binary revisions require keepForever=true before Drive API v3 allows revisions.get?alt=media.
+    if (!revision.keepForever) {
+      await pinRevisionKeepForever(accessToken, link.fileId, revision.id, deps?.fetchImpl);
+    }
+    const bytes = await downloadRevisionBytes(accessToken, link.fileId, revision.id, {
+      expectedSize: revision.size,
+      fetchImpl: deps?.fetchImpl,
+    });
+    return {
+      bytes,
+      fileName,
+      pinnedKeepForever: true,
     };
   }, authDeps);
 }
