@@ -5,6 +5,9 @@ import org.hermestalk.aac.data.repository.BoardsetRepository
 import org.hermestalk.aac.data.repository.DeleteBoardResult
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzImportPreview
+import org.hermestalk.aac.data.repository.RollbackReason
+import org.hermestalk.aac.data.repository.RollbackRestoreResult
+import org.hermestalk.aac.data.repository.RollbackSnapshotEntry
 import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.symbols.SymbolBlobPayload
 import org.hermestalk.aac.symbols.SymbolSearchHit
@@ -108,13 +111,39 @@ interface BoardsetPersistenceOps {
 
     suspend fun duplicateUserBoard(boardId: String): Pair<UserBoardRecord, List<UserBoardRecord>>? = null
 
-    suspend fun deleteUserBoard(boardId: String): DeleteBoardResult = DeleteBoardResult.BlockedLastBoard
+    suspend fun deleteUserBoard(
+        boardId: String,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload? = { _, _ -> null }
+    ): DeleteBoardResult = DeleteBoardResult.BlockedLastBoard
 
     suspend fun exportBoardByIdToStream(
         boardId: String,
         outputStream: OutputStream,
         loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
     ): Boolean = false
+
+    // --- Local Rollback Snapshot Ring (Phase 3B PR 1) ---
+    suspend fun listRollbackSnapshots(): List<RollbackSnapshotEntry> = emptyList()
+
+    suspend fun captureRollbackSnapshot(
+        reason: RollbackReason,
+        boardId: String,
+        boardName: String,
+        boardset: LoadedBoardset,
+        customizations: TileCustomizations,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): RollbackSnapshotEntry? = null
+
+    suspend fun capturePreEditRollbackIfNeeded(
+        boardset: LoadedBoardset,
+        customizations: TileCustomizations,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): RollbackSnapshotEntry? = null
+
+    suspend fun restoreRollbackSnapshot(
+        snapshotId: String,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): RollbackRestoreResult? = null
 
     companion object {
         val NoOp: BoardsetPersistenceOps = object : BoardsetPersistenceOps {}
@@ -233,14 +262,50 @@ interface BoardsetPersistenceOps {
                 override suspend fun duplicateUserBoard(boardId: String): Pair<UserBoardRecord, List<UserBoardRecord>>? =
                     repository.duplicateUserBoard(boardId)
 
-                override suspend fun deleteUserBoard(boardId: String): DeleteBoardResult =
-                    repository.deleteUserBoard(boardId)
+                override suspend fun deleteUserBoard(
+                    boardId: String,
+                    loadPackBlob: suspend (String, String) -> SymbolBlobPayload?
+                ): DeleteBoardResult = repository.deleteUserBoard(boardId, loadPackBlob)
 
                 override suspend fun exportBoardByIdToStream(
                     boardId: String,
                     outputStream: OutputStream,
                     loadPackBlob: suspend (String, String) -> SymbolBlobPayload?
                 ): Boolean = repository.exportBoardByIdToStream(boardId, outputStream, loadPackBlob)
+
+                override suspend fun listRollbackSnapshots(): List<RollbackSnapshotEntry> =
+                    repository.listRollbackSnapshots()
+
+                override suspend fun captureRollbackSnapshot(
+                    reason: RollbackReason,
+                    boardId: String,
+                    boardName: String,
+                    boardset: LoadedBoardset,
+                    customizations: TileCustomizations,
+                    loadPackBlob: suspend (String, String) -> SymbolBlobPayload?
+                ): RollbackSnapshotEntry? = repository.captureRollbackSnapshot(
+                    reason = reason,
+                    boardId = boardId,
+                    boardName = boardName,
+                    boardset = boardset,
+                    customizations = customizations,
+                    loadPackBlob = loadPackBlob
+                )
+
+                override suspend fun capturePreEditRollbackIfNeeded(
+                    boardset: LoadedBoardset,
+                    customizations: TileCustomizations,
+                    loadPackBlob: suspend (String, String) -> SymbolBlobPayload?
+                ): RollbackSnapshotEntry? = repository.capturePreEditRollbackIfNeeded(
+                    boardset = boardset,
+                    customizations = customizations,
+                    loadPackBlob = loadPackBlob
+                )
+
+                override suspend fun restoreRollbackSnapshot(
+                    snapshotId: String,
+                    loadPackBlob: suspend (String, String) -> SymbolBlobPayload?
+                ): RollbackRestoreResult? = repository.restoreRollbackSnapshot(snapshotId, loadPackBlob)
             }
     }
 }

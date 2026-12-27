@@ -87,6 +87,7 @@ import org.hermestalk.aac.board.MessageStripHeightPreset
 import org.hermestalk.aac.board.SavedRoutineSnapshot
 import org.hermestalk.aac.data.model.AppChangelog
 import org.hermestalk.aac.data.repository.UserBoardRecord
+import org.hermestalk.aac.data.repository.RollbackSnapshotEntry
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
@@ -164,6 +165,7 @@ fun CaregiverSettingsScreen(
     isBackupBusy: Boolean,
     isPdfExportBusy: Boolean,
     backupFeedback: BackupFeedbackKind?,
+    rollbackSnapshots: List<RollbackSnapshotEntry> = emptyList(),
     onSelectTab: (CaregiverSettingsTab) -> Unit,
     onDismiss: () -> Unit,
     onOpenFindWord: () -> Unit = {},
@@ -198,6 +200,8 @@ fun CaregiverSettingsScreen(
     onDisableHomeMode: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
+    onRefreshRollbackSnapshots: () -> Unit = {},
+    onRestoreRollbackSnapshot: (String) -> Unit = {},
     onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
     onResetToDefaultBoard: () -> Unit,
     onBrowseSymbols: () -> Unit,
@@ -689,6 +693,8 @@ fun CaregiverSettingsScreen(
                             isBackupBusy = isBackupBusy,
                             isPdfExportBusy = isPdfExportBusy,
                             backupFeedback = backupFeedback,
+                            rollbackSnapshots = rollbackSnapshots,
+                            existingBoardIds = myBoards.mapTo(linkedSetOf()) { it.id },
                             appUpdateState = appUpdateState,
                             onJumpToTab = onJumpToTabFromSearch,
                             onUpgradeTierAndNavigate = onUpgradeTierAndNavigate,
@@ -714,6 +720,8 @@ fun CaregiverSettingsScreen(
                             onDisableHomeMode = onDisableHomeMode,
                             onExportBackup = onExportBackup,
                             onImportBackup = onImportBackup,
+                            onRefreshRollbackSnapshots = onRefreshRollbackSnapshots,
+                            onRestoreRollbackSnapshot = onRestoreRollbackSnapshot,
                             onExportPdf = onExportPdf,
                             onResetToDefaultBoard = onResetToDefaultBoard,
                             onBrowseSymbols = onBrowseSymbols,
@@ -1063,8 +1071,12 @@ fun CaregiverSettingsScreen(
                                             isBackupBusy = isBackupBusy,
                                             isPdfExportBusy = isPdfExportBusy,
                                             backupFeedback = backupFeedback,
+                                            rollbackSnapshots = rollbackSnapshots,
+                                            existingBoardIds = myBoards.mapTo(linkedSetOf()) { it.id },
                                             onExportBackup = onExportBackup,
                                             onImportBackup = onImportBackup,
+                                            onRefreshRollbackSnapshots = onRefreshRollbackSnapshots,
+                                            onRestoreRollbackSnapshot = onRestoreRollbackSnapshot,
                                             onExportPdf = onExportPdf,
                                             onResetToDefaultBoard = onResetToDefaultBoard,
                                             onPrivateModeChange = onPrivateModeChange,

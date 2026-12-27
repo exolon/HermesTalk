@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import org.hermestalk.aac.data.repository.IncomingBoardFileClassifier
+import org.hermestalk.aac.data.repository.RollbackSnapshotEntry
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
@@ -82,6 +83,8 @@ internal fun SettingsSearchResultsList(
     isBackupBusy: Boolean,
     isPdfExportBusy: Boolean,
     backupFeedback: BackupFeedbackKind?,
+    rollbackSnapshots: List<RollbackSnapshotEntry> = emptyList(),
+    existingBoardIds: Set<String> = emptySet(),
     appUpdateState: AppUpdateState,
     onJumpToTab: (CaregiverSettingsTab, String) -> Unit,
     onUpgradeTierAndNavigate: (CaregiverExperienceTier, SettingsSearchEntry) -> Unit = { _, entry -> onJumpToTab(entry.tab, entry.id) },
@@ -107,6 +110,8 @@ internal fun SettingsSearchResultsList(
     onDisableHomeMode: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
+    onRefreshRollbackSnapshots: () -> Unit = {},
+    onRestoreRollbackSnapshot: (String) -> Unit = {},
     onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
     onResetToDefaultBoard: () -> Unit,
     onBrowseSymbols: () -> Unit,
@@ -466,6 +471,15 @@ internal fun SettingsSearchResultsList(
                     onExportBackup = onExportBackup,
                     onImportBackup = onImportBackup,
                     onOpenWebEditor = { onOpenExternalUrl(IncomingBoardFileClassifier.WEB_EDITOR_URL) },
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
+                SettingCardId.ROLLBACK_HISTORY -> RollbackHistorySettingsCard(
+                    snapshots = rollbackSnapshots,
+                    existingBoardIds = existingBoardIds,
+                    isBusy = isBackupBusy || isPdfExportBusy,
+                    onRefreshSnapshots = onRefreshRollbackSnapshots,
+                    onRestoreSnapshot = onRestoreRollbackSnapshot,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )

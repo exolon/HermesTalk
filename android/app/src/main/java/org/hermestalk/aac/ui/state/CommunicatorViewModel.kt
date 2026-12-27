@@ -36,6 +36,7 @@ import org.hermestalk.aac.data.repository.HistoryPhraseEntry
 import org.hermestalk.aac.data.repository.IncomingBoardFileLoadResult
 import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.OnboardingPersonalizer
+import org.hermestalk.aac.data.repository.RollbackReason
 import org.hermestalk.aac.data.repository.SentenceHistoryData
 import org.hermestalk.aac.data.repository.SentenceHistoryReducer
 import org.hermestalk.aac.data.repository.SpokenToken
@@ -114,6 +115,7 @@ class CommunicatorViewModel(
     private val countdownLabelByKey = mutableMapOf<String, String>()
     private var pathwayScrollNonce: Long = 0L
     private val greekPhraseInflector = GreekPhraseInflector(greekLexicon)
+    private val preEditCheckedBoardIdsInEditSession = mutableSetOf<String>()
     @Volatile
     private var activeSpokenTokenToTileMap: List<Int> = emptyList()
 
@@ -134,9 +136,11 @@ class CommunicatorViewModel(
         onNavigateToBoard = ::navigateToBoard,
         onPersistBoardset = ::persistBoardset,
         onPersistCustomizations = ::persistCurrentCustomizations,
-        onDeleteOrphanedAudio = deleteOrphanedAudioFile
+        onDeleteOrphanedAudio = deleteOrphanedAudioFile,
+        onBeforeFolderDelete = ::captureFolderDeleteRollback,
+        onBeforeEditMutation = ::capturePreEditRollbackIfNeeded
     )
-    private val backupHandler = BackupRestoreHandler(
+    private val backupHandler: BackupRestoreHandler = BackupRestoreHandler(
         scope = viewModelScope,
         uiState = _uiState,
         boardsetOps = boardsetOps,
@@ -148,14 +152,15 @@ class CommunicatorViewModel(
             boardsManagerHandler.refreshMyBoards()
         }
     )
-    private val boardsManagerHandler = BoardsManagerHandler(
+    private val boardsManagerHandler: BoardsManagerHandler = BoardsManagerHandler(
         scope = viewModelScope,
         uiState = _uiState,
         boardsetOps = boardsetOps,
         loadPackBlob = { p, s -> symbolLibrary?.loadRawBlob(p, s) },
         onBoardsetActivated = { loaded, cust ->
             applyLoadedBoardset(loaded, cust, initializeSpeechFromProfile = false)
-        }
+        },
+        onRollbackSnapshotsChanged = { backupHandler.refreshRollbackSnapshots() }
     )
     private val settingsHandler = SettingsPreferencesHandler(
         scope = viewModelScope,
@@ -177,7 +182,8 @@ class CommunicatorViewModel(
         uiState = _uiState,
         symbolLibrary = symbolLibrary,
         onPersistBoardset = ::persistBoardset,
-        onPersistCustomizations = ::persistCurrentCustomizations
+        onPersistCustomizations = ::persistCurrentCustomizations,
+        onBeforeEditMutation = ::capturePreEditRollbackIfNeeded
     )
     private val photoHandler = PhotoSessionHandler(
         savedStateHandle = savedStateHandle,
@@ -200,6 +206,7 @@ class CommunicatorViewModel(
         keyboardHandler.initializeAsync()
         loadInitialSentenceHistory()
         backupHandler.refreshSavedRoutines()
+        backupHandler.refreshRollbackSnapshots()
         boardsManagerHandler.refreshMyBoards()
         loadInitialBoardset()
     }
@@ -655,6 +662,7 @@ class CommunicatorViewModel(
     // --- Caregiver-Gated Edit Mode, Explore Mode, Tile & Folder Editor (F02 / F06 / F44 / T52) ---
     fun enterEditMode() {
         cancelPendingAutoReturn()
+        preEditCheckedBoardIdsInEditSession.clear()
         _uiState.update { it.copy(isExploreMode = false, stripState = it.stripState.clearSelection()) }
         editorHandler.enterEditMode()
         photoHandler.syncEnterEditMode(_uiState.value.currentBoardId, _uiState.value.currentBoardPageIndex)
@@ -669,6 +677,7 @@ class CommunicatorViewModel(
     }
     fun toggleExploreMode() = setExploreMode(!_uiState.value.isExploreMode)
     fun exitEditMode() {
+        preEditCheckedBoardIdsInEditSession.clear()
         photoHandler.syncExitEditMode()
         editorHandler.exitEditMode()
     }
@@ -1201,6 +1210,8 @@ class CommunicatorViewModel(
         }
     )
     fun resetBoardsetToDefault() = backupHandler.resetToDefault()
+    fun refreshRollbackSnapshots() = backupHandler.refreshRollbackSnapshots()
+    fun restoreRollbackSnapshot(snapshotId: String) = backupHandler.restoreRollbackSnapshot(snapshotId)
     fun switchStarterBoardset(starterId: String, autoApplyPackId: String?) = backupHandler.switchStarterBoardset(
         starterId = starterId,
         autoApplyPackId = autoApplyPackId,
@@ -1603,6 +1614,7 @@ class CommunicatorViewModel(
         ttsSpeaker.refreshVoiceStatus()
         symbolLibrary?.refreshPacks()
         appUpdateChecker.checkForUpdates(manual = false)
+        backupHandler.refreshRollbackSnapshots()
         _uiState.update {
             it.copy(
                 isCaregiverSheetOpen = true,
@@ -1752,6 +1764,47 @@ class CommunicatorViewModel(
         val s = _uiState.value
         val snapshot = TileCustomizations(s.tileSymbolOverrides, s.tileVisibilityOverrides)
         viewModelScope.launch { runCatching { saveTileCustomizations(snapshot) } }
+    }
+
+    private fun captureFolderDeleteRollback(
+        boardset: LoadedBoardset,
+        customizations: TileCustomizations
+    ) {
+        val boardName = _uiState.value.myBoards.firstOrNull { it.id == boardset.boardsetId }?.name.orEmpty()
+        viewModelScope.launch {
+            runCatching {
+                boardsetOps.captureRollbackSnapshot(
+                    reason = RollbackReason.PRE_DELETE_FOLDER,
+                    boardId = boardset.boardsetId,
+                    boardName = boardName,
+                    boardset = boardset,
+                    customizations = customizations,
+                    loadPackBlob = { p, s -> symbolLibrary?.loadRawBlob(p, s) }
+                )
+            }
+            backupHandler.refreshRollbackSnapshots()
+        }
+    }
+
+    private fun capturePreEditRollbackIfNeeded(
+        boardset: LoadedBoardset,
+        customizations: TileCustomizations
+    ) {
+        if (_uiState.value.isEditMode && !preEditCheckedBoardIdsInEditSession.add(boardset.boardsetId)) {
+            return
+        }
+        viewModelScope.launch {
+            val captured = runCatching {
+                boardsetOps.capturePreEditRollbackIfNeeded(
+                    boardset = boardset,
+                    customizations = customizations,
+                    loadPackBlob = { p, s -> symbolLibrary?.loadRawBlob(p, s) }
+                )
+            }.getOrNull()
+            if (captured != null) {
+                backupHandler.refreshRollbackSnapshots()
+            }
+        }
     }
 
     private fun resolveTargetBoardId(button: ObfButton, boardset: LoadedBoardset): String? {

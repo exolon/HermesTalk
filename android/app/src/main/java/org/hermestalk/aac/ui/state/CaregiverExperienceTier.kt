@@ -68,6 +68,7 @@ object CaregiverTierPolicy {
         SettingCardId.ROUTINE_SWITCHER to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.SHOW_STRIP_SHARE to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.BACKUP_EXPORT_IMPORT to CaregiverExperienceTier.SOME_EXPERIENCE,
+        SettingCardId.ROLLBACK_HISTORY to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.RESET_BOARD to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.PRINTABLE_PDF to CaregiverExperienceTier.SOME_EXPERIENCE,
         SettingCardId.SYMBOL_LIBRARIES to CaregiverExperienceTier.SOME_EXPERIENCE,

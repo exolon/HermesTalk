@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.hermestalk.aac.R
 import org.hermestalk.aac.data.repository.IncomingBoardFileClassifier
+import org.hermestalk.aac.data.repository.RollbackSnapshotEntry
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
@@ -26,8 +27,12 @@ fun BackupsExportTab(
     isBackupBusy: Boolean,
     isPdfExportBusy: Boolean,
     backupFeedback: BackupFeedbackKind?,
+    rollbackSnapshots: List<RollbackSnapshotEntry> = emptyList(),
+    existingBoardIds: Set<String> = emptySet(),
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
+    onRefreshRollbackSnapshots: () -> Unit = {},
+    onRestoreRollbackSnapshot: (String) -> Unit = {},
     onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
     onResetToDefaultBoard: () -> Unit,
     onPrivateModeChange: (Boolean) -> Unit,
@@ -49,6 +54,18 @@ fun BackupsExportTab(
                     onExportBackup = onExportBackup,
                     onImportBackup = onImportBackup,
                     onOpenWebEditor = { onOpenExternalUrl(IncomingBoardFileClassifier.WEB_EDITOR_URL) }
+                )
+            }
+            SettingsRowDivider()
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.settingsFocusTarget(SettingCardId.ROLLBACK_HISTORY)
+            ) {
+                RollbackHistorySettingsCard(
+                    snapshots = rollbackSnapshots,
+                    existingBoardIds = existingBoardIds,
+                    isBusy = isBackupBusy || isPdfExportBusy,
+                    onRefreshSnapshots = onRefreshRollbackSnapshots,
+                    onRestoreSnapshot = onRestoreRollbackSnapshot
                 )
             }
             SettingsRowDivider()

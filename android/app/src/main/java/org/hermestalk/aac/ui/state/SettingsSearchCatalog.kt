@@ -69,6 +69,7 @@ object SettingCardId {
 
     // Backups, Export & Sharing
     const val BACKUP_EXPORT_IMPORT = "backup_export_import"
+    const val ROLLBACK_HISTORY = "rollback_history"
     const val PRINTABLE_PDF = "printable_pdf"
     const val RESET_BOARD = "reset_board"
     const val SHOW_STRIP_SHARE = "show_strip_share"
@@ -429,6 +430,15 @@ object SettingsSearchCatalog {
             descEn = "Export or import your full communication board, custom photos, and voice recordings.",
             descEl = "Εξαγωγή ή εισαγωγή του πίνακα επικοινωνίας, φωτογραφιών και ηχογραφήσεων.",
             keywords = listOf("backup", "restore", "export", "import", "obz", "obf", "boardset", "communication board", "αντιγραφο", "επαναφορα", "εξαγωγη", "εισαγωγη", "πινακας επικοινωνιας")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.ROLLBACK_HISTORY,
+            tab = CaregiverSettingsTab.BACKUP_PRINT,
+            titleEn = "Restore Previous Version",
+            titleEl = "Επαναφορά προηγούμενης έκδοσης",
+            descEn = "Automatic safety copies before imports, deletions, or edits (up to 5 versions).",
+            descEl = "Αυτόματα αντίγραφα ασφαλείας πριν από εισαγωγές, διαγραφές ή αλλαγές (έως 5 εκδόσεις).",
+            keywords = listOf("rollback", "history", "version", "versions", "previous", "snapshot", "undo", "restore", "backup", "deleted", "εκδοση", "εκδοσεις", "προηγουμενη", "ιστορικο", "επαναφορα", "αντιγραφο", "διαγραφη")
         ),
         SettingsSearchEntry(
             id = SettingCardId.PRINTABLE_PDF,
