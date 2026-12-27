@@ -2,7 +2,7 @@ import type { UiLocale } from '../i18n';
 import { DriveError, type GoogleWindowGlobals, type PickedDriveFile } from './driveTypes';
 
 export const DRIVE_PICKER_MIME_TYPES =
-  'application/zip,application/x-zip,application/x-zip-compressed,application/octet-stream,application/json';
+  'application/zip,application/x-zip,application/x-zip-compressed,application/octet-stream,application/json,application/vnd.openboard.obz,application/vnd.openboard.obf';
 
 export interface PickDriveFileOptions {
   accessToken: string;

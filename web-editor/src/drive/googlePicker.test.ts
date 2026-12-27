@@ -150,4 +150,11 @@ describe('googlePicker', () => {
 
     expect(picked).toBeNull();
   });
+
+  it('includes application/zip and OpenBoard .obz/.obf MIME types in DRIVE_PICKER_MIME_TYPES', () => {
+    const mimeTypes = DRIVE_PICKER_MIME_TYPES.split(',');
+    expect(mimeTypes).toContain('application/zip');
+    expect(mimeTypes).toContain('application/vnd.openboard.obz');
+    expect(mimeTypes).toContain('application/vnd.openboard.obf');
+  });
 });
