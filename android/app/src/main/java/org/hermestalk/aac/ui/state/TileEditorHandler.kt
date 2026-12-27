@@ -520,12 +520,14 @@ internal class TileEditorHandler(
         customColorHex: String? = null,
         tileActionType: TileActionType? = null,
         actionPayload: String? = null,
-        countdownSeconds: Int? = null
+        countdownSeconds: Int? = null,
+        visibility: String = ObfButton.Visibility.VISIBLE
     ) {
         val state = uiState.value
         val slot = state.addTileSlotTarget ?: return
         val boardset = state.boardset ?: return
         notifyBeforeEdit(state)
+        val effectiveVisibility = if (isFolder) ObfButton.Visibility.VISIBLE else visibility
         val pendingOverride = slot.selectedSymbol?.let { TileSymbolOverride(it.packId, it.symbolId) }
         val result = BoardsetEditorEngine.addTileAtSlot(
             boardset = boardset,
@@ -541,9 +543,11 @@ internal class TileEditorHandler(
             customColorHex = customColorHex,
             tileActionType = tileActionType,
             actionPayload = actionPayload,
-            countdownSeconds = countdownSeconds
+            countdownSeconds = countdownSeconds,
+            visibility = effectiveVisibility
         )
         val createdBtnId = result.createdButtonId ?: return
+        val key = TileSymbolOverrideStore.keyFor(slot.boardId, createdBtnId)
         val finalBoardset = if (!slot.selectedLocalPhotoPath.isNullOrBlank()) {
             BoardsetEditorEngine.assignLocalPhotoToTile(
                 boardset = result.boardset,
@@ -554,20 +558,28 @@ internal class TileEditorHandler(
         } else {
             result.boardset
         }
-        val nextOverrides = if (pendingOverride != null && slot.selectedLocalPhotoPath.isNullOrBlank()) {
-            state.tileSymbolOverrides + (TileSymbolOverrideStore.keyFor(slot.boardId, createdBtnId) to pendingOverride)
+        val hasSymbolOverride = pendingOverride != null && slot.selectedLocalPhotoPath.isNullOrBlank()
+        val nextOverrides = if (hasSymbolOverride) {
+            state.tileSymbolOverrides + (key to pendingOverride)
         } else {
             state.tileSymbolOverrides
+        }
+        val hasVisibilityOverride = effectiveVisibility != ObfButton.Visibility.VISIBLE
+        val nextVisibilityOverrides = if (hasVisibilityOverride) {
+            state.tileVisibilityOverrides + (key to (effectiveVisibility == ObfButton.Visibility.HIDDEN_SLOT))
+        } else {
+            state.tileVisibilityOverrides
         }
         uiState.update {
             it.copy(
                 boardset = finalBoardset,
                 addTileSlotTarget = null,
-                tileSymbolOverrides = nextOverrides
+                tileSymbolOverrides = nextOverrides,
+                tileVisibilityOverrides = nextVisibilityOverrides
             )
         }
         onPersistBoardset(finalBoardset)
-        if (pendingOverride != null && slot.selectedLocalPhotoPath.isNullOrBlank()) onPersistCustomizations()
+        if (hasSymbolOverride || hasVisibilityOverride) onPersistCustomizations()
         if (openCreatedFolder && result.createdFolderBoardId != null) {
             onNavigateToBoard(result.createdFolderBoardId)
         }

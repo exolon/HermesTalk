@@ -1,0 +1,392 @@
+package org.hermestalk.aac.ui.state
+
+import android.app.PendingIntent
+import android.content.Intent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.hermestalk.aac.data.repository.LoadedBoardset
+import org.hermestalk.aac.drive.DriveAuthOutcome
+import org.hermestalk.aac.drive.DriveAuthProvider
+import org.hermestalk.aac.drive.DriveFeedbackKind
+import org.hermestalk.aac.drive.DriveFeedbackNotice
+import org.hermestalk.aac.drive.DriveFileMetadata
+import org.hermestalk.aac.drive.DrivePickOutcome
+import org.hermestalk.aac.drive.DrivePullOutcome
+import org.hermestalk.aac.drive.DrivePushOutcome
+import org.hermestalk.aac.drive.DriveSyncCoordinator
+import org.hermestalk.aac.drive.DriveSyncError
+import org.hermestalk.aac.drive.DriveSyncUiState
+import org.hermestalk.aac.symbols.BatchSymbolApplier
+import org.hermestalk.aac.symbols.SymbolBlobPayload
+import org.hermestalk.aac.symbols.SymbolSearchHit
+import org.hermestalk.aac.symbols.TileCustomizations
+
+private sealed class PendingDriveAction {
+    data object PickFromDrive : PendingDriveAction()
+    data class PushBoard(val boardId: String, val forceOverwrite: Boolean = false, val saveAsNewCopy: Boolean = false) : PendingDriveAction()
+    data class PullBoard(val boardId: String, val forceOverwriteLocal: Boolean = false) : PendingDriveAction()
+    data class ConfirmLinkAndPull(val file: DriveFileMetadata, val localBoardId: String) : PendingDriveAction()
+    data class ImportAsNew(val file: DriveFileMetadata) : PendingDriveAction()
+}
+
+/**
+ * Decoupled async ViewModel handler for Google Drive OAuth, Picker, Push/Pull,
+ * link confirmation, and conflict resolution (Phase 3B PR 2).
+ */
+internal class DriveSyncHandler(
+    private val scope: CoroutineScope,
+    private val uiState: MutableStateFlow<CommunicatorUiState>,
+    private val resolutionEvents: MutableSharedFlow<PendingIntent>,
+    private val authProvider: DriveAuthProvider,
+    private val coordinator: DriveSyncCoordinator?,
+    private val boardsetOps: BoardsetPersistenceOps,
+    private val loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?,
+    private val searchSinglePack: (suspend (packId: String, query: String) -> List<SymbolSearchHit>)?,
+    private val onBoardsetUpdated: (LoadedBoardset, TileCustomizations) -> Unit,
+    private val onBoardsOrSnapshotsChanged: () -> Unit
+) {
+    private var pendingAction: PendingDriveAction? = null
+    private val remainingPickedIds = ArrayDeque<String>()
+
+    init {
+        updateDrive { copy(isAvailable = coordinator != null, isConnected = authProvider.hasCachedSession) }
+    }
+
+    fun startPickFromDrive() {
+        if (coordinator == null) return
+        remainingPickedIds.clear()
+        updateDrive { copy(isBusy = true, feedback = null) }
+        pendingAction = PendingDriveAction.PickFromDrive
+        scope.launch {
+            runCatching { authProvider.requestPickerAuthorization() }
+                .onSuccess { outcome ->
+                    when (outcome) {
+                        is DriveAuthOutcome.NeedsResolution -> {
+                            updateDrive { copy(isBusy = false) }
+                            resolutionEvents.tryEmit(outcome.pendingIntent)
+                        }
+                        is DriveAuthOutcome.Authorized -> {
+                            updateDrive { copy(isConnected = true) }
+                            handlePickedIds(outcome.accessToken, outcome.pickedFileIds)
+                        }
+                    }
+                }
+                .onFailure { err ->
+                    pendingAction = null
+                    showError(err)
+                }
+        }
+    }
+
+    fun onAuthorizationIntentResult(resultOk: Boolean, data: Intent?) {
+        val action = pendingAction
+        pendingAction = null
+        if (!resultOk || data == null) {
+            remainingPickedIds.clear()
+            updateDrive { copy(isBusy = false) }
+            return
+        }
+        updateDrive { copy(isBusy = true) }
+        scope.launch {
+            val authorized = runCatching { authProvider.parseAuthorizationIntent(data) }.getOrElse { err ->
+                showError(err)
+                return@launch
+            }
+            updateDrive { copy(isConnected = true) }
+            when (action) {
+                is PendingDriveAction.PickFromDrive -> {
+                    val ids = if (authorized.pickedFileIds.isNotEmpty()) authorized.pickedFileIds else remainingPickedIds.toList()
+                    handlePickedIds(authorized.accessToken, ids)
+                }
+                is PendingDriveAction.PushBoard -> executePush(action.boardId, action.forceOverwrite, action.saveAsNewCopy)
+                is PendingDriveAction.PullBoard -> executePull(action.boardId, action.forceOverwriteLocal)
+                is PendingDriveAction.ConfirmLinkAndPull -> executeConfirmLink(action.file, action.localBoardId)
+                is PendingDriveAction.ImportAsNew -> executeImportAsNew(action.file)
+                null -> updateDrive { copy(isBusy = false) }
+            }
+        }
+    }
+
+    fun saveActiveBoardToDrive() {
+        val boardId = uiState.value.activeUserBoardId.ifBlank { uiState.value.boardset?.boardsetId.orEmpty() }
+        if (boardId.isNotBlank()) pushBoardToDrive(boardId)
+    }
+
+    fun pushBoardToDrive(boardId: String, forceOverwrite: Boolean = false, saveAsNewCopy: Boolean = false) {
+        if (coordinator == null) return
+        updateDrive { copy(isBusy = true, feedback = null) }
+        scope.launch { executePush(boardId, forceOverwrite, saveAsNewCopy) }
+    }
+
+    fun pullBoardFromDrive(boardId: String, forceOverwriteLocal: Boolean = false) {
+        if (coordinator == null) return
+        updateDrive { copy(isBusy = true, feedback = null) }
+        scope.launch { executePull(boardId, forceOverwriteLocal) }
+    }
+
+    fun confirmPendingLinkMatch() {
+        val match = uiState.value.driveSync.pendingLinkMatch ?: return
+        updateDrive { copy(pendingLinkMatch = null, isBusy = true) }
+        scope.launch { executeConfirmLink(match.file, match.localBoard.id) }
+    }
+
+    fun importPendingLinkMatchAsNew() {
+        val match = uiState.value.driveSync.pendingLinkMatch ?: return
+        updateDrive { copy(pendingLinkMatch = null, isBusy = true) }
+        scope.launch { executeImportAsNew(match.file) }
+    }
+
+    fun dismissPendingLinkMatch() {
+        updateDrive { copy(pendingLinkMatch = null) }
+        drainRemainingPickedQueue()
+    }
+
+    fun resolveConflictPullFromDrive() {
+        val conflict = uiState.value.driveSync.pendingConflict ?: return
+        updateDrive { copy(pendingConflict = null, isBusy = true) }
+        scope.launch { executePull(conflict.boardId, forceOverwriteLocal = true) }
+    }
+
+    fun resolveConflictSaveAsCopy() {
+        val conflict = uiState.value.driveSync.pendingConflict ?: return
+        updateDrive { copy(pendingConflict = null, isBusy = true) }
+        scope.launch { executePush(conflict.boardId, forceOverwrite = true, saveAsNewCopy = true) }
+    }
+
+    fun resolveConflictOverwriteDrive() {
+        val conflict = uiState.value.driveSync.pendingConflict ?: return
+        updateDrive { copy(pendingConflict = null, isBusy = true) }
+        scope.launch { executePush(conflict.boardId, forceOverwrite = true, saveAsNewCopy = false) }
+    }
+
+    fun dismissPendingConflict() {
+        updateDrive { copy(pendingConflict = null) }
+        drainRemainingPickedQueue()
+    }
+
+    fun unlinkBoardFromDrive(boardId: String) {
+        updateDrive { copy(isBusy = true, feedback = null) }
+        scope.launch {
+            runCatching { boardsetOps.updateBoardDriveSync(boardId, null) }
+                .onSuccess { updatedBoards ->
+                    uiState.update {
+                        it.copy(
+                            myBoards = updatedBoards,
+                            driveSync = it.driveSync.copy(isBusy = false, feedback = DriveFeedbackNotice(DriveFeedbackKind.UNLINKED))
+                        )
+                    }
+                }
+                .onFailure(::showError)
+        }
+    }
+
+    fun disconnectDrive() {
+        updateDrive { copy(isBusy = true, feedback = null) }
+        remainingPickedIds.clear()
+        pendingAction = null
+        scope.launch {
+            runCatching { authProvider.disconnect() }
+            updateDrive {
+                copy(
+                    isConnected = false,
+                    isBusy = false,
+                    pendingLinkMatch = null,
+                    pendingConflict = null,
+                    feedback = DriveFeedbackNotice(DriveFeedbackKind.DISCONNECTED)
+                )
+            }
+        }
+    }
+
+    fun clearFeedback() = updateDrive { copy(feedback = null) }
+
+    private suspend fun handlePickedIds(token: String, fileIds: List<String>) {
+        if (fileIds.isEmpty()) {
+            updateDrive { copy(isBusy = false) }
+            return
+        }
+        remainingPickedIds.clear()
+        remainingPickedIds.addAll(fileIds)
+        processNextPickedFile(token)
+    }
+
+    private fun drainRemainingPickedQueue() {
+        if (remainingPickedIds.isEmpty() || coordinator == null) return
+        updateDrive { copy(isBusy = true) }
+        scope.launch {
+            withAuthorizedToken(PendingDriveAction.PickFromDrive) { token -> processNextPickedFile(token) }
+        }
+    }
+
+    private suspend fun processNextPickedFile(initialToken: String) {
+        val coord = coordinator ?: return
+        var lastFeedback: DriveFeedbackNotice? = null
+        val activePackId = resolveActivePackId()
+        var currentToken = initialToken
+
+        while (remainingPickedIds.isNotEmpty()) {
+            val fileId = remainingPickedIds.removeFirst()
+            val outcome = try {
+                coord.processPickedFile(currentToken, fileId, null, loadPackBlob, activePackId, if (activePackId != null) searchSinglePack else null)
+            } catch (_: DriveSyncError.TokenExpired) {
+                remainingPickedIds.addFirst(fileId)
+                val refreshed = acquireTokenOrEmitResolution(PendingDriveAction.PickFromDrive, forceRefresh = true) ?: return
+                currentToken = refreshed
+                remainingPickedIds.removeFirst()
+                coord.processPickedFile(currentToken, fileId, null, loadPackBlob, activePackId, if (activePackId != null) searchSinglePack else null)
+            } catch (err: Throwable) {
+                showError(err)
+                return
+            }
+
+            when (outcome) {
+                is DrivePickOutcome.ImportedNew -> {
+                    onBoardsetUpdated(outcome.boardset, outcome.customizations)
+                    onBoardsOrSnapshotsChanged()
+                    lastFeedback = DriveFeedbackNotice(DriveFeedbackKind.IMPORT_SUCCESS, outcome.record.name)
+                }
+                is DrivePickOutcome.UpdatedExisting -> {
+                    onBoardsetUpdated(outcome.boardset, outcome.customizations)
+                    onBoardsOrSnapshotsChanged()
+                    lastFeedback = DriveFeedbackNotice(DriveFeedbackKind.PULL_SUCCESS, outcome.metadata.name)
+                }
+                is DrivePickOutcome.AlreadyUpToDate -> {
+                    onBoardsOrSnapshotsChanged()
+                    lastFeedback = DriveFeedbackNotice(DriveFeedbackKind.UP_TO_DATE, outcome.metadata.name)
+                }
+                is DrivePickOutcome.SkippedNonObz -> {
+                    lastFeedback = DriveFeedbackNotice(DriveFeedbackKind.SKIPPED_NON_OBZ, outcome.fileName, isError = true)
+                }
+                is DrivePickOutcome.NeedsLinkConfirmation -> {
+                    updateDrive { copy(isBusy = false, pendingLinkMatch = outcome.match) }
+                    return
+                }
+                is DrivePickOutcome.NeedsConflictResolution -> {
+                    updateDrive { copy(isBusy = false, pendingConflict = outcome.conflict) }
+                    return
+                }
+            }
+        }
+        updateDrive { copy(isBusy = false, feedback = lastFeedback) }
+    }
+
+    private suspend fun executePush(boardId: String, forceOverwrite: Boolean, saveAsNewCopy: Boolean) {
+        val coord = coordinator ?: return
+        val action = PendingDriveAction.PushBoard(boardId, forceOverwrite, saveAsNewCopy)
+        withAuthorizedToken(action) { token ->
+            when (val outcome = coord.pushBoardToDrive(token, boardId, forceOverwrite, saveAsNewCopy, loadPackBlob)) {
+                is DrivePushOutcome.Uploaded -> uiState.update {
+                    it.copy(
+                        myBoards = outcome.updatedBoards,
+                        driveSync = it.driveSync.copy(
+                            isBusy = false,
+                            feedback = DriveFeedbackNotice(DriveFeedbackKind.PUSH_SUCCESS, outcome.metadata.name)
+                        )
+                    )
+                }
+                is DrivePushOutcome.NeedsConflictResolution -> updateDrive { copy(isBusy = false, pendingConflict = outcome.conflict) }
+            }
+        }
+    }
+
+    private suspend fun executePull(boardId: String, forceOverwriteLocal: Boolean) {
+        val coord = coordinator ?: return
+        val action = PendingDriveAction.PullBoard(boardId, forceOverwriteLocal)
+        withAuthorizedToken(action) { token ->
+            when (val outcome = coord.pullBoardFromDrive(token, boardId, forceOverwriteLocal, loadPackBlob)) {
+                is DrivePullOutcome.Pulled -> {
+                    onBoardsetUpdated(outcome.boardset, outcome.customizations)
+                    onBoardsOrSnapshotsChanged()
+                    updateDrive { copy(isBusy = false, feedback = DriveFeedbackNotice(DriveFeedbackKind.PULL_SUCCESS, outcome.metadata.name)) }
+                }
+                is DrivePullOutcome.AlreadyUpToDate -> {
+                    onBoardsOrSnapshotsChanged()
+                    updateDrive { copy(isBusy = false, feedback = DriveFeedbackNotice(DriveFeedbackKind.UP_TO_DATE, outcome.metadata.name)) }
+                }
+                is DrivePullOutcome.NeedsConflictResolution -> updateDrive { copy(isBusy = false, pendingConflict = outcome.conflict) }
+            }
+        }
+    }
+
+    private suspend fun executeConfirmLink(file: DriveFileMetadata, localBoardId: String) {
+        val coord = coordinator ?: return
+        withAuthorizedToken(PendingDriveAction.ConfirmLinkAndPull(file, localBoardId)) { token ->
+            val outcome = coord.confirmLinkAndPull(token, file, localBoardId, loadPackBlob)
+            if (outcome is DrivePullOutcome.Pulled) {
+                onBoardsetUpdated(outcome.boardset, outcome.customizations)
+                onBoardsOrSnapshotsChanged()
+                updateDrive { copy(isBusy = false, feedback = DriveFeedbackNotice(DriveFeedbackKind.PULL_SUCCESS, outcome.metadata.name)) }
+            }
+            drainRemainingPickedQueue()
+        }
+    }
+
+    private suspend fun executeImportAsNew(file: DriveFileMetadata) {
+        val coord = coordinator ?: return
+        val activePackId = resolveActivePackId()
+        withAuthorizedToken(PendingDriveAction.ImportAsNew(file)) { token ->
+            val imported = coord.importPickedFileAsNew(token, file, activePackId, if (activePackId != null) searchSinglePack else null)
+            onBoardsetUpdated(imported.boardset, imported.customizations)
+            onBoardsOrSnapshotsChanged()
+            updateDrive { copy(isBusy = false, feedback = DriveFeedbackNotice(DriveFeedbackKind.IMPORT_SUCCESS, imported.record.name)) }
+            drainRemainingPickedQueue()
+        }
+    }
+
+    private suspend fun withAuthorizedToken(action: PendingDriveAction, block: suspend (String) -> Unit) {
+        val token = acquireTokenOrEmitResolution(action, forceRefresh = false) ?: return
+        try {
+            block(token)
+        } catch (_: DriveSyncError.TokenExpired) {
+            val fresh = acquireTokenOrEmitResolution(action, forceRefresh = true) ?: return
+            runCatching { block(fresh) }.onFailure(::showError)
+        } catch (err: Throwable) {
+            showError(err)
+        }
+    }
+
+    private suspend fun acquireTokenOrEmitResolution(action: PendingDriveAction, forceRefresh: Boolean): String? {
+        val outcome = try {
+            authProvider.requestAccessToken(forceRefresh = forceRefresh)
+        } catch (err: Throwable) {
+            showError(err)
+            return null
+        }
+        return when (outcome) {
+            is DriveAuthOutcome.NeedsResolution -> {
+                pendingAction = action
+                updateDrive { copy(isBusy = false) }
+                resolutionEvents.tryEmit(outcome.pendingIntent)
+                null
+            }
+            is DriveAuthOutcome.Authorized -> {
+                updateDrive { copy(isConnected = true) }
+                outcome.accessToken
+            }
+        }
+    }
+
+    private fun resolveActivePackId(): String? = BatchSymbolApplier.resolveActiveInstalledPackId(
+        packsSnapshot = uiState.value.symbolPacks,
+        lastAppliedSymbolPackId = uiState.value.boardset?.profile?.lastAppliedSymbolPackId
+    )
+
+    private inline fun updateDrive(transform: DriveSyncUiState.() -> DriveSyncUiState) {
+        uiState.update { it.copy(driveSync = it.driveSync.transform()) }
+    }
+
+    private fun showError(err: Throwable) {
+        val kind = when (err) {
+            is DriveSyncError.NotAuthorized, is DriveSyncError.TokenExpired -> DriveFeedbackKind.ERROR_AUTH
+            is DriveSyncError.Forbidden -> DriveFeedbackKind.ERROR_FORBIDDEN
+            is DriveSyncError.NotFound -> DriveFeedbackKind.ERROR_NOT_FOUND
+            is DriveSyncError.FileTooLarge -> DriveFeedbackKind.ERROR_TOO_LARGE
+            is DriveSyncError.InvalidArchive -> DriveFeedbackKind.ERROR_INVALID_ARCHIVE
+            else -> DriveFeedbackKind.ERROR_NETWORK
+        }
+        updateDrive { copy(isBusy = false, feedback = DriveFeedbackNotice(kind = kind, isError = true)) }
+    }
+}

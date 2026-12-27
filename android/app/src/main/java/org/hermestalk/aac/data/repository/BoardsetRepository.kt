@@ -546,6 +546,98 @@ class BoardsetRepository internal constructor(
         }
     }
 
+    suspend fun updateBoardDriveSync(
+        boardId: String,
+        driveSync: BoardDriveSyncLink?
+    ): List<UserBoardRecord> = withContext(Dispatchers.IO) {
+        storeMutex.withLock {
+            val profile = ensureProfileSeededLocked()
+            myBoardsStore.updateBoardDriveSync(boardId, driveSync, profile)
+        }
+    }
+
+    suspend fun findBoardByDriveFileId(fileId: String): UserBoardRecord? = withContext(Dispatchers.IO) {
+        storeMutex.withLock {
+            val profile = ensureProfileSeededLocked()
+            myBoardsStore.findBoardByDriveFileId(fileId, profile)
+        }
+    }
+
+    suspend fun loadBoardsetForDriveSync(boardId: String): Triple<UserBoardRecord, LoadedBoardset, TileCustomizations>? =
+        withContext(Dispatchers.IO) {
+            storeMutex.withLock {
+                val profile = ensureProfileSeededLocked()
+                val index = myBoardsStore.ensureInitialized(profile)
+                val record = index.boards.firstOrNull { it.id == boardId } ?: return@withLock null
+                val (boardset, cust) = myBoardsStore.loadBoardsetById(boardId, profile) ?: return@withLock null
+                Triple(record, boardset, cust)
+            }
+        }
+
+    suspend fun importBoardFromDrive(
+        preview: ObzImportPreview,
+        driveSync: BoardDriveSyncLink,
+        autoSymbolPackId: String? = null,
+        searchSinglePack: (suspend (packId: String, query: String) -> List<SymbolSearchHit>)? = null
+    ): Triple<LoadedBoardset, TileCustomizations, UserBoardRecord> = withContext(Dispatchers.IO) {
+        storeMutex.withLock {
+            val profile = ensureProfileSeededLocked()
+            myBoardsStore.importObzAsNewBoard(
+                preview = preview,
+                profile = profile,
+                autoSymbolPackId = autoSymbolPackId,
+                searchSinglePack = searchSinglePack,
+                driveSync = driveSync
+            )
+        }
+    }
+
+    suspend fun applyDrivePullToBoard(
+        boardId: String,
+        preview: ObzImportPreview,
+        updatedDriveSync: BoardDriveSyncLink,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): Pair<LoadedBoardset, TileCustomizations>? = withContext(Dispatchers.IO) {
+        storeMutex.withLock {
+            val profile = ensureProfileSeededLocked()
+            val index = myBoardsStore.ensureInitialized(profile)
+            val existingRecord = index.boards.firstOrNull { it.id == boardId } ?: return@withLock null
+            myBoardsStore.loadBoardsetById(boardId, profile)?.let { (currentBoardset, currentCust) ->
+                rollbackStore.captureSnapshot(
+                    reason = RollbackReason.PRE_SYNC,
+                    boardId = boardId,
+                    boardName = existingRecord.name,
+                    boardset = currentBoardset,
+                    customizations = currentCust,
+                    loadPackBlob = loadPackBlob
+                )
+            }
+            val targetDir = myBoardsStore.boardDirFor(boardId)
+            val (materialized, customizations) = ObzArchiveManager.materializeImport(
+                preview = preview,
+                boardsetId = boardId,
+                boardsetDir = targetDir,
+                importedImagesDir = importedImagesDir,
+                profile = profile,
+                tileAudioDir = tileAudioDir
+            )
+            val resolvedName = existingRecord.name.ifBlank { preview.rootBoardName }
+            val finalBoardset = MyBoardsDiskIo.applyRootBoardName(materialized, resolvedName)
+            myBoardsStore.saveBoardset(
+                boardset = finalBoardset,
+                updatedName = resolvedName,
+                updatedSourceTemplateId = null,
+                markLocalDriveChanges = false,
+                overrideDriveSync = updatedDriveSync.copy(hasLocalChanges = false),
+                applyDriveSyncOverride = true
+            )
+            myBoardsStore.saveBoardCustomizations(boardId, customizations)
+            myBoardsStore.updateBoardDriveSync(boardId, updatedDriveSync.copy(hasLocalChanges = false), profile)
+            myBoardsStore.activateBoard(boardId, profile)
+            finalBoardset to customizations
+        }
+    }
+
     private suspend fun captureRollbackLocked(
         reason: RollbackReason,
         boardset: LoadedBoardset,

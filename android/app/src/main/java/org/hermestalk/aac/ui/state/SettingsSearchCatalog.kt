@@ -70,6 +70,7 @@ object SettingCardId {
     // Backups, Export & Sharing
     const val BACKUP_EXPORT_IMPORT = "backup_export_import"
     const val ROLLBACK_HISTORY = "rollback_history"
+    const val DRIVE_SYNC = "drive_sync"
     const val PRINTABLE_PDF = "printable_pdf"
     const val RESET_BOARD = "reset_board"
     const val SHOW_STRIP_SHARE = "show_strip_share"
@@ -439,6 +440,15 @@ object SettingsSearchCatalog {
             descEn = "Automatic safety copies before imports, deletions, or edits (up to 5 versions).",
             descEl = "Αυτόματα αντίγραφα ασφαλείας πριν από εισαγωγές, διαγραφές ή αλλαγές (έως 5 εκδόσεις).",
             keywords = listOf("rollback", "history", "version", "versions", "previous", "snapshot", "undo", "restore", "backup", "deleted", "εκδοση", "εκδοσεις", "προηγουμενη", "ιστορικο", "επαναφορα", "αντιγραφο", "διαγραφη")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.DRIVE_SYNC,
+            tab = CaregiverSettingsTab.BACKUP_PRINT,
+            titleEn = "Google Drive Sync",
+            titleEl = "Συγχρονισμός Google Drive",
+            descEn = "Open, link, push, or pull .obz boards with your own Google Drive.",
+            descEl = "Άνοιγμα, σύνδεση, αποστολή ή λήψη πινάκων .obz από το δικό σας Google Drive.",
+            keywords = listOf("google", "drive", "sync", "cloud", "obz", "push", "pull", "link", "picker", "συγχρονισμος", "συνδεση", "ληψη", "αποστολη", "συννεφο")
         ),
         SettingsSearchEntry(
             id = SettingCardId.PRINTABLE_PDF,

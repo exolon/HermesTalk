@@ -241,6 +241,39 @@
     <string name="rollback_confirm_in_place">Restore “%1$s” to the version from %2$s? A copy of its current state will be saved first.</string>
     <string name="rollback_confirm_deleted_board">“%1$s” was previously deleted. Restore it as a new board from the %2$s version?</string>
     <string name="rollback_restore_success">Previous version restored.</string>
+    <string name="drive_section_title">Google Drive Sync</string>
+    <string name="drive_versioning_note">Boards are saved as .obz files in Google Drive, which automatically keeps previous versions (~30 days). Before pulling an update from Drive, HermesTalk saves a local safety copy on this device.</string>
+    <string name="drive_open_or_link_button">Open or Link from Drive</string>
+    <string name="drive_save_active_button">Save Board to Drive</string>
+    <string name="drive_pull_button">Pull from Drive</string>
+    <string name="drive_push_button">Push to Drive</string>
+    <string name="drive_unlink_button">Unlink Board</string>
+    <string name="drive_disconnect_button">Disconnect Google Drive</string>
+    <string name="drive_badge_linked">Drive</string>
+    <string name="drive_badge_local_changes">Local changes</string>
+    <string name="drive_last_synced">Last synced: %1$s</string>
+    <string name="drive_link_confirm_title">Link Drive File</string>
+    <string name="drive_link_confirm_body">“%1$s” matches local board “%2$s”. Link them together or import as a new board?</string>
+    <string name="drive_link_confirm_link">Link</string>
+    <string name="drive_link_confirm_import_new">Import as New</string>
+    <string name="drive_conflict_title">Newer Version in Drive</string>
+    <string name="drive_conflict_body">“%1$s” changed in Google Drive since the last sync. Pulling saves a local safety copy first, and overwriting keeps the previous version in Drive’s version history.</string>
+    <string name="drive_conflict_pull">Pull from Drive</string>
+    <string name="drive_conflict_save_copy">Save as New Copy</string>
+    <string name="drive_conflict_overwrite">Overwrite Drive File</string>
+    <string name="drive_feedback_push_ok">Board saved to Google Drive.</string>
+    <string name="drive_feedback_pull_ok">Board updated from Google Drive.</string>
+    <string name="drive_feedback_import_ok">Board imported from Google Drive.</string>
+    <string name="drive_feedback_up_to_date">Board is already up to date.</string>
+    <string name="drive_feedback_unlinked">Board unlinked from Google Drive.</string>
+    <string name="drive_feedback_disconnected">Google Drive disconnected. Local boards remain on this device.</string>
+    <string name="drive_feedback_skipped_non_obz">Only .obz boardsets sync with Google Drive. Use the Web Board Editor for .obf or commercial formats.</string>
+    <string name="drive_feedback_error_auth">Google Drive sign-in was cancelled or needs re-authorization.</string>
+    <string name="drive_feedback_error_forbidden">Access to this Google Drive file was denied.</string>
+    <string name="drive_feedback_error_not_found">The linked file was not found in Google Drive or was moved to Trash.</string>
+    <string name="drive_feedback_error_network">Could not reach Google Drive. Check your connection and try again.</string>
+    <string name="drive_feedback_error_too_large">This file exceeds the sync size limit.</string>
+    <string name="drive_feedback_error_invalid_archive">The file from Google Drive is not a valid .obz boardset.</string>
     <string name="incoming_file_unsupported_toast">This file is not a supported HermesTalk board (.obz or .obf). Your current board was left unchanged.</string>
     <string name="incoming_import_gate_title">Caregiver Unlock Required</string>
     <string name="incoming_import_gate_body">A board file was opened with HermesTalk. Hold the lock button for 2 seconds to review and import it.</string>
@@ -866,7 +899,7 @@
     <string name="settings_cat_voice_audio">Voice &amp; Audio</string>
     <string name="settings_cat_touch_access">Touch &amp; Access</string>
     <string name="settings_cat_lock_kiosk">Lock &amp; Kiosk</string>
-    <string name="settings_cat_backup_print">Backup, Privacy &amp; Reset</string>
+    <string name="settings_cat_backup_print">Backup, Sync &amp; Privacy</string>
     <string name="settings_cat_app_guide">App &amp; Guide</string>
 
     <string name="settings_sub_boards_display">%1$s · %2$d packs</string>
@@ -876,7 +909,7 @@
     <string name="settings_sub_lock_off_normal">Lock OFF · Normal Mode</string>
     <string name="settings_sub_lock_pinned">2s Lock ON · Screen Pinned</string>
     <string name="settings_sub_lock_kiosk">2s Lock ON · Dedicated Home</string>
-    <string name="settings_sub_backup_print">Export .obz, PDF, Privacy &amp; Reset</string>
+    <string name="settings_sub_backup_print">Export .obz, Drive Sync, PDF &amp; Reset</string>
     <string name="settings_sub_app_guide">%1$s · v%2$s</string>
 
     <string name="settings_card_boards_symbols">Boards &amp; Symbols</string>

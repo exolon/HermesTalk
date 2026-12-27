@@ -15,6 +15,7 @@ import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.data.repository.HistoryPhraseEntry
 import org.hermestalk.aac.data.repository.SpokenToken
 import org.hermestalk.aac.data.repository.UserBoardRecord
+import org.hermestalk.aac.drive.DriveSyncCallbacks
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
@@ -121,7 +122,7 @@ internal class MainActivityScreenBindings(
     val onTakePhotoForAddDialog: () -> Unit = { onLaunchCamera(PhotoCaptureDestination.ADD_NEW_TILE) }
     val onPickGalleryPhotoForAddDialog: () -> Unit = { onLaunchGallery(PhotoCaptureDestination.ADD_NEW_TILE) }
     val onClearPictureForAddDialog: () -> Unit = viewModel::clearPendingSymbolForAddDialog
-    val onCreateTileAtOpenSlot: (String, String?, String?, Boolean, Boolean, String?, String?, TileActionType?, String?, Int?) -> Unit = viewModel::createTileAtOpenSlot
+    val onCreateTileAtOpenSlot: (String, String?, String?, Boolean, Boolean, String?, String?, TileActionType?, String?, Int?, String) -> Unit = viewModel::createTileAtOpenSlot
     val onDismissAddTileDialog: () -> Unit = viewModel::dismissAddTileDialog
     val onConfirmImportBackup: () -> Unit = viewModel::confirmPendingImport
     val onDismissImportPreview: () -> Unit = viewModel::dismissImportPreview
@@ -259,6 +260,21 @@ internal class MainActivityScreenBindings(
     val onPrivateModeChange: (Boolean) -> Unit = viewModel::setPrivateMode
     val onRefreshRollbackSnapshots: () -> Unit = viewModel::refreshRollbackSnapshots
     val onRestoreRollbackSnapshot: (String) -> Unit = viewModel::restoreRollbackSnapshot
+    val driveCallbacks: DriveSyncCallbacks = DriveSyncCallbacks(
+        onOpenOrLinkFromDrive = viewModel::startDrivePickFromDrive,
+        onSaveActiveBoardToDrive = viewModel::saveActiveBoardToDrive,
+        onPullBoard = viewModel::pullBoardFromDrive,
+        onPushBoard = viewModel::pushBoardToDrive,
+        onUnlinkBoard = viewModel::unlinkBoardFromDrive,
+        onDisconnectDrive = viewModel::disconnectGoogleDrive,
+        onConfirmLinkMatch = viewModel::confirmDriveLinkMatch,
+        onImportLinkMatchAsNew = viewModel::importDriveLinkMatchAsNew,
+        onDismissLinkMatch = viewModel::dismissDriveLinkMatch,
+        onResolveConflictPull = viewModel::resolveDriveConflictPull,
+        onResolveConflictSaveCopy = viewModel::resolveDriveConflictSaveCopy,
+        onResolveConflictOverwrite = viewModel::resolveDriveConflictOverwrite,
+        onDismissConflict = viewModel::dismissDriveConflict
+    )
     val onDismissPhotoCrop: () -> Unit = viewModel::dismissPhotoCrop
 }
 
@@ -345,6 +361,7 @@ internal fun MainActivityCommunicatorHost(
         onImportBackup = bindings.onImportBackup,
         onRefreshRollbackSnapshots = bindings.onRefreshRollbackSnapshots,
         onRestoreRollbackSnapshot = bindings.onRestoreRollbackSnapshot,
+        driveCallbacks = bindings.driveCallbacks,
         isPdfExportBusy = isPdfExportBusy,
         onExportPdf = bindings.onExportPdf,
         onConfirmImportBackup = bindings.onConfirmImportBackup,

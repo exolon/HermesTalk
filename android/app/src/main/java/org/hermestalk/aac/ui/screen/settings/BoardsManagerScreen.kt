@@ -384,6 +384,12 @@ private fun MyBoardRowCard(
                         text = board.language.uppercase(),
                         isPrimary = false
                     )
+                    if (board.driveSync != null) {
+                        BoardStatusBadge(
+                            text = stringResource(R.string.drive_badge_linked),
+                            isPrimary = false
+                        )
+                    }
                 }
                 Text(
                     text = stringResource(

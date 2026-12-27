@@ -13,6 +13,7 @@ import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -36,6 +37,9 @@ import org.hermestalk.aac.data.repository.BoardsetRepository
 import org.hermestalk.aac.data.repository.IncomingBoardFileClassifier
 import org.hermestalk.aac.data.repository.IncomingBoardFileLoader
 import org.hermestalk.aac.data.repository.SentenceHistoryReducer
+import org.hermestalk.aac.drive.AndroidDriveAuthManager
+import org.hermestalk.aac.drive.DriveRestClient
+import org.hermestalk.aac.drive.DriveSyncCoordinator
 import org.hermestalk.aac.export.BoardPdfExporter
 import org.hermestalk.aac.export.MessageCardRenderer
 import org.hermestalk.aac.export.PdfExportLayout
@@ -69,6 +73,9 @@ class MainActivity : AppCompatActivity() {
         val folderSoundPlayer = SoundPoolFolderSoundPlayer(applicationContext)
         val appUpdateChecker = PlayStoreAppUpdateChecker(applicationContext)
         val greekLexicon = SqliteGreekLexicon(applicationContext)
+        val driveRestClient = DriveRestClient()
+        val driveAuthManager = AndroidDriveAuthManager(applicationContext, driveRestClient)
+        val driveSyncCoordinator = DriveSyncCoordinator(driveRestClient, repository)
         CommunicatorViewModel.factory(
             loadBoardset = { repository.loadActiveBoardset() },
             ttsSpeaker = speechCoordinator,
@@ -86,7 +93,9 @@ class MainActivity : AppCompatActivity() {
             deleteOrphanedAudioFile = { relPath -> TileVoiceRecorder.deleteRecordingFile(applicationContext.filesDir, relPath) },
             appUpdateChecker = appUpdateChecker,
             batteryPercentProvider = { SystemMacroFormatter.queryBatteryPercent(applicationContext) },
-            greekLexicon = greekLexicon
+            greekLexicon = greekLexicon,
+            driveAuthProvider = driveAuthManager,
+            driveSyncCoordinator = driveSyncCoordinator
         )
     }
 
@@ -263,6 +272,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val driveAuthLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        viewModel.onDriveAuthorizationIntentResult(
+            resultOk = result.resultCode == RESULT_OK,
+            data = result.data
+        )
+    }
+
     // Default Home / Launcher role & settings return launcher (F48)
     private val homeSettingsLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -294,6 +312,16 @@ class MainActivity : AppCompatActivity() {
             LaunchedEffect(Unit) {
                 viewModel.launchAppEvents.collect { pkgName ->
                     launchExternalAppSafely(pkgName)
+                }
+            }
+            LaunchedEffect(Unit) {
+                viewModel.driveResolutionEvents.collect { pendingIntent ->
+                    runCatching {
+                        val req = IntentSenderRequest.Builder(pendingIntent.intentSender).build()
+                        driveAuthLauncher.launch(req)
+                    }.onFailure {
+                        viewModel.onDriveAuthorizationIntentResult(resultOk = false, data = null)
+                    }
                 }
             }
 

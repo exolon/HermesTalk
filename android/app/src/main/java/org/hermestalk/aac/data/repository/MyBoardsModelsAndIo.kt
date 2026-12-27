@@ -18,6 +18,21 @@ import java.nio.file.StandardCopyOption
 import java.util.UUID
 
 /**
+ * Per-board Google Drive `.obz` sync metadata persisted in `my_boards_index.json`.
+ * Never stores OAuth tokens or secrets.
+ */
+@Serializable
+data class BoardDriveSyncLink(
+    @SerialName("file_id") val fileId: String,
+    @SerialName("file_name") val fileName: String,
+    @SerialName("head_revision_id") val headRevisionId: String? = null,
+    @SerialName("modified_time") val modifiedTime: String? = null,
+    @SerialName("md5_checksum") val md5Checksum: String? = null,
+    @SerialName("last_synced_at_ms") val lastSyncedAtMs: Long = 0L,
+    @SerialName("has_local_changes") val hasLocalChanges: Boolean = false
+)
+
+/**
  * Persisted metadata for a single user-owned editable board inside "My Boards".
  */
 @Serializable
@@ -31,7 +46,8 @@ data class UserBoardRecord(
     @SerialName("tile_count") val tileCount: Int = 0,
     @SerialName("source_template_id") val sourceTemplateId: String? = null,
     @SerialName("created_at_ms") val createdAtEpochMs: Long = 0L,
-    @SerialName("updated_at_ms") val updatedAtEpochMs: Long = 0L
+    @SerialName("updated_at_ms") val updatedAtEpochMs: Long = 0L,
+    @SerialName("drive_sync") val driveSync: BoardDriveSyncLink? = null
 )
 
 @Serializable
@@ -78,7 +94,8 @@ internal object MyBoardsDiskIo {
         boardset: LoadedBoardset,
         sourceTemplateId: String?,
         createdAtMs: Long,
-        updatedAtMs: Long
+        updatedAtMs: Long,
+        driveSync: BoardDriveSyncLink? = null
     ): UserBoardRecord {
         val rootBoard = boardset.boardsById[boardset.rootBoardId]
         val rows = rootBoard?.extHermesPageRows ?: rootBoard?.grid?.rows ?: 4
@@ -96,7 +113,8 @@ internal object MyBoardsDiskIo {
             tileCount = totalTiles,
             sourceTemplateId = sourceTemplateId,
             createdAtEpochMs = createdAtMs,
-            updatedAtEpochMs = updatedAtMs
+            updatedAtEpochMs = updatedAtMs,
+            driveSync = driveSync
         )
     }
 

@@ -120,6 +120,7 @@ object BoardsetEditorEngine {
         tileActionType: TileActionType? = null,
         actionPayload: String? = null,
         countdownSeconds: Int? = null,
+        visibility: String = ObfButton.Visibility.VISIBLE,
         idGenerator: () -> String = { UUID.randomUUID().toString() }
     ): BoardsetMutationResult {
         val board = boardset.boardsById[boardId] ?: return BoardsetMutationResult(boardset)
@@ -176,6 +177,7 @@ object BoardsetEditorEngine {
             null
         }
 
+        val normalizedVisibility = if (isFolder) ObfButton.Visibility.VISIBLE else normalizeVisibility(visibility)
         val newButton = ObfButton(
             id = buttonId,
             label = cleanLabel,
@@ -184,9 +186,9 @@ object BoardsetEditorEngine {
             backgroundColor = bgColor,
             borderColor = borderColor,
             extHermesStyleId = effectiveStyleId,
-            extHermesVisibility = ObfButton.Visibility.VISIBLE,
+            extHermesVisibility = normalizedVisibility,
             extHermesBehavior = action.behavior,
-            extHermestalkHidden = false,
+            extHermestalkHidden = normalizedVisibility == ObfButton.Visibility.HIDDEN_SLOT,
             extHermestalkSymbolPack = symbolOverride?.symbolPackId,
             extHermestalkSymbolId = symbolOverride?.symbolId,
             extHermestalkLaunchPackage = action.launchPackage,

@@ -9,8 +9,9 @@
 -keep class com.caverock.androidsvg.** { *; }
 -dontwarn com.caverock.androidsvg.**
 
-# Google Play In-App Updates (isolated behind AppUpdateChecker)
+# Google Play In-App Updates & Play Services Auth (isolated behind AppUpdateChecker / AndroidDriveAuthManager)
 -dontwarn com.google.android.play.core.**
+-dontwarn com.google.android.gms.**
 
 # kotlinx.serialization runtime & all HermesTalk JSON models
 # (UserProfile, OBF boards/manifests, tile symbol/visibility overrides, pack manifests)
@@ -24,6 +25,7 @@
 -keep @kotlinx.serialization.Serializable class org.hermestalk.aac.** { *; }
 -keep,includedescriptorclasses class org.hermestalk.aac.data.model.**$$serializer { *; }
 -keep,includedescriptorclasses class org.hermestalk.aac.data.repository.**$$serializer { *; }
+-keep,includedescriptorclasses class org.hermestalk.aac.drive.**$$serializer { *; }
 -keep,includedescriptorclasses class org.hermestalk.aac.audio.**$$serializer { *; }
 -keep,includedescriptorclasses class org.hermestalk.aac.symbols.**$$serializer { *; }
 -keep,includedescriptorclasses class org.hermestalk.aac.keyboard.**$$serializer { *; }
@@ -34,6 +36,9 @@
     *** Companion;
 }
 -keepclassmembers class org.hermestalk.aac.data.repository.** {
+    *** Companion;
+}
+-keepclassmembers class org.hermestalk.aac.drive.** {
     *** Companion;
 }
 -keepclassmembers class org.hermestalk.aac.audio.** {

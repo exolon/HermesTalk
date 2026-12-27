@@ -8,6 +8,9 @@ import androidx.compose.ui.res.stringResource
 import org.hermestalk.aac.R
 import org.hermestalk.aac.data.repository.IncomingBoardFileClassifier
 import org.hermestalk.aac.data.repository.RollbackSnapshotEntry
+import org.hermestalk.aac.data.repository.UserBoardRecord
+import org.hermestalk.aac.drive.DriveSyncCallbacks
+import org.hermestalk.aac.drive.DriveSyncUiState
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.ui.state.BackupFeedbackKind
 import org.hermestalk.aac.ui.state.CaregiverRuntimeSettings
@@ -29,6 +32,10 @@ fun BackupsExportTab(
     backupFeedback: BackupFeedbackKind?,
     rollbackSnapshots: List<RollbackSnapshotEntry> = emptyList(),
     existingBoardIds: Set<String> = emptySet(),
+    myBoards: List<UserBoardRecord> = emptyList(),
+    activeUserBoardId: String = "",
+    driveSync: DriveSyncUiState = DriveSyncUiState(),
+    driveCallbacks: DriveSyncCallbacks = DriveSyncCallbacks(),
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onRefreshRollbackSnapshots: () -> Unit = {},
@@ -76,6 +83,24 @@ fun BackupsExportTab(
                     isBusy = isBackupBusy || isPdfExportBusy,
                     onExportPdf = onExportPdf
                 )
+            }
+        }
+
+        if (driveSync.isAvailable) {
+            SettingsSectionCard(
+                title = stringResource(R.string.drive_section_title)
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.DRIVE_SYNC)
+                ) {
+                    DriveSyncSettingsCard(
+                        driveSync = driveSync,
+                        myBoards = myBoards,
+                        activeBoardId = activeUserBoardId,
+                        isOtherBackupBusy = isBackupBusy || isPdfExportBusy,
+                        callbacks = driveCallbacks
+                    )
+                }
             }
         }
 

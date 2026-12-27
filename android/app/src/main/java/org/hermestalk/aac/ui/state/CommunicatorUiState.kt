@@ -26,6 +26,7 @@ import org.hermestalk.aac.data.repository.OnboardingPersonalizer
 import org.hermestalk.aac.data.repository.RollbackSnapshotEntry
 import org.hermestalk.aac.data.repository.SentenceHistoryData
 import org.hermestalk.aac.data.repository.UserBoardRecord
+import org.hermestalk.aac.drive.DriveSyncUiState
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.keyboard.KeyboardDraftState
@@ -307,6 +308,7 @@ data class CommunicatorUiState(
     val isBackupBusy: Boolean = false,
     val backupFeedback: BackupFeedbackKind? = null,
     val rollbackSnapshots: List<RollbackSnapshotEntry> = emptyList(),
+    val driveSync: DriveSyncUiState = DriveSyncUiState(),
     val settings: CaregiverRuntimeSettings = CaregiverRuntimeSettings(),
     val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING,
     val availableGreekVoices: List<GreekVoiceInfo> = emptyList(),

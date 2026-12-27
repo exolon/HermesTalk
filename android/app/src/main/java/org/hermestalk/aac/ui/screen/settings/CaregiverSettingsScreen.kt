@@ -55,7 +55,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,6 +87,8 @@ import org.hermestalk.aac.board.SavedRoutineSnapshot
 import org.hermestalk.aac.data.model.AppChangelog
 import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.data.repository.RollbackSnapshotEntry
+import org.hermestalk.aac.drive.DriveSyncCallbacks
+import org.hermestalk.aac.drive.DriveSyncUiState
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
@@ -166,6 +167,8 @@ fun CaregiverSettingsScreen(
     isPdfExportBusy: Boolean,
     backupFeedback: BackupFeedbackKind?,
     rollbackSnapshots: List<RollbackSnapshotEntry> = emptyList(),
+    driveSync: DriveSyncUiState = DriveSyncUiState(),
+    driveCallbacks: DriveSyncCallbacks = DriveSyncCallbacks(),
     onSelectTab: (CaregiverSettingsTab) -> Unit,
     onDismiss: () -> Unit,
     onOpenFindWord: () -> Unit = {},
@@ -398,13 +401,9 @@ fun CaregiverSettingsScreen(
         color = canvasColor,
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        awaitPointerEvent().changes.forEach { it.consume() }
-                    }
-                }
-            }
+            // Register a non-consuming hit-test barrier so touches never fall through to the
+            // AAC grid behind Settings without consuming Main-pass events from child scrollables.
+            .pointerInput(Unit) {}
             .semantics { isTraversalGroup = true }
     ) {
         Scaffold(
@@ -695,6 +694,10 @@ fun CaregiverSettingsScreen(
                             backupFeedback = backupFeedback,
                             rollbackSnapshots = rollbackSnapshots,
                             existingBoardIds = myBoards.mapTo(linkedSetOf()) { it.id },
+                            myBoards = myBoards,
+                            activeUserBoardId = activeUserBoardId,
+                            driveSync = driveSync,
+                            driveCallbacks = driveCallbacks,
                             appUpdateState = appUpdateState,
                             onJumpToTab = onJumpToTabFromSearch,
                             onUpgradeTierAndNavigate = onUpgradeTierAndNavigate,
@@ -809,7 +812,7 @@ fun CaregiverSettingsScreen(
                             val detailBottomPadding = verticalContentPad + bottomScrollClearance
                             key(selectedTab, appGuideSubView, isBoardsManagerOpen, isSymbolLibrariesOpen) {
                                 val detailScrollState = rememberScrollState()
-                                var detailViewportTopInRoot by remember { mutableFloatStateOf(Float.NaN) }
+                                val detailViewportTopRef = remember { FloatArray(1) { Float.NaN } }
                                 val focusController = remember(
                                     focusTarget,
                                     effectiveReducedMotion,
@@ -819,7 +822,7 @@ fun CaregiverSettingsScreen(
                                         target = focusTarget,
                                         isReducedMotion = effectiveReducedMotion,
                                         scrollState = detailScrollState,
-                                        viewportTopInRootProvider = { detailViewportTopInRoot },
+                                        viewportTopInRootProvider = { detailViewportTopRef[0] },
                                         onHighlightCompleted = { completedNonce ->
                                             focusTarget = SettingsFocusHighlightPolicy.clearIfMatches(
                                                 current = focusTarget,
@@ -833,7 +836,7 @@ fun CaregiverSettingsScreen(
                                     verticalArrangement = Arrangement.spacedBy(4.dp),
                                     modifier = paneModifier
                                         .onGloballyPositioned { coords ->
-                                            detailViewportTopInRoot = coords.boundsInRoot().top
+                                            detailViewportTopRef[0] = coords.boundsInRoot().top
                                         }
                                         .verticalScroll(detailScrollState)
                                         .padding(
@@ -1073,6 +1076,10 @@ fun CaregiverSettingsScreen(
                                             backupFeedback = backupFeedback,
                                             rollbackSnapshots = rollbackSnapshots,
                                             existingBoardIds = myBoards.mapTo(linkedSetOf()) { it.id },
+                                            myBoards = myBoards,
+                                            activeUserBoardId = activeUserBoardId,
+                                            driveSync = driveSync,
+                                            driveCallbacks = driveCallbacks,
                                             onExportBackup = onExportBackup,
                                             onImportBackup = onImportBackup,
                                             onRefreshRollbackSnapshots = onRefreshRollbackSnapshots,
