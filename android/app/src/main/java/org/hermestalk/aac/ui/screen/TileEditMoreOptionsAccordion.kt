@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
@@ -49,6 +50,7 @@ import org.hermestalk.aac.board.ExpressiveSoundEffect
 import org.hermestalk.aac.board.SystemMacroType
 import org.hermestalk.aac.board.TileActionType
 import org.hermestalk.aac.board.TileCountdownReducer
+import org.hermestalk.aac.data.model.ObfButton
 import org.hermestalk.aac.ui.state.EditingTileTarget
 import org.hermestalk.aac.ui.theme.FitzgeraldPresets
 
@@ -87,7 +89,10 @@ internal fun TileEditMoreOptionsAccordion(
     onClearLaunchApp: () -> Unit,
     countdownSeconds: Int?,
     customCountdownInput: String,
-    onCountdownChange: (Int?, String) -> Unit
+    onCountdownChange: (Int?, String) -> Unit,
+    showVisibilitySelector: Boolean = false,
+    selectedVisibility: String = ObfButton.Visibility.VISIBLE,
+    onSelectVisibility: (String) -> Unit = {}
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -156,6 +161,50 @@ internal fun TileEditMoreOptionsAccordion(
                         .padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
                 ) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    if (showVisibilitySelector) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = stringResource(R.string.tile_edit_visibility_title),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                val visibilityOptions = listOf(
+                                    ObfButton.Visibility.VISIBLE to R.string.tile_edit_visibility_visible,
+                                    ObfButton.Visibility.HIDDEN_SLOT to R.string.tile_edit_visibility_hidden,
+                                    ObfButton.Visibility.TEXT_ONLY to R.string.tile_edit_visibility_text_only
+                                )
+                                visibilityOptions.forEach { (visValue, labelRes) ->
+                                    FilterChip(
+                                        selected = selectedVisibility == visValue,
+                                        onClick = { onSelectVisibility(visValue) },
+                                        leadingIcon = null,
+                                        label = {
+                                            Text(
+                                                text = stringResource(labelRes),
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                            if (selectedVisibility == ObfButton.Visibility.HIDDEN_SLOT) {
+                                Text(
+                                    text = stringResource(R.string.tile_edit_hide_tile_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
 
                     if (!target.isFolder && actionType == TileActionType.SPEAK_TEXT) {
                         OutlinedTextField(

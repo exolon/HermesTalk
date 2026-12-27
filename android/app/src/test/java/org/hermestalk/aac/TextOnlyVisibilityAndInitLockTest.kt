@@ -394,6 +394,68 @@ class TextOnlyVisibilityAndInitLockTest {
     }
 
     @Test
+    fun viewModel_createTileAtOpenSlotPersistsTextOnlyAndHiddenVisibility() = runTest {
+        val tempRoot = Files.createTempDirectory("hermes_vm_add_vis_test").toFile()
+        try {
+            val boardset = sampleBoardset(tempRoot)
+            var savedCust = TileCustomizations()
+            var savedBoardset: LoadedBoardset = boardset
+
+            val vm = CommunicatorViewModel(
+                loadBoardset = { savedBoardset },
+                ttsSpeaker = FakeTtsSpeaker(),
+                loadTileCustomizations = { savedCust },
+                saveTileCustomizations = { savedCust = it },
+                boardsetOps = object : BoardsetPersistenceOps {
+                    override suspend fun saveBoardset(boardset: LoadedBoardset) {
+                        savedBoardset = boardset
+                    }
+                }
+            )
+            advanceUntilIdle()
+
+            vm.enterEditMode()
+            vm.openAddTileSlot(boardId = "home", row = 1, col = 0)
+            vm.createTileAtOpenSlot(
+                displayLabel = "γεια",
+                spokenTextOverride = null,
+                styleId = null,
+                isFolder = false,
+                visibility = ObfButton.Visibility.TEXT_ONLY
+            )
+            advanceUntilIdle()
+
+            val textOnlyBtn = vm.uiState.value.boardset!!.boardsById.getValue("home").buttons
+                .first { it.label == "γεια" }
+            val textOnlyKey = TileSymbolOverrideStore.keyFor("home", textOnlyBtn.id)
+            assertEquals(ObfButton.Visibility.TEXT_ONLY, textOnlyBtn.extHermesVisibility)
+            assertEquals(false, textOnlyBtn.extHermestalkHidden)
+            assertEquals(false, vm.uiState.value.tileVisibilityOverrides[textOnlyKey])
+            assertEquals(false, savedCust.visibilityOverrides[textOnlyKey])
+
+            vm.openAddTileSlot(boardId = "home", row = 1, col = 1)
+            vm.createTileAtOpenSlot(
+                displayLabel = "κρυφό",
+                spokenTextOverride = null,
+                styleId = null,
+                isFolder = false,
+                visibility = ObfButton.Visibility.HIDDEN_SLOT
+            )
+            advanceUntilIdle()
+
+            val hiddenBtn = vm.uiState.value.boardset!!.boardsById.getValue("home").buttons
+                .first { it.label == "κρυφό" }
+            val hiddenKey = TileSymbolOverrideStore.keyFor("home", hiddenBtn.id)
+            assertEquals(ObfButton.Visibility.HIDDEN_SLOT, hiddenBtn.extHermesVisibility)
+            assertEquals(true, hiddenBtn.extHermestalkHidden)
+            assertEquals(true, vm.uiState.value.tileVisibilityOverrides[hiddenKey])
+            assertEquals(true, savedCust.visibilityOverrides[hiddenKey])
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    @Test
     fun boardPdfExporter_suppressesBitmapLoadingForTextOnlyTiles() {
         val textOnlyWithMedia = ObfButton(
             id = "b_text",

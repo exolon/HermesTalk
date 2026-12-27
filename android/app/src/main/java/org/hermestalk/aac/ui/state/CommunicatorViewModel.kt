@@ -1,6 +1,8 @@
 package org.hermestalk.aac.ui.state
 
 import android.app.Activity
+import android.app.PendingIntent
+import android.content.Intent
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -41,6 +43,8 @@ import org.hermestalk.aac.data.repository.SentenceHistoryData
 import org.hermestalk.aac.data.repository.SentenceHistoryReducer
 import org.hermestalk.aac.data.repository.SpokenToken
 import org.hermestalk.aac.data.repository.TileAudioBoardBinder
+import org.hermestalk.aac.drive.DriveAuthProvider
+import org.hermestalk.aac.drive.DriveSyncCoordinator
 import org.hermestalk.aac.keyboard.GreekAutocompleteEngine
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
@@ -105,7 +109,9 @@ class CommunicatorViewModel(
     private val appUpdateChecker: AppUpdateChecker = NoOpAppUpdateChecker(),
     private val currentVersionCode: Int = BuildConfig.VERSION_CODE,
     private val batteryPercentProvider: () -> Int = { 100 },
-    private val greekLexicon: GreekLexiconLookup = GreekLexiconLookup.Empty
+    private val greekLexicon: GreekLexiconLookup = GreekLexiconLookup.Empty,
+    private val driveAuthProvider: DriveAuthProvider = DriveAuthProvider.NoOp,
+    private val driveSyncCoordinator: DriveSyncCoordinator? = null
 ) : ViewModel() {
 
     private var pendingAutoReturnJob: Job? = null
@@ -124,6 +130,9 @@ class CommunicatorViewModel(
 
     private val _launchAppEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val launchAppEvents: SharedFlow<String> = _launchAppEvents.asSharedFlow()
+
+    private val _driveResolutionEvents = MutableSharedFlow<PendingIntent>(extraBufferCapacity = 2)
+    val driveResolutionEvents: SharedFlow<PendingIntent> = _driveResolutionEvents.asSharedFlow()
 
     val symbolBitmapLoader: SymbolBitmapLoader?
         get() = symbolLibrary?.bitmapLoader
@@ -196,6 +205,25 @@ class CommunicatorViewModel(
                 relativePhotoPath = relPath,
                 keepEditSheetOpen = true
             )
+        }
+    )
+    private val driveSyncHandler = DriveSyncHandler(
+        scope = viewModelScope,
+        uiState = _uiState,
+        resolutionEvents = _driveResolutionEvents,
+        authProvider = driveAuthProvider,
+        coordinator = driveSyncCoordinator,
+        boardsetOps = boardsetOps,
+        loadPackBlob = { p, s -> symbolLibrary?.loadRawBlob(p, s) },
+        searchSinglePack = symbolLibrary?.let { library ->
+            { packId, query -> library.search(query = query, packFilter = packId, limit = 12) }
+        },
+        onBoardsetUpdated = { loaded, cust ->
+            applyLoadedBoardset(loaded, cust, initializeSpeechFromProfile = false)
+        },
+        onBoardsOrSnapshotsChanged = {
+            boardsManagerHandler.refreshMyBoards()
+            backupHandler.refreshRollbackSnapshots()
         }
     )
 
@@ -918,7 +946,8 @@ class CommunicatorViewModel(
         customColorHex: String? = null,
         tileActionType: TileActionType? = null,
         actionPayload: String? = null,
-        countdownSeconds: Int? = null
+        countdownSeconds: Int? = null,
+        visibility: String = ObfButton.Visibility.VISIBLE
     ) {
         photoHandler.syncDismissAddSlot()
         editorHandler.createTileAtOpenSlot(
@@ -931,7 +960,8 @@ class CommunicatorViewModel(
             customColorHex = customColorHex,
             tileActionType = tileActionType,
             actionPayload = actionPayload,
-            countdownSeconds = countdownSeconds
+            countdownSeconds = countdownSeconds,
+            visibility = visibility
         )
     }
     fun openPicturePickerForEditingTile() = editorHandler.openPicturePickerForEditingTile()
@@ -1212,6 +1242,24 @@ class CommunicatorViewModel(
     fun resetBoardsetToDefault() = backupHandler.resetToDefault()
     fun refreshRollbackSnapshots() = backupHandler.refreshRollbackSnapshots()
     fun restoreRollbackSnapshot(snapshotId: String) = backupHandler.restoreRollbackSnapshot(snapshotId)
+
+    // --- Google Drive Manual .obz Sync (Phase 3B PR 2) ---
+    fun startDrivePickFromDrive() = driveSyncHandler.startPickFromDrive()
+    fun onDriveAuthorizationIntentResult(resultOk: Boolean, data: Intent?) =
+        driveSyncHandler.onAuthorizationIntentResult(resultOk, data)
+    fun saveActiveBoardToDrive() = driveSyncHandler.saveActiveBoardToDrive()
+    fun pushBoardToDrive(boardId: String) = driveSyncHandler.pushBoardToDrive(boardId)
+    fun pullBoardFromDrive(boardId: String) = driveSyncHandler.pullBoardFromDrive(boardId)
+    fun unlinkBoardFromDrive(boardId: String) = driveSyncHandler.unlinkBoardFromDrive(boardId)
+    fun disconnectGoogleDrive() = driveSyncHandler.disconnectDrive()
+    fun confirmDriveLinkMatch() = driveSyncHandler.confirmPendingLinkMatch()
+    fun importDriveLinkMatchAsNew() = driveSyncHandler.importPendingLinkMatchAsNew()
+    fun dismissDriveLinkMatch() = driveSyncHandler.dismissPendingLinkMatch()
+    fun resolveDriveConflictPull() = driveSyncHandler.resolveConflictPullFromDrive()
+    fun resolveDriveConflictSaveCopy() = driveSyncHandler.resolveConflictSaveAsCopy()
+    fun resolveDriveConflictOverwrite() = driveSyncHandler.resolveConflictOverwriteDrive()
+    fun dismissDriveConflict() = driveSyncHandler.dismissPendingConflict()
+    fun clearDriveFeedback() = driveSyncHandler.clearFeedback()
     fun switchStarterBoardset(starterId: String, autoApplyPackId: String?) = backupHandler.switchStarterBoardset(
         starterId = starterId,
         autoApplyPackId = autoApplyPackId,
@@ -1838,7 +1886,9 @@ class CommunicatorViewModel(
             appUpdateChecker: AppUpdateChecker = NoOpAppUpdateChecker(),
             currentVersionCode: Int = BuildConfig.VERSION_CODE,
             batteryPercentProvider: () -> Int = { 100 },
-            greekLexicon: GreekLexiconLookup = GreekLexiconLookup.Empty
+            greekLexicon: GreekLexiconLookup = GreekLexiconLookup.Empty,
+            driveAuthProvider: DriveAuthProvider = DriveAuthProvider.NoOp,
+            driveSyncCoordinator: DriveSyncCoordinator? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = CommunicatorViewModel(
@@ -1860,7 +1910,9 @@ class CommunicatorViewModel(
                 appUpdateChecker = appUpdateChecker,
                 currentVersionCode = currentVersionCode,
                 batteryPercentProvider = batteryPercentProvider,
-                greekLexicon = greekLexicon
+                greekLexicon = greekLexicon,
+                driveAuthProvider = driveAuthProvider,
+                driveSyncCoordinator = driveSyncCoordinator
             ) as T
 
             @Suppress("UNCHECKED_CAST")
@@ -1883,7 +1935,9 @@ class CommunicatorViewModel(
                 appUpdateChecker = appUpdateChecker,
                 currentVersionCode = currentVersionCode,
                 batteryPercentProvider = batteryPercentProvider,
-                greekLexicon = greekLexicon
+                greekLexicon = greekLexicon,
+                driveAuthProvider = driveAuthProvider,
+                driveSyncCoordinator = driveSyncCoordinator
             ) as T
         }
     }

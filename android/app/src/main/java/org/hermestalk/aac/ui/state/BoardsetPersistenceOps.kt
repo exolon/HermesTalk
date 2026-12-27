@@ -1,6 +1,7 @@
 package org.hermestalk.aac.ui.state
 
 import org.hermestalk.aac.board.SavedRoutineSnapshot
+import org.hermestalk.aac.data.repository.BoardDriveSyncLink
 import org.hermestalk.aac.data.repository.BoardsetRepository
 import org.hermestalk.aac.data.repository.DeleteBoardResult
 import org.hermestalk.aac.data.repository.LoadedBoardset
@@ -144,6 +145,11 @@ interface BoardsetPersistenceOps {
         snapshotId: String,
         loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
     ): RollbackRestoreResult? = null
+
+    suspend fun updateBoardDriveSync(
+        boardId: String,
+        driveSync: BoardDriveSyncLink?
+    ): List<UserBoardRecord> = emptyList()
 
     companion object {
         val NoOp: BoardsetPersistenceOps = object : BoardsetPersistenceOps {}
@@ -306,6 +312,11 @@ interface BoardsetPersistenceOps {
                     snapshotId: String,
                     loadPackBlob: suspend (String, String) -> SymbolBlobPayload?
                 ): RollbackRestoreResult? = repository.restoreRollbackSnapshot(snapshotId, loadPackBlob)
+
+                override suspend fun updateBoardDriveSync(
+                    boardId: String,
+                    driveSync: BoardDriveSyncLink?
+                ): List<UserBoardRecord> = repository.updateBoardDriveSync(boardId, driveSync)
             }
     }
 }

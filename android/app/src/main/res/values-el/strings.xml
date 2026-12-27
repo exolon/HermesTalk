@@ -241,6 +241,39 @@
     <string name="rollback_confirm_in_place">Να επαναφερθεί ο πίνακας «%1$s» στην έκδοση από %2$s; Θα κρατηθεί πρώτα αντίγραφο της τωρινής του μορφής.</string>
     <string name="rollback_confirm_deleted_board">Ο πίνακας «%1$s» είχε διαγραφεί. Να επαναφερθεί ως νέος πίνακας από την έκδοση %2$s;</string>
     <string name="rollback_restore_success">Η προηγούμενη έκδοση επαναφέρθηκε.</string>
+    <string name="drive_section_title">Συγχρονισμός Google Drive</string>
+    <string name="drive_versioning_note">Οι πίνακες αποθηκεύονται ως αρχεία .obz στο Google Drive, που κρατά αυτόματα προηγούμενες εκδόσεις (~30 ημέρες). Πριν από κάθε ενημέρωση από το Drive κρατάμε τοπικό αντίγραφο ασφαλείας στη συσκευή.</string>
+    <string name="drive_open_or_link_button">Άνοιγμα ή σύνδεση από Drive</string>
+    <string name="drive_save_active_button">Αποθήκευση πίνακα στο Drive</string>
+    <string name="drive_pull_button">Λήψη από Drive</string>
+    <string name="drive_push_button">Αποστολή στο Drive</string>
+    <string name="drive_unlink_button">Αποσύνδεση πίνακα</string>
+    <string name="drive_disconnect_button">Αποσύνδεση Google Drive</string>
+    <string name="drive_badge_linked">Drive</string>
+    <string name="drive_badge_local_changes">Τοπικές αλλαγές</string>
+    <string name="drive_last_synced">Τελευταίος συγχρονισμός: %1$s</string>
+    <string name="drive_link_confirm_title">Σύνδεση αρχείου Drive</string>
+    <string name="drive_link_confirm_body">Το αρχείο «%1$s» ταιριάζει με τον τοπικό πίνακα «%2$s». Θέλετε να συνδεθούν ή να γίνει εισαγωγή ως νέος πίνακας;</string>
+    <string name="drive_link_confirm_link">Σύνδεση</string>
+    <string name="drive_link_confirm_import_new">Εισαγωγή ως νέος</string>
+    <string name="drive_conflict_title">Υπάρχει νεότερη έκδοση στο Drive</string>
+    <string name="drive_conflict_body">Ο πίνακας «%1$s» άλλαξε στο Google Drive μετά τον τελευταίο συγχρονισμό. Η λήψη αποθηκεύει πρώτα τοπικό αντίγραφο ασφαλείας και η αντικατάσταση κρατά την παλιά έκδοση στο ιστορικό του Drive.</string>
+    <string name="drive_conflict_pull">Λήψη από Drive</string>
+    <string name="drive_conflict_save_copy">Αποθήκευση αντιγράφου</string>
+    <string name="drive_conflict_overwrite">Αντικατάσταση στο Drive</string>
+    <string name="drive_feedback_push_ok">Ο πίνακας αποθηκεύτηκε στο Google Drive.</string>
+    <string name="drive_feedback_pull_ok">Ο πίνακας ενημερώθηκε από το Google Drive.</string>
+    <string name="drive_feedback_import_ok">Ο πίνακας εισήχθη από το Google Drive.</string>
+    <string name="drive_feedback_up_to_date">Ο πίνακας είναι ήδη ενημερωμένος.</string>
+    <string name="drive_feedback_unlinked">Ο πίνακας αποσυνδέθηκε από το Google Drive.</string>
+    <string name="drive_feedback_disconnected">Το Google Drive αποσυνδέθηκε. Οι τοπικοί πίνακες παρέμειναν στη συσκευή.</string>
+    <string name="drive_feedback_skipped_non_obz">Υποστηρίζονται μόνο αρχεία πινάκων .obz στο Google Drive. Για αρχεία .obf ή άλλες μορφές χρησιμοποιήστε τον Web Editor.</string>
+    <string name="drive_feedback_error_auth">Η σύνδεση με το Google Drive ακυρώθηκε ή χρειάζεται εκ νέου εξουσιοδότηση.</string>
+    <string name="drive_feedback_error_forbidden">Δεν υπάρχει δικαίωμα πρόσβασης σε αυτό το αρχείο στο Google Drive.</string>
+    <string name="drive_feedback_error_not_found">Το συνδεδεμένο αρχείο δεν βρέθηκε στο Google Drive ή μετακινήθηκε στον κάδο.</string>
+    <string name="drive_feedback_error_network">Αποτυχία σύνδεσης με το Google Drive. Ελέγξτε το δίκτυο και δοκιμάστε ξανά.</string>
+    <string name="drive_feedback_error_too_large">Το αρχείο υπερβαίνει το όριο μεγέθους για συγχρονισμό.</string>
+    <string name="drive_feedback_error_invalid_archive">Το αρχείο από το Drive δεν είναι έγκυρο πακέτο .obz.</string>
     <string name="incoming_file_unsupported_toast">Αυτό το αρχείο δεν είναι υποστηριζόμενος πίνακας HermesTalk (.obz ή .obf). Ο τρέχων πίνακας παρέμεινε αμετάβλητος.</string>
     <string name="incoming_import_gate_title">Απαιτείται ξεκλείδωμα φροντιστή</string>
     <string name="incoming_import_gate_body">Ανοίχτηκε ένα αρχείο πίνακα με το HermesTalk. Κρατήστε πατημένο το λουκέτο για 2 δευτερόλεπτα για προεπισκόπηση και εισαγωγή.</string>
@@ -866,7 +899,7 @@
     <string name="settings_cat_voice_audio">Φωνή &amp; Ήχος</string>
     <string name="settings_cat_touch_access">Αφή &amp; Πρόσβαση</string>
     <string name="settings_cat_lock_kiosk">Κλείδωμα &amp; Kiosk</string>
-    <string name="settings_cat_backup_print">Αντίγραφα, Ιδιωτικότητα &amp; Επαναφορά</string>
+    <string name="settings_cat_backup_print">Αντίγραφα, Συγχρονισμός &amp; Απόρρητο</string>
     <string name="settings_cat_app_guide">Εφαρμογή &amp; Οδηγός</string>
 
     <string name="settings_sub_boards_display">%1$s · %2$d πακέτα</string>
@@ -876,7 +909,7 @@
     <string name="settings_sub_lock_off_normal">Κλείδωμα ΟΧΙ · Κανονική λειτουργία</string>
     <string name="settings_sub_lock_pinned">Κλείδωμα 2" ΝΑΙ · Καρφιτσωμένη οθόνη</string>
     <string name="settings_sub_lock_kiosk">Κλείδωμα 2" ΝΑΙ · Αποκλειστική Αρχική</string>
-    <string name="settings_sub_backup_print">Εξαγωγή .obz, PDF, Ιδιωτικότητα &amp; Επαναφορά</string>
+    <string name="settings_sub_backup_print">Εξαγωγή .obz, Google Drive, PDF &amp; Επαναφορά</string>
     <string name="settings_sub_app_guide">%1$s · v%2$s</string>
 
     <string name="settings_card_boards_symbols">Πίνακες &amp; Σύμβολα</string>

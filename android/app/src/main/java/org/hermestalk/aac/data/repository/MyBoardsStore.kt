@@ -153,25 +153,66 @@ class MyBoardsStore(
         boardset: LoadedBoardset,
         updatedName: String?,
         updatedSourceTemplateId: String?,
-        nowEpochMs: Long = System.currentTimeMillis()
+        nowEpochMs: Long = System.currentTimeMillis(),
+        markLocalDriveChanges: Boolean = true,
+        overrideDriveSync: BoardDriveSyncLink? = null,
+        applyDriveSyncOverride: Boolean = false
     ) {
         MyBoardsDiskIo.writeBoardsetFiles(boardset.boardsetDir, boardset)
         val index = readValidIndexOrNull() ?: return
         val updatedBoards = index.boards.map { rec ->
             if (rec.id == boardset.boardsetId) {
+                val nextDriveSync = when {
+                    applyDriveSyncOverride -> overrideDriveSync
+                    rec.driveSync != null && markLocalDriveChanges -> rec.driveSync.copy(hasLocalChanges = true)
+                    else -> rec.driveSync
+                }
                 MyBoardsDiskIo.buildRecordFromBoardset(
                     id = rec.id,
                     name = updatedName?.takeIf { it.isNotBlank() } ?: rec.name,
                     boardset = boardset,
                     sourceTemplateId = updatedSourceTemplateId ?: rec.sourceTemplateId,
                     createdAtMs = rec.createdAtEpochMs,
-                    updatedAtMs = nowEpochMs
+                    updatedAtMs = nowEpochMs,
+                    driveSync = nextDriveSync
                 )
             } else {
                 rec
             }
         }
         writeIndex(index.copy(boards = updatedBoards))
+    }
+
+    fun updateBoardDriveSync(
+        boardId: String,
+        driveSync: BoardDriveSyncLink?,
+        profile: UserProfile,
+        nowEpochMs: Long = System.currentTimeMillis()
+    ): List<UserBoardRecord> {
+        val index = ensureInitialized(profile, nowEpochMs = nowEpochMs)
+        if (index.boards.none { it.id == boardId }) return index.boards
+        val targetFileId = driveSync?.fileId?.trim()?.takeIf { it.isNotEmpty() }
+        val updatedBoards = index.boards.map { rec ->
+            when {
+                rec.id == boardId -> rec.copy(
+                    driveSync = driveSync,
+                    updatedAtEpochMs = nowEpochMs
+                )
+                targetFileId != null && rec.driveSync?.fileId == targetFileId -> rec.copy(
+                    driveSync = null,
+                    updatedAtEpochMs = nowEpochMs
+                )
+                else -> rec
+            }
+        }
+        writeIndex(index.copy(boards = updatedBoards))
+        return updatedBoards
+    }
+
+    fun findBoardByDriveFileId(fileId: String, profile: UserProfile): UserBoardRecord? {
+        val clean = fileId.trim()
+        if (clean.isEmpty()) return null
+        return ensureInitialized(profile).boards.firstOrNull { it.driveSync?.fileId == clean }
     }
 
     fun saveBoardCustomizations(boardId: String, customizations: TileCustomizations) {
@@ -351,7 +392,8 @@ class MyBoardsStore(
         nowEpochMs: Long = System.currentTimeMillis(),
         idGenerator: () -> String = { "board-${UUID.randomUUID().toString().take(12)}" },
         autoSymbolPackId: String? = null,
-        searchSinglePack: (suspend (packId: String, query: String) -> List<SymbolSearchHit>)? = null
+        searchSinglePack: (suspend (packId: String, query: String) -> List<SymbolSearchHit>)? = null,
+        driveSync: BoardDriveSyncLink? = null
     ): Triple<LoadedBoardset, TileCustomizations, UserBoardRecord> {
         val index = ensureInitialized(profile, preferGreek = preferGreek, nowEpochMs = nowEpochMs)
         val newId = generateUniqueBoardId(index, idGenerator)
@@ -397,9 +439,18 @@ class MyBoardsStore(
             boardset = finalBoardset,
             sourceTemplateId = null,
             createdAtMs = nowEpochMs,
-            updatedAtMs = nowEpochMs
+            updatedAtMs = nowEpochMs,
+            driveSync = driveSync
         )
-        writeIndex(index.copy(activeBoardId = newId, boards = index.boards + record))
+        val linkedFileId = driveSync?.fileId?.trim()?.takeIf { it.isNotEmpty() }
+        val sanitizedExisting = if (linkedFileId != null) {
+            index.boards.map { rec ->
+                if (rec.driveSync?.fileId == linkedFileId) rec.copy(driveSync = null) else rec
+            }
+        } else {
+            index.boards
+        }
+        writeIndex(index.copy(activeBoardId = newId, boards = sanitizedExisting + record))
         return Triple(finalBoardset, enrichedCust, record)
     }
 

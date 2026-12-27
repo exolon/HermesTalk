@@ -7,10 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
@@ -53,7 +50,7 @@ internal fun Modifier.settingsFocusTarget(
     val activeTarget = controller?.target
     val isMatched = activeTarget != null && cardIds.any { it == activeTarget.cardId }
     val highlightStrength = remember { Animatable(0f) }
-    var itemTopInRoot by remember { mutableFloatStateOf(Float.NaN) }
+    val itemTopInRootRef = remember { FloatArray(1) { Float.NaN } }
     val density = LocalDensity.current
     val topClearancePx = with(density) { SettingsFocusHighlightPolicy.TOP_CLEARANCE_DP.dp.toPx() }
     val tintColor = MaterialTheme.colorScheme.primary
@@ -70,8 +67,9 @@ internal fun Modifier.settingsFocusTarget(
         // Let tab switch / auto-expanded AdvancedSectionAccordion finish initial layout pass
         delay(80L)
         val viewportTop = controller.viewportTopInRootProvider()
-        if (!itemTopInRoot.isNaN() && !viewportTop.isNaN()) {
-            val absoluteY = (itemTopInRoot - viewportTop) + controller.scrollState.value
+        val itemTop = itemTopInRootRef[0]
+        if (!itemTop.isNaN() && !viewportTop.isNaN()) {
+            val absoluteY = (itemTop - viewportTop) + controller.scrollState.value
             val desiredScroll = (absoluteY - topClearancePx)
                 .roundToInt()
                 .coerceIn(0, controller.scrollState.maxValue)
@@ -100,7 +98,7 @@ internal fun Modifier.settingsFocusTarget(
 
     this
         .onGloballyPositioned { coords ->
-            itemTopInRoot = coords.boundsInRoot().top
+            itemTopInRootRef[0] = coords.boundsInRoot().top
         }
         .drawWithContent {
             drawContent()

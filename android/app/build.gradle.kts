@@ -222,6 +222,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.caverock.androidsvg)
     implementation(libs.play.app.update.ktx)
+    implementation(libs.play.services.auth)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -30,6 +30,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import org.hermestalk.aac.data.repository.IncomingBoardFileClassifier
 import org.hermestalk.aac.data.repository.RollbackSnapshotEntry
+import org.hermestalk.aac.data.repository.UserBoardRecord
+import org.hermestalk.aac.drive.DriveSyncCallbacks
+import org.hermestalk.aac.drive.DriveSyncUiState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
@@ -85,6 +88,10 @@ internal fun SettingsSearchResultsList(
     backupFeedback: BackupFeedbackKind?,
     rollbackSnapshots: List<RollbackSnapshotEntry> = emptyList(),
     existingBoardIds: Set<String> = emptySet(),
+    myBoards: List<UserBoardRecord> = emptyList(),
+    activeUserBoardId: String = "",
+    driveSync: DriveSyncUiState = DriveSyncUiState(),
+    driveCallbacks: DriveSyncCallbacks = DriveSyncCallbacks(),
     appUpdateState: AppUpdateState,
     onJumpToTab: (CaregiverSettingsTab, String) -> Unit,
     onUpgradeTierAndNavigate: (CaregiverExperienceTier, SettingsSearchEntry) -> Unit = { _, entry -> onJumpToTab(entry.tab, entry.id) },
@@ -483,6 +490,17 @@ internal fun SettingsSearchResultsList(
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
+                SettingCardId.DRIVE_SYNC -> if (driveSync.isAvailable) {
+                    DriveSyncSettingsCard(
+                        driveSync = driveSync,
+                        myBoards = myBoards,
+                        activeBoardId = activeUserBoardId,
+                        isOtherBackupBusy = isBackupBusy || isPdfExportBusy,
+                        callbacks = driveCallbacks,
+                        tabBadgeRes = badgeRes,
+                        onJumpToTab = jump
+                    )
+                }
                 SettingCardId.PRINTABLE_PDF -> PrintablePdfSettingsCard(
                     isBusy = isBackupBusy || isPdfExportBusy,
                     onExportPdf = onExportPdf,

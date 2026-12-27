@@ -62,6 +62,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,6 +104,7 @@ import org.hermestalk.aac.data.repository.HistoryPhraseEntry
 import org.hermestalk.aac.data.repository.IncomingBoardFileClassifier
 import org.hermestalk.aac.data.repository.SpokenToken
 import org.hermestalk.aac.data.repository.UserBoardRecord
+import org.hermestalk.aac.drive.DriveSyncCallbacks
 import org.hermestalk.aac.export.PdfExportLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
@@ -220,7 +222,7 @@ fun CommunicatorScreen(
     onTakePhotoForAddDialog: () -> Unit,
     onPickGalleryPhotoForAddDialog: () -> Unit,
     onClearPictureForAddDialog: () -> Unit,
-    onCreateTileAtOpenSlot: (displayLabel: String, spokenTextOverride: String?, styleId: String?, isFolder: Boolean, openCreatedFolder: Boolean, launchPackageName: String?, customColorHex: String?, tileActionType: TileActionType?, actionPayload: String?, countdownSeconds: Int?) -> Unit,
+    onCreateTileAtOpenSlot: (displayLabel: String, spokenTextOverride: String?, styleId: String?, isFolder: Boolean, openCreatedFolder: Boolean, launchPackageName: String?, customColorHex: String?, tileActionType: TileActionType?, actionPayload: String?, countdownSeconds: Int?, visibility: String) -> Unit,
     onDismissAddTileDialog: () -> Unit,
     onToggleScreenPinning: () -> Unit,
     onEnableDedicatedHome: () -> Unit,
@@ -230,6 +232,7 @@ fun CommunicatorScreen(
     onImportBackup: () -> Unit,
     onRefreshRollbackSnapshots: () -> Unit = {},
     onRestoreRollbackSnapshot: (String) -> Unit = {},
+    driveCallbacks: DriveSyncCallbacks = DriveSyncCallbacks(),
     isPdfExportBusy: Boolean,
     onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
     onConfirmImportBackup: () -> Unit,
@@ -465,6 +468,15 @@ fun CommunicatorScreen(
         onReplayFlipBanner()
     }
 
+    val autoRelockTrackingActive by rememberUpdatedState(
+        CaregiverLockPolicy.sanitizeAutoRelockMinutes(uiState.settings.caregiverAutoRelockMinutes) > 0 &&
+            uiState.settings.requireCaregiverLock &&
+            uiState.isCaregiverSessionUnlocked &&
+            !uiState.isCaregiverSheetOpen &&
+            !uiState.isEditMode
+    )
+    val trackFirstRunLockHint by rememberUpdatedState(uiState.shouldShowFirstRunLockPointer)
+
     ProvideGridTouchCoordinator {
     ProvideHoverDwellHost(
         config = activeHoverConfig,
@@ -490,9 +502,13 @@ fun CommunicatorScreen(
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
-                        lastBoardInteractionNonce += 1L
                         if (event.type == PointerEventType.Press) {
-                            lastBoardDownNonce += 1L
+                            if (autoRelockTrackingActive) {
+                                lastBoardInteractionNonce += 1L
+                            }
+                            if (trackFirstRunLockHint) {
+                                lastBoardDownNonce += 1L
+                            }
                         }
                     }
                 }
@@ -1297,6 +1313,8 @@ fun CommunicatorScreen(
                 isPdfExportBusy = isPdfExportBusy,
                 backupFeedback = uiState.backupFeedback,
                 rollbackSnapshots = uiState.rollbackSnapshots,
+                driveSync = uiState.driveSync,
+                driveCallbacks = driveCallbacks,
                 onSelectTab = onSelectCaregiverTab,
                 onDismiss = onCloseCaregiverSheet,
                 onOpenFindWord = onOpenFindWord,
@@ -1496,21 +1514,6 @@ fun CommunicatorScreen(
             )
         }
 
-        val addSlotTarget = uiState.addTileSlotTarget
-        if (addSlotTarget != null) {
-            AddTileDialog(
-                slot = addSlotTarget,
-                onPickPicture = onPickPictureForAddDialog,
-                onTakePhoto = onTakePhotoForAddDialog,
-                onPickGalleryPhoto = onPickGalleryPhotoForAddDialog,
-                onClearPicture = onClearPictureForAddDialog,
-                onPreviewSoundEffect = onPreviewSoundEffect,
-                onPreviewSystemMacro = onPreviewSystemMacro,
-                onCreate = onCreateTileAtOpenSlot,
-                onDismiss = onDismissAddTileDialog
-            )
-        }
-
         val sharedPhotoPath = uiState.pendingCroppedSharedPhotoPath
         if (sharedPhotoPath != null && boardset != null) {
             SaveSharedPhotoDialog(
@@ -1580,6 +1583,21 @@ fun CommunicatorScreen(
                 onDismiss = onDismissQuickAddWord
             )
         }
+    }
+
+    val addSlotTarget = uiState.addTileSlotTarget
+    if (addSlotTarget != null) {
+        AddTileDialog(
+            slot = addSlotTarget,
+            onPickPicture = onPickPictureForAddDialog,
+            onTakePhoto = onTakePhotoForAddDialog,
+            onPickGalleryPhoto = onPickGalleryPhotoForAddDialog,
+            onClearPicture = onClearPictureForAddDialog,
+            onPreviewSoundEffect = onPreviewSoundEffect,
+            onPreviewSystemMacro = onPreviewSystemMacro,
+            onCreate = onCreateTileAtOpenSlot,
+            onDismiss = onDismissAddTileDialog
+        )
     }
 
     if (uiState.isOnboardingOpen && boardset != null) {
@@ -1793,9 +1811,14 @@ private fun EditModeBannerBar(
                 enabled = canUndoReorder,
                 border = androidx.compose.foundation.BorderStroke(
                     1.25.dp,
-                    if (canUndoReorder) Color(0xFFD97706) else Color(0xFFD97706).copy(alpha = 0.35f)
+                    if (canUndoReorder) Color(0xFFD97706) else Color(0xFF92400E).copy(alpha = 0.42f)
                 ),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF92400E)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = Color(0xFFFDE68A).copy(alpha = 0.45f),
+                    contentColor = Color(0xFF78350F),
+                    disabledContainerColor = Color(0xFF92400E).copy(alpha = 0.08f),
+                    disabledContentColor = Color(0xFF78350F).copy(alpha = 0.48f)
+                ),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                 modifier = Modifier
                     .align(Alignment.CenterVertically)
@@ -1810,7 +1833,10 @@ private fun EditModeBannerBar(
                 OutlinedButton(
                     onClick = onJumpToAddTilePage,
                     border = androidx.compose.foundation.BorderStroke(1.25.dp, Color(0xFFD97706)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF92400E)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color(0xFFFDE68A).copy(alpha = 0.45f),
+                        contentColor = Color(0xFF78350F)
+                    ),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                     modifier = Modifier
                         .align(Alignment.CenterVertically)
