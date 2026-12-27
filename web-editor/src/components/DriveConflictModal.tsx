@@ -87,6 +87,7 @@ export function DriveConflictModal({
           <dd style={{ fontSize: 13 }}>{remoteTime}</dd>
         </div>
       </dl>
+      <p className="drive-conflict-note">{strings.driveConflictVersionNote}</p>
     </ModalDialog>
   );
 }

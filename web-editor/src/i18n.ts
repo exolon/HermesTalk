@@ -295,8 +295,11 @@ export interface UiStrings {
   // Google Drive single-.obz sync (Phase 3A)
   driveOpenBtn: string;
   driveSaveBtn: string;
+  driveSaveShortBtn: string;
   driveSaveCopyBtn: string;
   driveDisconnectBtn: string;
+  driveVersionsMenuNote: string;
+  driveConflictVersionNote: string;
   driveBusyOpen: string;
   driveBusySave: string;
   driveSavedStatus: (fileName: string) => string;
@@ -322,15 +325,23 @@ export interface UiStrings {
   driveErrorNetwork: string;
   driveErrorTooLarge: string;
   driveErrorUnknown: string;
-  // Local Version History (Phase 3B)
+  driveRevisionsErrorForbidden: string;
+  // Local & Drive Version History (Phase 3B)
   versionHistoryBtn: string;
+  welcomeRestoreLocalHistoryBtn: string;
   historyModalTitle: string;
   historyTabsLabel: string;
   historyLocalTab: string;
+  historyDriveTab: string;
   historyLocalIntro: string;
+  historyDriveIntro: string;
   historyEmptyLocal: string;
   historyLoading: string;
-  historyPinnedBadge: string;
+  historyDriveLoading: string;
+  historyDriveEmpty: string;
+  historyDriveRetryBtn: string;
+  historyDriveCurrentBadge: string;
+  historyDrivePinnedBadge: string;
   historyReasonOnOpen: string;
   historyReasonPreDelete: string;
   historyReasonPreResize: string;

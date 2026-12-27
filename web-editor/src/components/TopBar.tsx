@@ -314,6 +314,15 @@ export function TopBar({
             >
               <Redo2 size={16} aria-hidden="true" />
             </button>
+            <button
+              type="button"
+              className="history-btn"
+              title={strings.versionHistoryBtn}
+              aria-label={strings.versionHistoryBtn}
+              onClick={onOpenVersionHistory}
+            >
+              <History size={16} aria-hidden="true" />
+            </button>
           </div>
         </div>
       )}
@@ -336,15 +345,28 @@ export function TopBar({
 
         {hasDoc && (
           <div className="popover-anchor" ref={exportWrapRef}>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
-              onClick={onExportObz}
-            >
-              <Download size={14} aria-hidden="true" />
-              {strings.exportObzBtn}
-            </button>
+            {driveEnabled && hasDriveLink && onSaveToDrive ? (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
+                disabled={driveBusy}
+                onClick={onSaveToDrive}
+              >
+                <Cloud size={14} aria-hidden="true" />
+                {strings.driveSaveShortBtn}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
+                onClick={onExportObz}
+              >
+                <Download size={14} aria-hidden="true" />
+                {strings.exportObzBtn}
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -363,17 +385,19 @@ export function TopBar({
 
             {exportOpen && (
               <div className="dropdown-panel">
-                <button
-                  type="button"
-                  className="dropdown-item"
-                  onClick={() => {
-                    setExportOpen(false);
-                    onExportObz();
-                  }}
-                >
-                  <Download size={14} aria-hidden="true" />
-                  <span>{strings.exportObzBtn}</span>
-                </button>
+                {driveEnabled && hasDriveLink && (
+                  <button
+                    type="button"
+                    className="dropdown-item"
+                    onClick={() => {
+                      setExportOpen(false);
+                      onExportObz();
+                    }}
+                  >
+                    <Download size={14} aria-hidden="true" />
+                    <span>{strings.exportObzBtn}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="dropdown-item"
@@ -396,32 +420,23 @@ export function TopBar({
                   <Printer size={14} aria-hidden="true" />
                   <span>{strings.printPdfBtn}</span>
                 </button>
-                <button
-                  type="button"
-                  className="dropdown-item"
-                  onClick={() => {
-                    setExportOpen(false);
-                    onOpenVersionHistory();
-                  }}
-                >
-                  <History size={14} aria-hidden="true" />
-                  <span>{strings.versionHistoryBtn}</span>
-                </button>
                 {driveEnabled && onSaveToDrive && (
                   <>
                     <hr className="inspector-divider" style={{ margin: '4px 0' }} />
-                    <button
-                      type="button"
-                      className="dropdown-item"
-                      disabled={driveBusy}
-                      onClick={() => {
-                        setExportOpen(false);
-                        onSaveToDrive();
-                      }}
-                    >
-                      <Cloud size={14} aria-hidden="true" />
-                      <span>{strings.driveSaveBtn}</span>
-                    </button>
+                    {!hasDriveLink && (
+                      <button
+                        type="button"
+                        className="dropdown-item"
+                        disabled={driveBusy}
+                        onClick={() => {
+                          setExportOpen(false);
+                          onSaveToDrive();
+                        }}
+                      >
+                        <Cloud size={14} aria-hidden="true" />
+                        <span>{strings.driveSaveBtn}</span>
+                      </button>
+                    )}
                     {hasDriveLink && onSaveCopyToDrive && (
                       <button
                         type="button"
@@ -450,6 +465,7 @@ export function TopBar({
                         <span>{strings.driveDisconnectBtn}</span>
                       </button>
                     )}
+                    <p className="dropdown-note">{strings.driveVersionsMenuNote}</p>
                   </>
                 )}
               </div>

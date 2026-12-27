@@ -6,12 +6,19 @@ import { loadDraft, saveDraft } from '../storage/draftStore';
 import type { FetchLike } from './driveClient';
 import type { DriveConfig } from './driveConfig';
 import {
+  listDriveBoardRevisions,
   openBoardFromDrive,
   reloadBoardFromDrive,
+  restoreDriveBoardRevision,
   saveObzToDrive,
   type DriveSyncDeps,
 } from './driveSyncService';
-import type { DriveFileLink, GooglePickerResponse, GoogleWindowGlobals } from './driveTypes';
+import type {
+  DriveFileLink,
+  DriveRevisionMetadata,
+  GooglePickerResponse,
+  GoogleWindowGlobals,
+} from './driveTypes';
 import { invalidateAccessToken } from './gisAuth';
 
 const TEST_CONFIG: DriveConfig = {
@@ -378,5 +385,169 @@ describe('driveSyncService', () => {
     expect(draftAfter).not.toBeNull();
     expect(draftAfter?.doc.boardsById[draftAfter.doc.rootBoardId]?.name).toBe('Draft Safe Board');
     expect(draftAfter?.driveLink?.fileId).toBe('file-auth-retry');
+  });
+
+  it('restores head vs already-pinned vs unpinned older revisions (including stale local head) and handles 403', async () => {
+    const { win } = createMockWindow();
+    const link: DriveFileLink = {
+      fileId: 'file-rev-test',
+      fileName: 'Therapy.obz',
+      headRevisionId: 'rev-head',
+      modifiedTime: '2026-12-26T12:00:00.000Z',
+      syncedAt: 2000,
+    };
+    const payload = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0xaa, 0xbb]);
+
+    const metaResponse = (remoteHeadId: string) =>
+      jsonResp({
+        id: 'file-rev-test',
+        name: 'Therapy.obz',
+        headRevisionId: remoteHeadId,
+        modifiedTime: '2026-12-26T12:00:00.000Z',
+        trashed: false,
+      });
+
+    // 1. Head revision downloads via files/{fileId}?alt=media and skips PATCH keepForever
+    const headCalls: string[] = [];
+    const headFetch = vi.fn<FetchLike>(async (url, init) => {
+      headCalls.push(`${init?.method ?? 'GET'} ${url}`);
+      if (!url.includes('alt=media')) return metaResponse('rev-head');
+      return new Response(payload, { status: 200 });
+    });
+    const headRev: DriveRevisionMetadata = {
+      id: 'rev-head',
+      modifiedTime: '2026-12-26T12:00:00.000Z',
+      keepForever: false,
+    };
+    const headResult = await restoreDriveBoardRevision(link, headRev, {
+      config: TEST_CONFIG,
+      win,
+      fetchImpl: headFetch,
+      skipScriptLoad: true,
+    });
+    expect(Array.from(headResult.bytes)).toEqual(Array.from(payload));
+    expect(headCalls).toHaveLength(2);
+    expect(headCalls[1]).toContain('/files/file-rev-test?alt=media');
+    expect(headCalls.some((c) => c.startsWith('PATCH'))).toBe(false);
+
+    // 1b. Newer remote head (revisions[0].id !== stale link.headRevisionId) downloads directly without PATCH keepForever,
+    //     while restoring stale link.headRevisionId treats it as an older revision and downloads from revisions/{id}?alt=media.
+    const newerHeadCalls: string[] = [];
+    const newerHeadFetch = vi.fn<FetchLike>(async (url, init) => {
+      newerHeadCalls.push(`${init?.method ?? 'GET'} ${url}`);
+      if (!url.includes('alt=media')) return metaResponse('rev-newer-remote');
+      return new Response(payload, { status: 200 });
+    });
+    const newerHeadRev: DriveRevisionMetadata = {
+      id: 'rev-newer-remote',
+      modifiedTime: '2026-12-27T09:00:00.000Z',
+      keepForever: false,
+    };
+    await restoreDriveBoardRevision(link, newerHeadRev, {
+      config: TEST_CONFIG,
+      win,
+      fetchImpl: newerHeadFetch,
+      skipScriptLoad: true,
+    });
+    expect(newerHeadCalls).toHaveLength(2);
+    expect(newerHeadCalls[1]).toContain('/files/file-rev-test?alt=media');
+    expect(newerHeadCalls.some((c) => c.startsWith('PATCH'))).toBe(false);
+
+    const staleOldCalls: string[] = [];
+    const staleOldFetch = vi.fn<FetchLike>(async (url, init) => {
+      const method = init?.method ?? 'GET';
+      staleOldCalls.push(`${method} ${url}`);
+      if (method === 'PATCH') return jsonResp({ id: 'rev-head', keepForever: true });
+      if (!url.includes('alt=media')) return metaResponse('rev-newer-remote');
+      return new Response(payload, { status: 200 });
+    });
+    await restoreDriveBoardRevision(link, headRev, {
+      config: TEST_CONFIG,
+      win,
+      fetchImpl: staleOldFetch,
+      skipScriptLoad: true,
+    });
+    expect(staleOldCalls).toHaveLength(3);
+    expect(staleOldCalls[1]).toMatch(/^PATCH .*\/revisions\/rev-head\?fields=id,keepForever$/);
+    expect(staleOldCalls[2]).toMatch(/^GET .*\/revisions\/rev-head\?alt=media$/);
+
+    // 2. Already-pinned older revision skips PATCH keepForever and downloads via revisions/{id}?alt=media
+    const pinnedCalls: string[] = [];
+    const pinnedFetch = vi.fn<FetchLike>(async (url, init) => {
+      pinnedCalls.push(`${init?.method ?? 'GET'} ${url}`);
+      if (!url.includes('alt=media')) return metaResponse('rev-head');
+      return new Response(payload, { status: 200 });
+    });
+    const pinnedOlder: DriveRevisionMetadata = {
+      id: 'rev-old-pinned',
+      modifiedTime: '2026-12-21T08:00:00.000Z',
+      keepForever: true,
+    };
+    const pinnedResult = await restoreDriveBoardRevision(link, pinnedOlder, {
+      config: TEST_CONFIG,
+      win,
+      fetchImpl: pinnedFetch,
+      skipScriptLoad: true,
+    });
+    expect(pinnedResult.pinnedKeepForever).toBe(true);
+    expect(pinnedCalls).toHaveLength(2);
+    expect(pinnedCalls[1]).toContain('/files/file-rev-test/revisions/rev-old-pinned?alt=media');
+    expect(pinnedCalls.some((c) => c.startsWith('PATCH'))).toBe(false);
+
+    // 3. Unpinned older revision calls PATCH keepForever:true ONCE before GET revisions/{id}?alt=media
+    const unpinnedCalls: string[] = [];
+    const unpinnedFetch = vi.fn<FetchLike>(async (url, init) => {
+      const method = init?.method ?? 'GET';
+      unpinnedCalls.push(`${method} ${url}`);
+      if (method === 'PATCH') {
+        expect(init?.body).toBe('{"keepForever":true}');
+        return jsonResp({ id: 'rev-old-unpinned', keepForever: true });
+      }
+      if (!url.includes('alt=media')) return metaResponse('rev-head');
+      return new Response(payload, { status: 200 });
+    });
+    const unpinnedOlder: DriveRevisionMetadata = {
+      id: 'rev-old-unpinned',
+      modifiedTime: '2026-12-20T08:00:00.000Z',
+      keepForever: false,
+    };
+    const unpinnedResult = await restoreDriveBoardRevision(link, unpinnedOlder, {
+      config: TEST_CONFIG,
+      win,
+      fetchImpl: unpinnedFetch,
+      skipScriptLoad: true,
+    });
+    expect(unpinnedResult.pinnedKeepForever).toBe(true);
+    expect(unpinnedCalls).toHaveLength(3);
+    expect(unpinnedCalls[1]).toMatch(/^PATCH .*\/files\/file-rev-test\/revisions\/rev-old-unpinned\?fields=id,keepForever$/);
+    expect(unpinnedCalls[2]).toMatch(/^GET .*\/files\/file-rev-test\/revisions\/rev-old-unpinned\?alt=media$/);
+
+    // 4. Read-only shared file 403 maps cleanly to FORBIDDEN on both list and restore
+    const forbiddenFetch = vi.fn<FetchLike>(async () =>
+      jsonResp({ error: { message: 'Insufficient permissions' } }, 403),
+    );
+    await expect(
+      listDriveBoardRevisions(link, {
+        config: TEST_CONFIG,
+        win,
+        fetchImpl: forbiddenFetch,
+        skipScriptLoad: true,
+      }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
+
+    const forbiddenRestoreFetch = vi.fn<FetchLike>(async (url, init) => {
+      if ((init?.method ?? 'GET') === 'GET' && !url.includes('revisions')) {
+        return metaResponse('rev-head');
+      }
+      return jsonResp({ error: { message: 'Insufficient permissions' } }, 403);
+    });
+    await expect(
+      restoreDriveBoardRevision(link, unpinnedOlder, {
+        config: TEST_CONFIG,
+        win,
+        fetchImpl: forbiddenRestoreFetch,
+        skipScriptLoad: true,
+      }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
   });
 });

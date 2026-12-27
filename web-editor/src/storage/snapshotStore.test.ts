@@ -3,6 +3,7 @@ import { openDB } from 'idb';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { DriveConflictModal } from '../components/DriveConflictModal';
 import { VersionHistoryModal } from '../components/VersionHistoryModal';
 import { getUiStrings } from '../i18n';
 import { createNewBoardset } from '../state/gridOps';
@@ -350,8 +351,8 @@ describe('workspaceReducer SYNC_EXPORTED_REVISION', () => {
   });
 });
 
-describe('VersionHistoryModal SSR smoke check', () => {
-  it('renders Local restore points tab, bilingual copy, pinned badge, and Restore action', () => {
+describe('VersionHistoryModal & DriveConflictModal SSR smoke checks', () => {
+  it('renders Local tab with natural Greek copy, unified pinned reason badge, and Restore action', () => {
     const html = renderToStaticMarkup(
       createElement(VersionHistoryModal, {
         open: true,
@@ -381,10 +382,84 @@ describe('VersionHistoryModal SSR smoke check', () => {
     expect(html).toContain('role="tablist"');
     expect(html).toContain('role="tab"');
     expect(html).toContain('role="tabpanel"');
-    expect(html).toContain('Τοπικά σημεία επαναφοράς');
-    expect(html).toContain('Καρφιτσωμένο');
-    expect(html).toContain('Κατά το άνοιγμα');
+    expect(html).toContain('Τοπικό ιστορικό');
+    expect(html).toContain('Αρχικό αντίγραφο');
+    expect(html).not.toContain('Καρφιτσωμένο');
     expect(html).toContain('Επαναφορά');
-    expect(html).toContain('Εκκαθάριση τοπικού ιστορικού');
+    expect(html).toContain('Διαγραφή τοπικού ιστορικού');
+    // Drive tab is hidden when not linked to Drive
+    expect(html).not.toContain('Google Drive');
+  });
+
+  it('renders Google Drive tab with Current/Pinned badges, author, size, and DriveConflictModal reassurance note', () => {
+    const historyHtml = renderToStaticMarkup(
+      createElement(VersionHistoryModal, {
+        open: true,
+        snapshots: [],
+        loading: false,
+        busy: false,
+        locale: 'el',
+        strings: getUiStrings('el'),
+        onClose: () => {},
+        onRestoreSnapshot: () => {},
+        onClearHistory: () => {},
+        driveEnabled: true,
+        hasDriveLink: true,
+        headRevisionId: 'rev-2',
+        initialTab: 'drive',
+        driveRevisions: [
+          {
+            id: 'rev-2',
+            modifiedTime: '2026-12-26T12:00:00.000Z',
+            size: '153600',
+            keepForever: false,
+            lastModifyingUser: { displayName: 'Μαρία' },
+          },
+          {
+            id: 'rev-1',
+            modifiedTime: '2026-12-20T09:00:00.000Z',
+            size: '102400',
+            keepForever: true,
+            lastModifyingUser: { displayName: 'Μαρία' },
+          },
+        ],
+        onLoadDriveRevisions: () => {},
+        onRestoreDriveRevision: () => {},
+      }),
+    );
+
+    expect(historyHtml).toContain('Google Drive');
+    expect(historyHtml).toContain('Τρέχουσα');
+    expect(historyHtml).toContain('Διατηρείται');
+    expect(historyHtml).toContain('Μαρία');
+    expect(historyHtml).toContain('150 KB');
+    expect(historyHtml).toContain('Διατήρηση για πάντα');
+
+    const conflictHtml = renderToStaticMarkup(
+      createElement(DriveConflictModal, {
+        conflict: {
+          localLink: {
+            fileId: 'f1',
+            fileName: 'Board.obz',
+            headRevisionId: 'rev-1',
+            modifiedTime: '2026-12-25T10:00:00.000Z',
+            syncedAt: 1000,
+          },
+          remoteFileName: 'Board.obz',
+          remoteHeadRevisionId: 'rev-2',
+          remoteModifiedTime: '2026-12-26T10:00:00.000Z',
+        },
+        busy: false,
+        locale: 'en',
+        strings: getUiStrings('en'),
+        onClose: () => {},
+        onReload: () => {},
+        onSaveCopy: () => {},
+        onOverwrite: () => {},
+      }),
+    );
+
+    expect(conflictHtml).toContain('Reloading saves a local backup first.');
+    expect(conflictHtml).toContain("Google Drive&#x27;s version history");
   });
 });

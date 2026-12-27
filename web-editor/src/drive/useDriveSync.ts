@@ -1,17 +1,18 @@
 import { useCallback, useState, type Dispatch } from 'react';
 import { decodeObzOrObf, encodeObz, inspectObzDocument } from '../codec/obzCodec';
 import type { ObzDocument } from '../codec/types';
-import { ObzSecurityError } from '../codec/zipGuard';
 import type { ConfirmDialogRequest } from '../components/ConfirmModal';
 import type { UiLocale, UiStrings } from '../i18n';
 import { touchBoardsetRevisionForExport, type WorkspaceAction, type WorkspaceState } from '../state/workspaceReducer';
 import { isDriveConfigured } from './driveConfig';
+import { formatDriveError } from './driveErrors';
 import type {
   DriveConflictInfo,
-  DriveErrorCode,
   DriveFileLink,
+  DriveRevisionMetadata,
   DriveSaveMode,
 } from './driveTypes';
+import { useDriveRevisions } from './useDriveRevisions';
 
 interface UseDriveSyncParams {
   state: WorkspaceState;
@@ -25,6 +26,7 @@ interface UseDriveSyncParams {
   onBeforeDocumentLoad: () => void;
   onBeforeReplaceDirty?: () => void;
   onBeforeDriveReload?: () => void;
+  onBeforeDriveRevisionRestore?: () => Promise<void>;
   onDocumentOpened?: (doc: ObzDocument, driveLink: DriveFileLink | null) => void;
 }
 
@@ -34,6 +36,9 @@ export interface UseDriveSyncResult {
   driveConnected: boolean;
   driveBusy: boolean;
   conflictInfo: DriveConflictInfo | null;
+  driveRevisions: DriveRevisionMetadata[];
+  driveRevisionsLoading: boolean;
+  driveRevisionsError: string | null;
   setDriveLink: (link: DriveFileLink | null) => void;
   clearDriveLink: () => void;
   handleOpenFromDrive: () => void;
@@ -42,56 +47,12 @@ export interface UseDriveSyncResult {
   handleResolveConflictSaveCopy: () => void;
   handleResolveConflictOverwrite: () => void;
   handleDismissConflict: () => void;
+  handleLoadDriveRevisions: () => void;
+  handleRestoreDriveRevision: (
+    revision: DriveRevisionMetadata,
+    onRestored?: () => void,
+  ) => void;
   handleDisconnectDrive: () => void;
-}
-
-function extractDriveErrorCode(err: unknown): DriveErrorCode | null {
-  if (err && typeof err === 'object' && 'code' in err) {
-    const code = (err as { code?: unknown }).code;
-    if (typeof code === 'string') {
-      return code as DriveErrorCode;
-    }
-  }
-  return null;
-}
-
-function formatDriveError(err: unknown, strings: UiStrings): string | null {
-  if (err instanceof ObzSecurityError) {
-    switch (err.reason) {
-      case 'ZIP_SLIP':
-        return strings.errorZipSlip;
-      case 'TOO_LARGE':
-        return strings.errorTooLarge;
-      case 'TOO_MANY_ENTRIES':
-        return strings.errorTooManyEntries;
-      default:
-        return strings.errorInvalid;
-    }
-  }
-
-  const code = extractDriveErrorCode(err);
-  switch (code) {
-    case 'AUTH_CANCELLED':
-      return null;
-    case 'SCRIPT_LOAD_FAILED':
-      return strings.driveErrorScriptLoad;
-    case 'SCOPE_DENIED':
-      return strings.driveErrorScopeDenied;
-    case 'FORBIDDEN':
-      return strings.driveErrorForbidden;
-    case 'QUOTA_EXCEEDED':
-      return strings.driveErrorQuota;
-    case 'NOT_FOUND':
-      return strings.driveErrorNotFound;
-    case 'NETWORK_ERROR':
-      return strings.driveErrorNetwork;
-    case 'FILE_TOO_LARGE':
-      return strings.driveErrorTooLarge;
-    case 'NOT_CONFIGURED':
-      return null;
-    default:
-      return strings.driveErrorUnknown;
-  }
 }
 
 function defaultDriveFileName(doc: ObzDocument, currentLink: DriveFileLink | null): string {
@@ -113,6 +74,7 @@ export function useDriveSync({
   onBeforeDocumentLoad,
   onBeforeReplaceDirty,
   onBeforeDriveReload,
+  onBeforeDriveRevisionRestore,
   onDocumentOpened,
 }: UseDriveSyncParams): UseDriveSyncResult {
   const driveEnabled = isDriveConfigured();
@@ -121,10 +83,34 @@ export function useDriveSync({
   const [driveBusy, setDriveBusy] = useState(false);
   const [conflictInfo, setConflictInfo] = useState<DriveConflictInfo | null>(null);
 
+  const {
+    driveRevisions,
+    driveRevisionsLoading,
+    driveRevisionsError,
+    clearDriveRevisionsCache,
+    handleLoadDriveRevisions,
+    handleRestoreDriveRevision,
+  } = useDriveRevisions({
+    driveEnabled,
+    driveLink,
+    driveBusy,
+    hasOpenDoc: state.doc !== null,
+    strings,
+    dispatch,
+    setDriveBusy,
+    setDriveConnected,
+    setNoticeMessage,
+    setErrorMessage,
+    setLiveStatus,
+    onBeforeDocumentLoad,
+    onBeforeDriveRevisionRestore,
+  });
+
   const clearDriveLink = useCallback(() => {
     setDriveLink(null);
     setConflictInfo(null);
-  }, []);
+    clearDriveRevisionsCache();
+  }, [clearDriveRevisionsCache]);
 
   const performOpenFromDrive = useCallback(async () => {
     if (!driveEnabled || driveBusy) return;
@@ -348,11 +334,19 @@ export function useDriveSync({
         setDriveConnected(false);
         setDriveLink(null);
         setConflictInfo(null);
+        clearDriveRevisionsCache();
         setNoticeMessage(strings.driveDisconnectedNotice);
         setLiveStatus(strings.driveDisconnectedNotice);
       }
     })();
-  }, [driveEnabled, driveBusy, strings, setNoticeMessage, setLiveStatus]);
+  }, [
+    driveEnabled,
+    driveBusy,
+    clearDriveRevisionsCache,
+    strings,
+    setNoticeMessage,
+    setLiveStatus,
+  ]);
 
   return {
     driveEnabled,
@@ -360,6 +354,9 @@ export function useDriveSync({
     driveConnected,
     driveBusy,
     conflictInfo,
+    driveRevisions,
+    driveRevisionsLoading,
+    driveRevisionsError,
     setDriveLink,
     clearDriveLink,
     handleOpenFromDrive,
@@ -368,6 +365,8 @@ export function useDriveSync({
     handleResolveConflictSaveCopy,
     handleResolveConflictOverwrite,
     handleDismissConflict,
+    handleLoadDriveRevisions,
+    handleRestoreDriveRevision,
     handleDisconnectDrive,
   };
 }

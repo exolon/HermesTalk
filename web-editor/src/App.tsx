@@ -230,6 +230,7 @@ export function App() {
   const snapshotHooksRef = useRef({
     onBeforeReplaceDirty: () => {},
     onBeforeDriveReload: () => {},
+    onBeforeDriveRevisionRestore: async () => {},
     onDocumentOpened: (_openedDoc: ObzDocument, _openedLink: DriveFileLink | null) => {},
   });
 
@@ -239,6 +240,10 @@ export function App() {
   );
   const onDriveBeforeDriveReload = useCallback(
     () => snapshotHooksRef.current.onBeforeDriveReload(),
+    [],
+  );
+  const onDriveBeforeDriveRevisionRestore = useCallback(
+    () => snapshotHooksRef.current.onBeforeDriveRevisionRestore(),
     [],
   );
   const onDriveDocumentOpened = useCallback(
@@ -260,6 +265,7 @@ export function App() {
     onBeforeDocumentLoad: clearConversionUi,
     onBeforeReplaceDirty: onDriveBeforeReplaceDirty,
     onBeforeDriveReload: onDriveBeforeDriveReload,
+    onBeforeDriveRevisionRestore: onDriveBeforeDriveRevisionRestore,
     onDocumentOpened: onDriveDocumentOpened,
   });
   const setDriveLink = drive.setDriveLink;
@@ -279,16 +285,18 @@ export function App() {
   });
   const ensureOnOpenSnapshotIfEmpty = localSnapshots.ensureOnOpenSnapshotIfEmpty;
   const captureCurrentSnapshot = localSnapshots.captureCurrentSnapshot;
+  const captureCurrentSnapshotAsync = localSnapshots.captureCurrentSnapshotAsync;
   const captureSnapshot = localSnapshots.captureSnapshot;
 
   useEffect(() => {
     snapshotHooksRef.current = {
       onBeforeReplaceDirty: () => captureCurrentSnapshot('pre-replace'),
       onBeforeDriveReload: () => captureCurrentSnapshot('pre-drive-reload'),
+      onBeforeDriveRevisionRestore: () => captureCurrentSnapshotAsync('pre-restore'),
       onDocumentOpened: (openedDoc, openedLink) =>
         captureSnapshot(openedDoc, openedDoc.rootBoardId, 'on-open', openedLink),
     };
-  }, [captureCurrentSnapshot, captureSnapshot]);
+  }, [captureCurrentSnapshot, captureCurrentSnapshotAsync, captureSnapshot]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -1428,6 +1436,8 @@ export function App() {
           driveEnabled={drive.driveEnabled}
           driveBusy={drive.driveBusy}
           onOpenDriveClick={drive.handleOpenFromDrive}
+          hasLocalHistory={localSnapshots.hasSnapshots}
+          onOpenLocalHistory={localSnapshots.openHistoryModal}
         />
       ) : (
         <DndContext
@@ -1698,12 +1708,22 @@ export function App() {
             open={localSnapshots.historyOpen}
             snapshots={localSnapshots.snapshots}
             loading={localSnapshots.historyLoading}
-            busy={localSnapshots.historyBusy}
+            busy={localSnapshots.historyBusy || drive.driveBusy}
             locale={locale}
             strings={strings}
             onClose={localSnapshots.closeHistoryModal}
             onRestoreSnapshot={localSnapshots.restoreSnapshot}
             onClearHistory={localSnapshots.requestClearHistory}
+            driveEnabled={drive.driveEnabled}
+            hasDriveLink={drive.driveLink !== null}
+            headRevisionId={drive.driveLink?.headRevisionId ?? null}
+            driveRevisions={drive.driveRevisions}
+            driveRevisionsLoading={drive.driveRevisionsLoading}
+            driveRevisionsError={drive.driveRevisionsError}
+            onLoadDriveRevisions={drive.handleLoadDriveRevisions}
+            onRestoreDriveRevision={(rev) =>
+              drive.handleRestoreDriveRevision(rev, localSnapshots.closeHistoryModal)
+            }
           />
         </Suspense>
       )}

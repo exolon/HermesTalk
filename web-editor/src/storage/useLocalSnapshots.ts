@@ -31,6 +31,7 @@ interface UseLocalSnapshotsParams {
 export interface UseLocalSnapshotsResult {
   historyOpen: boolean;
   snapshots: SnapshotSummary[];
+  hasSnapshots: boolean;
   historyLoading: boolean;
   historyBusy: boolean;
   captureSnapshot: (
@@ -40,6 +41,7 @@ export interface UseLocalSnapshotsResult {
     targetDriveLink?: DriveFileLink | null,
   ) => void;
   captureCurrentSnapshot: (reason: SnapshotReason) => void;
+  captureCurrentSnapshotAsync: (reason: SnapshotReason) => Promise<void>;
   ensureOnOpenSnapshotIfEmpty: (
     targetDoc: ObzDocument,
     targetActiveBoardId: string | null,
@@ -65,6 +67,7 @@ export function useLocalSnapshots({
 }: UseLocalSnapshotsParams): UseLocalSnapshotsResult {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [snapshots, setSnapshots] = useState<SnapshotSummary[]>([]);
+  const [hasSnapshots, setHasSnapshots] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyBusy, setHistoryBusy] = useState(false);
 
@@ -80,6 +83,18 @@ export function useLocalSnapshots({
     latestRef.current = { doc, activeBoardId, dirty, driveLink };
   }, [doc, activeBoardId, dirty, driveLink]);
 
+  useEffect(() => {
+    let active = true;
+    listSnapshots()
+      .then((list) => {
+        if (active) setHasSnapshots(list.length > 0);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const enqueue = useCallback(<T,>(task: () => Promise<T>): Promise<T | null> => {
     const next = queueRef.current.then(
       () => task(),
@@ -93,6 +108,7 @@ export function useLocalSnapshots({
     try {
       const list = await listSnapshots();
       setSnapshots(list);
+      setHasSnapshots(list.length > 0);
     } catch {
       // Ignore storage read failure
     }
@@ -106,13 +122,16 @@ export function useLocalSnapshots({
       targetDriveLink: DriveFileLink | null = null,
     ) => {
       void enqueue(async () => {
-        await saveSnapshot({
+        const res = await saveSnapshot({
           doc: targetDoc,
           activeBoardId: targetActiveBoardId,
           reason,
           pinned: reason === 'on-open',
           driveLink: targetDriveLink,
         });
+        if (res.saved) {
+          setHasSnapshots(true);
+        }
         if (historyOpenRef.current) {
           await refreshList();
         }
@@ -130,6 +149,29 @@ export function useLocalSnapshots({
     [captureSnapshot],
   );
 
+  const captureCurrentSnapshotAsync = useCallback(
+    async (reason: SnapshotReason): Promise<void> => {
+      const current = latestRef.current;
+      if (!current.doc) return;
+      await enqueue(async () => {
+        const res = await saveSnapshot({
+          doc: current.doc!,
+          activeBoardId: current.activeBoardId,
+          reason,
+          pinned: reason === 'on-open',
+          driveLink: current.driveLink,
+        });
+        if (res.saved) {
+          setHasSnapshots(true);
+        }
+        if (historyOpenRef.current) {
+          await refreshList();
+        }
+      });
+    },
+    [enqueue, refreshList],
+  );
+
   const ensureOnOpenSnapshotIfEmpty = useCallback(
     (
       targetDoc: ObzDocument,
@@ -138,14 +180,20 @@ export function useLocalSnapshots({
     ) => {
       void enqueue(async () => {
         const existing = await listSnapshots();
-        if (existing.length > 0) return;
-        await saveSnapshot({
+        if (existing.length > 0) {
+          setHasSnapshots(true);
+          return;
+        }
+        const res = await saveSnapshot({
           doc: targetDoc,
           activeBoardId: targetActiveBoardId,
           reason: 'on-open',
           pinned: true,
           driveLink: targetDriveLink,
         });
+        if (res.saved) {
+          setHasSnapshots(true);
+        }
       });
     },
     [enqueue],
@@ -171,6 +219,7 @@ export function useLocalSnapshots({
       try {
         const list = await listSnapshots();
         setSnapshots(list);
+        setHasSnapshots(list.length > 0);
       } finally {
         setHistoryLoading(false);
       }
@@ -213,6 +262,7 @@ export function useLocalSnapshots({
             activeBoardId: restored.activeBoardId,
             dirty: true,
           });
+          window.location.hash = '#/edit';
           setHistoryOpen(false);
           setNoticeMessage(strings.historyRestoredNotice);
           setLiveStatus(strings.historyRestoredNotice);
@@ -248,6 +298,7 @@ export function useLocalSnapshots({
           try {
             await clearSnapshotHistory();
             setSnapshots([]);
+            setHasSnapshots(false);
             setNoticeMessage(strings.historyClearedNotice);
             setLiveStatus(strings.historyClearedNotice);
           } finally {
@@ -261,10 +312,12 @@ export function useLocalSnapshots({
   return {
     historyOpen,
     snapshots,
+    hasSnapshots,
     historyLoading,
     historyBusy,
     captureSnapshot,
     captureCurrentSnapshot,
+    captureCurrentSnapshotAsync,
     ensureOnOpenSnapshotIfEmpty,
     openHistoryModal,
     closeHistoryModal,

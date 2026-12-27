@@ -1,9 +1,15 @@
 import { MAX_UNCOMPRESSED_BYTES } from '../codec/zipGuard';
-import { DriveError, type DriveFileMetadata } from './driveTypes';
+import {
+  DriveError,
+  type DriveFileMetadata,
+  type DriveRevisionMetadata,
+} from './driveTypes';
 
 export const MAX_DRIVE_FILE_BYTES = MAX_UNCOMPRESSED_BYTES;
 export const DRIVE_METADATA_FIELDS =
   'id,name,mimeType,size,modifiedTime,headRevisionId,md5Checksum,trashed';
+export const DRIVE_REVISION_LIST_FIELDS =
+  'revisions(id,modifiedTime,size,keepForever,lastModifyingUser(displayName),originalFilename)';
 
 const DRIVE_FILES_API = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
@@ -120,9 +126,9 @@ export async function getFileMetadata(
   return (await response.json()) as DriveFileMetadata;
 }
 
-export async function downloadFileBytes(
+async function downloadBinaryUrl(
   accessToken: string,
-  fileId: string,
+  url: string,
   options?: {
     expectedSize?: number | string | null;
     fetchImpl?: FetchLike;
@@ -141,9 +147,6 @@ export async function downloadFileBytes(
     );
   }
 
-  const url =
-    `${DRIVE_FILES_API}/${encodeURIComponent(fileId)}` +
-    '?alt=media&supportsAllDrives=true';
   const response = await safeFetch(fetchImpl, url, {
     method: 'GET',
     headers: {
@@ -172,6 +175,92 @@ export async function downloadFileBytes(
     );
   }
   return new Uint8Array(buffer);
+}
+
+export async function downloadFileBytes(
+  accessToken: string,
+  fileId: string,
+  options?: {
+    expectedSize?: number | string | null;
+    fetchImpl?: FetchLike;
+  },
+): Promise<Uint8Array> {
+  const url =
+    `${DRIVE_FILES_API}/${encodeURIComponent(fileId)}` +
+    '?alt=media&supportsAllDrives=true';
+  return downloadBinaryUrl(accessToken, url, options);
+}
+
+export async function listFileRevisions(
+  accessToken: string,
+  fileId: string,
+  fetchImpl: FetchLike = getDefaultFetch(),
+): Promise<DriveRevisionMetadata[]> {
+  const url =
+    `${DRIVE_FILES_API}/${encodeURIComponent(fileId)}/revisions` +
+    `?fields=${encodeURIComponent(DRIVE_REVISION_LIST_FIELDS)}&pageSize=50`;
+  const response = await safeFetch(fetchImpl, url, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw await mapDriveHttpError(response);
+  }
+
+  const body = (await response.json()) as { revisions?: DriveRevisionMetadata[] };
+  const revisions = Array.isArray(body.revisions) ? [...body.revisions] : [];
+  revisions.sort((a, b) => {
+    const tA = Date.parse(a.modifiedTime);
+    const tB = Date.parse(b.modifiedTime);
+    if (!Number.isNaN(tA) && !Number.isNaN(tB) && tB !== tA) {
+      return tB - tA;
+    }
+    return b.id.localeCompare(a.id);
+  });
+  return revisions;
+}
+
+export async function pinRevisionKeepForever(
+  accessToken: string,
+  fileId: string,
+  revisionId: string,
+  fetchImpl: FetchLike = getDefaultFetch(),
+): Promise<{ id: string; keepForever?: boolean }> {
+  const url =
+    `${DRIVE_FILES_API}/${encodeURIComponent(fileId)}/revisions/${encodeURIComponent(revisionId)}` +
+    '?fields=id,keepForever';
+  const response = await safeFetch(fetchImpl, url, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json; charset=UTF-8',
+    },
+    body: JSON.stringify({ keepForever: true }),
+  });
+
+  if (!response.ok) {
+    throw await mapDriveHttpError(response);
+  }
+
+  return (await response.json()) as { id: string; keepForever?: boolean };
+}
+
+export async function downloadRevisionBytes(
+  accessToken: string,
+  fileId: string,
+  revisionId: string,
+  options?: {
+    expectedSize?: number | string | null;
+    fetchImpl?: FetchLike;
+  },
+): Promise<Uint8Array> {
+  const url =
+    `${DRIVE_FILES_API}/${encodeURIComponent(fileId)}/revisions/${encodeURIComponent(revisionId)}` +
+    '?alt=media';
+  return downloadBinaryUrl(accessToken, url, options);
 }
 
 export async function createObzFile(

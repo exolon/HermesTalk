@@ -3,8 +3,11 @@ import {
   buildMultipartRelatedBody,
   createObzFile,
   downloadFileBytes,
+  downloadRevisionBytes,
   getFileMetadata,
+  listFileRevisions,
   MAX_DRIVE_FILE_BYTES,
+  pinRevisionKeepForever,
   updateObzFile,
   type FetchLike,
 } from './driveClient';
@@ -140,5 +143,65 @@ describe('driveClient', () => {
     await expect(getFileMetadata('tok-1', 'id-1', fetchNetwork)).rejects.toMatchObject({
       code: 'NETWORK_ERROR',
     });
+  });
+
+  it('lists revisions newest-first, pins keepForever, and downloads revision bytes with size guard', async () => {
+    const listFetch = vi.fn<FetchLike>(async (url, init) => {
+      expect(url).toContain('/drive/v3/files/file_9/revisions?');
+      expect(url).toContain('pageSize=50');
+      expect(url).toContain('keepForever');
+      expect(url).toContain('lastModifyingUser');
+      expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer tok-rev');
+      // Return oldest-first (matching Drive API default) to verify newest-first sorting
+      return jsonResponse({
+        revisions: [
+          {
+            id: 'rev-1',
+            modifiedTime: '2026-12-20T09:00:00.000Z',
+            size: '2048',
+            keepForever: false,
+            lastModifyingUser: { displayName: 'Alice' },
+          },
+          {
+            id: 'rev-2',
+            modifiedTime: '2026-12-26T15:30:00.000Z',
+            size: '4096',
+            keepForever: true,
+            lastModifyingUser: { displayName: 'Bob' },
+          },
+        ],
+      });
+    });
+
+    const revisions = await listFileRevisions('tok-rev', 'file_9', listFetch);
+    expect(revisions.map((r) => r.id)).toEqual(['rev-2', 'rev-1']);
+    expect(revisions[0]?.lastModifyingUser?.displayName).toBe('Bob');
+
+    const patchFetch = vi.fn<FetchLike>(async (url, init) => {
+      expect(init?.method).toBe('PATCH');
+      expect(url).toContain('/drive/v3/files/file_9/revisions/rev-1?fields=id,keepForever');
+      expect(init?.body).toBe('{"keepForever":true}');
+      return jsonResponse({ id: 'rev-1', keepForever: true });
+    });
+    const pinned = await pinRevisionKeepForever('tok-rev', 'file_9', 'rev-1', patchFetch);
+    expect(pinned.keepForever).toBe(true);
+
+    const revPayload = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x11, 0x22]);
+    const dlFetch = vi.fn<FetchLike>(async (url) => {
+      expect(url).toContain('/drive/v3/files/file_9/revisions/rev-1?alt=media');
+      return new Response(revPayload, { status: 200 });
+    });
+    const bytes = await downloadRevisionBytes('tok-rev', 'file_9', 'rev-1', {
+      expectedSize: String(revPayload.byteLength),
+      fetchImpl: dlFetch,
+    });
+    expect(Array.from(bytes)).toEqual(Array.from(revPayload));
+
+    await expect(
+      downloadRevisionBytes('tok-rev', 'file_9', 'rev-1', {
+        expectedSize: MAX_DRIVE_FILE_BYTES + 1,
+        fetchImpl: vi.fn<FetchLike>(),
+      }),
+    ).rejects.toMatchObject({ code: 'FILE_TOO_LARGE' });
   });
 });
