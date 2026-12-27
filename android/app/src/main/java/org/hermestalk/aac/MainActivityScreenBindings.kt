@@ -257,6 +257,8 @@ internal class MainActivityScreenBindings(
     val onDeviceAlertsEnabledChange: (Boolean) -> Unit = viewModel::setDeviceAlertsEnabled
     val onKeyguardFixedGeometryChange: (Boolean) -> Unit = viewModel::setKeyguardFixedGeometry
     val onPrivateModeChange: (Boolean) -> Unit = viewModel::setPrivateMode
+    val onRefreshRollbackSnapshots: () -> Unit = viewModel::refreshRollbackSnapshots
+    val onRestoreRollbackSnapshot: (String) -> Unit = viewModel::restoreRollbackSnapshot
     val onDismissPhotoCrop: () -> Unit = viewModel::dismissPhotoCrop
 }
 
@@ -341,6 +343,8 @@ internal fun MainActivityCommunicatorHost(
         onDisableHomeMode = bindings.onDisableHomeMode,
         onExportBackup = bindings.onExportBackup,
         onImportBackup = bindings.onImportBackup,
+        onRefreshRollbackSnapshots = bindings.onRefreshRollbackSnapshots,
+        onRestoreRollbackSnapshot = bindings.onRestoreRollbackSnapshot,
         isPdfExportBusy = isPdfExportBusy,
         onExportPdf = bindings.onExportPdf,
         onConfirmImportBackup = bindings.onConfirmImportBackup,

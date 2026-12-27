@@ -35,7 +35,8 @@ internal class BoardsManagerHandler(
     private val uiState: MutableStateFlow<CommunicatorUiState>,
     private val boardsetOps: BoardsetPersistenceOps,
     private val loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?,
-    private val onBoardsetActivated: (LoadedBoardset, TileCustomizations) -> Unit
+    private val onBoardsetActivated: (LoadedBoardset, TileCustomizations) -> Unit,
+    private val onRollbackSnapshotsChanged: () -> Unit = {}
 ) {
     fun refreshMyBoards() {
         scope.launch {
@@ -226,7 +227,7 @@ internal class BoardsManagerHandler(
     fun deleteBoard(boardId: String) {
         uiState.update { it.copy(isBackupBusy = true) }
         scope.launch {
-            runCatching { boardsetOps.deleteUserBoard(boardId) }
+            runCatching { boardsetOps.deleteUserBoard(boardId, loadPackBlob) }
                 .onSuccess { result ->
                     when (result) {
                         DeleteBoardResult.BlockedLastBoard -> uiState.update {
@@ -240,6 +241,7 @@ internal class BoardsManagerHandler(
                             result.switchedBoardset?.let { (loaded, cust) ->
                                 onBoardsetActivated(loaded, cust)
                             }
+                            onRollbackSnapshotsChanged()
                             uiState.update {
                                 it.copy(
                                     isBackupBusy = false,

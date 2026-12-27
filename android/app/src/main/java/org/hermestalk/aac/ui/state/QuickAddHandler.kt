@@ -12,6 +12,7 @@ import org.hermestalk.aac.symbols.GreekQueryNormalizer
 import org.hermestalk.aac.symbols.GreekSymbolMatcherRules
 import org.hermestalk.aac.symbols.SymbolLibraryController
 import org.hermestalk.aac.symbols.SymbolSearchHit
+import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 
@@ -24,7 +25,8 @@ internal class QuickAddHandler(
     private val uiState: MutableStateFlow<CommunicatorUiState>,
     private val symbolLibrary: SymbolLibraryController?,
     private val onPersistBoardset: (LoadedBoardset) -> Unit,
-    private val onPersistCustomizations: () -> Unit
+    private val onPersistCustomizations: () -> Unit,
+    private val onBeforeEditMutation: (LoadedBoardset, TileCustomizations) -> Unit = { _, _ -> }
 ) {
     private var searchJob: Job? = null
 
@@ -165,6 +167,10 @@ internal class QuickAddHandler(
         val targetBoardId = qa.targetBoardId ?: boardset.rootBoardId
         val cleanWord = qa.wordText.trim()
         if (cleanWord.isEmpty()) return false
+        onBeforeEditMutation(
+            boardset,
+            TileCustomizations(state.tileSymbolOverrides, state.tileVisibilityOverrides)
+        )
 
         val symbolOverride = if (qa.selectedLocalPhotoPath == null && qa.selectedSymbol != null) {
             TileSymbolOverride(

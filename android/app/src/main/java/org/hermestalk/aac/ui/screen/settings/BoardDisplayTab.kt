@@ -1022,7 +1022,8 @@ internal fun BackupExportImportSettingsCard(
                 backupFeedback != BackupFeedbackKind.RESET_SUCCESS &&
                 backupFeedback != BackupFeedbackKind.STARTER_SWITCH_SUCCESS &&
                 backupFeedback != BackupFeedbackKind.ROUTINE_SWITCH_SUCCESS &&
-                backupFeedback != BackupFeedbackKind.ROUTINE_SAVED_SUCCESS
+                backupFeedback != BackupFeedbackKind.ROUTINE_SAVED_SUCCESS &&
+                backupFeedback != BackupFeedbackKind.ROLLBACK_RESTORE_SUCCESS
             val feedbackText = when (backupFeedback) {
                 BackupFeedbackKind.EXPORT_SUCCESS -> stringResource(R.string.backup_feedback_export_ok)
                 BackupFeedbackKind.IMPORT_SUCCESS -> stringResource(R.string.backup_feedback_import_ok)
@@ -1030,6 +1031,7 @@ internal fun BackupExportImportSettingsCard(
                 BackupFeedbackKind.STARTER_SWITCH_SUCCESS -> stringResource(R.string.starter_switch_feedback_ok)
                 BackupFeedbackKind.ROUTINE_SWITCH_SUCCESS -> stringResource(R.string.routine_feedback_switch_ok)
                 BackupFeedbackKind.ROUTINE_SAVED_SUCCESS -> stringResource(R.string.routine_feedback_saved_ok)
+                BackupFeedbackKind.ROLLBACK_RESTORE_SUCCESS -> stringResource(R.string.rollback_restore_success)
                 BackupFeedbackKind.ERROR_ZIP_SLIP -> stringResource(R.string.backup_feedback_error_zip_slip)
                 BackupFeedbackKind.ERROR_TOO_LARGE -> stringResource(R.string.backup_feedback_error_too_large)
                 BackupFeedbackKind.ERROR_INVALID_FORMAT -> stringResource(R.string.backup_feedback_error_invalid)

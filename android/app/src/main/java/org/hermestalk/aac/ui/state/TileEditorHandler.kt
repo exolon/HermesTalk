@@ -21,6 +21,7 @@ import org.hermestalk.aac.data.repository.ObzArchiveManager
 import org.hermestalk.aac.data.repository.TileAudioBoardBinder
 import org.hermestalk.aac.symbols.SymbolLibraryController
 import org.hermestalk.aac.symbols.SymbolSearchHit
+import org.hermestalk.aac.symbols.TileCustomizations
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.symbols.TileSymbolOverrideStore
 
@@ -35,7 +36,9 @@ internal class TileEditorHandler(
     private val onNavigateToBoard: (String) -> Unit,
     private val onPersistBoardset: (LoadedBoardset) -> Unit,
     private val onPersistCustomizations: () -> Unit,
-    private val onDeleteOrphanedAudio: (String) -> Unit = {}
+    private val onDeleteOrphanedAudio: (String) -> Unit = {},
+    private val onBeforeFolderDelete: (LoadedBoardset, TileCustomizations) -> Unit = { _, _ -> },
+    private val onBeforeEditMutation: (LoadedBoardset, TileCustomizations) -> Unit = { _, _ -> }
 ) {
     private var symbolSearchJob: Job? = null
     private var inlineSymbolSearchJob: Job? = null
@@ -76,6 +79,7 @@ internal class TileEditorHandler(
             mode = state.editReorderMode
         )
         if (!result.didChange) return
+        notifyBeforeEdit(state)
         reorderUndoStack.push(GridReorderSnapshot(boardId = boardId, previousGrid = board.grid))
         val updatedBoardset = boardset.copy(
             boardsById = boardset.boardsById + (boardId to result.board)
@@ -213,6 +217,7 @@ internal class TileEditorHandler(
     fun applyInlineSymbolToEditingTile(hit: SymbolSearchHit) {
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
+        notifyBeforeEdit(state)
         val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
         val override = TileSymbolOverride(symbolPackId = hit.packId, symbolId = hit.symbolId)
         uiState.update {
@@ -251,6 +256,7 @@ internal class TileEditorHandler(
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
         val boardset = state.boardset ?: return
+        notifyBeforeEdit(state)
         val updated = BoardsetEditorEngine.updateTile(
             boardset = boardset,
             boardId = target.boardId,
@@ -291,6 +297,7 @@ internal class TileEditorHandler(
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
         val boardset = state.boardset ?: return
+        notifyBeforeEdit(state)
         val (updatedBoardset, orphanedPath) = TileAudioBoardBinder.assignCustomAudioToTile(
             boardset = boardset,
             boardId = target.boardId,
@@ -311,6 +318,7 @@ internal class TileEditorHandler(
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
         val boardset = state.boardset ?: return
+        notifyBeforeEdit(state)
         val (updatedBoardset, orphanedPath) = TileAudioBoardBinder.clearCustomAudioFromTile(
             boardset = boardset,
             boardId = target.boardId,
@@ -330,6 +338,12 @@ internal class TileEditorHandler(
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
         val boardset = state.boardset ?: return
+        val currentCust = TileCustomizations(state.tileSymbolOverrides, state.tileVisibilityOverrides)
+        if (target.isFolder) {
+            onBeforeFolderDelete(boardset, currentCust)
+        } else {
+            onBeforeEditMutation(boardset, currentCust)
+        }
         val result = BoardsetEditorEngine.deleteTile(boardset, target.boardId, target.buttonId)
         val nextStack = state.boardStack.filter { it in result.boardset.boardsById }
             .ifEmpty { listOf(result.boardset.rootBoardId) }
@@ -385,6 +399,7 @@ internal class TileEditorHandler(
     ) {
         val state = uiState.value
         val boardset = state.boardset ?: return
+        notifyBeforeEdit(state)
         val key = TileSymbolOverrideStore.keyFor(boardId, buttonId)
         val updatedBoardset = BoardsetEditorEngine.assignLocalPhotoToTile(
             boardset = boardset,
@@ -449,8 +464,10 @@ internal class TileEditorHandler(
         styleId: String?,
         relativePhotoPath: String
     ) {
-        val boardset = uiState.value.boardset ?: return
+        val state = uiState.value
+        val boardset = state.boardset ?: return
         val targetBoard = boardset.boardsById[boardId] ?: return
+        notifyBeforeEdit(state)
         val (row, col) = BoardsetEditorEngine.findFirstOpenSlotForBoard(targetBoard)
         val added = BoardsetEditorEngine.addTileAtSlot(
             boardset = boardset,
@@ -508,6 +525,7 @@ internal class TileEditorHandler(
         val state = uiState.value
         val slot = state.addTileSlotTarget ?: return
         val boardset = state.boardset ?: return
+        notifyBeforeEdit(state)
         val pendingOverride = slot.selectedSymbol?.let { TileSymbolOverride(it.packId, it.symbolId) }
         val result = BoardsetEditorEngine.addTileAtSlot(
             boardset = boardset,
@@ -577,6 +595,7 @@ internal class TileEditorHandler(
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
         val boardset = state.boardset ?: return
+        notifyBeforeEdit(state)
         val nextHidden = !target.isCurrentlyHidden
         val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
         val updatedBoardset = BoardsetEditorEngine.setTileHidden(boardset, target.boardId, target.buttonId, nextHidden)
@@ -595,6 +614,7 @@ internal class TileEditorHandler(
         val state = uiState.value
         val target = state.tileEditSheetTarget ?: return
         val boardset = state.boardset ?: return
+        notifyBeforeEdit(state)
         val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
         val updatedBoardset = BoardsetEditorEngine.clearTileImage(boardset, target.boardId, target.buttonId)
         uiState.update {
@@ -613,7 +633,9 @@ internal class TileEditorHandler(
     }
 
     fun resetEditingTileSymbol() {
-        val target = uiState.value.tileEditSheetTarget ?: uiState.value.symbolPicker.editingTarget ?: return
+        val state = uiState.value
+        val target = state.tileEditSheetTarget ?: state.symbolPicker.editingTarget ?: return
+        notifyBeforeEdit(state)
         val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
         uiState.update {
             it.copy(
@@ -668,7 +690,9 @@ internal class TileEditorHandler(
             }
             return
         }
+        val state = uiState.value
         val target = picker.editingTarget ?: return
+        notifyBeforeEdit(state)
         val key = TileSymbolOverrideStore.keyFor(target.boardId, target.buttonId)
         val override = TileSymbolOverride(symbolPackId = hit.packId, symbolId = hit.symbolId)
         uiState.update {
@@ -684,6 +708,14 @@ internal class TileEditorHandler(
 
     fun cancelSearch() {
         symbolSearchJob?.cancel()
+    }
+
+    private fun notifyBeforeEdit(state: CommunicatorUiState) {
+        val boardset = state.boardset ?: return
+        onBeforeEditMutation(
+            boardset,
+            TileCustomizations(state.tileSymbolOverrides, state.tileVisibilityOverrides)
+        )
     }
 
     private fun runSymbolSearch(query: String, packFilter: String?) {

@@ -102,18 +102,29 @@ class RoutineSnapshotStore(
     ): File {
         backupsDir.mkdirs()
         val target = File(backupsDir, RoutineSwitcherPolicy.PRE_ROUTINE_SWITCH_BACKUP_FILE)
-        val tmp = File(backupsDir, "${RoutineSwitcherPolicy.PRE_ROUTINE_SWITCH_BACKUP_FILE}.tmp")
-        tmp.outputStream().use { out ->
-            ObzArchiveManager.exportObz(
-                boardset = boardset,
-                customizations = customizations,
-                outputStream = out,
-                importedImagesDir = importedImagesDir,
-                tileAudioDir = tileAudioDir,
-                loadPackBlob = loadPackBlob
-            )
+        val tmp = File(
+            backupsDir,
+            "${RoutineSwitcherPolicy.PRE_ROUTINE_SWITCH_BACKUP_FILE}.${UUID.randomUUID()}.tmp"
+        )
+        var moved = false
+        try {
+            tmp.outputStream().use { out ->
+                ObzArchiveManager.exportObz(
+                    boardset = boardset,
+                    customizations = customizations,
+                    outputStream = out,
+                    importedImagesDir = importedImagesDir,
+                    tileAudioDir = tileAudioDir,
+                    loadPackBlob = loadPackBlob
+                )
+            }
+            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            moved = true
+        } finally {
+            if (!moved) {
+                runCatching { tmp.delete() }
+            }
         }
-        Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
         return target
     }
 

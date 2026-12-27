@@ -91,6 +91,7 @@ internal class BackupRestoreHandler(
                 )
             }.onSuccess { (imported, customizations) ->
                 onBoardsetReplaced(imported, customizations)
+                refreshRollbackSnapshots()
                 uiState.update { cur ->
                     cur.copy(
                         isBackupBusy = false,
@@ -128,6 +129,7 @@ internal class BackupRestoreHandler(
                 boardsetOps.resetToDefaultBoardset(currentBoardset, currentCustomizations, loadPackBlob)
             }.onSuccess { (restored, customizations) ->
                 onBoardsetReplaced(restored, customizations)
+                refreshRollbackSnapshots()
                 uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.RESET_SUCCESS) }
             }.onFailure {
                 uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.ERROR_IO) }
@@ -176,6 +178,7 @@ internal class BackupRestoreHandler(
                 }
             }.onSuccess { (switched, customizations) ->
                 onBoardsetReplaced(switched, customizations)
+                refreshRollbackSnapshots()
                 uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.STARTER_SWITCH_SUCCESS) }
             }.onFailure {
                 uiState.update { it.copy(isBackupBusy = false, backupFeedback = BackupFeedbackKind.ERROR_IO) }
@@ -233,6 +236,7 @@ internal class BackupRestoreHandler(
                 }
             }.onSuccess { result ->
                 onBoardsetReplaced(result.boardset, result.customizations)
+                refreshRollbackSnapshots()
                 uiState.update {
                     it.copy(
                         batchApplyProgress = BatchApplyProgress(),
@@ -307,6 +311,7 @@ internal class BackupRestoreHandler(
                 boardsetOps.switchToBuiltInRoutine(starterId, currentBoardset, currentCustomizations, loadPackBlob)
             }.onSuccess { (switched, customizations) ->
                 onBoardsetReplaced(switched, customizations)
+                refreshRollbackSnapshots()
                 uiState.update {
                     it.copy(
                         isBackupBusy = false,
@@ -331,6 +336,7 @@ internal class BackupRestoreHandler(
             }.onSuccess { result ->
                 if (result != null) {
                     onBoardsetReplaced(result.first, result.second)
+                    refreshRollbackSnapshots()
                     uiState.update {
                         it.copy(
                             isBackupBusy = false,
@@ -351,6 +357,48 @@ internal class BackupRestoreHandler(
         scope.launch {
             val remaining = runCatching { boardsetOps.deleteSavedRoutine(routineId) }.getOrNull() ?: return@launch
             uiState.update { it.copy(savedRoutines = remaining) }
+        }
+    }
+
+    fun refreshRollbackSnapshots() {
+        scope.launch {
+            val list = runCatching { boardsetOps.listRollbackSnapshots() }.getOrDefault(emptyList())
+            uiState.update { it.copy(rollbackSnapshots = list) }
+        }
+    }
+
+    fun restoreRollbackSnapshot(snapshotId: String) {
+        uiState.update { it.copy(isBackupBusy = true, backupFeedback = null) }
+        scope.launch {
+            runCatching {
+                boardsetOps.restoreRollbackSnapshot(snapshotId, loadPackBlob)
+            }.onSuccess { result ->
+                if (result != null) {
+                    onBoardsetReplaced(result.boardset, result.customizations)
+                    refreshRollbackSnapshots()
+                    uiState.update {
+                        it.copy(
+                            isBackupBusy = false,
+                            backupFeedback = BackupFeedbackKind.ROLLBACK_RESTORE_SUCCESS
+                        )
+                    }
+                } else {
+                    refreshRollbackSnapshots()
+                    uiState.update {
+                        it.copy(
+                            isBackupBusy = false,
+                            backupFeedback = BackupFeedbackKind.ERROR_IO
+                        )
+                    }
+                }
+            }.onFailure {
+                uiState.update {
+                    it.copy(
+                        isBackupBusy = false,
+                        backupFeedback = BackupFeedbackKind.ERROR_IO
+                    )
+                }
+            }
         }
     }
 }

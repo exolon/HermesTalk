@@ -48,7 +48,8 @@ class BoardsetRepository internal constructor(
     val backupsDir: File,
     val tileAudioDir: File = File(importedImagesDir.parentFile ?: workspaceRoot, ObzSoundAssetHelper.TILE_AUDIO_SUBDIR),
     val routinesDir: File = File(importedImagesDir.parentFile ?: workspaceRoot, RoutineSwitcherPolicy.ROUTINES_DIR_NAME),
-    private val historyCipher: SecureStorageCipher? = null
+    private val historyCipher: SecureStorageCipher? = null,
+    val rollbackDir: File = File(importedImagesDir.parentFile ?: workspaceRoot, LocalRollbackStore.ROLLBACK_DIR_NAME)
 ) {
     constructor(context: Context) : this(
         workspaceRoot = File(context.filesDir, WORKSPACE_DIR),
@@ -56,7 +57,8 @@ class BoardsetRepository internal constructor(
         backupsDir = File(context.filesDir, BACKUPS_DIR),
         tileAudioDir = File(context.filesDir, ObzSoundAssetHelper.TILE_AUDIO_SUBDIR),
         routinesDir = File(context.filesDir, RoutineSwitcherPolicy.ROUTINES_DIR_NAME),
-        historyCipher = SecureStorageCipher.forAndroidKeyStore()
+        historyCipher = SecureStorageCipher.forAndroidKeyStore(),
+        rollbackDir = File(context.filesDir, LocalRollbackStore.ROLLBACK_DIR_NAME)
     )
 
     private val routineSnapshotStore: RoutineSnapshotStore
@@ -85,6 +87,14 @@ class BoardsetRepository internal constructor(
             tileAudioDir = tileAudioDir,
             routinesDir = routinesDir,
             legacyOverridesFile = legacyOverridesFile
+        )
+    }
+
+    val rollbackStore: LocalRollbackStore by lazy {
+        LocalRollbackStore(
+            rollbackDir = rollbackDir,
+            importedImagesDir = importedImagesDir,
+            tileAudioDir = tileAudioDir
         )
     }
 
@@ -211,10 +221,32 @@ class BoardsetRepository internal constructor(
             }
         }
 
-    suspend fun deleteUserBoard(boardId: String): DeleteBoardResult =
+    suspend fun deleteUserBoard(
+        boardId: String,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload? = { _, _ -> null }
+    ): DeleteBoardResult =
         withContext(Dispatchers.IO) {
             storeMutex.withLock {
                 val profile = ensureProfileSeededLocked()
+                val index = myBoardsStore.ensureInitialized(profile)
+                if (index.boards.size > 1) {
+                    val doomedRecord = index.boards.firstOrNull { it.id == boardId }
+                    val doomedLoaded = if (doomedRecord != null) {
+                        myBoardsStore.loadBoardsetById(boardId, profile)
+                    } else {
+                        null
+                    }
+                    if (doomedRecord != null && doomedLoaded != null) {
+                        rollbackStore.captureSnapshot(
+                            reason = RollbackReason.PRE_DELETE_BOARD,
+                            boardId = boardId,
+                            boardName = doomedRecord.name,
+                            boardset = doomedLoaded.first,
+                            customizations = doomedLoaded.second,
+                            loadPackBlob = loadPackBlob
+                        )
+                    }
+                }
                 myBoardsStore.deleteBoard(boardId, profile)
             }
         }
@@ -285,6 +317,12 @@ class BoardsetRepository internal constructor(
                 customizations = currentCustomizations,
                 loadPackBlob = loadPackBlob
             )
+            captureRollbackLocked(
+                reason = RollbackReason.PRE_IMPORT,
+                boardset = currentBoardset,
+                customizations = currentCustomizations,
+                loadPackBlob = loadPackBlob
+            )
 
             val (importedBoardset, importedCustomizations, _) = myBoardsStore.importObzAsNewBoard(
                 preview = preview,
@@ -300,13 +338,22 @@ class BoardsetRepository internal constructor(
         boardset: LoadedBoardset,
         customizations: TileCustomizations,
         loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
-    ) = withContext(Dispatchers.IO) {
-        saveSafetySnapshot(
-            fileName = PRE_BATCH_APPLY_BACKUP_FILE,
-            boardset = boardset,
-            customizations = customizations,
-            loadPackBlob = loadPackBlob
-        )
+    ): Unit = withContext(Dispatchers.IO) {
+        storeMutex.withLock {
+            saveSafetySnapshot(
+                fileName = PRE_BATCH_APPLY_BACKUP_FILE,
+                boardset = boardset,
+                customizations = customizations,
+                loadPackBlob = loadPackBlob
+            )
+            captureRollbackLocked(
+                reason = RollbackReason.PRE_BATCH_SYMBOLS,
+                boardset = boardset,
+                customizations = customizations,
+                loadPackBlob = loadPackBlob
+            )
+            Unit
+        }
     }
 
     suspend fun restorePreBatchApplySnapshot(
@@ -344,6 +391,12 @@ class BoardsetRepository internal constructor(
                 customizations = currentCustomizations,
                 loadPackBlob = loadPackBlob
             )
+            captureRollbackLocked(
+                reason = RollbackReason.PRE_STARTER_SWITCH,
+                boardset = currentBoardset,
+                customizations = currentCustomizations,
+                loadPackBlob = loadPackBlob
+            )
             replaceWithStarterLocked(starterId = starterId, baseProfile = currentBoardset.profile)
         }
     }
@@ -371,6 +424,12 @@ class BoardsetRepository internal constructor(
     ): Pair<LoadedBoardset, TileCustomizations> = withContext(Dispatchers.IO) {
         storeMutex.withLock {
             routineSnapshotStore.writePreRoutineSwitchBackup(currentBoardset, currentCustomizations, loadPackBlob)
+            captureRollbackLocked(
+                reason = RollbackReason.PRE_ROUTINE_SWITCH,
+                boardset = currentBoardset,
+                customizations = currentCustomizations,
+                loadPackBlob = loadPackBlob
+            )
             replaceWithStarterLocked(starterId = starterId, baseProfile = currentBoardset.profile)
         }
     }
@@ -384,6 +443,12 @@ class BoardsetRepository internal constructor(
         storeMutex.withLock {
             val preview = routineSnapshotStore.inspectSavedRoutine(routineId) ?: return@withLock null
             routineSnapshotStore.writePreRoutineSwitchBackup(currentBoardset, currentCustomizations, loadPackBlob)
+            captureRollbackLocked(
+                reason = RollbackReason.PRE_ROUTINE_SWITCH,
+                boardset = currentBoardset,
+                customizations = currentCustomizations,
+                loadPackBlob = loadPackBlob
+            )
             val (restoredBoardset, restoredCustomizations) = ObzArchiveManager.materializeImport(
                 preview = preview,
                 boardsetId = currentBoardset.boardsetId,
@@ -410,11 +475,101 @@ class BoardsetRepository internal constructor(
                 customizations = currentCustomizations,
                 loadPackBlob = loadPackBlob
             )
+            captureRollbackLocked(
+                reason = RollbackReason.PRE_RESET,
+                boardset = currentBoardset,
+                customizations = currentCustomizations,
+                loadPackBlob = loadPackBlob
+            )
             replaceWithStarterLocked(
                 starterId = currentBoardset.profile.activeStarterId,
                 baseProfile = currentBoardset.profile
             )
         }
+    }
+
+    suspend fun listRollbackSnapshots(): List<RollbackSnapshotEntry> = withContext(Dispatchers.IO) {
+        storeMutex.withLock {
+            rollbackStore.listSnapshots()
+        }
+    }
+
+    suspend fun captureRollbackSnapshot(
+        reason: RollbackReason,
+        boardId: String,
+        boardName: String,
+        boardset: LoadedBoardset,
+        customizations: TileCustomizations,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): RollbackSnapshotEntry? = withContext(Dispatchers.IO) {
+        storeMutex.withLock {
+            val resolvedName = boardName.ifBlank { resolveBoardNameLocked(boardId, boardset) }
+            rollbackStore.captureSnapshot(
+                reason = reason,
+                boardId = boardId,
+                boardName = resolvedName,
+                boardset = boardset,
+                customizations = customizations,
+                loadPackBlob = loadPackBlob
+            )
+        }
+    }
+
+    suspend fun capturePreEditRollbackIfNeeded(
+        boardset: LoadedBoardset,
+        customizations: TileCustomizations,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): RollbackSnapshotEntry? = withContext(Dispatchers.IO) {
+        storeMutex.withLock {
+            if (rollbackStore.hasPreEditSnapshotToday(boardset.boardsetId)) return@withLock null
+            captureRollbackLocked(
+                reason = RollbackReason.PRE_EDIT,
+                boardset = boardset,
+                customizations = customizations,
+                loadPackBlob = loadPackBlob
+            )
+        }
+    }
+
+    suspend fun restoreRollbackSnapshot(
+        snapshotId: String,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): RollbackRestoreResult? = withContext(Dispatchers.IO) {
+        storeMutex.withLock {
+            val profile = ensureProfileSeededLocked()
+            rollbackStore.restoreSnapshotIntoMyBoards(
+                snapshotId = snapshotId,
+                profile = profile,
+                myBoardsStore = myBoardsStore,
+                loadPackBlob = loadPackBlob
+            )
+        }
+    }
+
+    private suspend fun captureRollbackLocked(
+        reason: RollbackReason,
+        boardset: LoadedBoardset,
+        customizations: TileCustomizations,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): RollbackSnapshotEntry? {
+        val boardName = resolveBoardNameLocked(boardset.boardsetId, boardset)
+        return rollbackStore.captureSnapshot(
+            reason = reason,
+            boardId = boardset.boardsetId,
+            boardName = boardName,
+            boardset = boardset,
+            customizations = customizations,
+            loadPackBlob = loadPackBlob
+        )
+    }
+
+    private fun resolveBoardNameLocked(boardId: String, boardset: LoadedBoardset): String {
+        val indexName = runCatching {
+            myBoardsStore.listBoards(boardset.profile).firstOrNull { it.id == boardId }?.name
+        }.getOrNull()
+        return indexName?.takeIf { it.isNotBlank() }
+            ?: boardset.boardsById[boardset.rootBoardId]?.name?.takeIf { it.isNotBlank() }
+            ?: boardId
     }
 
     private fun replaceWithStarterLocked(

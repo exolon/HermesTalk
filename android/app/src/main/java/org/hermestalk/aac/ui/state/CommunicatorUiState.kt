@@ -23,6 +23,7 @@ import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzImportPreview
 import org.hermestalk.aac.data.repository.OnboardingPersonalDraft
 import org.hermestalk.aac.data.repository.OnboardingPersonalizer
+import org.hermestalk.aac.data.repository.RollbackSnapshotEntry
 import org.hermestalk.aac.data.repository.SentenceHistoryData
 import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
@@ -74,6 +75,7 @@ enum class BackupFeedbackKind {
     STARTER_SWITCH_SUCCESS,
     ROUTINE_SWITCH_SUCCESS,
     ROUTINE_SAVED_SUCCESS,
+    ROLLBACK_RESTORE_SUCCESS,
     ERROR_ZIP_SLIP,
     ERROR_TOO_LARGE,
     ERROR_INVALID_FORMAT,
@@ -304,6 +306,7 @@ data class CommunicatorUiState(
     val incomingFileNotice: IncomingFileNoticeKind? = null,
     val isBackupBusy: Boolean = false,
     val backupFeedback: BackupFeedbackKind? = null,
+    val rollbackSnapshots: List<RollbackSnapshotEntry> = emptyList(),
     val settings: CaregiverRuntimeSettings = CaregiverRuntimeSettings(),
     val voiceStatus: GreekVoiceStatus = GreekVoiceStatus.INITIALIZING,
     val availableGreekVoices: List<GreekVoiceInfo> = emptyList(),

@@ -403,6 +403,49 @@ class MyBoardsStore(
         return Triple(finalBoardset, enrichedCust, record)
     }
 
+    fun recreateBoardFromPreview(
+        preview: ObzImportPreview,
+        preferredName: String,
+        profile: UserProfile,
+        preferGreek: Boolean = Locale.getDefault().language.equals("el", ignoreCase = true),
+        nowEpochMs: Long = System.currentTimeMillis(),
+        idGenerator: () -> String = { "board-${UUID.randomUUID().toString().take(12)}" }
+    ): Triple<LoadedBoardset, TileCustomizations, UserBoardRecord> {
+        val index = ensureInitialized(profile, preferGreek = preferGreek, nowEpochMs = nowEpochMs)
+        val newId = generateUniqueBoardId(index, idGenerator)
+        val newDir = boardDirFor(newId)
+        val (materializedBoardset, materializedCust) = ObzArchiveManager.materializeImport(
+            preview = preview,
+            boardsetId = newId,
+            boardsetDir = newDir,
+            importedImagesDir = importedImagesDir,
+            profile = profile,
+            tileAudioDir = tileAudioDir
+        )
+        val baseTitle = preferredName.trim().ifBlank {
+            BuiltInBoardLibrary.resolveHumanTitle(
+                candidateName = materializedBoardset.boardsById[materializedBoardset.rootBoardId]?.name,
+                starterIdHint = null,
+                preferGreek = preferGreek
+            )
+        }
+        val uniqueTitle = MyBoardsNamingPolicy.deduplicateTitle(baseTitle, index.boards.map { it.name })
+        val finalBoardset = MyBoardsDiskIo.applyRootBoardName(materializedBoardset, uniqueTitle)
+        MyBoardsDiskIo.writeBoardsetFiles(newDir, finalBoardset)
+        overridesStoreFor(newId).saveCustomizations(materializedCust)
+
+        val record = MyBoardsDiskIo.buildRecordFromBoardset(
+            id = newId,
+            name = uniqueTitle,
+            boardset = finalBoardset,
+            sourceTemplateId = null,
+            createdAtMs = nowEpochMs,
+            updatedAtMs = nowEpochMs
+        )
+        writeIndex(index.copy(activeBoardId = newId, boards = index.boards + record))
+        return Triple(finalBoardset, materializedCust, record)
+    }
+
     private fun generateUniqueBoardId(index: MyBoardsIndex, idGenerator: () -> String): String {
         val existing = index.boards.map { it.id }.toSet()
         repeat(16) {
