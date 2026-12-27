@@ -322,6 +322,31 @@ export interface UiStrings {
   driveErrorNetwork: string;
   driveErrorTooLarge: string;
   driveErrorUnknown: string;
+  // Local Version History (Phase 3B)
+  versionHistoryBtn: string;
+  historyModalTitle: string;
+  historyTabsLabel: string;
+  historyLocalTab: string;
+  historyLocalIntro: string;
+  historyEmptyLocal: string;
+  historyLoading: string;
+  historyPinnedBadge: string;
+  historyReasonOnOpen: string;
+  historyReasonPreDelete: string;
+  historyReasonPreResize: string;
+  historyReasonPreReplace: string;
+  historyReasonPreDriveReload: string;
+  historyReasonPreRestore: string;
+  historyReasonPeriodic: string;
+  historyItemCounts: (boards: number, tiles: number) => string;
+  historyRestoreBtn: string;
+  historyClearBtn: string;
+  historyClearConfirmTitle: string;
+  historyClearConfirmBody: string;
+  historyClearConfirmAction: string;
+  historyRestoredNotice: string;
+  historyClearedNotice: string;
+  historyRestoreError: string;
 }
 
 export function getUiStrings(locale: UiLocale): UiStrings {

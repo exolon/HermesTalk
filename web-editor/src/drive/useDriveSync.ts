@@ -23,6 +23,9 @@ interface UseDriveSyncParams {
   setLiveStatus: (status: string) => void;
   setConfirmRequest: (request: ConfirmDialogRequest | null) => void;
   onBeforeDocumentLoad: () => void;
+  onBeforeReplaceDirty?: () => void;
+  onBeforeDriveReload?: () => void;
+  onDocumentOpened?: (doc: ObzDocument, driveLink: DriveFileLink | null) => void;
 }
 
 export interface UseDriveSyncResult {
@@ -108,6 +111,9 @@ export function useDriveSync({
   setLiveStatus,
   setConfirmRequest,
   onBeforeDocumentLoad,
+  onBeforeReplaceDirty,
+  onBeforeDriveReload,
+  onDocumentOpened,
 }: UseDriveSyncParams): UseDriveSyncResult {
   const driveEnabled = isDriveConfigured();
   const [driveLink, setDriveLink] = useState<DriveFileLink | null>(null);
@@ -133,11 +139,15 @@ export function useDriveSync({
 
       const parsed = decodeObzOrObf(result.bytes, result.fileName);
       const info = inspectObzDocument(parsed);
+      if (state.doc && state.dirty) {
+        onBeforeReplaceDirty?.();
+      }
       onBeforeDocumentLoad();
       setDriveConnected(true);
       setDriveLink(result.driveLink);
       setConflictInfo(null);
       dispatch({ type: 'LOAD_DOCUMENT', doc: parsed, dirty: false });
+      onDocumentOpened?.(parsed, result.driveLink);
       window.location.hash = '#/edit';
       setLiveStatus(strings.statusLoaded(result.fileName, info.boardCount, info.tileCount));
       if (result.format === 'obf') {
@@ -156,7 +166,11 @@ export function useDriveSync({
     locale,
     strings,
     dispatch,
+    state.doc,
+    state.dirty,
     onBeforeDocumentLoad,
+    onBeforeReplaceDirty,
+    onDocumentOpened,
     setErrorMessage,
     setNoticeMessage,
     setLiveStatus,
@@ -171,9 +185,6 @@ export function useDriveSync({
       if (!driveEnabled || driveBusy || !state.doc) return;
       const docAtStart = state.doc;
       const dirtyAtStart = state.dirty;
-      const activeBoardIdAtStart = state.activeBoardId;
-      const activePageIndexAtStart = state.activePageIndex;
-      const selectedCellAtStart = state.selectedCell;
 
       const executeSave = async (mode: DriveSaveMode): Promise<void> => {
         const fileName = defaultDriveFileName(docAtStart, mode === 'save-copy' ? null : driveLink);
@@ -221,22 +232,13 @@ export function useDriveSync({
           setConflictInfo(null);
           setDriveLink(result.link);
 
-          // Only commit the bumped revision & mark clean after remote PATCH/POST succeeds.
-          if (preparedDoc && preparedDoc !== docAtStart) {
-            dispatch({
-              type: 'LOAD_DOCUMENT',
-              doc: preparedDoc,
-              activeBoardId: activeBoardIdAtStart,
-              dirty: false,
-            });
-            if (activePageIndexAtStart > 0) {
-              dispatch({ type: 'SELECT_PAGE', pageIndex: activePageIndexAtStart });
-            }
-            if (selectedCellAtStart) {
-              dispatch({ type: 'SELECT_CELL', cell: selectedCellAtStart });
-            }
-          }
-          dispatch({ type: 'MARK_CLEAN' });
+          // Only commit the bumped revision & mark clean after remote PATCH/POST succeeds,
+          // preserving the in-memory Undo/Redo stack and current viewport selection.
+          dispatch({
+            type: 'SYNC_EXPORTED_REVISION',
+            exportedDoc: preparedDoc ?? docAtStart,
+            sourceDoc: docAtStart,
+          });
 
           const savedNotice = strings.driveSavedStatus(result.link.fileName);
           setNoticeMessage(savedNotice);
@@ -257,9 +259,6 @@ export function useDriveSync({
       driveBusy,
       state.doc,
       state.dirty,
-      state.activeBoardId,
-      state.activePageIndex,
-      state.selectedCell,
       driveLink,
       strings,
       dispatch,
@@ -290,9 +289,13 @@ export function useDriveSync({
         const { reloadBoardFromDrive } = await import('./driveSyncService');
         const reloaded = await reloadBoardFromDrive(targetLink);
         const parsed = decodeObzOrObf(reloaded.bytes, reloaded.fileName);
+        if (state.doc) {
+          onBeforeDriveReload?.();
+        }
         onBeforeDocumentLoad();
         setDriveLink(reloaded.driveLink);
         dispatch({ type: 'LOAD_DOCUMENT', doc: parsed, dirty: false });
+        onDocumentOpened?.(parsed, reloaded.driveLink);
         const msg = strings.driveReloadedStatus(reloaded.fileName);
         setNoticeMessage(msg);
         setLiveStatus(msg);
@@ -310,7 +313,10 @@ export function useDriveSync({
     driveBusy,
     strings,
     dispatch,
+    state.doc,
     onBeforeDocumentLoad,
+    onBeforeDriveReload,
+    onDocumentOpened,
     setErrorMessage,
     setNoticeMessage,
     setLiveStatus,

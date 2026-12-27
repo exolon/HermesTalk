@@ -360,4 +360,32 @@ export const EN_STRINGS: UiStrings = {
   driveErrorNetwork: 'Network error while communicating with Google Drive. Your local draft is safe.',
   driveErrorTooLarge: 'Google Drive file exceeds the 250 MB safety limit.',
   driveErrorUnknown: 'Google Drive operation failed. Your local draft is safe.',
+  versionHistoryBtn: 'Version history',
+  historyModalTitle: 'Version history',
+  historyTabsLabel: 'Version history sources',
+  historyLocalTab: 'Local restore points',
+  historyLocalIntro:
+    'Automatic restore points are saved only in this browser (when you open a board, and before deletions, resizes, or reloads — keeping up to 5 recent checkpoints). Restoring saves your current board first so nothing is lost.',
+  historyEmptyLocal: 'No local restore points yet.',
+  historyLoading: 'Loading restore points…',
+  historyPinnedBadge: 'Pinned',
+  historyReasonOnOpen: 'On open',
+  historyReasonPreDelete: 'Before delete',
+  historyReasonPreResize: 'Before resize',
+  historyReasonPreReplace: 'Before replace',
+  historyReasonPreDriveReload: 'Before Drive reload',
+  historyReasonPreRestore: 'Before restore',
+  historyReasonPeriodic: 'Auto checkpoint',
+  historyItemCounts: (boards, tiles) =>
+    `${boards} ${boards === 1 ? 'board' : 'boards'} · ${tiles} ${tiles === 1 ? 'tile' : 'tiles'}`,
+  historyRestoreBtn: 'Restore',
+  historyClearBtn: 'Clear local history',
+  historyClearConfirmTitle: 'Clear local version history?',
+  historyClearConfirmBody:
+    'This deletes all automatic restore points saved in this browser. Your current open board will not be affected.',
+  historyClearConfirmAction: 'Clear history',
+  historyRestoredNotice:
+    'Restore point loaded. Review your changes before exporting or saving to Drive.',
+  historyClearedNotice: 'Local version history cleared.',
+  historyRestoreError: 'Could not restore this checkpoint.',
 };
