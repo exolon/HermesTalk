@@ -37,6 +37,7 @@ data class UserProfile(
     @SerialName("big_folder_back_tile") val bigFolderBackTileEnabled: Boolean = false,
     @SerialName("show_folder_header_back_pill") val showFolderHeaderBackPillWithBigTile: Boolean = false,
     @SerialName("device_alerts_enabled") val deviceAlertsEnabled: Boolean = true,
+    @SerialName("drive_auto_check_wifi_only") val driveAutoCheckWifiOnly: Boolean = true,
     @SerialName("keyguard_fixed_geometry") val keyguardFixedGeometry: Boolean = false,
     @SerialName("caregiver_auto_relock_minutes") val caregiverAutoRelockMinutes: Int = 0,
     @SerialName("dual_channel_audio_preview") val dualChannelAudioPreviewEnabled: Boolean = false,

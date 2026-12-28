@@ -614,6 +614,7 @@ fun CommunicatorScreen(
                             lockState = lockState,
                             holdDurationMs = holdDurationMs,
                             showFirstRunLockPointer = uiState.shouldShowFirstRunLockPointer,
+                            showDriveUpdateDot = uiState.driveSync.hasDriveUpdatesAvailable,
                             dismissLockHintNonce = lastBoardDownNonce,
                             onDismissFirstRunLockPointer = onDismissFirstRunLockTip,
                             onBackToBoard = onToggleKeyboard,
@@ -664,6 +665,7 @@ fun CommunicatorScreen(
                                     compact = layoutSpec.formFactor == CommunicatorFormFactor.PHONE_LANDSCAPE,
                                     phoneAccessibleTarget = layoutSpec.isPhone,
                                     showFirstRunLockPointer = uiState.shouldShowFirstRunLockPointer,
+                                    showDriveUpdateDot = uiState.driveSync.hasDriveUpdatesAvailable,
                                     dismissLockHintNonce = lastBoardDownNonce,
                                     onDismissFirstRunLockPointer = onDismissFirstRunLockTip,
                                     onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
@@ -715,6 +717,7 @@ fun CommunicatorScreen(
                                         compact = true,
                                         phoneAccessibleTarget = true,
                                         showFirstRunLockPointer = uiState.shouldShowFirstRunLockPointer,
+                                        showDriveUpdateDot = uiState.driveSync.hasDriveUpdatesAvailable,
                                         dismissLockHintNonce = lastBoardDownNonce,
                                         onDismissFirstRunLockPointer = onDismissFirstRunLockTip,
                                         onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
@@ -767,6 +770,7 @@ fun CommunicatorScreen(
                                         compact = true,
                                         phoneAccessibleTarget = true,
                                         showFirstRunLockPointer = uiState.shouldShowFirstRunLockPointer,
+                                        showDriveUpdateDot = uiState.driveSync.hasDriveUpdatesAvailable,
                                         dismissLockHintNonce = lastBoardDownNonce,
                                         onDismissFirstRunLockPointer = onDismissFirstRunLockTip,
                                         onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
@@ -851,6 +855,7 @@ fun CommunicatorScreen(
                                         holdDurationMs = holdDurationMs,
                                         compact = false,
                                         showFirstRunLockPointer = uiState.shouldShowFirstRunLockPointer,
+                                        showDriveUpdateDot = uiState.driveSync.hasDriveUpdatesAvailable,
                                         dismissLockHintNonce = lastBoardDownNonce,
                                         onDismissFirstRunLockPointer = onDismissFirstRunLockTip,
                                         onHoldUnlocked = onUnlockCaregiverAndOpenSettings,
@@ -1877,6 +1882,7 @@ private fun LearningModeTopBar(
     lockState: CaregiverLockState,
     holdDurationMs: Int,
     showFirstRunLockPointer: Boolean = false,
+    showDriveUpdateDot: Boolean = false,
     dismissLockHintNonce: Long = 0L,
     onDismissFirstRunLockPointer: () -> Unit = {},
     onBackToBoard: () -> Unit,
@@ -1938,6 +1944,7 @@ private fun LearningModeTopBar(
             holdDurationMs = holdDurationMs,
             compact = true,
             showFirstRunLockPointer = showFirstRunLockPointer,
+            showDriveUpdateDot = showDriveUpdateDot,
             dismissLockHintNonce = dismissLockHintNonce,
             onDismissFirstRunLockPointer = onDismissFirstRunLockPointer,
             onHoldUnlocked = onHoldUnlocked,
@@ -1961,6 +1968,7 @@ private fun CaregiverTopBarAccessControl(
     compact: Boolean,
     phoneAccessibleTarget: Boolean = false,
     showFirstRunLockPointer: Boolean = false,
+    showDriveUpdateDot: Boolean = false,
     dismissLockHintNonce: Long = 0L,
     onDismissFirstRunLockPointer: () -> Unit = {},
     onHoldUnlocked: () -> Unit,
@@ -1977,6 +1985,7 @@ private fun CaregiverTopBarAccessControl(
                 dismissHintNonce = dismissLockHintNonce,
                 onUnlocked = onHoldUnlocked,
                 onDismissFirstRunPointer = onDismissFirstRunLockPointer,
+                showDriveUpdateDot = showDriveUpdateDot,
                 modifier = if (phoneAccessibleTarget) {
                     Modifier.size(48.dp)
                 } else if (compact) {
@@ -2072,16 +2081,29 @@ private fun CaregiverTopBarAccessControl(
                         modifier = Modifier.size(if (compact && !phoneAccessibleTarget) 19.dp else 22.dp)
                     )
                 }
-                FilledTonalIconButton(
-                    onClick = onOpenSettingsDirect,
-                    shape = CircleShape,
-                    modifier = Modifier.size(accessibleButtonSize)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
-                        contentDescription = stringResource(R.string.settings_title),
-                        modifier = Modifier.size(if (compact && !phoneAccessibleTarget) 19.dp else 22.dp)
-                    )
+                Box {
+                    FilledTonalIconButton(
+                        onClick = onOpenSettingsDirect,
+                        shape = CircleShape,
+                        modifier = Modifier.size(accessibleButtonSize)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = stringResource(R.string.settings_title),
+                            modifier = Modifier.size(if (compact && !phoneAccessibleTarget) 19.dp else 22.dp)
+                        )
+                    }
+                    if (showDriveUpdateDot) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary,
+                            border = androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(2.dp)
+                                .size(8.dp)
+                        ) {}
+                    }
                 }
             }
         }

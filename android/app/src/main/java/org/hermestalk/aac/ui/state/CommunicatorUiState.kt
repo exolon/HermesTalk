@@ -223,6 +223,7 @@ data class CaregiverRuntimeSettings(
     val caregiverAutoRelockMinutes: Int = 0,
     val showStripShareButton: Boolean = false,
     val deviceAlertsEnabled: Boolean = true,
+    val driveAutoCheckWifiOnly: Boolean = true,
     val keyguardFixedGeometry: Boolean = false,
     val speechRate: Float = TtsSpeaker.DEFAULT_SPEECH_RATE,
     val speechPitch: Float = TtsSpeaker.DEFAULT_SPEECH_PITCH,

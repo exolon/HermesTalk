@@ -26,11 +26,20 @@ data class BoardDriveSyncLink(
     @SerialName("file_id") val fileId: String,
     @SerialName("file_name") val fileName: String,
     @SerialName("head_revision_id") val headRevisionId: String? = null,
+    @SerialName("synced_revision_id") val syncedRevisionId: String? = null,
     @SerialName("modified_time") val modifiedTime: String? = null,
     @SerialName("md5_checksum") val md5Checksum: String? = null,
     @SerialName("last_synced_at_ms") val lastSyncedAtMs: Long = 0L,
     @SerialName("has_local_changes") val hasLocalChanges: Boolean = false
-)
+) {
+    val effectiveSyncedRevisionId: String?
+        get() = syncedRevisionId ?: headRevisionId
+
+    val isRestoredOlderRevision: Boolean
+        get() = !syncedRevisionId.isNullOrBlank() &&
+            !headRevisionId.isNullOrBlank() &&
+            syncedRevisionId != headRevisionId
+}
 
 /**
  * Persisted metadata for a single user-owned editable board inside "My Boards".

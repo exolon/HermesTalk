@@ -496,6 +496,7 @@ internal fun SettingsSearchResultsList(
                         myBoards = myBoards,
                         activeBoardId = activeUserBoardId,
                         isOtherBackupBusy = isBackupBusy || isPdfExportBusy,
+                        driveAutoCheckWifiOnly = settings.driveAutoCheckWifiOnly,
                         callbacks = driveCallbacks,
                         tabBadgeRes = badgeRes,
                         onJumpToTab = jump

@@ -1,6 +1,7 @@
 package org.hermestalk.aac.drive
 
 import kotlinx.coroutines.test.runTest
+import org.hermestalk.aac.data.model.ObfJson
 import org.hermestalk.aac.data.repository.BoardDriveSyncLink
 import org.hermestalk.aac.data.repository.BoardsetEditorEngine
 import org.hermestalk.aac.data.repository.BoardsetRepository
@@ -180,6 +181,8 @@ class DriveSyncCoordinatorTest {
         assertEquals("file-created-2", (copyPush as DrivePushOutcome.Uploaded).metadata.id)
         val linked = repo.loadMyBoardsSnapshot().first.first { it.id == boardId }.driveSync
         assertEquals("file-created-2", linked?.fileId)
+        assertEquals("rev-2", linked?.headRevisionId)
+        assertEquals("rev-2", linked?.syncedRevisionId)
         assertFalse(linked!!.hasLocalChanges)
     }
 
@@ -239,6 +242,7 @@ class DriveSyncCoordinatorTest {
 
         val updatedRecord = repo.loadMyBoardsSnapshot().first.first { it.id == boardId }
         assertEquals("rev-2", updatedRecord.driveSync?.headRevisionId)
+        assertEquals("rev-2", updatedRecord.driveSync?.syncedRevisionId)
         assertFalse(updatedRecord.driveSync!!.hasLocalChanges)
 
         val preSyncSnapshot = repo.listRollbackSnapshots().firstOrNull { it.reason == RollbackReason.PRE_SYNC }
@@ -290,6 +294,8 @@ class DriveSyncCoordinatorTest {
         assertTrue(imported is DrivePickOutcome.ImportedNew)
         val record = (imported as DrivePickOutcome.ImportedNew).record
         assertEquals("file-brand-new", record.driveSync?.fileId)
+        assertEquals("r1", record.driveSync?.headRevisionId)
+        assertEquals("r1", record.driveSync?.syncedRevisionId)
         assertFalse(record.driveSync!!.hasLocalChanges)
     }
 
@@ -303,5 +309,220 @@ class DriveSyncCoordinatorTest {
             CaregiverTierPolicy.isVisibleInTier(SettingCardId.DRIVE_SYNC, CaregiverExperienceTier.SOME_EXPERIENCE)
         )
         assertTrue(SettingsSearchCatalog.entries.any { it.id == SettingCardId.DRIVE_SYNC })
+    }
+
+    @Test
+    fun t06_restoreDriveRevision_currentHeadUsesDownloadFileBytesWithoutKeepForever() = runTest {
+        val helperRepo = createRepo("obz_rev_head")
+        helperRepo.loadActiveBoardset()
+        val headObzBytes = buildValidObzBytes(helperRepo, "Τρέχουσα Έκδοση")
+
+        val repo = createRepo("restore_head")
+        val initial = repo.loadActiveBoardset()
+        val boardId = initial.boardsetId
+        repo.saveBoardset(
+            BoardsetEditorEngine.addTileAtSlot(
+                boardset = initial,
+                boardId = initial.rootBoardId,
+                row = 0,
+                col = 0,
+                displayLabel = "Τοπικό πριν επαναφορά",
+                spokenTextOverride = null,
+                styleId = null,
+                isFolder = false
+            ).boardset
+        )
+        repo.updateBoardDriveSync(
+            boardId,
+            BoardDriveSyncLink(
+                fileId = "file-rev-1",
+                fileName = "Home.obz",
+                headRevisionId = "rev-2",
+                hasLocalChanges = true
+            )
+        )
+
+        var pinKeepForeverCalled = false
+        var fileMediaDownloaded = false
+        var revisionMediaDownloaded = false
+        val transport = object : DriveHttpTransport {
+            override suspend fun execute(request: DriveHttpRequest): DriveHttpResponse = when {
+                request.headers["X-HTTP-Method-Override"] == "PATCH" && request.url.contains("/revisions/") -> {
+                    pinKeepForeverCalled = true
+                    DriveHttpResponse(200, """{"id":"rev-2","keepForever":true}""".toByteArray())
+                }
+                request.url.contains("/revisions/") && request.url.contains("alt=media") -> {
+                    revisionMediaDownloaded = true
+                    DriveHttpResponse(200, headObzBytes)
+                }
+                request.url.contains("/files/file-rev-1?alt=media") -> {
+                    fileMediaDownloaded = true
+                    DriveHttpResponse(200, headObzBytes)
+                }
+                else -> DriveHttpResponse(
+                    200,
+                    """{"id":"file-rev-1","name":"Home.obz","headRevisionId":"rev-2","modifiedTime":"2026-12-27T14:00:00Z","size":"${headObzBytes.size}","trashed":false}"""
+                        .toByteArray(Charsets.UTF_8)
+                )
+            }
+        }
+        val coordinator = DriveSyncCoordinator(DriveRestClient(transport), repo, clock = { 1_700_000_010_000L })
+
+        val result = coordinator.restoreDriveRevision("tok", boardId, "rev-2") { _, _ -> null }
+        assertTrue(fileMediaDownloaded)
+        assertFalse(pinKeepForeverCalled)
+        assertFalse(revisionMediaDownloaded)
+        assertFalse(result.restoredOlderRevision)
+        assertEquals("rev-2", result.liveMetadata.headRevisionId)
+
+        val updatedRecord = repo.loadMyBoardsSnapshot().first.first { it.id == boardId }
+        assertEquals("rev-2", updatedRecord.driveSync?.headRevisionId)
+        assertEquals("rev-2", updatedRecord.driveSync?.syncedRevisionId)
+        assertFalse(updatedRecord.driveSync!!.isRestoredOlderRevision)
+        assertFalse(updatedRecord.driveSync!!.hasLocalChanges)
+
+        val preSyncSnapshot = repo.listRollbackSnapshots().firstOrNull { it.reason == RollbackReason.PRE_SYNC }
+        assertNotNull(preSyncSnapshot)
+    }
+
+    @Test
+    fun t07_restoreDriveRevision_olderRevisionPinsKeepForeverCapturesPreSyncAndMarksLocalChanges() = runTest {
+        val helperRepo = createRepo("obz_rev_old")
+        helperRepo.loadActiveBoardset()
+        val olderObzBytes = buildValidObzBytes(helperRepo, "Παλιά Έκδοση")
+
+        val repo = createRepo("restore_old")
+        val initial = repo.loadActiveBoardset()
+        val boardId = initial.boardsetId
+        repo.saveBoardset(
+            BoardsetEditorEngine.addTileAtSlot(
+                boardset = initial,
+                boardId = initial.rootBoardId,
+                row = 0,
+                col = 0,
+                displayLabel = "Νεότερο τοπικό",
+                spokenTextOverride = null,
+                styleId = null,
+                isFolder = false
+            ).boardset
+        )
+        repo.updateBoardDriveSync(
+            boardId,
+            BoardDriveSyncLink(
+                fileId = "file-rev-2",
+                fileName = "Home.obz",
+                headRevisionId = "rev-3",
+                hasLocalChanges = false
+            )
+        )
+
+        val callOrder = mutableListOf<String>()
+        val transport = object : DriveHttpTransport {
+            override suspend fun execute(request: DriveHttpRequest): DriveHttpResponse = when {
+                request.headers["X-HTTP-Method-Override"] == "PATCH" && request.url.contains("/revisions/rev-1") -> {
+                    callOrder += "pin"
+                    DriveHttpResponse(200, """{"id":"rev-1","keepForever":true}""".toByteArray())
+                }
+                request.url.contains("/revisions/rev-1?alt=media") -> {
+                    callOrder += "download_rev"
+                    DriveHttpResponse(200, olderObzBytes)
+                }
+                request.url.contains("/files/file-rev-2?") -> {
+                    callOrder += "meta"
+                    DriveHttpResponse(
+                        200,
+                        """{"id":"file-rev-2","name":"Home.obz","headRevisionId":"rev-3","modifiedTime":"2026-12-27T15:00:00Z","trashed":false}"""
+                            .toByteArray(Charsets.UTF_8)
+                    )
+                }
+                else -> DriveHttpResponse(404, ByteArray(0))
+            }
+        }
+        val coordinator = DriveSyncCoordinator(DriveRestClient(transport), repo, clock = { 1_700_000_020_000L })
+
+        val result = coordinator.restoreDriveRevision("tok", boardId, "rev-1") { _, _ -> null }
+        assertEquals(listOf("meta", "pin", "download_rev"), callOrder)
+        assertTrue(result.restoredOlderRevision)
+        assertEquals("rev-3", result.liveMetadata.headRevisionId)
+
+        val newRoot = result.boardset.boardsById[result.boardset.rootBoardId]!!
+        assertTrue(newRoot.buttons.any { it.label == "Παλιά Έκδοση" })
+
+        val updatedRecord = repo.loadMyBoardsSnapshot().first.first { it.id == boardId }
+        assertEquals("rev-3", updatedRecord.driveSync?.headRevisionId)
+        assertEquals("rev-1", updatedRecord.driveSync?.syncedRevisionId)
+        assertEquals("rev-1", updatedRecord.driveSync?.effectiveSyncedRevisionId)
+        assertTrue(updatedRecord.driveSync!!.isRestoredOlderRevision)
+        assertTrue(updatedRecord.driveSync!!.hasLocalChanges)
+
+        val preSyncSnapshot = repo.listRollbackSnapshots().firstOrNull { it.reason == RollbackReason.PRE_SYNC }
+        assertNotNull(preSyncSnapshot)
+        val (_, snapshotPreview) = repo.rollbackStore.inspectSnapshot(preSyncSnapshot!!.id)!!
+        val snapshotRoot = snapshotPreview.payload.boardsById[snapshotPreview.payload.rootBoardId]!!
+        assertTrue(snapshotRoot.buttons.any { it.label == "Νεότερο τοπικό" })
+    }
+
+    @Test
+    fun t08_restoreDriveRevision_nonOwner403OnPinStillAttemptsDownloadAndSurfacesOwnerError() = runTest {
+        val repo = createRepo("restore_non_owner")
+        val initial = repo.loadActiveBoardset()
+        val boardId = initial.boardsetId
+        repo.updateBoardDriveSync(
+            boardId,
+            BoardDriveSyncLink(
+                fileId = "file-shared-1",
+                fileName = "Shared.obz",
+                headRevisionId = "rev-5",
+                hasLocalChanges = false
+            )
+        )
+
+        var downloadAttempted = false
+        val transport = object : DriveHttpTransport {
+            override suspend fun execute(request: DriveHttpRequest): DriveHttpResponse = when {
+                request.headers["X-HTTP-Method-Override"] == "PATCH" && request.url.contains("/revisions/rev-2") -> {
+                    DriveHttpResponse(403, """{"error":"forbidden"}""".toByteArray())
+                }
+                request.url.contains("/revisions/rev-2?alt=media") -> {
+                    downloadAttempted = true
+                    DriveHttpResponse(403, """{"error":"forbidden"}""".toByteArray())
+                }
+                else -> DriveHttpResponse(
+                    200,
+                    """{"id":"file-shared-1","name":"Shared.obz","headRevisionId":"rev-5","trashed":false}"""
+                        .toByteArray(Charsets.UTF_8)
+                )
+            }
+        }
+        val coordinator = DriveSyncCoordinator(DriveRestClient(transport), repo)
+
+        var caught: Throwable? = null
+        try {
+            coordinator.restoreDriveRevision("tok", boardId, "rev-2") { _, _ -> null }
+        } catch (err: Throwable) {
+            caught = err
+        }
+        assertTrue(downloadAttempted)
+        assertTrue(caught is DriveSyncError.OwnerRequiredForOldRevision)
+    }
+
+    @Test
+    fun t09_boardDriveSyncLinkBackwardCompatDecodesWhenSyncedRevisionIdOmitted() {
+        val legacyJson = """
+            {
+              "file_id": "file-legacy-1",
+              "file_name": "Legacy.obz",
+              "head_revision_id": "rev-7",
+              "modified_time": "2026-12-27T12:00:00Z",
+              "last_synced_at_ms": 1700000000000,
+              "has_local_changes": false
+            }
+        """.trimIndent()
+        val decoded = ObfJson.codec.decodeFromString<BoardDriveSyncLink>(legacyJson)
+        assertEquals("file-legacy-1", decoded.fileId)
+        assertEquals("rev-7", decoded.headRevisionId)
+        assertNull(decoded.syncedRevisionId)
+        assertEquals("rev-7", decoded.effectiveSyncedRevisionId)
+        assertFalse(decoded.isRestoredOlderRevision)
     }
 }

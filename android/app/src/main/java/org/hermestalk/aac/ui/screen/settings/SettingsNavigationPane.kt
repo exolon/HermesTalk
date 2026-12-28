@@ -47,6 +47,8 @@ import org.hermestalk.aac.R
 import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.CaregiverSettingsTab
 import org.hermestalk.aac.ui.state.CaregiverTierPolicy
+import org.hermestalk.aac.ui.theme.DriveUpdateAccentDark
+import org.hermestalk.aac.ui.theme.DriveUpdateAccentLight
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 import org.hermestalk.aac.ui.theme.LocalSoftLightTheme
@@ -218,6 +220,7 @@ internal fun TwoPaneCategoryList(
     isSearchActive: Boolean,
     showIconBadges: Boolean,
     subtitles: SettingsCategorySubtitles,
+    hasDriveUpdatesAvailable: Boolean = false,
     onSelectTab: (CaregiverSettingsTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -298,6 +301,13 @@ internal fun TwoPaneCategoryList(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                    if (hasDriveUpdatesAvailable && item.tab == CaregiverSettingsTab.BACKUP_PRINT) {
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isDark) DriveUpdateAccentDark else DriveUpdateAccentLight,
+                            modifier = Modifier.size(8.dp)
+                        ) {}
+                    }
                 }
             }
         }
@@ -312,6 +322,7 @@ internal fun CompactCategoryDrillDownList(
     activeTier: CaregiverExperienceTier,
     showIconBadges: Boolean,
     subtitles: SettingsCategorySubtitles,
+    hasDriveUpdatesAvailable: Boolean = false,
     onSelectTab: (CaregiverSettingsTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -360,6 +371,13 @@ internal fun CompactCategoryDrillDownList(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                    }
+                    if (hasDriveUpdatesAvailable && item.tab == CaregiverSettingsTab.BACKUP_PRINT) {
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isDark) DriveUpdateAccentDark else DriveUpdateAccentLight,
+                            modifier = Modifier.size(8.dp)
+                        ) {}
                     }
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(

@@ -28,6 +28,7 @@ sealed class DriveAuthOutcome {
 interface DriveAuthProvider {
     val hasCachedSession: Boolean
     suspend fun requestAccessToken(forceRefresh: Boolean = false): DriveAuthOutcome
+    suspend fun getSilentAccessTokenOrNull(): String?
     suspend fun requestPickerAuthorization(): DriveAuthOutcome
     fun parseAuthorizationIntent(data: Intent?): DriveAuthOutcome.Authorized
     suspend fun clearCachedToken()
@@ -38,6 +39,7 @@ interface DriveAuthProvider {
             override val hasCachedSession: Boolean = false
             override suspend fun requestAccessToken(forceRefresh: Boolean): DriveAuthOutcome =
                 throw DriveSyncError.NotAuthorized("Google Drive is not configured.")
+            override suspend fun getSilentAccessTokenOrNull(): String? = null
             override suspend fun requestPickerAuthorization(): DriveAuthOutcome =
                 throw DriveSyncError.NotAuthorized("Google Drive is not configured.")
             override fun parseAuthorizationIntent(data: Intent?): DriveAuthOutcome.Authorized =
@@ -88,6 +90,30 @@ class AndroidDriveAuthManager(
             throw DriveSyncError.NotAuthorized("Google Drive authorization failed: ${exc.message}", exc)
         }
         return handleAuthorizationResult(result)
+    }
+
+    /**
+     * Strictly non-interactive token lookup for background Drive metadata checks.
+     * Returns `null` immediately whenever user consent/resolution is needed or auth fails,
+     * guaranteeing zero UI prompts or interruptions over the AAC grid.
+     */
+    override suspend fun getSilentAccessTokenOrNull(): String? {
+        cachedToken?.takeIf { it.isNotBlank() }?.let { return it }
+
+        val request = AuthorizationRequest.builder()
+            .setRequestedScopes(listOf(Scope(DriveConstants.DRIVE_FILE_SCOPE)))
+            .build()
+
+        val result = runCatching { authClient.authorize(request).awaitResult() }.getOrNull()
+            ?: return null
+        if (result.hasResolution()) return null
+
+        val token = result.accessToken?.trim().orEmpty()
+        if (token.isEmpty()) return null
+        cachedToken = token
+        @Suppress("DEPRECATION") // Best-effort Account hint for revokeAccess on Disconnect.
+        result.toGoogleSignInAccount()?.account?.let { cachedAccount = it }
+        return token
     }
 
     override suspend fun requestPickerAuthorization(): DriveAuthOutcome {

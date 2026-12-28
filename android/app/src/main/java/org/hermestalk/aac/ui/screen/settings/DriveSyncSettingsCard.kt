@@ -19,7 +19,9 @@ import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -44,8 +46,16 @@ import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.drive.DriveFeedbackKind
 import org.hermestalk.aac.drive.DrivePendingConflict
 import org.hermestalk.aac.drive.DrivePendingLinkMatch
+import org.hermestalk.aac.drive.DriveRemoteUpdateInfo
 import org.hermestalk.aac.drive.DriveSyncCallbacks
 import org.hermestalk.aac.drive.DriveSyncUiState
+import org.hermestalk.aac.ui.theme.DriveUpdateAccentDark
+import org.hermestalk.aac.ui.theme.DriveUpdateAccentLight
+import org.hermestalk.aac.ui.theme.DriveUpdatePillBgDark
+import org.hermestalk.aac.ui.theme.DriveUpdatePillBgLight
+import org.hermestalk.aac.ui.theme.DriveUpdatePillFgDark
+import org.hermestalk.aac.ui.theme.DriveUpdatePillFgLight
+import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -57,6 +67,7 @@ internal fun DriveSyncSettingsCard(
     myBoards: List<UserBoardRecord>,
     activeBoardId: String,
     isOtherBackupBusy: Boolean,
+    driveAutoCheckWifiOnly: Boolean = true,
     callbacks: DriveSyncCallbacks = DriveSyncCallbacks(),
     @StringRes tabBadgeRes: Int? = null,
     onJumpToTab: (() -> Unit)? = null
@@ -82,7 +93,7 @@ internal fun DriveSyncSettingsCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        if (busy) {
+        if (busy || driveSync.isCheckingUpdates) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
         driveSync.feedback?.let { notice ->
@@ -134,9 +145,36 @@ internal fun DriveSyncSettingsCard(
                     )
                 }
             }
+            if (linkedBoards.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = callbacks.onCheckForUpdates,
+                    enabled = !busy && !driveSync.isCheckingUpdates
+                ) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(
+                            if (driveSync.isCheckingUpdates) {
+                                R.string.drive_checking_updates
+                            } else {
+                                R.string.drive_check_updates_button
+                            }
+                        ),
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
 
         if (linkedBoards.isNotEmpty()) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.drive_auto_check_wifi_only_title),
+                subtitle = stringResource(R.string.drive_auto_check_wifi_only_desc),
+                checked = driveAutoCheckWifiOnly,
+                onCheckedChange = callbacks.onDriveAutoCheckWifiOnlyChange
+            )
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -144,9 +182,11 @@ internal fun DriveSyncSettingsCard(
                 linkedBoards.forEach { board ->
                     LinkedDriveBoardCard(
                         board = board,
+                        remoteInfo = driveSync.remoteUpdatesByBoardId[board.id],
                         busy = busy,
                         onPull = { callbacks.onPullBoard(board.id) },
                         onPush = { callbacks.onPushBoard(board.id) },
+                        onOpenVersions = { callbacks.onOpenBoardVersions(board.id) },
                         onUnlink = { callbacks.onUnlinkBoard(board.id) }
                     )
                 }
@@ -197,19 +237,32 @@ internal fun DriveSyncSettingsCard(
 @Composable
 private fun LinkedDriveBoardCard(
     board: UserBoardRecord,
+    remoteInfo: DriveRemoteUpdateInfo?,
     busy: Boolean,
     onPull: () -> Unit,
     onPush: () -> Unit,
+    onOpenVersions: () -> Unit,
     onUnlink: () -> Unit
 ) {
     val link = board.driveSync ?: return
+    val amberAccent = driveUpdateAccentColor()
     val formattedTime = remember(link.lastSyncedAtMs) {
         if (link.lastSyncedAtMs > 0L) formatDriveSyncTime(link.lastSyncedAtMs) else null
+    }
+    val formattedRemoteTime = remember(remoteInfo?.remoteModifiedTime) {
+        remoteInfo?.remoteModifiedTime?.takeIf { it.isNotBlank() }?.let(::formatDriveIsoTimestamp)
     }
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = settingsCardContainerColor(),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(
+            width = if (remoteInfo?.hasNewerRemoteVersion == true) 1.5.dp else 1.dp,
+            color = if (remoteInfo?.hasNewerRemoteVersion == true) {
+                amberAccent
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            }
+        ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -235,12 +288,35 @@ private fun LinkedDriveBoardCard(
                 if (link.hasLocalChanges) {
                     BoardStatusBadge(text = stringResource(R.string.drive_badge_local_changes), isPrimary = true)
                 }
+                if (remoteInfo?.hasNewerRemoteVersion == true) {
+                    DriveUpdateAmberBadge(text = stringResource(R.string.drive_badge_update_available))
+                }
+                if (remoteInfo?.isTrashed == true) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = MaterialTheme.colorScheme.errorContainer
+                    ) {
+                        Text(
+                            text = stringResource(R.string.drive_badge_in_trash),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
             }
             if (formattedTime != null) {
                 Text(
                     text = stringResource(R.string.drive_last_synced, formattedTime),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (remoteInfo?.hasNewerRemoteVersion == true && formattedRemoteTime != null) {
+                Text(
+                    text = stringResource(R.string.drive_remote_modified, formattedRemoteTime),
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = amberAccent
                 )
             }
             FlowRow(
@@ -263,6 +339,16 @@ private fun LinkedDriveBoardCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.drive_push_button),
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                OutlinedButton(onClick = onOpenVersions, enabled = !busy) {
+                    Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.drive_versions_button),
                         maxLines = 2,
                         softWrap = true,
                         overflow = TextOverflow.Ellipsis
@@ -403,16 +489,20 @@ private fun DriveConflictDialog(
 }
 
 @StringRes
-private fun driveFeedbackLabelRes(kind: DriveFeedbackKind): Int = when (kind) {
+internal fun driveFeedbackLabelRes(kind: DriveFeedbackKind): Int = when (kind) {
     DriveFeedbackKind.PUSH_SUCCESS -> R.string.drive_feedback_push_ok
     DriveFeedbackKind.PULL_SUCCESS -> R.string.drive_feedback_pull_ok
     DriveFeedbackKind.IMPORT_SUCCESS -> R.string.drive_feedback_import_ok
     DriveFeedbackKind.UP_TO_DATE -> R.string.drive_feedback_up_to_date
+    DriveFeedbackKind.RESTORE_REVISION_SUCCESS -> R.string.drive_feedback_restore_revision_ok
+    DriveFeedbackKind.UPDATES_CHECK_UP_TO_DATE -> R.string.drive_feedback_updates_up_to_date
+    DriveFeedbackKind.UPDATES_CHECK_FOUND -> R.string.drive_feedback_updates_found
     DriveFeedbackKind.UNLINKED -> R.string.drive_feedback_unlinked
     DriveFeedbackKind.DISCONNECTED -> R.string.drive_feedback_disconnected
     DriveFeedbackKind.SKIPPED_NON_OBZ -> R.string.drive_feedback_skipped_non_obz
     DriveFeedbackKind.ERROR_AUTH -> R.string.drive_feedback_error_auth
     DriveFeedbackKind.ERROR_FORBIDDEN -> R.string.drive_feedback_error_forbidden
+    DriveFeedbackKind.ERROR_OWNER_REQUIRED_FOR_OLD_REVISION -> R.string.drive_feedback_error_owner_required
     DriveFeedbackKind.ERROR_NOT_FOUND -> R.string.drive_feedback_error_not_found
     DriveFeedbackKind.ERROR_NETWORK -> R.string.drive_feedback_error_network
     DriveFeedbackKind.ERROR_TOO_LARGE -> R.string.drive_feedback_error_too_large
@@ -422,3 +512,27 @@ private fun driveFeedbackLabelRes(kind: DriveFeedbackKind): Int = when (kind) {
 private fun formatDriveSyncTime(epochMs: Long): String =
     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault())
         .format(Date(epochMs))
+
+@Composable
+internal fun driveUpdateAccentColor() =
+    if (LocalIsDarkTheme.current) DriveUpdateAccentDark else DriveUpdateAccentLight
+
+@Composable
+internal fun DriveUpdateAmberBadge(text: String) {
+    val isDark = LocalIsDarkTheme.current
+    val bg = if (isDark) DriveUpdatePillBgDark else DriveUpdatePillBgLight
+    val fg = if (isDark) DriveUpdatePillFgDark else DriveUpdatePillFgLight
+    val border = if (isDark) DriveUpdateAccentDark.copy(alpha = 0.7f) else DriveUpdateAccentLight.copy(alpha = 0.55f)
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = bg,
+        border = BorderStroke(1.dp, border)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = fg,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        )
+    }
+}

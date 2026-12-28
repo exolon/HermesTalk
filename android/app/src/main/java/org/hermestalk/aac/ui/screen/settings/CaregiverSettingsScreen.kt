@@ -947,6 +947,7 @@ fun CaregiverSettingsScreen(
                                                 onDuplicateBoard = onDuplicateUserBoard,
                                                 onExportBoard = onExportUserBoard,
                                                 onDeleteBoard = onDeleteUserBoard,
+                                                onOpenDriveVersions = driveCallbacks.onOpenBoardVersions,
                                                 onAddFromTemplate = onAddBoardFromTemplate,
                                                 onSaveCurrentAsRoutine = onSaveCurrentBoardAsRoutine,
                                                 onSwitchSavedRoutine = onSwitchSavedRoutine,
@@ -1174,6 +1175,7 @@ fun CaregiverSettingsScreen(
                                         isSearchActive = isSearchActive,
                                         showIconBadges = showCategoryIconBadges,
                                         subtitles = categorySubtitles,
+                                        hasDriveUpdatesAvailable = driveSync.hasDriveUpdatesAvailable,
                                         onSelectTab = { tab ->
                                             searchQuery = ""
                                             appGuideSubView = AppGuideSubView.NONE
@@ -1260,6 +1262,7 @@ fun CaregiverSettingsScreen(
                                     activeTier = activeTier,
                                     showIconBadges = showCategoryIconBadges,
                                     subtitles = categorySubtitles,
+                                    hasDriveUpdatesAvailable = driveSync.hasDriveUpdatesAvailable,
                                     onSelectTab = { tab ->
                                         appGuideSubView = AppGuideSubView.NONE
                                         onCloseBoardsManager()
@@ -1285,6 +1288,15 @@ fun CaregiverSettingsScreen(
     }
 
     overlayContent()
+
+    driveSync.versionHistory?.let { historyState ->
+        DriveVersionsDialog(
+            state = historyState,
+            onRetry = driveCallbacks.onRetryLoadVersions,
+            onRestoreRevision = driveCallbacks.onRestoreDriveRevision,
+            onDismiss = driveCallbacks.onDismissVersions
+        )
+    }
 
     val gatedUrl = pendingExternalUrl
     if (gatedUrl != null) {
