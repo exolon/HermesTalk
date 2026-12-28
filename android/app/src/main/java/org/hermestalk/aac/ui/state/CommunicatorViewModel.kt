@@ -45,6 +45,7 @@ import org.hermestalk.aac.data.repository.SpokenToken
 import org.hermestalk.aac.data.repository.TileAudioBoardBinder
 import org.hermestalk.aac.drive.DriveAuthProvider
 import org.hermestalk.aac.drive.DriveSyncCoordinator
+import org.hermestalk.aac.drive.DriveUpdateChecker
 import org.hermestalk.aac.keyboard.GreekAutocompleteEngine
 import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
@@ -111,7 +112,8 @@ class CommunicatorViewModel(
     private val batteryPercentProvider: () -> Int = { 100 },
     private val greekLexicon: GreekLexiconLookup = GreekLexiconLookup.Empty,
     private val driveAuthProvider: DriveAuthProvider = DriveAuthProvider.NoOp,
-    private val driveSyncCoordinator: DriveSyncCoordinator? = null
+    private val driveSyncCoordinator: DriveSyncCoordinator? = null,
+    private val driveUpdateChecker: DriveUpdateChecker? = null
 ) : ViewModel() {
 
     private var pendingAutoReturnJob: Job? = null
@@ -213,6 +215,7 @@ class CommunicatorViewModel(
         resolutionEvents = _driveResolutionEvents,
         authProvider = driveAuthProvider,
         coordinator = driveSyncCoordinator,
+        updateChecker = driveUpdateChecker,
         boardsetOps = boardsetOps,
         loadPackBlob = { p, s -> symbolLibrary?.loadRawBlob(p, s) },
         searchSinglePack = symbolLibrary?.let { library ->
@@ -412,6 +415,7 @@ class CommunicatorViewModel(
                         caregiverAutoRelockMinutes = autoRelockMins,
                         showStripShareButton = loaded.profile.showStripShareButton,
                         deviceAlertsEnabled = loaded.profile.deviceAlertsEnabled,
+                        driveAutoCheckWifiOnly = loaded.profile.driveAutoCheckWifiOnly,
                         keyguardFixedGeometry = loaded.profile.keyguardFixedGeometry,
                         speechRate = rate,
                         speechPitch = pitch,
@@ -1248,8 +1252,16 @@ class CommunicatorViewModel(
     fun onDriveAuthorizationIntentResult(resultOk: Boolean, data: Intent?) =
         driveSyncHandler.onAuthorizationIntentResult(resultOk, data)
     fun saveActiveBoardToDrive() = driveSyncHandler.saveActiveBoardToDrive()
+    fun checkForRemoteDriveUpdates(manual: Boolean = false) =
+        driveSyncHandler.checkForRemoteDriveUpdates(manual)
+    fun setDriveAutoCheckWifiOnly(enabled: Boolean) = settingsHandler.setDriveAutoCheckWifiOnly(enabled)
     fun pushBoardToDrive(boardId: String) = driveSyncHandler.pushBoardToDrive(boardId)
     fun pullBoardFromDrive(boardId: String) = driveSyncHandler.pullBoardFromDrive(boardId)
+    fun openDriveBoardVersions(boardId: String) = driveSyncHandler.openBoardVersions(boardId)
+    fun retryLoadDriveVersions() = driveSyncHandler.retryLoadVersions()
+    fun restoreDriveRevision(boardId: String, revisionId: String) =
+        driveSyncHandler.restoreDriveRevision(boardId, revisionId)
+    fun dismissDriveVersions() = driveSyncHandler.dismissVersions()
     fun unlinkBoardFromDrive(boardId: String) = driveSyncHandler.unlinkBoardFromDrive(boardId)
     fun disconnectGoogleDrive() = driveSyncHandler.disconnectDrive()
     fun confirmDriveLinkMatch() = driveSyncHandler.confirmPendingLinkMatch()
@@ -1663,6 +1675,7 @@ class CommunicatorViewModel(
         symbolLibrary?.refreshPacks()
         appUpdateChecker.checkForUpdates(manual = false)
         backupHandler.refreshRollbackSnapshots()
+        driveSyncHandler.checkForRemoteDriveUpdates(manual = false)
         _uiState.update {
             it.copy(
                 isCaregiverSheetOpen = true,
@@ -1673,12 +1686,17 @@ class CommunicatorViewModel(
             )
         }
     }
-    fun selectCaregiverTab(tab: CaregiverSettingsTab) = _uiState.update {
-        it.copy(
-            caregiverSettingsTab = tab,
-            isBoardsManagerOpen = if (tab != CaregiverSettingsTab.BOARDS_DISPLAY) false else it.isBoardsManagerOpen,
-            isSymbolLibrariesOpen = if (tab != CaregiverSettingsTab.BOARDS_DISPLAY) false else it.isSymbolLibrariesOpen
-        )
+    fun selectCaregiverTab(tab: CaregiverSettingsTab) {
+        if (tab == CaregiverSettingsTab.BACKUP_PRINT) {
+            driveSyncHandler.checkForRemoteDriveUpdates(manual = false)
+        }
+        _uiState.update {
+            it.copy(
+                caregiverSettingsTab = tab,
+                isBoardsManagerOpen = if (tab != CaregiverSettingsTab.BOARDS_DISPLAY) false else it.isBoardsManagerOpen,
+                isSymbolLibrariesOpen = if (tab != CaregiverSettingsTab.BOARDS_DISPLAY) false else it.isSymbolLibrariesOpen
+            )
+        }
     }
     fun closeCaregiverSheet() = _uiState.update {
         it.copy(
@@ -1888,7 +1906,8 @@ class CommunicatorViewModel(
             batteryPercentProvider: () -> Int = { 100 },
             greekLexicon: GreekLexiconLookup = GreekLexiconLookup.Empty,
             driveAuthProvider: DriveAuthProvider = DriveAuthProvider.NoOp,
-            driveSyncCoordinator: DriveSyncCoordinator? = null
+            driveSyncCoordinator: DriveSyncCoordinator? = null,
+            driveUpdateChecker: DriveUpdateChecker? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = CommunicatorViewModel(
@@ -1912,7 +1931,8 @@ class CommunicatorViewModel(
                 batteryPercentProvider = batteryPercentProvider,
                 greekLexicon = greekLexicon,
                 driveAuthProvider = driveAuthProvider,
-                driveSyncCoordinator = driveSyncCoordinator
+                driveSyncCoordinator = driveSyncCoordinator,
+                driveUpdateChecker = driveUpdateChecker
             ) as T
 
             @Suppress("UNCHECKED_CAST")
@@ -1937,7 +1957,8 @@ class CommunicatorViewModel(
                 batteryPercentProvider = batteryPercentProvider,
                 greekLexicon = greekLexicon,
                 driveAuthProvider = driveAuthProvider,
-                driveSyncCoordinator = driveSyncCoordinator
+                driveSyncCoordinator = driveSyncCoordinator,
+                driveUpdateChecker = driveUpdateChecker
             ) as T
         }
     }

@@ -3,70 +3,18 @@ package org.hermestalk.aac.drive
 import org.hermestalk.aac.board.MyBoardsNamingPolicy
 import org.hermestalk.aac.data.repository.BoardDriveSyncLink
 import org.hermestalk.aac.data.repository.BoardsetRepository
-import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.ObzArchiveManager
 import org.hermestalk.aac.data.repository.ObzImportException
 import org.hermestalk.aac.data.repository.UserBoardRecord
 import org.hermestalk.aac.symbols.SymbolBlobPayload
 import org.hermestalk.aac.symbols.SymbolSearchHit
-import org.hermestalk.aac.symbols.TileCustomizations
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.Locale
 
-sealed class DrivePickOutcome {
-    data class ImportedNew(
-        val boardset: LoadedBoardset,
-        val customizations: TileCustomizations,
-        val record: UserBoardRecord
-    ) : DrivePickOutcome()
-
-    data class UpdatedExisting(
-        val boardset: LoadedBoardset,
-        val customizations: TileCustomizations,
-        val boardId: String,
-        val metadata: DriveFileMetadata
-    ) : DrivePickOutcome()
-
-    data class AlreadyUpToDate(
-        val boardId: String,
-        val metadata: DriveFileMetadata
-    ) : DrivePickOutcome()
-
-    data class NeedsLinkConfirmation(val match: DrivePendingLinkMatch) : DrivePickOutcome()
-    data class NeedsConflictResolution(val conflict: DrivePendingConflict) : DrivePickOutcome()
-    data class SkippedNonObz(val fileName: String) : DrivePickOutcome()
-}
-
-sealed class DrivePushOutcome {
-    data class Uploaded(
-        val boardId: String,
-        val metadata: DriveFileMetadata,
-        val updatedBoards: List<UserBoardRecord>
-    ) : DrivePushOutcome()
-
-    data class NeedsConflictResolution(val conflict: DrivePendingConflict) : DrivePushOutcome()
-}
-
-sealed class DrivePullOutcome {
-    data class Pulled(
-        val boardset: LoadedBoardset,
-        val customizations: TileCustomizations,
-        val boardId: String,
-        val metadata: DriveFileMetadata
-    ) : DrivePullOutcome()
-
-    data class AlreadyUpToDate(
-        val boardId: String,
-        val metadata: DriveFileMetadata
-    ) : DrivePullOutcome()
-
-    data class NeedsConflictResolution(val conflict: DrivePendingConflict) : DrivePullOutcome()
-}
-
 /**
- * Pure-JVM coordinator for single-`.obz` Google Drive pick/link, push, and pull with
- * optimistic `headRevisionId` conflict detection and automatic `PRE_SYNC` rollback capture.
+ * Pure-JVM coordinator for single-`.obz` Google Drive pick/link, push, pull, and version-history
+ * restore with optimistic `headRevisionId` conflict detection and `PRE_SYNC` rollback capture.
  */
 class DriveSyncCoordinator(
     private val restClient: DriveRestClient,
@@ -267,17 +215,104 @@ class DriveSyncCoordinator(
         return DrivePullOutcome.Pulled(boardset, customizations, boardId, remoteMeta)
     }
 
+    suspend fun listBoardRevisions(
+        token: String,
+        boardId: String
+    ): DriveBoardRevisionsResult {
+        val (record, _, _) = repository.loadBoardsetForDriveSync(boardId)
+            ?: throw DriveSyncError.NotFound("Local board '$boardId' was not found.")
+        val link = record.driveSync
+            ?: throw DriveSyncError.NotFound("Board '${record.name}' is not linked to Google Drive.")
+
+        val liveMeta = restClient.getFileMetadata(token, link.fileId)
+        if (liveMeta.trashed) {
+            throw DriveSyncError.NotFound("The linked Google Drive file is in the trash.")
+        }
+        val revisions = restClient.listFileRevisions(token, link.fileId)
+        return DriveBoardRevisionsResult(
+            boardId = boardId,
+            fileId = link.fileId,
+            liveHeadRevisionId = liveMeta.headRevisionId,
+            revisions = revisions
+        )
+    }
+
+    suspend fun restoreDriveRevision(
+        token: String,
+        boardId: String,
+        revisionId: String,
+        loadPackBlob: suspend (packId: String, symbolId: String) -> SymbolBlobPayload?
+    ): DriveRevisionRestoreOutcome {
+        val (record, _, _) = repository.loadBoardsetForDriveSync(boardId)
+            ?: throw DriveSyncError.NotFound("Local board '$boardId' was not found.")
+        val link = record.driveSync
+            ?: throw DriveSyncError.NotFound("Board '${record.name}' is not linked to Google Drive.")
+
+        val liveMeta = restClient.getFileMetadata(token, link.fileId)
+        if (liveMeta.trashed) {
+            throw DriveSyncError.NotFound("The linked Google Drive file is in the trash.")
+        }
+
+        val isCurrentHead = !liveMeta.headRevisionId.isNullOrBlank() && revisionId == liveMeta.headRevisionId
+        val rawBytes = if (isCurrentHead) {
+            restClient.downloadFileBytes(token, liveMeta.id, liveMeta.sizeBytes)
+        } else {
+            try {
+                restClient.pinRevisionKeepForever(token, liveMeta.id, revisionId)
+            } catch (pinErr: DriveSyncError.Forbidden) {
+                // Non-owner editors may fail keepForever PATCH; still attempt revision download.
+            } catch (pinErr: DriveSyncError.BadRequest) {
+                // Some shared/non-pinnable revisions reject keepForever; still attempt download.
+            }
+            try {
+                restClient.downloadRevisionBytes(token, liveMeta.id, revisionId)
+            } catch (dlErr: DriveSyncError.Forbidden) {
+                throw DriveSyncError.OwnerRequiredForOldRevision(cause = dlErr)
+            } catch (dlErr: DriveSyncError.NotFound) {
+                throw DriveSyncError.OwnerRequiredForOldRevision(cause = dlErr)
+            }
+        }
+
+        val preview = inspectObzBytes(rawBytes)
+        val restoredOlder = !isCurrentHead
+        val updatedLink = buildSyncLink(
+            meta = liveMeta,
+            hasLocalChanges = restoredOlder,
+            syncedRevisionId = revisionId
+        )
+        val (boardset, customizations) = repository.applyDrivePullToBoard(
+            boardId = boardId,
+            preview = preview,
+            updatedDriveSync = updatedLink,
+            loadPackBlob = loadPackBlob
+        ) ?: throw DriveSyncError.NotFound("Local board '$boardId' was not found.")
+
+        return DriveRevisionRestoreOutcome(
+            boardset = boardset,
+            customizations = customizations,
+            boardId = boardId,
+            liveMetadata = liveMeta,
+            restoredRevisionId = revisionId,
+            restoredOlderRevision = restoredOlder
+        )
+    }
+
     private fun inspectObzBytes(bytes: ByteArray) = try {
         ObzArchiveManager.inspectImportStream(ByteArrayInputStream(bytes))
     } catch (exc: ObzImportException) {
         throw DriveSyncError.InvalidArchive(exc.message ?: "Invalid .obz archive.", exc)
     }
 
-    private fun buildSyncLink(meta: DriveFileMetadata, hasLocalChanges: Boolean): BoardDriveSyncLink =
+    private fun buildSyncLink(
+        meta: DriveFileMetadata,
+        hasLocalChanges: Boolean,
+        syncedRevisionId: String? = meta.headRevisionId
+    ): BoardDriveSyncLink =
         BoardDriveSyncLink(
             fileId = meta.id,
             fileName = meta.name.ifBlank { "${meta.id}.obz" },
             headRevisionId = meta.headRevisionId,
+            syncedRevisionId = syncedRevisionId,
             modifiedTime = meta.modifiedTime,
             md5Checksum = meta.md5Checksum,
             lastSyncedAtMs = clock(),

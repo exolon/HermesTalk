@@ -628,11 +628,11 @@ class BoardsetRepository internal constructor(
                 updatedName = resolvedName,
                 updatedSourceTemplateId = null,
                 markLocalDriveChanges = false,
-                overrideDriveSync = updatedDriveSync.copy(hasLocalChanges = false),
+                overrideDriveSync = updatedDriveSync,
                 applyDriveSyncOverride = true
             )
             myBoardsStore.saveBoardCustomizations(boardId, customizations)
-            myBoardsStore.updateBoardDriveSync(boardId, updatedDriveSync.copy(hasLocalChanges = false), profile)
+            myBoardsStore.updateBoardDriveSync(boardId, updatedDriveSync, profile)
             myBoardsStore.activateBoard(boardId, profile)
             finalBoardset to customizations
         }

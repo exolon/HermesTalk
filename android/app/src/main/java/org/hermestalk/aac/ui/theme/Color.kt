@@ -45,6 +45,14 @@ val TrueBlackSurface = Color(0xFF000000)
 val TrueBlackSurfaceVariant = Color(0xFF12171E)
 val TrueBlackOutline = Color(0xFF3F5164)
 
+// Warm amber/orange accents for Google Drive update indicators (distinct from primary teal & error red)
+val DriveUpdateAccentLight = Color(0xFFD97706)
+val DriveUpdateAccentDark = Color(0xFFF59E0B)
+val DriveUpdatePillBgLight = Color(0xFFFEF3C7)
+val DriveUpdatePillFgLight = Color(0xFF92400E)
+val DriveUpdatePillBgDark = Color(0xFF3E2A06)
+val DriveUpdatePillFgDark = Color(0xFFFDE68A)
+
 data class FitzgeraldAccent(
     val border: Color,
     val accent: Color

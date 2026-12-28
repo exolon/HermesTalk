@@ -98,6 +98,7 @@ fun BackupsExportTab(
                         myBoards = myBoards,
                         activeBoardId = activeUserBoardId,
                         isOtherBackupBusy = isBackupBusy || isPdfExportBusy,
+                        driveAutoCheckWifiOnly = settings.driveAutoCheckWifiOnly,
                         callbacks = driveCallbacks
                     )
                 }

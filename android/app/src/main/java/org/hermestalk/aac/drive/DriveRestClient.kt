@@ -219,6 +219,7 @@ class DriveRestClient(
     private fun mapHttpError(status: Int, body: ByteArray): DriveSyncError {
         val snippet = body.toString(Charsets.UTF_8).take(240).trim()
         return when (status) {
+            400 -> DriveSyncError.BadRequest("HTTP 400: $snippet")
             401 -> DriveSyncError.TokenExpired("HTTP 401: $snippet")
             403 -> DriveSyncError.Forbidden("HTTP 403: $snippet")
             404 -> DriveSyncError.NotFound("HTTP 404: $snippet")

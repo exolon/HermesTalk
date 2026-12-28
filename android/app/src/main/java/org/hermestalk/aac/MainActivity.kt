@@ -38,8 +38,10 @@ import org.hermestalk.aac.data.repository.IncomingBoardFileClassifier
 import org.hermestalk.aac.data.repository.IncomingBoardFileLoader
 import org.hermestalk.aac.data.repository.SentenceHistoryReducer
 import org.hermestalk.aac.drive.AndroidDriveAuthManager
+import org.hermestalk.aac.drive.AndroidNetworkConnectivityChecker
 import org.hermestalk.aac.drive.DriveRestClient
 import org.hermestalk.aac.drive.DriveSyncCoordinator
+import org.hermestalk.aac.drive.DriveUpdateChecker
 import org.hermestalk.aac.export.BoardPdfExporter
 import org.hermestalk.aac.export.MessageCardRenderer
 import org.hermestalk.aac.export.PdfExportLayout
@@ -76,6 +78,12 @@ class MainActivity : AppCompatActivity() {
         val driveRestClient = DriveRestClient()
         val driveAuthManager = AndroidDriveAuthManager(applicationContext, driveRestClient)
         val driveSyncCoordinator = DriveSyncCoordinator(driveRestClient, repository)
+        val driveConnectivityChecker = AndroidNetworkConnectivityChecker(applicationContext)
+        val driveUpdateChecker = DriveUpdateChecker(
+            restClient = driveRestClient,
+            authProvider = driveAuthManager,
+            connectivityChecker = driveConnectivityChecker
+        )
         CommunicatorViewModel.factory(
             loadBoardset = { repository.loadActiveBoardset() },
             ttsSpeaker = speechCoordinator,
@@ -95,7 +103,8 @@ class MainActivity : AppCompatActivity() {
             batteryPercentProvider = { SystemMacroFormatter.queryBatteryPercent(applicationContext) },
             greekLexicon = greekLexicon,
             driveAuthProvider = driveAuthManager,
-            driveSyncCoordinator = driveSyncCoordinator
+            driveSyncCoordinator = driveSyncCoordinator,
+            driveUpdateChecker = driveUpdateChecker
         )
     }
 
@@ -430,6 +439,11 @@ class MainActivity : AppCompatActivity() {
         }.onFailure {
             viewModel.onCameraCaptureResult(false)
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.checkForRemoteDriveUpdates(manual = false)
     }
 
     override fun onResume() {

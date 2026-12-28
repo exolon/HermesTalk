@@ -1,7 +1,9 @@
 package org.hermestalk.aac.drive
 
 import kotlinx.serialization.Serializable
+import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.UserBoardRecord
+import org.hermestalk.aac.symbols.TileCustomizations
 
 object DriveConstants {
     const val DRIVE_FILE_SCOPE: String = "https://www.googleapis.com/auth/drive.file"
@@ -62,11 +64,19 @@ sealed class DriveSyncError(
     class TokenExpired(message: String = "Google Drive access token expired.", cause: Throwable? = null) :
         DriveSyncError(message, cause)
 
+    class BadRequest(message: String = "Google Drive rejected the request.", cause: Throwable? = null) :
+        DriveSyncError(message, cause)
+
     class Forbidden(message: String = "Access to this Google Drive file was denied.", cause: Throwable? = null) :
         DriveSyncError(message, cause)
 
     class NotFound(message: String = "The linked Google Drive file was not found or was trashed.", cause: Throwable? = null) :
         DriveSyncError(message, cause)
+
+    class OwnerRequiredForOldRevision(
+        message: String = "Only the Google Drive file owner can restore older non-pinned versions.",
+        cause: Throwable? = null
+    ) : DriveSyncError(message, cause)
 
     class Conflict(message: String = "The Google Drive file changed since the last sync.", cause: Throwable? = null) :
         DriveSyncError(message, cause)
@@ -80,6 +90,29 @@ sealed class DriveSyncError(
     class InvalidArchive(message: String = "The Drive file is not a valid .obz boardset.", cause: Throwable? = null) :
         DriveSyncError(message, cause)
 }
+
+data class DriveRemoteUpdateInfo(
+    val boardId: String,
+    val fileId: String,
+    val remoteHeadRevisionId: String?,
+    val remoteModifiedTime: String?,
+    val isTrashed: Boolean,
+    val hasNewerRemoteVersion: Boolean
+)
+
+data class DriveVersionHistoryState(
+    val boardId: String,
+    val boardName: String,
+    val fileId: String,
+    val isLoading: Boolean = false,
+    val isRestoring: Boolean = false,
+    val liveHeadRevisionId: String? = null,
+    val localRevisionId: String? = null,
+    val localHasChanges: Boolean = false,
+    val isRestoredOlderRevision: Boolean = false,
+    val revisions: List<DriveRevisionMetadata> = emptyList(),
+    val errorKind: DriveFeedbackKind? = null
+)
 
 data class DrivePendingLinkMatch(
     val file: DriveFileMetadata,
@@ -102,12 +135,16 @@ enum class DriveFeedbackKind {
     PUSH_SUCCESS,
     PULL_SUCCESS,
     IMPORT_SUCCESS,
+    RESTORE_REVISION_SUCCESS,
     UP_TO_DATE,
+    UPDATES_CHECK_UP_TO_DATE,
+    UPDATES_CHECK_FOUND,
     UNLINKED,
     DISCONNECTED,
     SKIPPED_NON_OBZ,
     ERROR_AUTH,
     ERROR_FORBIDDEN,
+    ERROR_OWNER_REQUIRED_FOR_OLD_REVISION,
     ERROR_NOT_FOUND,
     ERROR_NETWORK,
     ERROR_TOO_LARGE,
@@ -124,16 +161,28 @@ data class DriveSyncUiState(
     val isAvailable: Boolean = false,
     val isConnected: Boolean = false,
     val isBusy: Boolean = false,
+    val isCheckingUpdates: Boolean = false,
+    val remoteUpdatesByBoardId: Map<String, DriveRemoteUpdateInfo> = emptyMap(),
+    val versionHistory: DriveVersionHistoryState? = null,
     val feedback: DriveFeedbackNotice? = null,
     val pendingLinkMatch: DrivePendingLinkMatch? = null,
     val pendingConflict: DrivePendingConflict? = null
-)
+) {
+    val hasDriveUpdatesAvailable: Boolean
+        get() = remoteUpdatesByBoardId.values.any { it.hasNewerRemoteVersion }
+}
 
 data class DriveSyncCallbacks(
     val onOpenOrLinkFromDrive: () -> Unit = {},
     val onSaveActiveBoardToDrive: () -> Unit = {},
+    val onCheckForUpdates: () -> Unit = {},
+    val onDriveAutoCheckWifiOnlyChange: (Boolean) -> Unit = {},
     val onPullBoard: (String) -> Unit = {},
     val onPushBoard: (String) -> Unit = {},
+    val onOpenBoardVersions: (String) -> Unit = {},
+    val onRetryLoadVersions: () -> Unit = {},
+    val onRestoreDriveRevision: (boardId: String, revisionId: String) -> Unit = { _, _ -> },
+    val onDismissVersions: () -> Unit = {},
     val onUnlinkBoard: (String) -> Unit = {},
     val onDisconnectDrive: () -> Unit = {},
     val onConfirmLinkMatch: () -> Unit = {},
@@ -143,4 +192,70 @@ data class DriveSyncCallbacks(
     val onResolveConflictSaveCopy: () -> Unit = {},
     val onResolveConflictOverwrite: () -> Unit = {},
     val onDismissConflict: () -> Unit = {}
+)
+
+sealed class DrivePickOutcome {
+    data class ImportedNew(
+        val boardset: LoadedBoardset,
+        val customizations: TileCustomizations,
+        val record: UserBoardRecord
+    ) : DrivePickOutcome()
+
+    data class UpdatedExisting(
+        val boardset: LoadedBoardset,
+        val customizations: TileCustomizations,
+        val boardId: String,
+        val metadata: DriveFileMetadata
+    ) : DrivePickOutcome()
+
+    data class AlreadyUpToDate(
+        val boardId: String,
+        val metadata: DriveFileMetadata
+    ) : DrivePickOutcome()
+
+    data class NeedsLinkConfirmation(val match: DrivePendingLinkMatch) : DrivePickOutcome()
+    data class NeedsConflictResolution(val conflict: DrivePendingConflict) : DrivePickOutcome()
+    data class SkippedNonObz(val fileName: String) : DrivePickOutcome()
+}
+
+sealed class DrivePushOutcome {
+    data class Uploaded(
+        val boardId: String,
+        val metadata: DriveFileMetadata,
+        val updatedBoards: List<UserBoardRecord>
+    ) : DrivePushOutcome()
+
+    data class NeedsConflictResolution(val conflict: DrivePendingConflict) : DrivePushOutcome()
+}
+
+sealed class DrivePullOutcome {
+    data class Pulled(
+        val boardset: LoadedBoardset,
+        val customizations: TileCustomizations,
+        val boardId: String,
+        val metadata: DriveFileMetadata
+    ) : DrivePullOutcome()
+
+    data class AlreadyUpToDate(
+        val boardId: String,
+        val metadata: DriveFileMetadata
+    ) : DrivePullOutcome()
+
+    data class NeedsConflictResolution(val conflict: DrivePendingConflict) : DrivePullOutcome()
+}
+
+data class DriveBoardRevisionsResult(
+    val boardId: String,
+    val fileId: String,
+    val liveHeadRevisionId: String?,
+    val revisions: List<DriveRevisionMetadata>
+)
+
+data class DriveRevisionRestoreOutcome(
+    val boardset: LoadedBoardset,
+    val customizations: TileCustomizations,
+    val boardId: String,
+    val liveMetadata: DriveFileMetadata,
+    val restoredRevisionId: String,
+    val restoredOlderRevision: Boolean
 )

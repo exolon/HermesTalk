@@ -63,6 +63,9 @@ import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.hermestalk.aac.R
+import org.hermestalk.aac.ui.theme.DriveUpdateAccentDark
+import org.hermestalk.aac.ui.theme.DriveUpdateAccentLight
+import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 
 private const val SHORT_TAP_HINT_DURATION_MS = 2500L
 
@@ -84,6 +87,7 @@ fun CaregiverHoldLockOverlayButton(
     dismissHintNonce: Long,
     onUnlocked: () -> Unit,
     onDismissFirstRunPointer: () -> Unit,
+    showDriveUpdateDot: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
@@ -223,6 +227,19 @@ fun CaregiverHoldLockOverlayButton(
                     modifier = Modifier.size(18.dp)
                 )
             }
+        }
+
+        if (showDriveUpdateDot && !isHolding) {
+            val dotColor = if (LocalIsDarkTheme.current) DriveUpdateAccentDark else DriveUpdateAccentLight
+            Surface(
+                shape = CircleShape,
+                color = dotColor,
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(2.dp)
+                    .size(8.dp)
+            ) {}
         }
 
         // Offset live progress pill (visible while holding — completely clear of user's fingertip)

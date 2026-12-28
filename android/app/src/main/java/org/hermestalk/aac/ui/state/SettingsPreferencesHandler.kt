@@ -185,6 +185,11 @@ internal class SettingsPreferencesHandler(
         transformState = { it.copy(settings = it.settings.copy(deviceAlertsEnabled = enabled)) }
     )
 
+    fun setDriveAutoCheckWifiOnly(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(driveAutoCheckWifiOnly = enabled) },
+        transformState = { it.copy(settings = it.settings.copy(driveAutoCheckWifiOnly = enabled)) }
+    )
+
     fun setKeyguardFixedGeometry(enabled: Boolean) = persistProfileUpdate(
         transformProfile = { it.copy(keyguardFixedGeometry = enabled) },
         transformState = { it.copy(settings = it.settings.copy(keyguardFixedGeometry = enabled)) }

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DriveFileRenameOutline
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Button
@@ -131,6 +132,7 @@ internal fun BoardsManagerScreen(
     onDuplicateBoard: (boardId: String) -> Unit,
     onExportBoard: (board: UserBoardRecord) -> Unit,
     onDeleteBoard: (boardId: String) -> Unit,
+    onOpenDriveVersions: (boardId: String) -> Unit = {},
     onAddFromTemplate: (templateId: String, localizedTitle: String) -> Unit,
     onSaveCurrentAsRoutine: (name: String) -> Unit = {},
     onSwitchSavedRoutine: (routineId: String) -> Unit = {},
@@ -186,6 +188,7 @@ internal fun BoardsManagerScreen(
                     onRename = { renamingBoard = board },
                     onDuplicate = { onDuplicateBoard(board.id) },
                     onExport = { onExportBoard(board) },
+                    onOpenDriveVersions = { onOpenDriveVersions(board.id) },
                     onDelete = { deletingBoard = board }
                 )
             }
@@ -331,6 +334,7 @@ private fun MyBoardRowCard(
     onRename: () -> Unit,
     onDuplicate: () -> Unit,
     onExport: () -> Unit,
+    onOpenDriveVersions: () -> Unit,
     onDelete: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -442,6 +446,16 @@ private fun MyBoardRowCard(
                             onExport()
                         }
                     )
+                    if (board.driveSync != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.drive_versions_menu_item)) },
+                            leadingIcon = { Icon(Icons.Rounded.History, contentDescription = null) },
+                            onClick = {
+                                menuExpanded = false
+                                onOpenDriveVersions()
+                            }
+                        )
+                    }
                     DropdownMenuItem(
                         text = {
                             Column {
