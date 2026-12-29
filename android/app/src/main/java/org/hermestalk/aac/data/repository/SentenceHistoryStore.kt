@@ -63,6 +63,31 @@ data class SentenceHistoryData(
 }
 
 /**
+ * Pure JVM policy for persistent Sentence History ("Say Again") recording and install migration.
+ *
+ * Migration rule:
+ * - Fresh installs (`hasExistingPersistedState == false && hasExistingSavedHistory == false`)
+ *   default `sentenceHistoryEnabled` to **OFF** (`false`) for conversational privacy by default.
+ * - Existing upgraders preserve **ON** (`true`):
+ *   - Persisted `profiles/default.json` from `<= Build 47` lacks `"sentence_history_enabled"` and
+ *     deserializes via [org.hermestalk.aac.data.model.UserProfile]'s raw default (`true`).
+ *   - Legacy installs without `default.json` that already have persisted boards (`manifest.json` /
+ *     `my_boards_index.json`) or non-empty saved history (`history/say_again.json`) also seed `true`.
+ */
+object SentenceHistoryPolicy {
+
+    fun defaultEnabledForInstall(
+        hasExistingPersistedState: Boolean,
+        hasExistingSavedHistory: Boolean
+    ): Boolean = hasExistingPersistedState || hasExistingSavedHistory
+
+    fun shouldRecordSpoken(
+        sentenceHistoryEnabled: Boolean,
+        isPrivateMode: Boolean
+    ): Boolean = sentenceHistoryEnabled && !isPrivateMode
+}
+
+/**
  * Pure JVM reducer and UTF-8 plain-text exporter for Sentence History ("Say Again")
  * and Saved Favorite Phrases (F05 / T59).
  */

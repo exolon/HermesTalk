@@ -74,6 +74,7 @@ object SettingCardId {
     const val PRINTABLE_PDF = "printable_pdf"
     const val RESET_BOARD = "reset_board"
     const val SHOW_STRIP_SHARE = "show_strip_share"
+    const val SENTENCE_HISTORY = "sentence_history"
     const val PRIVATE_MODE = "private_mode"
 
     // Credits & Licenses
@@ -332,6 +333,15 @@ object SettingsSearchCatalog {
             descEn = "Show top-bar warning pills when media volume is muted or battery drops to 15% or lower.",
             descEl = "Εμφάνιση ειδοποιήσεων όταν ο ήχος είναι στο 0 ή η μπαταρία πέσει κάτω από 15%.",
             keywords = listOf("mute", "volume", "battery", "alert", "warning", "sound", "σιγαση", "ενταση", "μπαταρια", "ειδοποιηση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.SENTENCE_HISTORY,
+            tab = CaregiverSettingsTab.BACKUP_PRINT,
+            titleEn = "Sentence History (“Say Again”)",
+            titleEl = "Ιστορικό Φράσεων («Πες το ξανά»)",
+            descEn = "Save recently spoken phrases on this device for 1-tap “Say Again” replay. Off by default for conversational privacy; Starred Favorites always stay available.",
+            descEl = "Αποθηκεύει τοπικά τις πρόσφατες φράσεις για επανάληψη με ένα πάτημα («Πες το ξανά»). Ανενεργό από προεπιλογή για ιδιωτικότητα συνομιλίας· τα Αγαπημένα παραμένουν πάντα διαθέσιμα.",
+            keywords = listOf("sentence history", "history", "say again", "replay", "privacy", "spoken", "recent", "ιστορικο", "ιστορικο φρασεων", "φρασεις", "πες το ξανα", "επαναληψη", "απορρητο", "ιδιωτικοτητα", "προσφατες")
         ),
         SettingsSearchEntry(
             id = SettingCardId.PRIVATE_MODE,

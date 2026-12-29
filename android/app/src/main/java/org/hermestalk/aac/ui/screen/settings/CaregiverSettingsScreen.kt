@@ -227,6 +227,7 @@ fun CaregiverSettingsScreen(
     onShowStripShareButtonChange: (Boolean) -> Unit = {},
     onDeviceAlertsEnabledChange: (Boolean) -> Unit = {},
     onKeyguardFixedGeometryChange: (Boolean) -> Unit = {},
+    onSentenceHistoryEnabledChange: (Boolean) -> Unit = {},
     onPrivateModeChange: (Boolean) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
@@ -744,6 +745,7 @@ fun CaregiverSettingsScreen(
                             onShowStripShareButtonChange = onShowStripShareButtonChange,
                             onDeviceAlertsEnabledChange = onDeviceAlertsEnabledChange,
                             onKeyguardFixedGeometryChange = onKeyguardFixedGeometryChange,
+                            onSentenceHistoryEnabledChange = onSentenceHistoryEnabledChange,
                             onPrivateModeChange = onPrivateModeChange,
                             onThemeModeChange = onThemeModeChange,
                             onOledTrueBlackChange = onOledTrueBlackChange,
@@ -1087,6 +1089,7 @@ fun CaregiverSettingsScreen(
                                             onRestoreRollbackSnapshot = onRestoreRollbackSnapshot,
                                             onExportPdf = onExportPdf,
                                             onResetToDefaultBoard = onResetToDefaultBoard,
+                                            onSentenceHistoryEnabledChange = onSentenceHistoryEnabledChange,
                                             onPrivateModeChange = onPrivateModeChange,
                                             onOpenExternalUrl = guardedOpenExternalUrl
                                         )

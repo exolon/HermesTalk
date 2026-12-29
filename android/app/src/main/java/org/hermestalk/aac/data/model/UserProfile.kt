@@ -36,6 +36,9 @@ data class UserProfile(
     // fresh installs seed true explicitly in BoardsetRepository.ensureProfileSeeded() (F92).
     @SerialName("big_folder_back_tile") val bigFolderBackTileEnabled: Boolean = false,
     @SerialName("show_folder_header_back_pill") val showFolderHeaderBackPillWithBigTile: Boolean = false,
+    // Raw default is true so existing persisted profiles upgrading from <=Build 47 preserve ON;
+    // fresh installs seed false explicitly in BoardsetRepository.ensureProfileSeededLocked().
+    @SerialName("sentence_history_enabled") val sentenceHistoryEnabled: Boolean = true,
     @SerialName("device_alerts_enabled") val deviceAlertsEnabled: Boolean = true,
     @SerialName("drive_auto_check_wifi_only") val driveAutoCheckWifiOnly: Boolean = true,
     @SerialName("keyguard_fixed_geometry") val keyguardFixedGeometry: Boolean = false,

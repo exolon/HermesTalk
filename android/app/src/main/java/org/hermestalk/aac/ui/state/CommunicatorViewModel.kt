@@ -40,6 +40,7 @@ import org.hermestalk.aac.data.repository.LoadedBoardset
 import org.hermestalk.aac.data.repository.OnboardingPersonalizer
 import org.hermestalk.aac.data.repository.RollbackReason
 import org.hermestalk.aac.data.repository.SentenceHistoryData
+import org.hermestalk.aac.data.repository.SentenceHistoryPolicy
 import org.hermestalk.aac.data.repository.SentenceHistoryReducer
 import org.hermestalk.aac.data.repository.SpokenToken
 import org.hermestalk.aac.data.repository.TileAudioBoardBinder
@@ -409,6 +410,7 @@ class CommunicatorViewModel(
                         messageStripHeightPreset = MessageStripHeightPreset.fromPersisted(loaded.profile.messageStripHeightPreset),
                         bigFolderBackTileEnabled = loaded.profile.bigFolderBackTileEnabled,
                         showFolderHeaderBackPillWithBigTile = loaded.profile.showFolderHeaderBackPillWithBigTile,
+                        sentenceHistoryEnabled = loaded.profile.sentenceHistoryEnabled,
                         touchActivationMode = touchMode,
                         touchHoldDurationMs = touchHoldMs,
                         requireCaregiverLock = initialLockState.requireCaregiverLock,
@@ -1505,8 +1507,12 @@ class CommunicatorViewModel(
     fun playAttentionChime() = folderSoundPlayer.playAttentionChime()
     fun openHistorySheet() = _uiState.update { it.copy(isHistorySheetOpen = true) }
     fun closeHistorySheet() = _uiState.update { it.copy(isHistorySheetOpen = false) }
-    fun setPrivateMode(enabled: Boolean) = _uiState.update { it.copy(isPrivateMode = enabled) }
-    fun togglePrivateMode() = _uiState.update { it.copy(isPrivateMode = !it.isPrivateMode) }
+    fun setPrivateMode(enabled: Boolean) = _uiState.update { state ->
+        state.copy(isPrivateMode = enabled && state.settings.sentenceHistoryEnabled)
+    }
+    fun togglePrivateMode() = _uiState.update { state ->
+        state.copy(isPrivateMode = !state.isPrivateMode && state.settings.sentenceHistoryEnabled)
+    }
     fun speakAndLoadHistoryEntry(entry: HistoryPhraseEntry) {
         val tokens = entry.resolvedTokens()
         if (tokens.isEmpty()) return
@@ -1562,13 +1568,18 @@ class CommunicatorViewModel(
         viewModelScope.launch { runCatching { saveSentenceHistory(updated) } }
     }
     private fun recordSpokenPhraseToHistory(phraseText: String, tokens: List<SpokenToken> = emptyList()) {
-        if (_uiState.value.isPrivateMode) return
+        val state = _uiState.value
+        if (!SentenceHistoryPolicy.shouldRecordSpoken(
+                sentenceHistoryEnabled = state.settings.sentenceHistoryEnabled,
+                isPrivateMode = state.isPrivateMode
+            )
+        ) return
         val updated = SentenceHistoryReducer.recordSpoken(
-            data = _uiState.value.sentenceHistory,
+            data = state.sentenceHistory,
             phraseText = phraseText,
             tokens = tokens
         )
-        if (updated == _uiState.value.sentenceHistory) return
+        if (updated == state.sentenceHistory) return
         _uiState.update { it.copy(sentenceHistory = updated) }
         viewModelScope.launch { runCatching { saveSentenceHistory(updated) } }
     }
@@ -1737,6 +1748,7 @@ class CommunicatorViewModel(
     fun setBigFolderBackTileEnabled(enabled: Boolean) = settingsHandler.setBigFolderBackTileEnabled(enabled)
     fun setShowFolderHeaderBackPillWithBigTile(enabled: Boolean) =
         settingsHandler.setShowFolderHeaderBackPillWithBigTile(enabled)
+    fun setSentenceHistoryEnabled(enabled: Boolean) = settingsHandler.setSentenceHistoryEnabled(enabled)
     fun setShowStripShareButton(enabled: Boolean) = settingsHandler.setShowStripShareButton(enabled)
     fun setDeviceAlertsEnabled(enabled: Boolean) = settingsHandler.setDeviceAlertsEnabled(enabled)
     fun setKeyguardFixedGeometry(enabled: Boolean) = settingsHandler.setKeyguardFixedGeometry(enabled)

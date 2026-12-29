@@ -217,6 +217,7 @@ data class CaregiverRuntimeSettings(
     val messageStripHeightPreset: MessageStripHeightPreset = MessageStripHeightPreset.STANDARD,
     val bigFolderBackTileEnabled: Boolean = false,
     val showFolderHeaderBackPillWithBigTile: Boolean = false,
+    val sentenceHistoryEnabled: Boolean = false,
     val touchActivationMode: TouchActivationMode = TouchActivationMode.ON_TAP,
     val touchHoldDurationMs: Int = TouchActivationMode.DEFAULT_HOLD_DURATION_MS,
     val requireCaregiverLock: Boolean = true,

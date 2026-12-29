@@ -138,6 +138,7 @@ internal fun SettingsSearchResultsList(
     onShowStripShareButtonChange: (Boolean) -> Unit = {},
     onDeviceAlertsEnabledChange: (Boolean) -> Unit = {},
     onKeyguardFixedGeometryChange: (Boolean) -> Unit = {},
+    onSentenceHistoryEnabledChange: (Boolean) -> Unit = {},
     onPrivateModeChange: (Boolean) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
@@ -392,11 +393,23 @@ internal fun SettingsSearchResultsList(
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
+                SettingCardId.SENTENCE_HISTORY -> SwitchSettingsCard(
+                    title = stringResource(R.string.sentence_history_enabled_title),
+                    subtitle = stringResource(R.string.sentence_history_enabled_desc),
+                    checked = settings.sentenceHistoryEnabled,
+                    onCheckedChange = onSentenceHistoryEnabledChange,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
                 SettingCardId.PRIVATE_MODE -> SwitchSettingsCard(
                     title = stringResource(R.string.private_mode_title),
-                    subtitle = stringResource(R.string.private_mode_settings_desc),
-                    checked = isPrivateMode,
+                    subtitle = stringResource(
+                        if (settings.sentenceHistoryEnabled) R.string.private_mode_settings_desc
+                        else R.string.private_mode_disabled_hint
+                    ),
+                    checked = settings.sentenceHistoryEnabled && isPrivateMode,
                     onCheckedChange = onPrivateModeChange,
+                    enabled = settings.sentenceHistoryEnabled,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )
