@@ -20,7 +20,7 @@
       <nav class="lang-nav" aria-label="Language navigation">
         <a class="lang-pill" href="#el">Ελληνικά</a>
         <a class="lang-pill" href="#en">English</a>
-        <span class="meta-line">Effective: December 2026</span>
+        <span class="meta-line">Effective: December 2026 · Last updated: 2026-12-28</span>
       </nav>
     </div>
   </header>
@@ -30,7 +30,7 @@
     <section id="el" lang="el" class="policy-section">
       <div class="section-header">
         <h2>Πολιτική Απορρήτου</h2>
-        <span class="effective-badge">Ισχύει από: Δεκέμβριος 2026</span>
+        <span class="effective-badge">Τελευταία ενημέρωση: 2026-12-28</span>
       </div>
 
       <div class="summary-box">
@@ -69,12 +69,31 @@
         διαγράφονται οριστικά από τη συσκευή.
       </p>
 
-      <h3>3. Αντίγραφα ασφαλείας υπό τον έλεγχο του φροντιστή (<code>.obz</code> — Εφαρμογή Android)</h3>
+      <h3>3. Αντίγραφα ασφαλείας, τοπική επαναφορά &amp; προαιρετικό Google Drive (<code>.obz</code> — Εφαρμογή Android)</h3>
       <p>
-        Στην εφαρμογή Android, η εξαγωγή και η εισαγωγή αντιγράφων ασφαλείας (<code>.obz</code> / <code>.obf</code>) γίνεται
-        αποκλειστικά μέσα από τον επιλογέα αρχείων του Android (Storage Access Framework), στον φάκελο ή την υπηρεσία cloud
-        (όπως το Google Drive) που επιλέγει ο ίδιος ο φροντιστής. Η εφαρμογή Android δεν έχει ποτέ άμεση πρόσβαση στους
-        λογαριασμούς cloud σας και δεν ανεβάζει τίποτα στο internet από μόνη της.
+        Στην εφαρμογή Android, η μη αυτόματη εξαγωγή και εισαγωγή αντιγράφων ασφαλείας (<code>.obz</code> / <code>.obf</code>)
+        γίνεται μέσα από τον επιλογέα αρχείων του Android (Storage Access Framework), στον φάκελο ή την υπηρεσία που επιλέγει
+        ο φροντιστής. Επιπλέον, η εφαρμογή αποθηκεύει αυτόματα έως 5 τοπικά αντίγραφα ασφαλείας επαναφοράς (έως 50 MB)
+        αποκλειστικά στη συσκευή πριν από εισαγωγές, λήψεις από το Drive, διαγραφές ή επαναφορές.
+      </p>
+      <p>
+        <strong>Προαιρετικός συγχρονισμός με Google Drive (<code>drive.file</code> — Εφαρμογή Android):</strong>
+        Ενεργοποιείται μόνο αν τον ρυθμίσει ρητά ο φροντιστής μέσα από τις κλειδωμένες <strong>Ρυθμίσεις Φροντιστή</strong>
+        (δεν γίνεται καμία σύνδεση με το Google Drive όσο δουλεύετε τοπικά). Μέσω του <strong>Google Play Services
+        AuthorizationClient</strong> (περιορισμένη άδεια <code>drive.file</code>) και του εγγενούς επιλογέα αρχείων
+        (<strong>Google Drive Picker</strong>), η εφαρμογή έχει πρόσβαση αποκλειστικά στα συγκεκριμένα αρχεία
+        <code>.obz</code> που επιλέγετε ή δημιουργείτε με το HermesTalk. Το κλειδί πρόσβασης (OAuth token) μένει μόνο στη
+        μνήμη RAM (ποτέ δεν αποθηκεύεται στον δίσκο ούτε στέλνεται σε servers του HermesTalk) και διαγράφεται με την
+        <strong>Αποσύνδεση</strong>. Τα βασικά μεταδεδομένα σύνδεσης ανά πίνακα (ID αρχείου, όνομα και αναγνωριστικό
+        έκδοσης, ποτέ tokens) μένουν μόνο τοπικά στη συσκευή. Όταν ένας πίνακας είναι συνδεδεμένος, η εφαρμογή μπορεί να
+        εκτελεί αθόρυβους ελέγχους μεταδεδομένων (<code>headRevisionId</code>) για να εμφανίσει ένδειξη διαθέσιμης ενημέρωσης
+        — ελέγχοντας την κατάσταση δικτύου τοπικά με την άδεια <code>ACCESS_NETWORK_STATE</code> ώστε από προεπιλογή να
+        γίνονται μόνο σε Wi-Fi — χωρίς να ανεβάζει ποτέ περιεχόμενο πινάκων στο παρασκήνιο. Όλη η επικοινωνία γίνεται
+        απευθείας μέσω HTTPS μεταξύ της συσκευής σας και της Google, χωρίς servers του HermesTalk. Η χρήση δεδομένων από τα
+        APIs της Google συμμορφώνεται πλήρως με την Πολιτική Δεδομένων Χρηστών των Υπηρεσιών API της Google (Google API
+        Services User Data Policy), συμπεριλαμβανομένων των όρων Περιορισμένης Χρήσης (Limited Use): τα δεδομένα
+        χρησιμοποιούνται αποκλειστικά για άνοιγμα, συγχρονισμό και επαναφορά των πινάκων που επιλέγετε και δεν αποθηκεύονται
+        σε δικούς μας servers, δεν κοινοποιούνται, δεν πωλούνται και δεν χρησιμοποιούνται για διαφημίσεις ή εκπαίδευση AI.
       </p>
 
       <h3>4. Προαιρετικές λήψεις πακέτων εκτός σύνδεσης (Εφαρμογή Android)</h3>
@@ -146,7 +165,7 @@
     <section id="en" lang="en" class="policy-section">
       <div class="section-header">
         <h2>Privacy Policy</h2>
-        <span class="effective-badge">Effective: December 2026</span>
+        <span class="effective-badge">Last updated: 2026-12-28</span>
       </div>
 
       <div class="summary-box">
@@ -186,12 +205,28 @@
         the device.
       </p>
 
-      <h3>3. Caregiver-Controlled Backups (<code>.obz</code> — Android App)</h3>
+      <h3>3. Caregiver-Controlled Backups, Local Rollback &amp; Optional Google Drive Sync (<code>.obz</code> — Android App)</h3>
       <p>
-        In the Android app, exporting or importing boardset backups (<code>.obz</code> / <code>.obf</code>) runs exclusively
-        through Android's system file picker (Storage Access Framework) to whichever local folder or cloud storage provider
-        (such as Google Drive) the caregiver chooses. The Android app never accesses cloud accounts directly and never uploads
-        data in the background.
+        In the Android app, manual boardset exports and imports (<code>.obz</code> / <code>.obf</code>) run through
+        Android's system file picker (Storage Access Framework) to whichever local folder or storage provider the caregiver
+        chooses. The app also keeps automatic local on-device rollback safety copies (up to 5 <code>.obz</code> snapshots /
+        50 MB) strictly inside local app storage before imports, Drive pulls, deletions, or resets.
+      </p>
+      <p>
+        <strong>Optional Google Drive sync (<code>drive.file</code> — Android App):</strong> Activated only when a caregiver
+        explicitly connects Google Drive inside the locked <strong>Caregiver Settings</strong> screen (zero Drive connections
+        occur while working offline/locally). Using Google Play Services <strong>AuthorizationClient</strong> with the narrow
+        <code>drive.file</code> scope and Android's native <strong>Google Drive Picker</strong>, access is limited strictly to
+        the specific <code>.obz</code> files you pick or create with HermesTalk. OAuth access tokens remain in volatile memory
+        (RAM) only (never written to storage or sent to HermesTalk) and are cleared immediately via <strong>Disconnect</strong>.
+        Per-board link metadata (<code>fileId</code>, filename, and revision IDs — never OAuth tokens) stays strictly on your
+        device. For linked boards, the app may run optional metadata-only <code>headRevisionId</code> checks to show a local
+        update badge, using Android's <code>ACCESS_NETWORK_STATE</code> permission strictly on-device to restrict automatic
+        checks to unmetered Wi-Fi by default (configurable in Caregiver Settings); board contents are never uploaded in the
+        background. All Drive requests communicate directly over HTTPS between your device and Google with no HermesTalk
+        servers. HermesTalk's use of information received from Google APIs adheres to the Google API Services User Data Policy,
+        including the Limited Use requirements: Google user data is used strictly to open, sync, and restore your chosen board
+        files and is never stored on our servers, shared, sold, or used for advertising or AI/ML training.
       </p>
 
       <h3>4. Optional Offline Asset Downloads (Android App)</h3>
@@ -249,7 +284,7 @@
 
       <h3>7. Contact &amp; Effective Date</h3>
       <p>
-        This Privacy Policy is effective as of <strong>December 2026</strong>. If you have any questions about privacy or
+        This Privacy Policy is effective as of <strong>December 2026</strong> (last updated <strong>2026-12-28</strong>). If you have any questions about privacy or
         data safety in HermesTalk AAC, please contact:
         <span class="email-text">krakout+hermestalk<span class="eg" aria-hidden="true">-nospam</span>&#64;gmail<span class="eg" aria-hidden="true">.invalid</span>&#46;com</span>.
       </p>
