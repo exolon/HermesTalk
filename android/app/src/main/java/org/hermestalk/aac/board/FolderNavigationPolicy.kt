@@ -43,6 +43,12 @@ data class RenderBoardPage(
 object FolderNavigationPolicy {
 
     /**
+     * When the large `(0,0)` Back tile is active, the redundant folder header `← Back` pill
+     * defaults OFF so folders open with a clean title bar instead of stacked Back buttons.
+     */
+    const val DEFAULT_SHOW_HEADER_BACK_PILL_WITH_BIG_TILE: Boolean = false
+
+    /**
      * Resolves the initial `bigFolderBackTileEnabled` seed for a profile bootstrap:
      * fresh installs (`hasExistingPersistedState == false`) default ON (`true`);
      * legacy/existing upgrades default OFF (`false`).
@@ -52,7 +58,7 @@ object FolderNavigationPolicy {
 
     fun shouldShowHeaderBackPill(
         bigFolderBackTileEnabled: Boolean,
-        showBothBackControls: Boolean
+        showBothBackControls: Boolean = DEFAULT_SHOW_HEADER_BACK_PILL_WITH_BIG_TILE
     ): Boolean = !bigFolderBackTileEnabled || showBothBackControls
 
     fun shouldWarnKeyguardShift(keyguardFixedGeometry: Boolean): Boolean = keyguardFixedGeometry

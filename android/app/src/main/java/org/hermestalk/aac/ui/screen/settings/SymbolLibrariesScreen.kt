@@ -369,7 +369,7 @@ private fun CompactSymbolPackRow(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
-                FilledTonalButton(onClick = onStartDownload) {
+                SettingsSecondaryButton(onClick = onStartDownload) {
                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(R.string.symbols_action_download))
@@ -405,7 +405,7 @@ private fun CompactSymbolPackRow(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    FilledTonalButton(
+                    SettingsSecondaryButton(
                         onClick = onApplyToBoard,
                         enabled = !isBatchBusy
                     ) {
@@ -413,10 +413,10 @@ private fun CompactSymbolPackRow(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.symbols_apply_to_board))
                     }
-                    OutlinedButton(
+                    SettingsSecondaryButton(
                         onClick = onDeletePack,
                         enabled = !isBatchBusy,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        isDestructive = true
                     ) {
                         Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))

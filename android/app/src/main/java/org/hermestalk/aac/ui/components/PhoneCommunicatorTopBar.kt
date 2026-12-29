@@ -10,20 +10,16 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -33,13 +29,10 @@ import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
 import org.hermestalk.aac.board.MessageStripHeightPreset
@@ -83,6 +75,7 @@ internal fun PhonePortraitTopChrome(
     isEditMode: Boolean,
     isKeyboardOpen: Boolean,
     isExploreMode: Boolean,
+    showMessageStripRow: Boolean = true,
     onSpeak: () -> Unit,
     onStopSpeaking: () -> Unit,
     onBackspace: () -> Unit,
@@ -216,6 +209,7 @@ internal fun PhoneLandscapeTopChrome(
     isEditMode: Boolean,
     isKeyboardOpen: Boolean,
     isExploreMode: Boolean,
+    showMessageStripRow: Boolean = true,
     onSpeak: () -> Unit,
     onStopSpeaking: () -> Unit,
     onBackspace: () -> Unit,
@@ -385,21 +379,12 @@ private fun PhoneSecondaryToolsRow(
             .horizontalScroll(rememberScrollState())
     ) {
         if (stripState.canUndoClear) {
-            FilledTonalIconButton(
-                onClick = onUndoClear,
-                shape = RoundedCornerShape(12.dp),
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.Undo,
-                    contentDescription = stringResource(R.string.action_undo),
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            StripUndoClearIconButton(
+                buttonSize = 48.dp,
+                cornerRadius = 12.dp,
+                iconSize = 22.dp,
+                onClick = onUndoClear
+            )
         } else {
             FilledTonalIconButton(
                 onClick = onClear,
@@ -541,6 +526,7 @@ internal fun TallMessageStripTopChrome(
     isEditMode: Boolean,
     isKeyboardOpen: Boolean,
     isExploreMode: Boolean,
+    showMessageStripRow: Boolean = true,
     onSpeak: () -> Unit,
     onStopSpeaking: () -> Unit,
     onBackspace: () -> Unit,
@@ -590,28 +576,12 @@ internal fun TallMessageStripTopChrome(
                         cornerRadiusDp = 10.dp,
                         onDwellActivate = onUndoClear
                     ) {
-                        Button(
-                            onClick = onUndoClear,
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                            modifier = Modifier.height(utilityButtonSize)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Undo,
-                                contentDescription = stringResource(R.string.strip_undo_clear_cd),
-                                modifier = Modifier.size(utilityIconSize)
-                            )
-                            Spacer(modifier = Modifier.width(5.dp))
-                            Text(
-                                text = stringResource(R.string.action_undo),
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                maxLines = 1
-                            )
-                        }
+                        StripUndoClearIconButton(
+                            buttonSize = utilityButtonSize,
+                            cornerRadius = 10.dp,
+                            iconSize = utilityIconSize,
+                            onClick = onUndoClear
+                        )
                     }
                 } else {
                     GazeHoverDwellBox(
@@ -737,36 +707,38 @@ internal fun TallMessageStripTopChrome(
             caregiverLockContent()
         }
 
-        // Row 2: Full-width Tall Message Strip (stacked vertical mini-tiles + Speak/Backspace rail)
-        MessageStrip(
-            stripState = stripState,
-            isSpeaking = isSpeaking,
-            activeSpokenWordIndex = activeSpokenWordIndex,
-            boardsetDir = boardsetDir,
-            onSpeak = onSpeak,
-            onStopSpeaking = onStopSpeaking,
-            onBackspace = onBackspace,
-            onClear = onClear,
-            onUndoClear = onUndoClear,
-            onToggleFlipBanner = onToggleFlip,
-            onPlayAttentionChime = onPlayChime,
-            onOpenHistorySheet = onOpenHistory,
-            onToggleSelectToken = onToggleSelectToken,
-            onRemoveTokenAt = onRemoveTokenAt,
-            onClearTokenSelection = onClearTokenSelection,
-            holdToClearDurationMs = holdToClearDurationMs,
-            isReducedMotion = isReducedMotion,
-            isPrivateMode = isPrivateMode,
-            showShareButton = showShareButton,
-            onShareMessage = onShareMessage,
-            isCompactPhone = isCompactPhone,
-            isUltraCompactLandscape = isUltraCompactLandscape,
-            hideSecondaryControls = true,
-            stripHeightDp = stripHeightDp,
-            heightPreset = MessageStripHeightPreset.TALL,
-            labelPosition = labelPosition,
-            composingWord = composingWord,
-            modifier = Modifier.fillMaxWidth()
-        )
+        // Row 2: Full-width Tall Message Strip (hidden in Keyboard mode when symbol strip is empty)
+        if (showMessageStripRow) {
+            MessageStrip(
+                stripState = stripState,
+                isSpeaking = isSpeaking,
+                activeSpokenWordIndex = activeSpokenWordIndex,
+                boardsetDir = boardsetDir,
+                onSpeak = onSpeak,
+                onStopSpeaking = onStopSpeaking,
+                onBackspace = onBackspace,
+                onClear = onClear,
+                onUndoClear = onUndoClear,
+                onToggleFlipBanner = onToggleFlip,
+                onPlayAttentionChime = onPlayChime,
+                onOpenHistorySheet = onOpenHistory,
+                onToggleSelectToken = onToggleSelectToken,
+                onRemoveTokenAt = onRemoveTokenAt,
+                onClearTokenSelection = onClearTokenSelection,
+                holdToClearDurationMs = holdToClearDurationMs,
+                isReducedMotion = isReducedMotion,
+                isPrivateMode = isPrivateMode,
+                showShareButton = showShareButton,
+                onShareMessage = onShareMessage,
+                isCompactPhone = isCompactPhone,
+                isUltraCompactLandscape = isUltraCompactLandscape,
+                hideSecondaryControls = true,
+                stripHeightDp = stripHeightDp,
+                heightPreset = MessageStripHeightPreset.TALL,
+                labelPosition = labelPosition,
+                composingWord = composingWord,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }

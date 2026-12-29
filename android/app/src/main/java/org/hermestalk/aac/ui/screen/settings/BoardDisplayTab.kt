@@ -36,13 +36,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -481,7 +479,7 @@ internal fun RoutineSwitcherSettingsCard(
         tabBadgeRes = tabBadgeRes,
         onJumpToTab = onJumpToTab
     ) { buttonModifier ->
-        FilledTonalButton(onClick = onOpenRoutineSwitcher, modifier = buttonModifier) {
+        SettingsSecondaryButton(onClick = onOpenRoutineSwitcher, modifier = buttonModifier) {
             Icon(Icons.Rounded.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(R.string.routine_switcher_open_button))
@@ -509,7 +507,7 @@ internal fun SaveCustomRoutineSettingsCard(
         tabBadgeRes = tabBadgeRes,
         onJumpToTab = onJumpToTab
     ) { buttonModifier ->
-        FilledTonalButton(
+        SettingsSecondaryButton(
             onClick = { showDialog = true },
             enabled = !isBusy,
             modifier = buttonModifier
@@ -601,7 +599,7 @@ internal fun FindWordSettingsCard(
         tabBadgeRes = tabBadgeRes,
         onJumpToTab = onJumpToTab
     ) { buttonModifier ->
-        FilledTonalButton(onClick = onOpenFindWord, modifier = buttonModifier) {
+        SettingsSecondaryButton(onClick = onOpenFindWord, modifier = buttonModifier) {
             Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(R.string.find_word_open_button))
@@ -621,7 +619,7 @@ internal fun QuickAddWordSettingsCard(
         tabBadgeRes = tabBadgeRes,
         onJumpToTab = onJumpToTab
     ) { buttonModifier ->
-        FilledTonalButton(onClick = onOpenQuickAddWord, modifier = buttonModifier) {
+        SettingsSecondaryButton(onClick = onOpenQuickAddWord, modifier = buttonModifier) {
             Icon(Icons.Rounded.AddCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(R.string.quick_add_open_button))
@@ -1146,7 +1144,7 @@ internal fun BackupExportImportSettingsCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            FilledTonalButton(onClick = onImportBackup, enabled = !isBusy) {
+            SettingsSecondaryButton(onClick = onImportBackup, enabled = !isBusy) {
                 Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
@@ -1157,7 +1155,7 @@ internal fun BackupExportImportSettingsCard(
                 )
             }
             if (onOpenWebEditor != null) {
-                OutlinedButton(onClick = onOpenWebEditor, enabled = !isBusy) {
+                SettingsSecondaryButton(onClick = onOpenWebEditor, enabled = !isBusy) {
                     Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
@@ -1195,7 +1193,7 @@ internal fun PrintablePdfSettingsCard(
         tabBadgeRes = tabBadgeRes,
         onJumpToTab = onJumpToTab
     ) { buttonModifier ->
-        FilledTonalButton(
+        SettingsSecondaryButton(
             onClick = { showPdfExportDialog = true },
             enabled = !isBusy,
             modifier = buttonModifier
@@ -1240,7 +1238,7 @@ internal fun PrintablePdfSettingsCard(
                     ) {
                         Text(stringResource(R.string.pdf_export_option_full_board))
                     }
-                    FilledTonalButton(
+                    SettingsSecondaryButton(
                         onClick = {
                             showPdfExportDialog = false
                             onExportPdf(PdfExportLayout.CUTOUT_24_CARDS, pdfIncludeSubFolders)
@@ -1276,10 +1274,10 @@ internal fun ResetBoardSettingsCard(
         tabBadgeRes = tabBadgeRes,
         onJumpToTab = onJumpToTab
     ) { buttonModifier ->
-        OutlinedButton(
+        SettingsSecondaryButton(
             onClick = { showResetConfirm = true },
             enabled = !isBusy,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            isDestructive = true,
             modifier = buttonModifier
         ) {
             Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))

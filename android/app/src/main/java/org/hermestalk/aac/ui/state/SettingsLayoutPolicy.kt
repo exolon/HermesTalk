@@ -19,9 +19,24 @@ data class SettingsViewportMetrics(
     val showCategoryIconBadges: Boolean = true
 )
 
+/**
+ * Responsive density for Caregiver Settings top bar actions (`Edit Board` + `Close`)
+ * so Greek/English titles and action buttons never clip or collide on phones.
+ */
+enum class SettingsTopBarActionLayout {
+    /** Wide tablets & landscape phones (`>= 600dp`): full `Edit Board` + `Close` labels. */
+    FULL_LABELS,
+    /** Mid-width phones (`420..599dp`): compact `Edit` label + icon-only `Close`. */
+    COMPACT_EDIT_LABEL,
+    /** Narrow phones (`< 420dp`): icon-only `Edit Board` + icon-only `Close` with full TalkBack labels. */
+    ICONS_ONLY
+}
+
 object SettingsLayoutPolicy {
     const val COMPACT_WIDTH_THRESHOLD_DP: Float = 600f
     const val TWO_PANE_WIDTH_THRESHOLD_DP: Float = 600f
+    const val TOP_BAR_FULL_ACTIONS_MIN_WIDTH_DP: Float = 600f
+    const val TOP_BAR_COMPACT_EDIT_MIN_WIDTH_DP: Float = 420f
     const val TWO_PANE_LEFT_PANE_FRACTION: Float = 0.35f
     const val CATEGORY_BADGE_MIN_LEFT_PANE_DP: Float = 260f
     // Flagship phones in landscape at small display scaling can measure ~496–520dp tall,
@@ -31,6 +46,18 @@ object SettingsLayoutPolicy {
     const val LANDSCAPE_DIALOG_MAX_HEIGHT_FRACTION: Float = 0.92f
     const val MIN_BOTTOM_SCROLL_BREATHING_DP: Float = 32f
     const val WIDE_MODAL_MAX_WIDTH_DP: Int = 680
+
+    /**
+     * What's New banner starts collapsed as a single-line expandable strip so it never pushes
+     * primary Settings sections (such as Google Drive Sync) below the fold.
+     */
+    const val DEFAULT_WHATS_NEW_BANNER_EXPANDED: Boolean = false
+
+    fun resolveTopBarActionLayout(widthDp: Float): SettingsTopBarActionLayout = when {
+        widthDp >= TOP_BAR_FULL_ACTIONS_MIN_WIDTH_DP -> SettingsTopBarActionLayout.FULL_LABELS
+        widthDp >= TOP_BAR_COMPACT_EDIT_MIN_WIDTH_DP -> SettingsTopBarActionLayout.COMPACT_EDIT_LABEL
+        else -> SettingsTopBarActionLayout.ICONS_ONLY
+    }
 
     fun shouldShowCategoryIconBadges(leftPaneWidthDp: Float): Boolean =
         leftPaneWidthDp >= CATEGORY_BADGE_MIN_LEFT_PANE_DP

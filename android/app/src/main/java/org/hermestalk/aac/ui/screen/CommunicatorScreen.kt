@@ -623,6 +623,12 @@ fun CommunicatorScreen(
                     val isLearningModeActive = uiState.isKeyboardOpen &&
                         !uiState.isEditMode &&
                         uiState.settings.keyboardMode == GreekKeyboardMode.LEARNING
+                    val showSymbolMessageStrip = CommunicatorLayoutPolicy.shouldShowSymbolMessageStrip(
+                        isKeyboardOpen = uiState.isKeyboardOpen,
+                        isEditMode = uiState.isEditMode,
+                        keyboardMode = uiState.settings.keyboardMode,
+                        hasStripTokens = uiState.stripState.items.isNotEmpty()
+                    )
 
                     if (isLearningModeActive) {
                         LearningModeTopBar(
@@ -639,7 +645,7 @@ fun CommunicatorScreen(
                             onOpenRoutineSwitcher = onOpenRoutineSwitcher,
                             onRelockCaregiverSession = onRelockCaregiverSession
                         )
-                    } else if (MessageStripHeightPreset.usesTwoRowTallChrome(uiState.settings.messageStripHeightPreset)) {
+                    } else if (!showSymbolMessageStrip || MessageStripHeightPreset.usesTwoRowTallChrome(uiState.settings.messageStripHeightPreset)) {
                         TallMessageStripTopChrome(
                             stripState = uiState.stripState,
                             isSpeaking = uiState.isSpeaking,
@@ -657,6 +663,7 @@ fun CommunicatorScreen(
                             isEditMode = uiState.isEditMode,
                             isKeyboardOpen = uiState.isKeyboardOpen,
                             isExploreMode = uiState.isExploreMode,
+                            showMessageStripRow = showSymbolMessageStrip,
                             onSpeak = effectiveSpeakStrip,
                             onStopSpeaking = onStopSpeaking,
                             onBackspace = onBackspace,

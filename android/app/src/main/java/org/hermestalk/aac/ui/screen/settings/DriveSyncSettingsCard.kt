@@ -24,12 +24,10 @@ import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -134,7 +132,7 @@ internal fun DriveSyncSettingsCard(
                 )
             }
             if (activeBoardIsUnlinked) {
-                FilledTonalButton(onClick = callbacks.onSaveActiveBoardToDrive, enabled = !busy) {
+                SettingsSecondaryButton(onClick = callbacks.onSaveActiveBoardToDrive, enabled = !busy) {
                     Icon(Icons.Rounded.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
@@ -146,7 +144,7 @@ internal fun DriveSyncSettingsCard(
                 }
             }
             if (linkedBoards.isNotEmpty()) {
-                OutlinedButton(
+                SettingsSecondaryButton(
                     onClick = callbacks.onCheckForUpdates,
                     enabled = !busy && !driveSync.isCheckingUpdates
                 ) {
@@ -324,17 +322,30 @@ private fun LinkedDriveBoardCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                FilledTonalButton(onClick = onPull, enabled = !busy) {
-                    Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.drive_pull_button),
-                        maxLines = 2,
-                        softWrap = true,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                if (remoteInfo?.hasNewerRemoteVersion == true) {
+                    Button(onClick = onPull, enabled = !busy) {
+                        Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.drive_pull_button),
+                            maxLines = 2,
+                            softWrap = true,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                } else {
+                    SettingsSecondaryButton(onClick = onPull, enabled = !busy) {
+                        Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.drive_pull_button),
+                            maxLines = 2,
+                            softWrap = true,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
-                FilledTonalButton(onClick = onPush, enabled = !busy) {
+                SettingsSecondaryButton(onClick = onPush, enabled = !busy) {
                     Icon(Icons.Rounded.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
@@ -344,7 +355,7 @@ private fun LinkedDriveBoardCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                OutlinedButton(onClick = onOpenVersions, enabled = !busy) {
+                SettingsSecondaryButton(onClick = onOpenVersions, enabled = !busy) {
                     Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
@@ -354,7 +365,7 @@ private fun LinkedDriveBoardCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                OutlinedButton(onClick = onUnlink, enabled = !busy) {
+                SettingsSecondaryButton(onClick = onUnlink, enabled = !busy) {
                     Icon(Icons.Rounded.LinkOff, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
@@ -409,7 +420,7 @@ private fun DriveLinkMatchDialog(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                FilledTonalButton(onClick = onImportAsNew, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                SettingsSecondaryButton(onClick = onImportAsNew, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = stringResource(R.string.drive_link_confirm_import_new),
                         maxLines = 2,
@@ -461,7 +472,7 @@ private fun DriveConflictDialog(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                FilledTonalButton(onClick = onSaveCopy, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                SettingsSecondaryButton(onClick = onSaveCopy, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = stringResource(R.string.drive_conflict_save_copy),
                         maxLines = 2,
@@ -469,7 +480,12 @@ private fun DriveConflictDialog(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                OutlinedButton(onClick = onOverwrite, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                SettingsSecondaryButton(
+                    onClick = onOverwrite,
+                    enabled = !busy,
+                    isDestructive = true,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text(
                         text = stringResource(R.string.drive_conflict_overwrite),
                         maxLines = 2,

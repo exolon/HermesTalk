@@ -1,8 +1,14 @@
 package org.hermestalk.aac.ui.screen.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,12 +36,15 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -115,6 +124,7 @@ import org.hermestalk.aac.ui.state.SettingsFocusTarget
 import org.hermestalk.aac.ui.state.SettingsLayoutPolicy
 import org.hermestalk.aac.ui.state.SettingsSearchCatalog
 import org.hermestalk.aac.ui.state.SettingsSearchEntry
+import org.hermestalk.aac.ui.state.SettingsTopBarActionLayout
 import org.hermestalk.aac.ui.state.rememberSystemReducedMotion
 import org.hermestalk.aac.ui.theme.FitzgeraldColorMode
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
@@ -430,7 +440,7 @@ fun CaregiverSettingsScreen(
                 val showCategoryIconBadges = layoutMetrics.showCategoryIconBadges
                 val isShortLandscapePhone = layoutMetrics.isShortLandscapePhone
                 val isNarrowPhone = maxWidth < 420.dp
-                val isUltraNarrowPhone = maxWidth < 380.dp
+                val topBarActionLayout = SettingsLayoutPolicy.resolveTopBarActionLayout(maxWidth.value)
                 val horizontalContentPad = layoutMetrics.horizontalPaddingDp.dp
                 val verticalContentPad = layoutMetrics.verticalPaddingDp.dp
                 val searchMatches = remember(searchQuery) { SettingsSearchCatalog.search(searchQuery) }
@@ -471,6 +481,7 @@ fun CaregiverSettingsScreen(
                         // Slim top bar for phone landscape so maximum vertical scroll viewport remains visible
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
@@ -492,7 +503,6 @@ fun CaregiverSettingsScreen(
                                         .size(26.dp)
                                         .clip(RoundedCornerShape(6.dp))
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
                             }
                             Text(
                                 text = headerTitle,
@@ -501,15 +511,12 @@ fun CaregiverSettingsScreen(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
-                            FilledTonalButton(
-                                onClick = onDismiss,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
-                                modifier = Modifier.height(34.dp)
-                            ) {
-                                Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(stringResource(R.string.action_close), style = MaterialTheme.typography.labelMedium)
-                            }
+                            SettingsTopBarActions(
+                                layout = topBarActionLayout,
+                                compactHeight = true,
+                                onEnterEditMode = onEnterEditMode,
+                                onDismiss = onDismiss
+                            )
                         }
                     } else {
                         TopAppBar(
@@ -555,32 +562,13 @@ fun CaregiverSettingsScreen(
                                 }
                             },
                             actions = {
-                                if (isUltraNarrowPhone) {
-                                    FilledTonalButton(
-                                        onClick = onDismiss,
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                        modifier = Modifier.padding(end = 8.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = stringResource(R.string.action_close),
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                } else {
-                                    FilledTonalButton(
-                                        onClick = onDismiss,
-                                        modifier = Modifier.padding(end = 12.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(stringResource(R.string.action_close))
-                                    }
-                                }
+                                SettingsTopBarActions(
+                                    layout = topBarActionLayout,
+                                    compactHeight = false,
+                                    onEnterEditMode = onEnterEditMode,
+                                    onDismiss = onDismiss,
+                                    modifier = Modifier.padding(end = if (isNarrowPhone) 8.dp else 12.dp)
+                                )
                             }
                         )
                     }
@@ -1160,7 +1148,6 @@ fun CaregiverSettingsScreen(
                                         activeTier = activeTier,
                                         isExploreMode = isExploreMode,
                                         compactForLeftRail = true,
-                                        onEnterEditMode = onEnterEditMode,
                                         onOpenBoardSwitcher = onOpenRoutineSwitcher,
                                         onOpenQuickAddWord = onOpenQuickAddWord,
                                         onOpenFindWord = onOpenFindWord,
@@ -1240,7 +1227,6 @@ fun CaregiverSettingsScreen(
                             SettingsQuickActionsCard(
                                 activeTier = activeTier,
                                 isExploreMode = isExploreMode,
-                                onEnterEditMode = onEnterEditMode,
                                 onOpenBoardSwitcher = onOpenRoutineSwitcher,
                                 onOpenQuickAddWord = onOpenQuickAddWord,
                                 onOpenFindWord = onOpenFindWord,
@@ -1331,45 +1317,220 @@ fun CaregiverSettingsScreen(
 }
 
 @Composable
+private fun SettingsTopBarActions(
+    layout: SettingsTopBarActionLayout,
+    compactHeight: Boolean,
+    onEnterEditMode: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val buttonHeightModifier = if (compactHeight) Modifier.height(34.dp) else Modifier.height(40.dp)
+    val iconSize = if (compactHeight) 16.dp else 18.dp
+    val primaryElevation = ButtonDefaults.buttonElevation(
+        defaultElevation = 2.dp,
+        pressedElevation = 1.dp
+    )
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+    ) {
+        when (layout) {
+            SettingsTopBarActionLayout.FULL_LABELS -> {
+                Button(
+                    onClick = onEnterEditMode,
+                    elevation = primaryElevation,
+                    contentPadding = PaddingValues(
+                        horizontal = if (compactHeight) 12.dp else 16.dp,
+                        vertical = 0.dp
+                    ),
+                    modifier = buttonHeightModifier
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(iconSize)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.quick_action_edit_board),
+                        style = if (compactHeight) {
+                            MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+                        } else {
+                            MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                        },
+                        maxLines = 1
+                    )
+                }
+                SettingsSecondaryButton(
+                    onClick = onDismiss,
+                    contentPadding = PaddingValues(
+                        horizontal = if (compactHeight) 12.dp else 14.dp,
+                        vertical = 0.dp
+                    ),
+                    modifier = buttonHeightModifier
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(iconSize)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = stringResource(R.string.action_close),
+                        style = if (compactHeight) {
+                            MaterialTheme.typography.labelMedium
+                        } else {
+                            MaterialTheme.typography.labelLarge
+                        },
+                        maxLines = 1
+                    )
+                }
+            }
+
+            SettingsTopBarActionLayout.COMPACT_EDIT_LABEL -> {
+                Button(
+                    onClick = onEnterEditMode,
+                    elevation = primaryElevation,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    modifier = buttonHeightModifier
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(iconSize)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = stringResource(R.string.quick_action_edit_board_short),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1
+                    )
+                }
+                SettingsSecondaryButton(
+                    onClick = onDismiss,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                    modifier = buttonHeightModifier
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.action_close),
+                        modifier = Modifier.size(iconSize)
+                    )
+                }
+            }
+
+            SettingsTopBarActionLayout.ICONS_ONLY -> {
+                Button(
+                    onClick = onEnterEditMode,
+                    elevation = primaryElevation,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                    modifier = buttonHeightModifier
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = stringResource(R.string.quick_action_edit_board),
+                        modifier = Modifier.size(iconSize)
+                    )
+                }
+                SettingsSecondaryButton(
+                    onClick = onDismiss,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                    modifier = buttonHeightModifier
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.action_close),
+                        modifier = Modifier.size(iconSize)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun CaregiverWhatsNewBanner(onDismiss: () -> Unit) {
     val latest = AppChangelog.entries.firstOrNull() ?: return
+    var expanded by rememberSaveable { mutableStateOf(SettingsLayoutPolicy.DEFAULT_WHATS_NEW_BANNER_EXPANDED) }
     Surface(
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
         tonalElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 4.dp)
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(14.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded }
+                    .padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.AutoAwesome,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
                 Text(
                     text = stringResource(R.string.whats_new_banner_title, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.whats_new_dismiss))
+                TextButton(
+                    onClick = { expanded = !expanded },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = stringResource(if (expanded) R.string.whats_new_collapse else R.string.whats_new_expand),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1
+                    )
+                    Spacer(modifier = Modifier.width(2.dp))
+                    Icon(
+                        imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                TextButton(
+                    onClick = onDismiss,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.whats_new_dismiss),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1
+                    )
                 }
             }
-            Text(
-                text = stringResource(latest.summaryRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    )
+                    Text(
+                        text = stringResource(latest.summaryRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
+                }
+            }
         }
     }
 }

@@ -1166,4 +1166,11 @@
     <string name="board_folder_back_tile_keyguard_warning">Το σταθερό πλέγμα καλύμματος είναι ενεργό — η αλλαγή μετακινεί τις θέσεις των πλακιδίων στους φακέλους.</string>
     <string name="board_folder_back_show_both_title">Εμφάνιση και του επάνω κουμπιού «Πίσω»</string>
     <string name="board_folder_back_show_both_desc">Διατηρεί το μικρό κουμπί επιστροφής στη γραμμή τίτλου του φακέλου μαζί με το μεγάλο πλακίδιο «Πίσω».</string>
+
+    <!-- Settings chrome & toolbar refresh -->
+    <string name="quick_action_edit_board_short">Επεξεργασία</string>
+    <string name="tier_info_button_cd">Πληροφορίες για τα επίπεδα εμπειρίας φροντιστή</string>
+    <string name="tier_info_dialog_title">Επίπεδα Εμπειρίας Φροντιστή</string>
+    <string name="whats_new_expand">Προβολή</string>
+    <string name="whats_new_collapse">Απόκρυψη</string>
 </resources>

@@ -743,6 +743,7 @@ class BoardsetRepository internal constructor(
             bigFolderBackTileEnabled = FolderNavigationPolicy.defaultBigFolderBackTileForInstall(
                 hasExistingPersistedState = hasExistingLegacyBoard
             ),
+            showFolderHeaderBackPillWithBigTile = FolderNavigationPolicy.DEFAULT_SHOW_HEADER_BACK_PILL_WITH_BIG_TILE,
             sentenceHistoryEnabled = SentenceHistoryPolicy.defaultEnabledForInstall(
                 hasExistingPersistedState = hasExistingLegacyBoard || hasExistingMyBoardsIndex,
                 hasExistingSavedHistory = hasExistingSavedHistory

@@ -19,7 +19,6 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -61,7 +60,7 @@ internal fun RollbackHistorySettingsCard(
         tabBadgeRes = tabBadgeRes,
         onJumpToTab = onJumpToTab
     ) { buttonModifier ->
-        FilledTonalButton(
+        SettingsSecondaryButton(
             onClick = {
                 onRefreshSnapshots()
                 showHistoryDialog = true
@@ -187,7 +186,7 @@ internal fun RollbackHistoryDialog(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                FilledTonalButton(
+                                SettingsSecondaryButton(
                                     onClick = { pendingConfirmEntry = entry },
                                     enabled = !isBusy,
                                     modifier = Modifier.fillMaxWidth()

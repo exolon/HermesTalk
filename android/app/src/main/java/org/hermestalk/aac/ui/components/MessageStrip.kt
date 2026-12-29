@@ -60,6 +60,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
@@ -455,29 +456,12 @@ fun MessageStrip(
                             cornerRadiusDp = 12.dp,
                             onDwellActivate = onUndoClear
                         ) {
-                            Button(
-                                onClick = onUndoClear,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = if (isUltraCompactLandscape) 8.dp else 12.dp, vertical = 0.dp),
-                                modifier = Modifier.height(actionButtonHeight)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.Undo,
-                                    contentDescription = stringResource(R.string.strip_undo_clear_cd),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                if (!isUltraCompactLandscape) {
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = stringResource(R.string.action_undo),
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                }
-                            }
+                            StripUndoClearIconButton(
+                                buttonSize = secondaryIconSize,
+                                cornerRadius = 12.dp,
+                                iconSize = if (isUltraCompactLandscape) 20.dp else 22.dp,
+                                onClick = onUndoClear
+                            )
                         }
                     } else {
                         // Destructive Clear button uses +400ms gaze dwell guardrail (F79)
@@ -581,6 +565,44 @@ fun MessageStrip(
                 }
             }
             }
+        }
+    }
+}
+
+/**
+ * Fixed-width spatial-invariant Undo Clear squircle replacing the Trash button in place
+ * with zero horizontal shift to neighboring utility buttons (`Flip`, `History`, `Share`, `Attention`).
+ * Uses primary highlight tokens (`#E2F0EF` / `#136869` Light; `#163F41` / `#5CC4C7` Dark)
+ * and preserves full TalkBack description.
+ */
+@Composable
+internal fun StripUndoClearIconButton(
+    buttonSize: androidx.compose.ui.unit.Dp,
+    cornerRadius: androidx.compose.ui.unit.Dp,
+    iconSize: androidx.compose.ui.unit.Dp,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val undoCd = stringResource(R.string.strip_undo_clear_cd)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(cornerRadius),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.primary,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+        modifier = modifier
+            .size(buttonSize)
+            .semantics {
+                contentDescription = undoCd
+            }
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.Undo,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(iconSize)
+            )
         }
     }
 }
