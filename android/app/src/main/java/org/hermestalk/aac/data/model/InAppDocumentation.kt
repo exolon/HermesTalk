@@ -172,10 +172,10 @@ object InAppDocumentation {
                     bodyEl = "Επιλέξτε Αυτόματο, Φωτεινό, Σκοτεινό ή Απόλυτο Μαύρο (OLED) θέμα και Πλήρη Οθόνη. Οι ρυθμίσεις προστατεύονται από κράτημα 2 δευτερολέπτων, ενώ το Καρφίτσωμα Οθόνης και η Λειτουργία Αρχικής Οθόνης αποτρέπουν τυχαίες εξόδους."
                 ),
                 DocTopic(
-                    headingEn = "Offline .obz Backups, Web Editor & Printable A4 PDFs",
-                    headingEl = "Αντίγραφα .obz, Web Editor & Εκτυπώσιμα PDF A4",
-                    bodyEn = "Export complete .obz backups (including custom photos and voice recordings) to share across devices or save via device storage and Google Drive. You can also edit .obz boards on a computer at editor.hermes-talk.gr (with optional Google Drive .obz open/save) and generate offline Printable PDFs as an A4 Landscape Full Board or A4 Portrait 24-Card laminated cut-out sheets.",
-                    bodyEl = "Εξαγάγετε πλήρη αντίγραφα .obz (μαζί με φωτογραφίες και ηχογραφήσεις) για μεταφορά σε άλλη συσκευή ή αποθήκευση μέσω τοπικού χώρου και Google Drive. Μπορείτε επίσης να επεξεργάζεστε πίνακες .obz από υπολογιστή στο editor.hermes-talk.gr (με προαιρετικό άνοιγμα/αποθήκευση .obz στο Google Drive) και να δημιουργείτε εκτυπώσιμα PDF εκτός σύνδεσης ως πλήρη πίνακα A4 ή φύλλα 24 καρτών κοπής για πλαστικοποίηση."
+                    headingEn = "Offline .obz Backups, Google Drive Sync, Rollback & Printable PDFs",
+                    headingEl = "Αντίγραφα .obz, Συγχρονισμός Drive, Επαναφορά & Εκτυπώσιμα PDF",
+                    bodyEn = "Export complete .obz backups (including custom photos and voice recordings) to share across devices or edit on a computer at editor.hermes-talk.gr. In Backup, Sync & Privacy, caregivers can also optionally link boards to their own Google Drive (narrow drive.file scope) for Push/Pull, quiet Wi-Fi update badges, and Drive Version History restore, or roll back instantly using automatic Local Safety Copies (up to 5 on-device .obz snapshots). Generate offline Printable PDFs as an A4 Landscape Full Board or A4 Portrait 24-Card laminated cut-out sheets.",
+                    bodyEl = "Εξαγάγετε πλήρη αντίγραφα .obz (μαζί με φωτογραφίες και ηχογραφήσεις) για μεταφορά σε άλλη συσκευή ή επεξεργασία από υπολογιστή στο editor.hermes-talk.gr. Στα Αντίγραφα, Συγχρονισμός & Απόρρητο, ο φροντιστής μπορεί προαιρετικά να συνδέσει πίνακες με το δικό του Google Drive (περιορισμένη άδεια drive.file) για αποστολή/λήψη, διακριτικές ενδείξεις ενημερώσεων σε Wi-Fi και επαναφορά από το Ιστορικό Εκδόσεων Drive, ή να επαναφέρει άμεσα από τα αυτόματα Τοπικά Αντίγραφα Ασφαλείας (έως 5 στιγμιότυπα .obz στη συσκευή). Δημιουργήστε εκτυπώσιμα PDF εκτός σύνδεσης ως πλήρη πίνακα A4 ή φύλλα 24 καρτών κοπής για πλαστικοποίηση."
                 ),
                 DocTopic(
                     headingEn = "Privacy & Independent Security Audit (Quokka)",

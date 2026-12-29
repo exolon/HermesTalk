@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-28 (Build 47)
+
+### Added
+- **Google Drive Sync & Version History on Android (`Phase 3B`, `org.hermestalk.aac.drive/*`, `MyBoardsStore`, `DriveSyncSettingsCard`, `DriveVersionsDialog`, `DriveUpdateChecker`, `NetworkConnectivityChecker`):**
+  - Added optional Caregiver-controlled Google Drive `.obz` sync via Play Services `AuthorizationClient` (`play-services-auth:22.0.0`, narrow `drive.file` scope, RAM-only OAuth tokens, native Android Mobile Picker, host-locked HTTPS `DriveHttpTransport` to `www.googleapis.com` / `oauth2.googleapis.com`, `application/zip` MIME parity with the Web Editor, 1-to-1 per-board link metadata in `my_boards_index.json`, Push/Pull, 3-way conflict resolution, and explicit Disconnect).
+  - Added quiet metadata-only remote Drive update checks (`DriveUpdateChecker`, 15-minute throttle, `ACCESS_NETWORK_STATE` fail-closed Wi-Fi gate with persisted `driveAutoCheckWifiOnly = true` default, silent 401 token retry, zero OAuth popups) paired with theme-aware warm amber update indicators on the Caregiver Lock button, `Backup, Sync & Privacy` rail entry, `DriveSyncSettingsCard`, and `DriveVersionsDialog`.
+  - Added `DriveVersionsDialog` (reachable from `DriveSyncSettingsCard` and `BoardsManagerScreen` overflow menu) with `syncedRevisionId` tracking (`Latest on Drive` vs. `On this device` / `On this device (+ edits)`), on-demand `keepForever` pinning on older-revision restores, and automatic `PRE_SYNC` rollback capture.
+- **Automatic Local Safety Copies / Rollback History (`LocalRollbackStore`, `RollbackHistoryDialog`, `BoardsetRepository`):**
+  - Added flat `filesDir/rollback/` atomic `.obz` safety snapshot ring (5-snapshot / 50 MB cap with oversized-board guard and orphan pruning) capturing automatic snapshots under `storeMutex` before imports, resets, starter/routine switches, batch symbol applies, board/folder deletions, first daily edits/Quick Adds, Drive pulls/version restores (`PRE_SYNC`), and in-place restores (`PRE_RESTORE`), with one-tap restore in Caregiver Settings.
+- **3-State Tile Visibility Parity & Storage Hardening (`TileEditSheet`, `AddTileDialog`, `TileEditMoreOptionsAccordion`, `BoardPdfExporter`, `BoardsetRepository`):**
+  - Added a 3-state visibility selector (`Visible` / `Hidden` / `Text only`) in both `Add Tile` and `Edit Tile` with non-destructive image hiding and explicit clear-image controls, guarded `BoardPdfExporter` against rendering hidden images on `text_only` tiles, and serialized `BoardsetRepository` cold-start/write paths via `storeMutex`, lazy `myBoardsStore`, and UUID `.tmp` atomic writes.
+
+### Fixed
+- **Caregiver UX, Overlays & Polish (`AddTileDialog`, `CaregiverSettingsScreen`, `SettingsNavigationPane`, `EditModeBannerBar`, `values-el/strings.xml`):**
+  - Renamed the settings category to `Backup, Sync & Privacy` / `Αντίγραφα, Συγχρονισμός & Απόρρητο`, added compact `Drive` badges in `BoardsManagerScreen`, converted `AddTileDialog` into a safe-inset scrollable overlay so expanded `More Options` never clip on Android 15/16, fixed Settings swipe-scroll drops via a non-consuming touch barrier, improved disabled Edit Mode `Undo` button contrast in dark mode, and replaced literal Greek `"χάπι φίλτρου"` phrasing with natural `"ετικέτα φίλτρου"` in `v1.9.1`/`v1.9.2` changelog entries.
+
 ## [1.9.3] - 2026-12-26 (Build 46)
 
 ### Added

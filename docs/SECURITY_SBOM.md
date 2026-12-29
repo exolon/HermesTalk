@@ -1,8 +1,8 @@
 # HermesTalk AAC — Security Hardening & Software Bill of Materials (SBOM)
 
-> **Applies to:** HermesTalk Android (`org.hermestalk.aac`) `v0.9.12` (Build 23)  
-> **Audit Reference:** Independent Mobile Application Security Audit by Quokka (December 11, 2026)  
-> **Privacy Model:** 100% offline-first AAC communicator, zero analytics/telemetry SDKs, zero backend infrastructure, OS-enforced HTTPS-only downloads (`cleartextTrafficPermitted="false"`).
+> **Applies to:** HermesTalk Android (`org.hermestalk.aac`) `v1.10.0` (Build 47)  
+> **Audit Reference:** Independent Mobile Application Security Audits by Quokka (December 11, 2026 & December 26, 2026)  
+> **Privacy Model:** 100% offline-first AAC communicator, zero analytics/telemetry SDKs, zero backend infrastructure, OS-enforced HTTPS-only transport (`cleartextTrafficPermitted="false"`), and strictly opt-in Caregiver Google Drive sync (`drive.file`).
 
 ---
 
@@ -54,12 +54,21 @@ All 64-bit ELF shared libraries (`arm64-v8a`, `x86_64`) are aligned to `16384` b
 | `androidx.core:core-ktx` | `1.15.0` | Apache 2.0 | Core Android compat APIs, `FileProvider`, `WindowInsetsControllerCompat` |
 | `androidx.appcompat:appcompat` | `1.7.0` | Apache 2.0 | `AppCompatDelegate` per-app locale switching |
 | `androidx.lifecycle:*` | `2.8.7` | Apache 2.0 | `lifecycle-runtime-ktx`, `lifecycle-runtime-compose`, `lifecycle-viewmodel-compose` |
-| `androidx.activity:activity-compose` | `1.9.3` | Apache 2.0 | Edge-to-edge & SAF / Camera / Permission `ActivityResultContracts` |
+| `androidx.activity:activity-compose` | `1.10.1` | Apache 2.0 | Edge-to-edge & SAF / Camera / Permission `ActivityResultContracts` |
 | `org.jetbrains.kotlinx:kotlinx-serialization-json` | `1.7.3` | Apache 2.0 | Open Board Format (`.obf`) & profile JSON serialization |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-android` | `1.9.0` | Apache 2.0 | Asynchronous I/O, TTS coordination & audio pre-warming |
 | `com.caverock:androidsvg-aar` | `1.4` | Apache 2.0 | Offline Mulberry SVG pictogram rendering |
 | `com.google.android.play:app-update-ktx` | `2.1.0` | Play Core Software Development Kit Terms | Caregiver-gated flexible Play Store updates (`PlayStoreAppUpdateChecker`) |
+| `com.google.android.gms:play-services-auth` | `22.0.0` | Android Software Development Kit License | Optional Caregiver Google Drive OAuth (`drive.file` narrow scope) & native Mobile Picker (`AuthorizationClient`); RAM-only tokens |
 | `sherpa-onnx` (`android/app/libs/sherpa-onnx-2.0.3.aar`) | `2.0.3` | Apache 2.0 | Local CPU neural TTS runtime (no network calls) |
+
+### 2.1 Declared Android Manifest Permissions (`AndroidManifest.xml`)
+
+| Permission | Scope & Privacy Boundary |
+| :--- | :--- |
+| `android.permission.INTERNET` | Strictly for caregiver-initiated HTTPS downloads of optional voice/symbol packs and opt-in Caregiver Google Drive `.obz` sync (`DriveHttpTransport` host-locked to `www.googleapis.com` and `oauth2.googleapis.com`, 250 MB cap, `cleartextTrafficPermitted="false"`). |
+| `android.permission.ACCESS_NETWORK_STATE` | Read strictly on-device (`NetworkConnectivityChecker`, fail-closed) to gate optional metadata-only Google Drive update checks on unmetered Wi-Fi by default (`driveAutoCheckWifiOnly = true`). Never transmitted off-device. |
+| `android.permission.RECORD_AUDIO` | Requested lazily at runtime only when a caregiver taps Record inside the locked Tile Editor to capture local per-tile voice clips (`filesDir/tile_audio/`). |
 
 ---
 
