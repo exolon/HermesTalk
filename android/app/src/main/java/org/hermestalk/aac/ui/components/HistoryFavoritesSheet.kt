@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
@@ -24,10 +26,12 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -43,6 +47,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,6 +83,10 @@ fun HistoryFavoritesSheet(
     onClearHistory: () -> Unit,
     onSharePlainText: (includeRecent: Boolean) -> Unit,
     onCopyPhrase: (String) -> Unit = {},
+    sentenceHistoryEnabled: Boolean = true,
+    requireCaregiverUnlockToEnableHistory: Boolean = false,
+    caregiverHoldDurationMs: Int = 2000,
+    onEnableSentenceHistory: () -> Unit = {},
     isPrivateMode: Boolean = false,
     onPrivateModeChange: (Boolean) -> Unit = {},
     showRowShareButton: Boolean = false,
@@ -87,6 +96,15 @@ fun HistoryFavoritesSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedTab by remember { mutableStateOf(HistorySheetTab.RECENT) }
     var includeRecentInExport by remember { mutableStateOf(false) }
+    var showEnableCaregiverGate by remember { mutableStateOf(false) }
+
+    val triggerEnableSentenceHistory = {
+        if (requireCaregiverUnlockToEnableHistory) {
+            showEnableCaregiverGate = true
+        } else {
+            onEnableSentenceHistory()
+        }
+    }
 
     val cleanCurrent = currentStripPhrase.trim()
     val isCurrentFavorited = cleanCurrent.isNotEmpty() && history.isPhraseFavorited(cleanCurrent)
@@ -130,50 +148,52 @@ fun HistoryFavoritesSheet(
                 }
             }
 
-            // Session-scoped Private Mode toggle & pause banner (F70a)
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (isPrivateMode) {
-                    MaterialTheme.colorScheme.tertiaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                },
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (isPrivateMode) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outlineVariant
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            // Session-scoped Private Mode toggle & pause banner (F70a) — only shown while history is enabled
+            if (sentenceHistoryEnabled) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isPrivateMode) {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                    },
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (isPrivateMode) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outlineVariant
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VisibilityOff,
-                        contentDescription = null,
-                        tint = if (isPrivateMode) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.private_mode_title),
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (isPrivateMode) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.VisibilityOff,
+                            contentDescription = null,
+                            tint = if (isPrivateMode) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
                         )
-                        Text(
-                            text = stringResource(
-                                if (isPrivateMode) R.string.private_mode_banner_paused
-                                else R.string.private_mode_sheet_desc
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isPrivateMode) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.private_mode_title),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = if (isPrivateMode) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (isPrivateMode) R.string.private_mode_banner_paused
+                                    else R.string.private_mode_sheet_desc
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isPrivateMode) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = isPrivateMode,
+                            onCheckedChange = onPrivateModeChange
                         )
                     }
-                    Switch(
-                        checked = isPrivateMode,
-                        onCheckedChange = onPrivateModeChange
-                    )
                 }
             }
 
@@ -253,7 +273,48 @@ fun HistoryFavoritesSheet(
 
             val entries = if (selectedTab == HistorySheetTab.RECENT) history.recent else history.favorites
 
-            if (entries.isEmpty()) {
+            if (selectedTab == HistorySheetTab.RECENT && !sentenceHistoryEnabled && entries.isEmpty()) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 20.dp, horizontal = 12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VisibilityOff,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                        modifier = Modifier.size(36.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.history_disabled_empty_title),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = stringResource(R.string.history_disabled_empty_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                    FilledTonalButton(onClick = triggerEnableSentenceHistory) {
+                        Icon(
+                            imageVector = if (requireCaregiverUnlockToEnableHistory) Icons.Rounded.Lock else Icons.Rounded.History,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.history_enable_button))
+                    }
+                    TextButton(onClick = onDismiss) {
+                        Icon(Icons.Rounded.GridView, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.history_empty_back_to_board))
+                    }
+                }
+            } else if (entries.isEmpty()) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -283,6 +344,36 @@ fun HistoryFavoritesSheet(
                     }
                 }
             } else {
+                if (selectedTab == HistorySheetTab.RECENT && !sentenceHistoryEnabled) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.VisibilityOff,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.history_disabled_banner_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = triggerEnableSentenceHistory) {
+                                Text(stringResource(R.string.history_enable_button))
+                            }
+                        }
+                    }
+                }
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
@@ -308,20 +399,25 @@ fun HistoryFavoritesSheet(
 
             HorizontalDivider()
 
+            val canIncludeRecent = sentenceHistoryEnabled || history.recent.isNotEmpty()
+            val effectiveIncludeRecent = includeRecentInExport && canIncludeRecent
+
             // Plain-text export + Clear History footer
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Checkbox(
-                    checked = includeRecentInExport,
-                    onCheckedChange = { includeRecentInExport = it }
-                )
-                Text(
-                    text = stringResource(R.string.history_export_include_recent),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            if (canIncludeRecent) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Checkbox(
+                        checked = effectiveIncludeRecent,
+                        onCheckedChange = { includeRecentInExport = it }
+                    )
+                    Text(
+                        text = stringResource(R.string.history_export_include_recent),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             Row(
@@ -329,8 +425,8 @@ fun HistoryFavoritesSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 FilledTonalButton(
-                    onClick = { onSharePlainText(includeRecentInExport) },
-                    enabled = history.favorites.isNotEmpty() || (includeRecentInExport && history.recent.isNotEmpty()),
+                    onClick = { onSharePlainText(effectiveIncludeRecent) },
+                    enabled = history.favorites.isNotEmpty() || (effectiveIncludeRecent && history.recent.isNotEmpty()),
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -358,6 +454,62 @@ fun HistoryFavoritesSheet(
                 }
             }
         }
+    }
+
+    if (showEnableCaregiverGate) {
+        AlertDialog(
+            onDismissRequest = { showEnableCaregiverGate = false },
+            title = { Text(stringResource(R.string.history_enable_gate_title)) },
+            text = {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = stringResource(R.string.history_enable_gate_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                        ) {
+                            CaregiverHoldLockOverlayButton(
+                                holdDurationMs = caregiverHoldDurationMs,
+                                showFirstRunPointer = false,
+                                dismissHintNonce = 0L,
+                                onUnlocked = {
+                                    showEnableCaregiverGate = false
+                                    onEnableSentenceHistory()
+                                },
+                                onDismissFirstRunPointer = {}
+                            )
+                            Text(
+                                text = stringResource(R.string.incoming_file_hold_instruction),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showEnableCaregiverGate = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }
 

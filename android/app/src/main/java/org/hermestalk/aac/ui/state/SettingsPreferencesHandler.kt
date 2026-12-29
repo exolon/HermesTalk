@@ -175,6 +175,16 @@ internal class SettingsPreferencesHandler(
         transformState = { it.copy(settings = it.settings.copy(showFolderHeaderBackPillWithBigTile = enabled)) }
     )
 
+    fun setSentenceHistoryEnabled(enabled: Boolean) = persistProfileUpdate(
+        transformProfile = { it.copy(sentenceHistoryEnabled = enabled) },
+        transformState = { state ->
+            state.copy(
+                isPrivateMode = if (enabled) state.isPrivateMode else false,
+                settings = state.settings.copy(sentenceHistoryEnabled = enabled)
+            )
+        }
+    )
+
     fun setShowStripShareButton(enabled: Boolean) = persistProfileUpdate(
         transformProfile = { it.copy(showStripShareButton = enabled) },
         transformState = { it.copy(settings = it.settings.copy(showStripShareButton = enabled)) }

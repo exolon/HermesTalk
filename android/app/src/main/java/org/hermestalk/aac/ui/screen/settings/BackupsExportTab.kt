@@ -19,8 +19,9 @@ import org.hermestalk.aac.ui.state.SettingCardId
 
 /**
  * Backup, Privacy & Reset Caregiver Settings screen (tier-filtered per Q23 / F84):
- * - Tier 2+: Backup & Restore (.obz/.obf), Printable PDF Export, Reset Board.
- * - Tier 3 (Experienced / Pro): + Session Private Mode toggle (also available inside Sentence History).
+ * - Tier 1+: Persistent Sentence History ("Say Again") privacy toggle.
+ * - Tier 2+: + Backup & Restore (.obz/.obf), Rollback History, Printable PDF Export, Google Drive Sync, Reset Board.
+ * - Tier 3 (Experienced / Pro): + Session Private Mode toggle (also available inside Sentence History when enabled).
  *   (Show Share Button on Message Strip lives under Boards & Display -> Appearance & Grid.)
  */
 @Composable
@@ -42,53 +43,62 @@ fun BackupsExportTab(
     onRestoreRollbackSnapshot: (String) -> Unit = {},
     onExportPdf: (layout: PdfExportLayout, includeSubFolders: Boolean) -> Unit,
     onResetToDefaultBoard: () -> Unit,
+    onSentenceHistoryEnabledChange: (Boolean) -> Unit = {},
     onPrivateModeChange: (Boolean) -> Unit,
     onOpenExternalUrl: (String) -> Unit = {}
 ) {
+    val showBackupSection = CaregiverTierPolicy.isVisibleInTier(SettingCardId.BACKUP_EXPORT_IMPORT, settings.caregiverTier)
+    val showDriveSection = driveSync.isAvailable &&
+        CaregiverTierPolicy.isVisibleInTier(SettingCardId.DRIVE_SYNC, settings.caregiverTier)
+    val showSentenceHistory = CaregiverTierPolicy.isVisibleInTier(SettingCardId.SENTENCE_HISTORY, settings.caregiverTier)
     val showPrivateMode = CaregiverTierPolicy.isVisibleInTier(SettingCardId.PRIVATE_MODE, settings.caregiverTier)
+    val showResetSection = CaregiverTierPolicy.isVisibleInTier(SettingCardId.RESET_BOARD, settings.caregiverTier)
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        SettingsSectionCard(
-            title = stringResource(R.string.settings_card_backup_restore),
-            isFirstSection = true
-        ) {
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier.settingsFocusTarget(SettingCardId.BACKUP_EXPORT_IMPORT)
+        if (showBackupSection) {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_card_backup_restore),
+                isFirstSection = true
             ) {
-                BackupExportImportSettingsCard(
-                    isBusy = isBackupBusy || isPdfExportBusy,
-                    backupFeedback = backupFeedback,
-                    onExportBackup = onExportBackup,
-                    onImportBackup = onImportBackup,
-                    onOpenWebEditor = { onOpenExternalUrl(IncomingBoardFileClassifier.WEB_EDITOR_URL) }
-                )
-            }
-            SettingsRowDivider()
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier.settingsFocusTarget(SettingCardId.ROLLBACK_HISTORY)
-            ) {
-                RollbackHistorySettingsCard(
-                    snapshots = rollbackSnapshots,
-                    existingBoardIds = existingBoardIds,
-                    isBusy = isBackupBusy || isPdfExportBusy,
-                    onRefreshSnapshots = onRefreshRollbackSnapshots,
-                    onRestoreSnapshot = onRestoreRollbackSnapshot
-                )
-            }
-            SettingsRowDivider()
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier.settingsFocusTarget(SettingCardId.PRINTABLE_PDF)
-            ) {
-                PrintablePdfSettingsCard(
-                    isBusy = isBackupBusy || isPdfExportBusy,
-                    onExportPdf = onExportPdf
-                )
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.BACKUP_EXPORT_IMPORT)
+                ) {
+                    BackupExportImportSettingsCard(
+                        isBusy = isBackupBusy || isPdfExportBusy,
+                        backupFeedback = backupFeedback,
+                        onExportBackup = onExportBackup,
+                        onImportBackup = onImportBackup,
+                        onOpenWebEditor = { onOpenExternalUrl(IncomingBoardFileClassifier.WEB_EDITOR_URL) }
+                    )
+                }
+                SettingsRowDivider()
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.ROLLBACK_HISTORY)
+                ) {
+                    RollbackHistorySettingsCard(
+                        snapshots = rollbackSnapshots,
+                        existingBoardIds = existingBoardIds,
+                        isBusy = isBackupBusy || isPdfExportBusy,
+                        onRefreshSnapshots = onRefreshRollbackSnapshots,
+                        onRestoreSnapshot = onRestoreRollbackSnapshot
+                    )
+                }
+                SettingsRowDivider()
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.PRINTABLE_PDF)
+                ) {
+                    PrintablePdfSettingsCard(
+                        isBusy = isBackupBusy || isPdfExportBusy,
+                        onExportPdf = onExportPdf
+                    )
+                }
             }
         }
 
-        if (driveSync.isAvailable) {
+        if (showDriveSection) {
             SettingsSectionCard(
-                title = stringResource(R.string.drive_section_title)
+                title = stringResource(R.string.drive_section_title),
+                isFirstSection = !showBackupSection
             ) {
                 androidx.compose.foundation.layout.Box(
                     modifier = Modifier.settingsFocusTarget(SettingCardId.DRIVE_SYNC)
@@ -105,30 +115,47 @@ fun BackupsExportTab(
             }
         }
 
-        if (showPrivateMode) {
+        if (showSentenceHistory || showPrivateMode) {
             SettingsSectionCard(
-                title = stringResource(R.string.settings_card_privacy)
+                title = stringResource(R.string.settings_card_privacy),
+                isFirstSection = !showBackupSection && !showDriveSection
             ) {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.private_mode_title),
-                    subtitle = stringResource(R.string.private_mode_settings_desc),
-                    checked = isPrivateMode,
-                    onCheckedChange = onPrivateModeChange,
-                    modifier = Modifier.settingsFocusTarget(SettingCardId.PRIVATE_MODE)
-                )
+                if (showSentenceHistory) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.sentence_history_enabled_title),
+                        subtitle = stringResource(R.string.sentence_history_enabled_desc),
+                        checked = settings.sentenceHistoryEnabled,
+                        onCheckedChange = onSentenceHistoryEnabledChange,
+                        modifier = Modifier.settingsFocusTarget(SettingCardId.SENTENCE_HISTORY)
+                    )
+                }
+                if (showPrivateMode && settings.sentenceHistoryEnabled) {
+                    if (showSentenceHistory) {
+                        SettingsRowDivider()
+                    }
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.private_mode_title),
+                        subtitle = stringResource(R.string.private_mode_settings_desc),
+                        checked = isPrivateMode,
+                        onCheckedChange = onPrivateModeChange,
+                        modifier = Modifier.settingsFocusTarget(SettingCardId.PRIVATE_MODE)
+                    )
+                }
             }
         }
 
-        SettingsSectionCard(
-            title = stringResource(R.string.settings_card_reset)
-        ) {
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier.settingsFocusTarget(SettingCardId.RESET_BOARD)
+        if (showResetSection) {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_card_reset)
             ) {
-                ResetBoardSettingsCard(
-                    isBusy = isBackupBusy,
-                    onResetToDefaultBoard = onResetToDefaultBoard
-                )
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.settingsFocusTarget(SettingCardId.RESET_BOARD)
+                ) {
+                    ResetBoardSettingsCard(
+                        isBusy = isBackupBusy,
+                        onResetToDefaultBoard = onResetToDefaultBoard
+                    )
+                }
             }
         }
     }

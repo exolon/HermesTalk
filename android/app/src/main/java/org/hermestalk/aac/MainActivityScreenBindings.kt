@@ -257,6 +257,7 @@ internal class MainActivityScreenBindings(
     val onShowStripShareButtonChange: (Boolean) -> Unit = viewModel::setShowStripShareButton
     val onDeviceAlertsEnabledChange: (Boolean) -> Unit = viewModel::setDeviceAlertsEnabled
     val onKeyguardFixedGeometryChange: (Boolean) -> Unit = viewModel::setKeyguardFixedGeometry
+    val onSentenceHistoryEnabledChange: (Boolean) -> Unit = viewModel::setSentenceHistoryEnabled
     val onPrivateModeChange: (Boolean) -> Unit = viewModel::setPrivateMode
     val onRefreshRollbackSnapshots: () -> Unit = viewModel::refreshRollbackSnapshots
     val onRestoreRollbackSnapshot: (String) -> Unit = viewModel::restoreRollbackSnapshot
@@ -503,6 +504,7 @@ internal fun MainActivityCommunicatorHost(
         onShowStripShareButtonChange = bindings.onShowStripShareButtonChange,
         onDeviceAlertsEnabledChange = bindings.onDeviceAlertsEnabledChange,
         onKeyguardFixedGeometryChange = bindings.onKeyguardFixedGeometryChange,
+        onSentenceHistoryEnabledChange = bindings.onSentenceHistoryEnabledChange,
         onPrivateModeChange = bindings.onPrivateModeChange,
         isShareCardBusy = isShareCardBusy,
         onShareStripAsText = bindings.onShareStripAsText,

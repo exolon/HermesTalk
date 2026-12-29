@@ -733,11 +733,19 @@ class BoardsetRepository internal constructor(
         }
         File(workspaceRoot, "profiles").mkdirs()
         val hasExistingLegacyBoard = File(devBoardsetDir, "manifest.json").isFile
+        val hasExistingMyBoardsIndex = File(workspaceRoot, MyBoardsStore.INDEX_FILE_NAME).isFile
+        val hasExistingSavedHistory = sentenceHistoryStore.load().let {
+            it.recent.isNotEmpty() || it.favorites.isNotEmpty()
+        }
         return UserProfile(
             id = DEFAULT_PROFILE_ID,
             activeStarterId = GreekStarterCatalog.DEFAULT_STARTER_ID,
             bigFolderBackTileEnabled = FolderNavigationPolicy.defaultBigFolderBackTileForInstall(
                 hasExistingPersistedState = hasExistingLegacyBoard
+            ),
+            sentenceHistoryEnabled = SentenceHistoryPolicy.defaultEnabledForInstall(
+                hasExistingPersistedState = hasExistingLegacyBoard || hasExistingMyBoardsIndex,
+                hasExistingSavedHistory = hasExistingSavedHistory
             ),
             onboardingCompleted = hasExistingLegacyBoard,
             hasUnlockedSettingsOnce = hasExistingLegacyBoard,

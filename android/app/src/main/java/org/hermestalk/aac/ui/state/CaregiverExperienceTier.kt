@@ -52,6 +52,7 @@ object CaregiverTierPolicy {
         SettingCardId.QUICK_ADD_WORD to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.FIND_WORD to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.REQUIRE_CAREGIVER_LOCK to CaregiverExperienceTier.FIRST_TIME,
+        SettingCardId.SENTENCE_HISTORY to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.SETUP_WIZARD to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.HANDBOOK_GUIDE to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.VERSION_CHANGELOG to CaregiverExperienceTier.FIRST_TIME,
@@ -120,8 +121,8 @@ object CaregiverTierPolicy {
         CaregiverSettingsTab.VOICE_AUDIO -> true
         CaregiverSettingsTab.LOCK_KIOSK -> true
         CaregiverSettingsTab.APP_GUIDE -> true
+        CaregiverSettingsTab.BACKUP_PRINT -> true
         CaregiverSettingsTab.TOUCH_ACCESS -> activeTier.isAtLeast(CaregiverExperienceTier.SOME_EXPERIENCE)
-        CaregiverSettingsTab.BACKUP_PRINT -> activeTier.isAtLeast(CaregiverExperienceTier.SOME_EXPERIENCE)
     }
 
     fun visibleTabsFor(activeTier: CaregiverExperienceTier): List<CaregiverSettingsTab> =

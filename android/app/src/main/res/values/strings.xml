@@ -437,7 +437,7 @@
     <string name="board_modeling_halo_desc">Show a soft outer glow when tapping tiles to help learners visually track caregiver modeling</string>
     <string name="pdf_export_button">Print / Export PDF</string>
     <string name="pdf_export_dialog_title">Printable Backup PDF</string>
-    <string name="pdf_export_dialog_desc">Create an offline A4 printable PDF of your communication board for paper backup or laminated PECS cards.</string>
+    <string name="pdf_export_dialog_desc">Create an offline A4 printable PDF of your communication board for paper backup or laminated symbol cards.</string>
     <string name="pdf_export_include_subfolders">Include linked sub-folders</string>
     <string name="pdf_export_option_full_board">Full-Board Grid (A4 Landscape)</string>
     <string name="pdf_export_option_cutout_24">24-Card Cut-Out Sheet (A4 Portrait, 4×6)</string>
@@ -646,6 +646,15 @@
     <string name="private_mode_sheet_desc">Pause automatic saving of spoken phrases for this session. Starred Favorites still stay saved.</string>
     <string name="private_mode_banner_paused">Automatic history logging paused</string>
     <string name="private_mode_settings_desc">Temporarily pause automatic Sentence History logging for this session (always resets OFF when restarting).</string>
+    <string name="private_mode_disabled_hint">Turn on Sentence History (“Say Again”) first to use session Private Mode.</string>
+    <string name="sentence_history_enabled_title">Sentence History (“Say Again”)</string>
+    <string name="sentence_history_enabled_desc">Keep recently spoken phrases on this device for 1-tap “Say Again” replay. Off by default for conversational privacy; Starred Favorites always stay available.</string>
+    <string name="history_disabled_empty_title">Sentence History is off for privacy</string>
+    <string name="history_disabled_empty_desc">Spoken phrases are not being saved right now. Your Starred Favorites still work anytime. Turn on Sentence History to keep recent phrases here for 1-tap “Say Again” replay.</string>
+    <string name="history_disabled_banner_desc">Sentence History is off for privacy. New spoken phrases won’t be saved until you turn it back on.</string>
+    <string name="history_enable_button">Turn On Sentence History</string>
+    <string name="history_enable_gate_title">Caregiver Confirmation</string>
+    <string name="history_enable_gate_body">Hold for 2 seconds to turn on Sentence History (“Say Again”). Spoken phrases will be saved locally on this device for 1-tap replay.</string>
     <string name="board_strip_share_title">Show Share Button on Message Strip</string>
     <string name="board_strip_share_desc">Add a Share button on the Message Strip to send composed phrases as text or a symbol picture card.</string>
     <string name="board_device_alerts_title">Muted Volume &amp; Low Battery Alerts</string>

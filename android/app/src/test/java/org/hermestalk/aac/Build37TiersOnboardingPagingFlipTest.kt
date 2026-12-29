@@ -172,14 +172,14 @@ class Build37TiersOnboardingPagingFlipTest {
         assertTrue(CaregiverTierPolicy.isVisibleInTier(SettingCardId.FULLSCREEN_STATUS_BAR, CaregiverExperienceTier.EXPERIENCED))
         assertTrue(CaregiverTierPolicy.isVisibleInTier(SettingCardId.DEVICE_ALERTS, CaregiverExperienceTier.EXPERIENCED))
 
-        // Tab visibility adapts cleanly (no empty tabs in Tier 1)
+        // Tab visibility adapts cleanly (no empty tabs in Tier 1; BACKUP_PRINT exposes Tier 1 Sentence History privacy toggle)
         assertFalse(CaregiverTierPolicy.isTabVisibleInTier(CaregiverSettingsTab.TOUCH_ACCESS, CaregiverExperienceTier.FIRST_TIME))
-        assertFalse(CaregiverTierPolicy.isTabVisibleInTier(CaregiverSettingsTab.BACKUP_PRINT, CaregiverExperienceTier.FIRST_TIME))
+        assertTrue(CaregiverTierPolicy.isTabVisibleInTier(CaregiverSettingsTab.BACKUP_PRINT, CaregiverExperienceTier.FIRST_TIME))
         assertTrue(CaregiverTierPolicy.isTabVisibleInTier(CaregiverSettingsTab.TOUCH_ACCESS, CaregiverExperienceTier.SOME_EXPERIENCE))
         assertTrue(CaregiverTierPolicy.isTabVisibleInTier(CaregiverSettingsTab.BACKUP_PRINT, CaregiverExperienceTier.SOME_EXPERIENCE))
         assertEquals(
             CaregiverSettingsTab.BOARDS_DISPLAY,
-            CaregiverTierPolicy.resolveVisibleTab(CaregiverSettingsTab.BACKUP_PRINT, CaregiverExperienceTier.FIRST_TIME)
+            CaregiverTierPolicy.resolveVisibleTab(CaregiverSettingsTab.TOUCH_ACCESS, CaregiverExperienceTier.FIRST_TIME)
         )
     }
 
