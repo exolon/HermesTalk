@@ -15,6 +15,7 @@ import org.hermestalk.aac.keyboard.GreekKeyboardLayout
 import org.hermestalk.aac.keyboard.GreekKeyboardMode
 import org.hermestalk.aac.ui.components.HoverDwellConfig
 import org.hermestalk.aac.ui.components.TouchActivationMode
+import org.hermestalk.aac.ui.theme.FitzgeraldColorMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 
 /**
@@ -79,6 +80,11 @@ internal class SettingsPreferencesHandler(
                 )
             )
         }
+    )
+
+    fun setFitzgeraldColorMode(mode: FitzgeraldColorMode) = persistProfileUpdate(
+        transformProfile = { it.copy(fitzgeraldColorMode = mode.persistedValue) },
+        transformState = { it.copy(settings = it.settings.copy(fitzgeraldColorMode = mode)) }
     )
 
     fun setCaregiverPreset(preset: String) {

@@ -1,6 +1,7 @@
 package org.hermestalk.aac.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -67,59 +68,144 @@ enum class ScreenFeelPreset(
     }
 }
 
-private val LightColors = lightColorScheme(
+internal val LightColors: ColorScheme = lightColorScheme(
     primary = LightPrimary,
     onPrimary = LightOnPrimary,
     primaryContainer = LightPrimaryContainer,
     onPrimaryContainer = LightOnPrimaryContainer,
+    inversePrimary = LightInversePrimary,
+    secondary = LightSecondary,
+    onSecondary = LightOnSecondary,
+    secondaryContainer = LightSecondaryContainer,
+    onSecondaryContainer = LightOnSecondaryContainer,
+    tertiary = LightTertiary,
+    onTertiary = LightOnTertiary,
+    tertiaryContainer = LightTertiaryContainer,
+    onTertiaryContainer = LightOnTertiaryContainer,
     background = LightCanvasBackground,
     onBackground = LightOnSurface,
     surface = LightSurface,
     onSurface = LightOnSurface,
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightOnSurfaceMuted,
+    surfaceTint = LightPrimary,
+    inverseSurface = LightInverseSurface,
+    inverseOnSurface = LightInverseOnSurface,
     error = LightError,
-    outline = LightOutline
+    onError = LightOnError,
+    errorContainer = LightErrorContainer,
+    onErrorContainer = LightOnErrorContainer,
+    outline = LightOutline,
+    outlineVariant = LightOutlineVariant,
+    scrim = Color.Black,
+    surfaceBright = LightSurface,
+    surfaceDim = LightSurfaceContainerHighest,
+    surfaceContainerLowest = LightSurfaceContainerLowest,
+    surfaceContainerLow = LightSurfaceContainerLow,
+    surfaceContainer = LightSurfaceContainer,
+    surfaceContainerHigh = LightSurfaceContainerHigh,
+    surfaceContainerHighest = LightSurfaceContainerHighest
 )
 
-private val SoftLightColors = lightColorScheme(
+internal val SoftLightColors: ColorScheme = lightColorScheme(
     primary = SoftLightPrimary,
     onPrimary = LightOnPrimary,
     primaryContainer = SoftLightPrimaryContainer,
     onPrimaryContainer = SoftLightOnPrimaryContainer,
+    inversePrimary = LightInversePrimary,
+    secondary = SoftLightSecondary,
+    onSecondary = LightOnSecondary,
+    secondaryContainer = SoftLightSecondaryContainer,
+    onSecondaryContainer = SoftLightOnSecondaryContainer,
+    tertiary = SoftLightTertiary,
+    onTertiary = LightOnTertiary,
+    tertiaryContainer = SoftLightTertiaryContainer,
+    onTertiaryContainer = SoftLightOnTertiaryContainer,
     background = SoftLightCanvasBackground,
     onBackground = SoftLightOnSurface,
     surface = SoftLightSurface,
     onSurface = SoftLightOnSurface,
     surfaceVariant = SoftLightSurfaceVariant,
     onSurfaceVariant = SoftLightOnSurfaceMuted,
+    surfaceTint = SoftLightPrimary,
+    inverseSurface = SoftLightInverseSurface,
+    inverseOnSurface = SoftLightInverseOnSurface,
     error = LightError,
-    outline = SoftLightOutline
+    onError = LightOnError,
+    errorContainer = LightErrorContainer,
+    onErrorContainer = LightOnErrorContainer,
+    outline = SoftLightOutline,
+    outlineVariant = SoftLightOutlineVariant,
+    scrim = Color.Black,
+    surfaceBright = SoftLightSurface,
+    surfaceDim = SoftLightSurfaceContainerHighest,
+    surfaceContainerLowest = SoftLightSurfaceContainerLowest,
+    surfaceContainerLow = SoftLightSurfaceContainerLow,
+    surfaceContainer = SoftLightSurfaceContainer,
+    surfaceContainerHigh = SoftLightSurfaceContainerHigh,
+    surfaceContainerHighest = SoftLightSurfaceContainerHighest
 )
 
-private val DarkColors = darkColorScheme(
+internal val DarkColors: ColorScheme = darkColorScheme(
     primary = DarkPrimary,
     onPrimary = DarkOnPrimary,
     primaryContainer = DarkPrimaryContainer,
     onPrimaryContainer = DarkOnPrimaryContainer,
+    inversePrimary = DarkInversePrimary,
+    secondary = DarkSecondary,
+    onSecondary = DarkOnSecondary,
+    secondaryContainer = DarkSecondaryContainer,
+    onSecondaryContainer = DarkOnSecondaryContainer,
+    tertiary = DarkTertiary,
+    onTertiary = DarkOnTertiary,
+    tertiaryContainer = DarkTertiaryContainer,
+    onTertiaryContainer = DarkOnTertiaryContainer,
     background = DarkCanvasBackground,
     onBackground = DarkOnSurface,
     surface = DarkSurface,
     onSurface = DarkOnSurface,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceMuted,
+    surfaceTint = DarkPrimary,
+    inverseSurface = DarkInverseSurface,
+    inverseOnSurface = DarkInverseOnSurface,
     error = DarkError,
-    outline = DarkOutline
+    onError = DarkOnError,
+    errorContainer = DarkErrorContainer,
+    onErrorContainer = DarkOnErrorContainer,
+    outline = DarkOutline,
+    outlineVariant = DarkOutlineVariant,
+    scrim = Color.Black,
+    surfaceBright = DarkSurfaceContainerHighest,
+    surfaceDim = DarkCanvasBackground,
+    surfaceContainerLowest = DarkSurfaceContainerLowest,
+    surfaceContainerLow = DarkSurfaceContainerLow,
+    surfaceContainer = DarkSurfaceContainer,
+    surfaceContainerHigh = DarkSurfaceContainerHigh,
+    surfaceContainerHighest = DarkSurfaceContainerHighest
 )
 
-private val TrueBlackDarkColors = DarkColors.copy(
+internal val TrueBlackDarkColors: ColorScheme = DarkColors.copy(
+    primaryContainer = TrueBlackPrimaryContainer,
+    secondaryContainer = TrueBlackSecondaryContainer,
+    onSecondaryContainer = TrueBlackOnSecondaryContainer,
+    tertiaryContainer = TrueBlackTertiaryContainer,
     background = TrueBlackBackground,
     surface = TrueBlackSurface,
     surfaceVariant = TrueBlackSurfaceVariant,
-    outline = TrueBlackOutline
+    outline = TrueBlackOutline,
+    outlineVariant = TrueBlackOutlineVariant,
+    surfaceBright = TrueBlackSurfaceContainerHighest,
+    surfaceDim = TrueBlackBackground,
+    surfaceContainerLowest = TrueBlackSurfaceContainerLowest,
+    surfaceContainerLow = TrueBlackSurfaceContainerLow,
+    surfaceContainer = TrueBlackSurfaceContainer,
+    surfaceContainerHigh = TrueBlackSurfaceContainerHigh,
+    surfaceContainerHighest = TrueBlackSurfaceContainerHighest
 )
 
 val LocalFitzgeraldPalette = staticCompositionLocalOf { LightFitzgeraldPalette }
+val LocalFitzgeraldColorMode = staticCompositionLocalOf { FitzgeraldColorMode.ACCENT_BAND }
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 val LocalOledTrueBlack = staticCompositionLocalOf { false }
 val LocalSoftLightTheme = staticCompositionLocalOf { false }
@@ -128,6 +214,7 @@ val LocalSoftLightTheme = staticCompositionLocalOf { false }
 fun HermesTalkTheme(
     themeMode: ThemeMode,
     oledTrueBlack: Boolean = false,
+    fitzgeraldColorMode: FitzgeraldColorMode = FitzgeraldColorMode.ACCENT_BAND,
     content: @Composable () -> Unit
 ) {
     val isDark = themeMode.resolveDarkTheme(isSystemInDarkTheme())
@@ -142,6 +229,7 @@ fun HermesTalkTheme(
 
     CompositionLocalProvider(
         LocalFitzgeraldPalette provides fitzgerald,
+        LocalFitzgeraldColorMode provides fitzgeraldColorMode,
         LocalIsDarkTheme provides isDark,
         LocalOledTrueBlack provides (isDark && oledTrueBlack),
         LocalSoftLightTheme provides isSoftLight

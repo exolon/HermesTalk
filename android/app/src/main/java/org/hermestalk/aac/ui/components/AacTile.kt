@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -59,15 +58,20 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.hermestalk.aac.R
@@ -80,9 +84,12 @@ import org.hermestalk.aac.data.model.StyleCatalog
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.TileAnchorBounds
+import org.hermestalk.aac.ui.theme.FitzgeraldColorMode
+import org.hermestalk.aac.ui.theme.LocalFitzgeraldColorMode
 import org.hermestalk.aac.ui.theme.LocalFitzgeraldPalette
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
+import org.hermestalk.aac.ui.theme.TileVisualPolicy
 import org.hermestalk.aac.ui.theme.resolveTileAccent
 import java.io.File
 import kotlin.math.roundToInt
@@ -115,7 +122,12 @@ fun AacTile(
     isDragTargetHovered: Boolean = false,
     onEmptySlotTap: (() -> Unit)? = null
 ) {
-    val tileShape = RoundedCornerShape(14.dp)
+    val isTabletViewport = LocalConfiguration.current.smallestScreenWidthDp >= 600
+    val tileCornerRadiusDp: Dp = TileVisualPolicy.resolveTileCornerRadiusDp(
+        isTablet = isTabletViewport,
+        isUltraCompactCell = false
+    ).dp
+    val tileShape = RoundedCornerShape(tileCornerRadiusDp)
     val editAmber = Color(0xFFD97706)
 
     // Fixed-slot progressive disclosure masking (SPEC 1.2 & ADR-001):
@@ -125,6 +137,7 @@ fun AacTile(
         if (isEditMode && onEmptySlotTap != null) {
             EmptySlotAddTile(
                 tileShape = tileShape,
+                cornerRadiusDp = tileCornerRadiusDp,
                 accentColor = editAmber,
                 isDragTargetHovered = isDragTargetHovered,
                 onTap = onEmptySlotTap,
@@ -217,6 +230,7 @@ fun AacTile(
         HiddenSlotEditTile(
             button = button,
             tileShape = tileShape,
+            cornerRadiusDp = tileCornerRadiusDp,
             editAmber = editAmber,
             interactionSource = interactionSource,
             scale = scale,
@@ -229,6 +243,7 @@ fun AacTile(
     }
 
     val palette = LocalFitzgeraldPalette.current
+    val fitzgeraldColorMode = LocalFitzgeraldColorMode.current
     val isDark = LocalIsDarkTheme.current
     val isOledBlack = LocalOledTrueBlack.current
     val styleDef = button.extHermesStyleId?.let { styleCatalog.styles[it] }
@@ -240,6 +255,31 @@ fun AacTile(
         styleId = button.extHermesStyleId,
         borderColorHex = button.borderColor,
         oledTrueBlack = isOledBlack
+    )
+    val isNeutralStyle = accent == palette.neutral
+    val neutralHairlineBorder = if (isDark || isOledBlack) {
+        MaterialTheme.colorScheme.outline
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
+    val normalChrome = TileVisualPolicy.resolveNormalTileChrome(
+        mode = fitzgeraldColorMode,
+        isFolder = button.isFolder,
+        isNeutralStyle = isNeutralStyle,
+        baseSurface = MaterialTheme.colorScheme.surface,
+        neutralBorder = neutralHairlineBorder,
+        accent = accent,
+        isDark = isDark,
+        isOledBlack = isOledBlack
+    )
+    val fallbackIconTint = when {
+        fitzgeraldColorMode == FitzgeraldColorMode.OFF && button.isFolder -> MaterialTheme.colorScheme.primary
+        fitzgeraldColorMode == FitzgeraldColorMode.OFF -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> accent.accent
+    }
+    val displayLabelText = TileVisualPolicy.formatTileDisplayLabel(
+        label = button.label,
+        isFolder = button.isFolder
     )
 
     val effectiveTextPosition = when (button.extHermesTextPosition) {
@@ -268,19 +308,20 @@ fun AacTile(
         isPathwaySpotlight -> BorderStroke(4.dp, spotlightColor)
         coordinatorHovered -> BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
         isModelingHaloActive -> BorderStroke(3.5.dp, haloBorderColor)
-        isHighlighted -> BorderStroke(2.5.dp, accent.accent)
+        isHighlighted -> BorderStroke(2.5.dp, if (fitzgeraldColorMode == FitzgeraldColorMode.OFF) MaterialTheme.colorScheme.primary else accent.accent)
         isExploreHidden -> null
-        else -> BorderStroke(1.5.dp, accent.border)
+        else -> BorderStroke(normalChrome.borderWidthDp.dp, normalChrome.borderColor)
     }
     val tileSurfaceColor = when {
         isEditMode && isDragTargetHovered -> Color(0xFFF59E0B).copy(alpha = if (isDark) 0.28f else 0.18f)
         isPathwaySpotlight && !isEditMode -> spotlightColor.copy(alpha = if (isDark) 0.28f else 0.18f)
         coordinatorHovered && !isEditMode -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.42f else 0.35f)
         isModelingHaloActive && !isEditMode -> haloBorderColor.copy(alpha = if (isDark) 0.28f else 0.16f)
-        isHighlighted && !isEditMode -> accent.accent.copy(alpha = if (isDark) 0.24f else 0.14f)
+        isHighlighted && !isEditMode -> (if (fitzgeraldColorMode == FitzgeraldColorMode.OFF) MaterialTheme.colorScheme.primary else accent.accent).copy(alpha = if (isDark) 0.24f else 0.14f)
         isExploreHidden -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-        else -> MaterialTheme.colorScheme.surface
+        else -> normalChrome.containerColor
     }
+    val restingShadowElevation = if (isDark || isOledBlack) 0.dp else 1.5.dp
     val gazeTargetId = "tile:$tileKey"
     val hoverHost = LocalHoverDwellHost.current
     val hoverSnapshot = hoverHost?.snapshot
@@ -311,8 +352,7 @@ fun AacTile(
                 isCompactWidth -> 6.dp
                 else -> 10.dp
             }
-            val accentBarHeight = if (isUltraCompactCell) 3.5.dp else 5.dp
-            val badgePadding = if (isUltraCompactCell) 4.dp else 8.dp
+            val accentBarHeight = if (isUltraCompactCell) 3.dp else 4.dp
             val cellWidthBucket = (maxWidth.value / 12f).toInt()
 
             // Dashed border overlay for hidden tiles previewed inside Explore Mode (F06)
@@ -321,7 +361,7 @@ fun AacTile(
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawRoundRect(
                         color = dashColor,
-                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                        cornerRadius = CornerRadius(tileCornerRadiusDp.toPx(), tileCornerRadiusDp.toPx()),
                         style = Stroke(
                             width = 2.dp.toPx(),
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
@@ -333,7 +373,7 @@ fun AacTile(
             // High-visibility radiant Find-Word Pathway Spotlight halo (F71)
             if (isPathwaySpotlight && !isEditMode) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val corner = CornerRadius(14.dp.toPx(), 14.dp.toPx())
+                    val corner = CornerRadius(tileCornerRadiusDp.toPx(), tileCornerRadiusDp.toPx())
                     // Soft radiant outer bloom
                     drawRoundRect(
                         color = spotlightSecondaryGlow.copy(alpha = (spotlightGlowPeak * 0.42f).coerceIn(0.25f, 0.55f)),
@@ -358,11 +398,11 @@ fun AacTile(
                         color = progressColor.copy(alpha = if (isDark) 0.26f else 0.16f),
                         topLeft = Offset(0f, size.height - fillHeight),
                         size = Size(size.width, fillHeight),
-                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx())
+                        cornerRadius = CornerRadius(tileCornerRadiusDp.toPx(), tileCornerRadiusDp.toPx())
                     )
                     drawRoundRect(
                         color = progressColor.copy(alpha = 0.85f),
-                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                        cornerRadius = CornerRadius(tileCornerRadiusDp.toPx(), tileCornerRadiusDp.toPx()),
                         style = Stroke(width = (3.5f + 2.5f * holdProgress).dp.toPx())
                     )
                 }
@@ -374,20 +414,22 @@ fun AacTile(
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawRoundRect(
                         color = glowColor,
-                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                        cornerRadius = CornerRadius(tileCornerRadiusDp.toPx(), tileCornerRadiusDp.toPx()),
                         style = Stroke(width = 6.dp.toPx())
                     )
                 }
             }
 
-            // Calm Fitzgerald Key top accent bar (F18)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(accentBarHeight)
-                    .background(accent.accent)
-                    .align(Alignment.TopCenter)
-            )
+            // Calm Fitzgerald Key top accent bar (3–4 dp, shown in Accent Band mode)
+            if (normalChrome.showTopAccentBand) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(accentBarHeight)
+                        .background(normalChrome.topAccentColor)
+                        .align(Alignment.TopCenter)
+                )
+            }
 
             // Subtle edit + drag-grip cue when Caregiver Edit Mode is active, or eye-off cue in Explore Mode (F06 / F81)
             if (isEditMode) {
@@ -436,29 +478,9 @@ fun AacTile(
                 }
             }
 
-            // Larger, at-a-glance folder corner badge (F43) or distinct Open App badge (F47)
-            if (button.isFolder) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = badgePadding, end = badgePadding)
-                        .background(
-                            color = accent.accent.copy(alpha = 0.20f),
-                            shape = RoundedCornerShape(if (isUltraCompactCell) 6.dp else 8.dp)
-                        )
-                        .padding(
-                            horizontal = if (isUltraCompactCell) 4.dp else 7.dp,
-                            vertical = if (isUltraCompactCell) 2.dp else 4.dp
-                        )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Folder,
-                        contentDescription = null,
-                        tint = accent.accent,
-                        modifier = Modifier.size(if (isUltraCompactCell) 13.dp else 20.dp)
-                    )
-                }
-            } else if (button.isLaunchApp) {
+            // Functional badges for special tiles (Open App, Sound Effect, System Macro, Timer).
+            // Folders intentionally omit a corner icon badge and instead use a tinted fill + inline trailing chevron (`›`).
+            if (!button.isFolder && button.isLaunchApp) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -551,7 +573,11 @@ fun AacTile(
                         .padding(horizontal = horizontalPad, vertical = 12.dp)
                 ) {
                     Text(
-                        text = button.label,
+                        text = buildFormattedTileLabel(
+                            displayText = displayLabelText,
+                            isFolder = button.isFolder,
+                            chevronColor = MaterialTheme.colorScheme.primary
+                        ),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
@@ -574,7 +600,8 @@ fun AacTile(
                 ) {
                     if (effectiveTextPosition == ObfButton.TextPosition.ABOVE) {
                         TileLabel(
-                            text = button.label,
+                            text = displayLabelText,
+                            isFolder = button.isFolder,
                             isCompact = isCompactWidth,
                             isUltraCompact = isUltraCompactCell,
                             isVeryNarrowPhone = isVeryNarrowPhoneCell,
@@ -588,7 +615,7 @@ fun AacTile(
                         contentDescription = null,
                         boardsetDir = boardsetDir,
                         isFolder = button.isFolder,
-                        fallbackTint = accent.accent,
+                        fallbackTint = fallbackIconTint,
                         symbolOverride = symbolOverride,
                         modifier = Modifier
                             .weight(1f)
@@ -599,7 +626,8 @@ fun AacTile(
                     if (effectiveTextPosition == ObfButton.TextPosition.BELOW) {
                         Spacer(modifier = Modifier.height(if (isVeryNarrowPhoneCell) 1.dp else if (isUltraCompactCell) 2.dp else 6.dp))
                         TileLabel(
-                            text = button.label,
+                            text = displayLabelText,
+                            isFolder = button.isFolder,
                             isCompact = isCompactWidth,
                             isUltraCompact = isUltraCompactCell,
                             isVeryNarrowPhone = isVeryNarrowPhoneCell,
@@ -648,7 +676,7 @@ fun AacTile(
             color = tileSurfaceColor,
             border = tileBorder,
             tonalElevation = 0.dp,
-            shadowElevation = if (isPressed || isDragSource) 0.dp else 1.5.dp,
+            shadowElevation = if (isPressed || isDragSource) 0.dp else restingShadowElevation,
             modifier = modifier
                 .alpha(if (isDragSource) 0.32f else 1f)
                 .scale(scale)
@@ -674,7 +702,7 @@ fun AacTile(
             shadowElevation = when {
                 isPathwaySpotlight -> 8.dp
                 isActivelyPressed -> 0.dp
-                else -> 1.5.dp
+                else -> restingShadowElevation
             },
             modifier = modifier
                 .then(trackBoundsModifier)
@@ -686,7 +714,7 @@ fun AacTile(
                     targetId = gazeTargetId,
                     enabled = true,
                     isDestructive = false,
-                    cornerRadiusDp = 14.dp,
+                    cornerRadiusDp = tileCornerRadiusDp,
                     onDwellActivate = { onTap(button) }
                 )
                 .combinedClickable(
@@ -715,7 +743,7 @@ fun AacTile(
             shadowElevation = when {
                 isPathwaySpotlight -> 8.dp
                 isActivelyPressed -> 0.dp
-                else -> 1.5.dp
+                else -> restingShadowElevation
             },
             modifier = modifier
                 .then(trackBoundsModifier)
@@ -727,7 +755,7 @@ fun AacTile(
                     targetId = gazeTargetId,
                     enabled = true,
                     isDestructive = false,
-                    cornerRadiusDp = 14.dp,
+                    cornerRadiusDp = tileCornerRadiusDp,
                     onDwellActivate = { onTap(button) }
                 )
                 .aacTileTouchActivation(
@@ -758,6 +786,7 @@ fun AacTile(
 private fun HiddenSlotEditTile(
     button: ObfButton,
     tileShape: RoundedCornerShape,
+    cornerRadiusDp: Dp,
     editAmber: Color,
     interactionSource: MutableInteractionSource,
     scale: Float,
@@ -794,7 +823,7 @@ private fun HiddenSlotEditTile(
         Box(modifier = Modifier.fillMaxSize()) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val strokePx = 2.dp.toPx()
-                val cornerPx = 14.dp.toPx()
+                val cornerPx = cornerRadiusDp.toPx()
                 drawRoundRect(
                     color = dashColor,
                     cornerRadius = CornerRadius(cornerPx, cornerPx),
@@ -841,6 +870,7 @@ private fun HiddenSlotEditTile(
 @Composable
 private fun EmptySlotAddTile(
     tileShape: RoundedCornerShape,
+    cornerRadiusDp: Dp,
     accentColor: Color,
     isDragTargetHovered: Boolean = false,
     onTap: () -> Unit,
@@ -870,7 +900,7 @@ private fun EmptySlotAddTile(
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawRoundRect(
                     color = dashColor,
-                    cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                    cornerRadius = CornerRadius(cornerRadiusDp.toPx(), cornerRadiusDp.toPx()),
                     style = Stroke(
                         width = 1.75.dp.toPx(),
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
@@ -887,9 +917,25 @@ private fun EmptySlotAddTile(
     }
 }
 
+private fun buildFormattedTileLabel(
+    displayText: String,
+    isFolder: Boolean,
+    chevronColor: Color
+) = buildAnnotatedString {
+    if (isFolder && displayText.endsWith(TileVisualPolicy.FOLDER_CHEVRON)) {
+        append(displayText.dropLast(TileVisualPolicy.FOLDER_CHEVRON.length))
+        withStyle(SpanStyle(color = chevronColor, fontWeight = FontWeight.Bold)) {
+            append(TileVisualPolicy.FOLDER_CHEVRON)
+        }
+    } else {
+        append(displayText)
+    }
+}
+
 @Composable
 private fun TileLabel(
     text: String,
+    isFolder: Boolean = false,
     isCompact: Boolean,
     isUltraCompact: Boolean = false,
     isVeryNarrowPhone: Boolean = false,
@@ -918,7 +964,11 @@ private fun TileLabel(
         letterSpacing = if (isUltraCompact && fontSizeSp <= 9.5f) (-0.2f).sp else baseStyle.letterSpacing
     )
     Text(
-        text = text,
+        text = buildFormattedTileLabel(
+            displayText = text,
+            isFolder = isFolder,
+            chevronColor = MaterialTheme.colorScheme.primary
+        ),
         style = adaptedStyle,
         color = MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.Center,

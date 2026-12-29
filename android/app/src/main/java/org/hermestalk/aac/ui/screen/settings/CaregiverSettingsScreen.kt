@@ -116,6 +116,7 @@ import org.hermestalk.aac.ui.state.SettingsLayoutPolicy
 import org.hermestalk.aac.ui.state.SettingsSearchCatalog
 import org.hermestalk.aac.ui.state.SettingsSearchEntry
 import org.hermestalk.aac.ui.state.rememberSystemReducedMotion
+import org.hermestalk.aac.ui.theme.FitzgeraldColorMode
 import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 import org.hermestalk.aac.ui.theme.ThemeMode
@@ -235,6 +236,7 @@ fun CaregiverSettingsScreen(
         onThemeModeChange(mode)
         onOledTrueBlackChange(oled)
     },
+    onFitzgeraldColorModeChange: (FitzgeraldColorMode) -> Unit = {},
     onCaregiverPresetChange: (String) -> Unit = {},
     onFullScreenChange: (Boolean) -> Unit,
     onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
@@ -750,6 +752,7 @@ fun CaregiverSettingsScreen(
                             onThemeModeChange = onThemeModeChange,
                             onOledTrueBlackChange = onOledTrueBlackChange,
                             onApplyScreenFeel = onApplyScreenFeel,
+                            onFitzgeraldColorModeChange = onFitzgeraldColorModeChange,
                             onCaregiverPresetChange = onCaregiverPresetChange,
                             onFullScreenChange = onFullScreenChange,
                             onKeyboardLayoutChange = onKeyboardLayoutChange,
@@ -990,6 +993,7 @@ fun CaregiverSettingsScreen(
                                                 onThemeModeChange = onThemeModeChange,
                                                 onOledTrueBlackChange = onOledTrueBlackChange,
                                                 onApplyScreenFeel = onApplyScreenFeel,
+                                                onFitzgeraldColorModeChange = onFitzgeraldColorModeChange,
                                                 onKeyboardLayoutChange = onKeyboardLayoutChange,
                                                 onKeyboardModeChange = onKeyboardModeChange,
                                                 onKeyboardSpeakOnSpaceChange = onKeyboardSpeakOnSpaceChange,
@@ -1331,8 +1335,9 @@ private fun CaregiverWhatsNewBanner(onDismiss: () -> Unit) {
     val latest = AppChangelog.entries.firstOrNull() ?: return
     Surface(
         shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+        tonalElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -1353,7 +1358,7 @@ private fun CaregiverWhatsNewBanner(onDismiss: () -> Unit) {
                 Text(
                     text = stringResource(R.string.whats_new_banner_title, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = onDismiss) {
@@ -1363,7 +1368,7 @@ private fun CaregiverWhatsNewBanner(onDismiss: () -> Unit) {
             Text(
                 text = stringResource(latest.summaryRes),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+                color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
     }

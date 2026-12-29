@@ -44,6 +44,13 @@
     <string name="board_theme_dark">Dark</string>
     <string name="board_theme_oled_title">True Black (OLED)</string>
     <string name="board_theme_oled_desc">Use pure black backgrounds in Dark theme while keeping tile borders and text crisp</string>
+    <string name="board_fitzgerald_mode_title">Word Color Coding (Fitzgerald)</string>
+    <string name="board_fitzgerald_mode_accent_band">Accent Band</string>
+    <string name="board_fitzgerald_mode_full_tint">Full Tint</string>
+    <string name="board_fitzgerald_mode_off">Off</string>
+    <string name="board_fitzgerald_mode_accent_band_desc">Calm tiles with a thin color strip at the top to mark word types (default).</string>
+    <string name="board_fitzgerald_mode_full_tint_desc">Softly tinted tile backgrounds by word type with high-contrast labels.</string>
+    <string name="board_fitzgerald_mode_off_desc">Clean neutral tiles without word-type colors. Folders stay lightly tinted.</string>
     <string name="board_fullscreen_title">Full Screen (Hide Status Bar)</string>
     <string name="board_fullscreen_desc">Hide the top status bar on the communication board while keeping the bottom navigation bar visible</string>
     <string name="board_label_position_title">Tile Label Position</string>

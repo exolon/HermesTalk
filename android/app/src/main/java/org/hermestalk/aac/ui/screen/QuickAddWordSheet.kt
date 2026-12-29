@@ -66,6 +66,7 @@ import org.hermestalk.aac.ui.state.EdgeToEdgeDialogWindowEffect
 import org.hermestalk.aac.ui.state.QuickAddWordState
 import org.hermestalk.aac.ui.state.rememberDialogBottomInsetsDp
 import org.hermestalk.aac.ui.theme.FitzgeraldPresets
+import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 
 /**
  * Rapid "Quick Add to Folder" modal sheet (F66) — lets caregivers/SLPs add a Greek word
@@ -108,10 +109,17 @@ fun QuickAddWordSheet(
                 .imePadding()
                 .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
+            val sheetSurfaceColor = if (LocalOledTrueBlack.current) {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 4.dp,
+                color = sheetSurfaceColor,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                tonalElevation = 0.dp,
+                shadowElevation = 6.dp,
                 modifier = Modifier.fillMaxWidth(0.95f)
             ) {
                 Column(

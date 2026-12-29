@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.hermestalk.aac.R
+import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 
 /**
  * Compact 2-option share sheet for the currently composed AAC sentence (F27):
@@ -46,9 +47,16 @@ fun ShareMessageSheet(
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetContainerColor = if (LocalOledTrueBlack.current) {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        containerColor = sheetContainerColor,
+        tonalElevation = 0.dp
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),

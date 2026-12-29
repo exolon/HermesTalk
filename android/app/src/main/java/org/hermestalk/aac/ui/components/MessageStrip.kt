@@ -170,8 +170,9 @@ fun MessageStrip(
     Surface(
         shape = RoundedCornerShape(if (isUltraCompactLandscape || isCompactPhone) 14.dp else 16.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        shadowElevation = 2.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        tonalElevation = 0.dp,
+        shadowElevation = 1.5.dp,
         modifier = modifier
             .fillMaxWidth()
             .height(effectiveHeightDp.dp)

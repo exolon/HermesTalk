@@ -73,8 +73,8 @@ fun TileVoiceRecorderCard(
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(14.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(10.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

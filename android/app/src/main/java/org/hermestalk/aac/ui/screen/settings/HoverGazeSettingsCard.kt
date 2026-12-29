@@ -129,6 +129,8 @@ internal fun HoverGazeSettingsCard(
                     FilterChip(
                         selected = safeDuration == presetMs,
                         onClick = { onHoverDwellDurationChange(presetMs) },
+                        colors = settingsFilterChipColors(),
+                        border = settingsFilterChipBorder(selected = safeDuration == presetMs),
                         label = { Text("${presetMs} ms") }
                     )
                 }

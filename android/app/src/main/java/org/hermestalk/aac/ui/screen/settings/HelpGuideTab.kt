@@ -92,6 +92,8 @@ fun HelpGuideTab(
             FilterChip(
                 selected = selectedSectionId == null,
                 onClick = { selectedSectionId = null },
+                colors = settingsFilterChipColors(),
+                border = settingsFilterChipBorder(selected = selectedSectionId == null),
                 label = { Text(stringResource(R.string.help_filter_all)) }
             )
             InAppDocumentation.sections.forEach { section ->
@@ -101,6 +103,8 @@ fun HelpGuideTab(
                         selectedSectionId = if (selectedSectionId == section.id) null else section.id
                         expandedSectionIds = expandedSectionIds + section.id
                     },
+                    colors = settingsFilterChipColors(),
+                    border = settingsFilterChipBorder(selected = selectedSectionId == section.id),
                     label = { Text(if (isGreek) section.chipEl else section.chipEn) }
                 )
             }

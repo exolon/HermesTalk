@@ -58,6 +58,7 @@ import org.hermestalk.aac.ui.state.ScrollSensitivity
 import org.hermestalk.aac.ui.state.SettingCardId
 import org.hermestalk.aac.ui.state.SettingsSearchEntry
 import org.hermestalk.aac.ui.state.VoiceEngineTabPolicy
+import org.hermestalk.aac.ui.theme.FitzgeraldColorMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 import org.hermestalk.aac.update.AppUpdateState
 
@@ -146,6 +147,7 @@ internal fun SettingsSearchResultsList(
         onThemeModeChange(mode)
         onOledTrueBlackChange(oled)
     },
+    onFitzgeraldColorModeChange: (FitzgeraldColorMode) -> Unit = {},
     onCaregiverPresetChange: (String) -> Unit = {},
     onFullScreenChange: (Boolean) -> Unit,
     onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
@@ -290,6 +292,12 @@ internal fun SettingsSearchResultsList(
                     subtitle = stringResource(R.string.board_theme_oled_desc),
                     checked = settings.oledTrueBlack,
                     onCheckedChange = onOledTrueBlackChange,
+                    tabBadgeRes = badgeRes,
+                    onJumpToTab = jump
+                )
+                SettingCardId.FITZGERALD_COLOR_MODE -> FitzgeraldColorModeSettingsRow(
+                    mode = settings.fitzgeraldColorMode,
+                    onModeChange = onFitzgeraldColorModeChange,
                     tabBadgeRes = badgeRes,
                     onJumpToTab = jump
                 )

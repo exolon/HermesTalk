@@ -87,6 +87,8 @@ internal fun NewEmptyBoardDialog(
                         FilterChip(
                             selected = selectedGrid == preset,
                             onClick = { selectedGrid = preset },
+                            colors = settingsFilterChipColors(),
+                            border = settingsFilterChipBorder(selected = selectedGrid == preset),
                             label = { Text(preset.label) }
                         )
                     }
@@ -103,6 +105,7 @@ internal fun NewEmptyBoardDialog(
                         selected = selectedLanguage == "el",
                         onClick = { selectedLanguage = "el" },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        colors = settingsSegmentedButtonColors(),
                         icon = {}
                     ) {
                         Text(
@@ -117,6 +120,7 @@ internal fun NewEmptyBoardDialog(
                         selected = selectedLanguage == "en",
                         onClick = { selectedLanguage = "en" },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        colors = settingsSegmentedButtonColors(),
                         icon = {}
                     ) {
                         Text(

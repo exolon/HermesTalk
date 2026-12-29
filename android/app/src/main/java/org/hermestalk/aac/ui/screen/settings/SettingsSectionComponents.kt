@@ -22,11 +22,14 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonColors
 import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -62,9 +65,9 @@ import org.hermestalk.aac.ui.theme.SoftLightSurface
 @Composable
 internal fun settingsGroupedPageCanvasColor(): Color = when {
     LocalOledTrueBlack.current -> SettingsOledPalette.Canvas
-    LocalIsDarkTheme.current -> Color(0xFF0E1218)
+    LocalIsDarkTheme.current -> Color(0xFF0E141A)
     LocalSoftLightTheme.current -> SoftLightCanvasBackground
-    else -> Color(0xFFF3F6FA)
+    else -> Color(0xFFF2F4F7)
 }
 
 @Composable
@@ -74,6 +77,10 @@ internal fun settingsGroupedCardSurfaceColor(): Color = when {
     LocalSoftLightTheme.current -> SoftLightSurface
     else -> Color(0xFFFFFFFF)
 }
+
+@Composable
+internal fun settingsGroupedCardShadowElevation() =
+    if (LocalOledTrueBlack.current || LocalIsDarkTheme.current) 0.dp else 1.5.dp
 
 @Composable
 internal fun settingsGroupedCardBorderColor(): Color = when {
@@ -87,6 +94,46 @@ internal fun settingsRowDividerColor(): Color = when {
     LocalOledTrueBlack.current -> SettingsOledPalette.Divider
     else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
 }
+
+/**
+ * Unified primary tonal highlight for active Caregiver Settings segmented controls,
+ * matching the selected left-rail category tab (`primaryContainer` + `primary` text + `1 dp` border).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun settingsSegmentedButtonColors(): SegmentedButtonColors =
+    SegmentedButtonDefaults.colors(
+        activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        activeContentColor = MaterialTheme.colorScheme.primary,
+        activeBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+        inactiveContainerColor = Color.Transparent,
+        inactiveContentColor = MaterialTheme.colorScheme.onSurface,
+        inactiveBorderColor = MaterialTheme.colorScheme.outline
+    )
+
+/**
+ * Unified primary tonal highlight for active Caregiver Settings filter/theme chips.
+ */
+@Composable
+internal fun settingsFilterChipColors(): SelectableChipColors =
+    FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        selectedLabelColor = MaterialTheme.colorScheme.primary,
+        selectedLeadingIconColor = MaterialTheme.colorScheme.primary
+    )
+
+@Composable
+internal fun settingsFilterChipBorder(
+    selected: Boolean,
+    enabled: Boolean = true
+) = FilterChipDefaults.filterChipBorder(
+    enabled = enabled,
+    selected = selected,
+    borderColor = MaterialTheme.colorScheme.outline,
+    selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+    borderWidth = 1.dp,
+    selectedBorderWidth = 1.dp
+)
 
 /**
  * Reusable Caregiver Settings grouped section container:
@@ -118,7 +165,8 @@ fun SettingsSectionCard(
             shape = RoundedCornerShape(16.dp),
             color = settingsGroupedCardSurfaceColor(),
             border = BorderStroke(1.dp, settingsGroupedCardBorderColor()),
-            tonalElevation = if (LocalOledTrueBlack.current || LocalIsDarkTheme.current) 0.dp else 1.dp,
+            tonalElevation = 0.dp,
+            shadowElevation = settingsGroupedCardShadowElevation(),
             modifier = Modifier.fillMaxWidth()
         ) {
             CompositionLocalProvider(LocalInsideSectionCard provides true) {
@@ -162,7 +210,8 @@ fun AdvancedSectionAccordion(
             shape = RoundedCornerShape(16.dp),
             color = settingsGroupedCardSurfaceColor(),
             border = BorderStroke(1.dp, settingsGroupedCardBorderColor()),
-            tonalElevation = if (LocalOledTrueBlack.current || LocalIsDarkTheme.current) 0.dp else 1.dp,
+            tonalElevation = 0.dp,
+            shadowElevation = settingsGroupedCardShadowElevation(),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -357,6 +406,7 @@ internal fun SettingsSegmentedRow(
                     selected = isSelected,
                     onClick = { onOptionSelected(idx) },
                     shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                    colors = settingsSegmentedButtonColors(),
                     icon = {}
                 ) {
                     Text(

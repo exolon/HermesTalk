@@ -185,6 +185,8 @@ fun SettingsCard(
         shape = RoundedCornerShape(16.dp),
         color = settingsGroupedCardSurfaceColor(),
         border = BorderStroke(if (highlightedBorder) 1.25.dp else 1.dp, borderColor),
+        tonalElevation = 0.dp,
+        shadowElevation = settingsGroupedCardShadowElevation(),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(

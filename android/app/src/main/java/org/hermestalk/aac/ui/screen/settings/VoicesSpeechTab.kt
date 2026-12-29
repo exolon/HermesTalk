@@ -550,6 +550,8 @@ internal fun SpeechEngineSelectorCard(
                                 FilterChip(
                                     selected = visibleEngineId == engineId,
                                     onClick = { onSelectTab(engineId) },
+                                    colors = settingsFilterChipColors(),
+                                    border = settingsFilterChipBorder(selected = visibleEngineId == engineId),
                                     label = {
                                         Text(
                                             text = stringResource(labelRes),
@@ -574,6 +576,7 @@ internal fun SpeechEngineSelectorCard(
                             selected = visibleEngineId == engineId,
                             onClick = { onSelectTab(engineId) },
                             shape = SegmentedButtonDefaults.itemShape(index = idx, count = engineTabs.size),
+                            colors = settingsSegmentedButtonColors(),
                             icon = {}
                         ) {
                             Text(

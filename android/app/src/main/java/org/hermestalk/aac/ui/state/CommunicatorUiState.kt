@@ -40,6 +40,7 @@ import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.ui.components.HoverDwellConfig
 import org.hermestalk.aac.ui.components.PageScrollRequest
 import org.hermestalk.aac.ui.components.TouchActivationMode
+import org.hermestalk.aac.ui.theme.FitzgeraldColorMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 import org.hermestalk.aac.update.AppUpdateState
 
@@ -205,6 +206,7 @@ data class CaregiverRuntimeSettings(
     val autoReturnEnabled: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.AUTO,
     val oledTrueBlack: Boolean = false,
+    val fitzgeraldColorMode: FitzgeraldColorMode = FitzgeraldColorMode.ACCENT_BAND,
     val caregiverPreset: String = CaregiverExperienceTier.FIRST_TIME.persistedValue,
     val hasUnlockedSettingsOnce: Boolean = true,
     val fullScreenHideStatusBar: Boolean = true,

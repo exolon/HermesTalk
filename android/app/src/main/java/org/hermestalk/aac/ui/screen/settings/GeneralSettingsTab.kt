@@ -144,6 +144,7 @@ internal fun CaregiverPresetSettingsCard(
                     selected = activeTier == tier,
                     onClick = { onSelectPreset(tier.persistedValue) },
                     shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                    colors = settingsSegmentedButtonColors(),
                     icon = {}
                 ) {
                     Text(

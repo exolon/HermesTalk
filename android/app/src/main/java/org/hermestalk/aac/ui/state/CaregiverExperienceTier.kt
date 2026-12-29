@@ -41,6 +41,7 @@ object CaregiverTierPolicy {
         SettingCardId.CAREGIVER_LANGUAGE to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.APPEARANCE_THEME to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.OLED_TRUE_BLACK to CaregiverExperienceTier.FIRST_TIME,
+        SettingCardId.FITZGERALD_COLOR_MODE to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.MESSAGE_STRIP_HEIGHT to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.FOLDER_BACK_NAVIGATION to CaregiverExperienceTier.FIRST_TIME,
         SettingCardId.CAREGIVER_PRESET to CaregiverExperienceTier.FIRST_TIME,

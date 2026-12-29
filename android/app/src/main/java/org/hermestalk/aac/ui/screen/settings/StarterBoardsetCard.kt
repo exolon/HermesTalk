@@ -218,6 +218,8 @@ fun StarterBoardsetCard(
                                     FilterChip(
                                         selected = chosenPackId == pack.packId,
                                         onClick = { chosenPackId = pack.packId },
+                                        colors = settingsFilterChipColors(),
+                                        border = settingsFilterChipBorder(selected = chosenPackId == pack.packId),
                                         label = { Text(pack.shortName) }
                                     )
                                 }

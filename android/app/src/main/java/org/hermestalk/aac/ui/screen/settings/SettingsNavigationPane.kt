@@ -108,10 +108,10 @@ internal val SETTINGS_NAV_ITEMS: List<SettingsNavItem> = listOf(
         tab = CaregiverSettingsTab.TOUCH_ACCESS,
         labelRes = R.string.settings_cat_touch_access,
         icon = Icons.Rounded.TouchApp,
-        badgeBgLight = Color(0xFFE7E2FB),
-        badgeIconLight = Color(0xFF42318C),
-        badgeBgDark = Color(0xFF2E2849),
-        badgeIconDark = Color(0xFFC5B8FA)
+        badgeBgLight = Color(0xFFE3EDF5),
+        badgeIconLight = Color(0xFF204A6E),
+        badgeBgDark = Color(0xFF203242),
+        badgeIconDark = Color(0xFFA2C6E5)
     ),
     SettingsNavItem(
         tab = CaregiverSettingsTab.LOCK_KIOSK,
@@ -240,17 +240,16 @@ internal fun TwoPaneCategoryList(
             val liveSub = subtitles.subtitleFor(item.tab)
             val rowContainerColor = when {
                 isSelected && isOled -> SettingsOledPalette.SelectedPill
-                isSelected -> MaterialTheme.colorScheme.secondaryContainer
+                isSelected -> MaterialTheme.colorScheme.primaryContainer
                 else -> Color.Transparent
             }
-            val rowBorder = if (isSelected && isOled) {
-                BorderStroke(1.dp, SettingsOledPalette.Border)
-            } else {
-                null
+            val rowBorder = when {
+                isSelected && isOled -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+                isSelected -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+                else -> null
             }
             val textColor = when {
-                isSelected && isOled -> MaterialTheme.colorScheme.onSurface
-                isSelected -> MaterialTheme.colorScheme.onSecondaryContainer
+                isSelected -> MaterialTheme.colorScheme.primary
                 else -> MaterialTheme.colorScheme.onSurface
             }
 
@@ -293,7 +292,7 @@ internal fun TwoPaneCategoryList(
                             text = liveSub,
                             style = MaterialTheme.typography.bodySmall,
                             color = if (isSelected && !isOled) {
-                                MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
@@ -335,6 +334,8 @@ internal fun CompactCategoryDrillDownList(
         shape = RoundedCornerShape(16.dp),
         color = settingsGroupedCardSurfaceColor(),
         border = BorderStroke(1.dp, settingsGroupedCardBorderColor()),
+        tonalElevation = 0.dp,
+        shadowElevation = settingsGroupedCardShadowElevation(),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {

@@ -70,6 +70,8 @@ internal fun TouchActivationSettingsCard(
                                 FilterChip(
                                     selected = mode == optionMode,
                                     onClick = { onModeChange(optionMode) },
+                                    colors = settingsFilterChipColors(),
+                                    border = settingsFilterChipBorder(selected = mode == optionMode),
                                     label = {
                                         Text(
                                             text = stringResource(labelRes),
@@ -94,6 +96,8 @@ internal fun TouchActivationSettingsCard(
                         FilterChip(
                             selected = mode == optionMode,
                             onClick = { onModeChange(optionMode) },
+                            colors = settingsFilterChipColors(),
+                            border = settingsFilterChipBorder(selected = mode == optionMode),
                             label = { Text(stringResource(labelRes)) }
                         )
                     }
@@ -128,6 +132,8 @@ internal fun TouchActivationSettingsCard(
                     FilterChip(
                         selected = holdDurationMs == presetMs,
                         onClick = { onHoldDurationChange(presetMs) },
+                        colors = settingsFilterChipColors(),
+                        border = settingsFilterChipBorder(selected = holdDurationMs == presetMs),
                         label = { Text("${presetMs} ms") }
                     )
                 }

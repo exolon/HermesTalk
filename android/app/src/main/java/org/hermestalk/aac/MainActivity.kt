@@ -366,7 +366,8 @@ class MainActivity : AppCompatActivity() {
             ) {
                 HermesTalkTheme(
                     themeMode = uiState.settings.themeMode,
-                    oledTrueBlack = uiState.settings.oledTrueBlack
+                    oledTrueBlack = uiState.settings.oledTrueBlack,
+                    fitzgeraldColorMode = uiState.settings.fitzgeraldColorMode
                 ) {
                     MainActivityCommunicatorHost(
                         uiState = uiState,

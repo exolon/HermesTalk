@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +41,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -85,6 +87,7 @@ import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.symbols.TileSymbolOverride
 import org.hermestalk.aac.ui.components.AppPickerDialog
 import org.hermestalk.aac.ui.components.LocalSymbolBitmapLoader
+import org.hermestalk.aac.ui.components.PictogramWithDarkHalo
 import org.hermestalk.aac.ui.components.SymbolImage
 import org.hermestalk.aac.ui.components.TileVoiceRecorderCard
 import org.hermestalk.aac.ui.state.CaregiverExperienceTier
@@ -223,9 +226,33 @@ fun TileEditSheet(
         }
     )
 
+    val sheetContainerColor = if (LocalOledTrueBlack.current) {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+
+    LaunchedEffect(inlineSymbolSuggestions.isNotEmpty()) {
+        if (inlineSymbolSuggestions.isNotEmpty()) {
+            runCatching { sheetState.expand() }
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = requestClose,
         sheetState = sheetState,
+        containerColor = sheetContainerColor,
+        tonalElevation = 0.dp,
+        contentWindowInsets = { WindowInsets(0) },
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp, bottom = 4.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+            )
+        },
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
         // Intercept Android system Back gesture inside the ModalBottomSheet dialog window (T110)
@@ -234,7 +261,7 @@ fun TileEditSheet(
             requestClose()
         }
         Column(
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .displayCutoutPadding()
@@ -242,7 +269,7 @@ fun TileEditSheet(
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp)
+                .padding(bottom = 16.dp)
         ) {
             // Sheet header
             Row(
@@ -343,9 +370,22 @@ fun TileEditSheet(
                         ObfButton.Visibility.TEXT_ONLY to R.string.tile_edit_visibility_text_only
                     )
                     visibilityOptions.forEach { (visValue, labelRes) ->
+                        val isVisSelected = selectedVisibility == visValue
                         FilterChip(
-                            selected = selectedVisibility == visValue,
+                            selected = isVisSelected,
                             onClick = { selectedVisibility = visValue },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.primary
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = isVisSelected,
+                                borderColor = MaterialTheme.colorScheme.outline,
+                                selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                                borderWidth = 1.dp,
+                                selectedBorderWidth = 1.dp
+                            ),
                             leadingIcon = null,
                             label = {
                                 Text(
@@ -378,8 +418,8 @@ fun TileEditSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.padding(14.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(10.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -387,10 +427,10 @@ fun TileEditSheet(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 color = MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                modifier = Modifier.size(64.dp)
+                                modifier = Modifier.size(52.dp)
                             ) {
                                 SymbolImage(
                                     imagePath = target.tileImagePath,
@@ -399,8 +439,8 @@ fun TileEditSheet(
                                     isFolder = target.isFolder,
                                     symbolOverride = symbolOverride,
                                     modifier = Modifier
-                                        .size(64.dp)
-                                        .padding(6.dp)
+                                        .size(52.dp)
+                                        .padding(5.dp)
                                 )
                             }
                             Column(
@@ -733,12 +773,15 @@ private fun InlineSymbolSuggestionsStrip(
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(4.dp)) {
                         val img = bitmap
                         if (img != null) {
-                            Image(
-                                bitmap = img,
-                                contentDescription = hit.displayLabel,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(46.dp)
-                            )
+                            PictogramWithDarkHalo(modifier = Modifier.size(46.dp)) { imgModifier, colorFilter ->
+                                Image(
+                                    bitmap = img,
+                                    contentDescription = if (colorFilter == null) hit.displayLabel else null,
+                                    contentScale = ContentScale.Fit,
+                                    colorFilter = colorFilter,
+                                    modifier = imgModifier
+                                )
+                            }
                         }
                     }
                 }

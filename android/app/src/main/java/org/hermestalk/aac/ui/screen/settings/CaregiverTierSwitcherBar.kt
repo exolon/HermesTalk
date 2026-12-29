@@ -131,6 +131,7 @@ internal fun CaregiverTierSwitcherBar(
                         selected = activeTier == tier,
                         onClick = { onSelectTier(tier) },
                         shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                        colors = settingsSegmentedButtonColors(),
                         icon = {}
                     ) {
                         Text(
