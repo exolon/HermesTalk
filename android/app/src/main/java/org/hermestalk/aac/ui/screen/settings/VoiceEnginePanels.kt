@@ -516,7 +516,7 @@ internal fun NeuralEnginePanel(
                         progress = { packState.progressFraction },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedButton(
+                    SettingsSecondaryButton(
                         onClick = onCancelDownload,
                         modifier = Modifier.compactActionButtonWidth()
                     ) {
@@ -565,7 +565,7 @@ internal fun NeuralEnginePanel(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        FilledTonalButton(
+                        SettingsSecondaryButton(
                             onClick = onTestVoice,
                             modifier = Modifier.align(Alignment.CenterVertically)
                         ) {
@@ -574,7 +574,7 @@ internal fun NeuralEnginePanel(
                             Text(testButtonLabel ?: stringResource(R.string.action_test_voice))
                         }
                         if (onSecondaryTestVoice != null && !secondaryTestButtonLabel.isNullOrBlank()) {
-                            FilledTonalButton(
+                            SettingsSecondaryButton(
                                 onClick = onSecondaryTestVoice,
                                 modifier = Modifier.align(Alignment.CenterVertically)
                             ) {
@@ -615,9 +615,9 @@ internal fun NeuralEnginePanel(
                         )
                     }
 
-                    OutlinedButton(
+                    SettingsSecondaryButton(
                         onClick = onDeletePack,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        isDestructive = true,
                         modifier = Modifier.compactActionButtonWidth()
                     ) {
                         Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))

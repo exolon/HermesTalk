@@ -1,6 +1,7 @@
 package org.hermestalk.aac.board
 
 import org.hermestalk.aac.data.model.LayoutGeometry
+import org.hermestalk.aac.keyboard.GreekKeyboardMode
 
 enum class CommunicatorFormFactor {
     TABLET,
@@ -174,6 +175,25 @@ object CommunicatorLayoutPolicy {
         stripLabels: List<String>,
         composingWord: String
     ): Boolean = buildPartnerFlipPhrase(stripLabels, composingWord).isNotEmpty()
+
+    /**
+     * Controls whether the symbol Message Strip box should be rendered in the top chrome.
+     * In board mode and Edit Mode it is always shown. In On-Screen Keyboard mode:
+     * - Learning Mode always hides the Message Strip (F63).
+     * - Typing Mode collapses the empty symbol Message Strip so the screen does not stack two
+     *   conflicting empty text boxes (`Tap symbols...` above `Type letters...`), while keeping
+     *   the strip visible whenever committed symbols/words are present.
+     */
+    fun shouldShowSymbolMessageStrip(
+        isKeyboardOpen: Boolean,
+        isEditMode: Boolean,
+        keyboardMode: GreekKeyboardMode,
+        hasStripTokens: Boolean
+    ): Boolean {
+        if (!isKeyboardOpen || isEditMode) return true
+        if (keyboardMode == GreekKeyboardMode.LEARNING) return false
+        return hasStripTokens
+    }
 
     /**
      * Adaptive phone grid pagination (F85): keeps columns & tile coordinates strictly stable

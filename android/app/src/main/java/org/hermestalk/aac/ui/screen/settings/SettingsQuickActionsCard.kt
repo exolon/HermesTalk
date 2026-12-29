@@ -17,11 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircleOutline
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -133,8 +130,7 @@ internal fun rememberSettingsCategorySubtitles(
 
 /**
  * Top-level Caregiver Quick Actions block pinned immediately on unlock (above Search & Categories):
- * - Primary full-width filled `Edit Board` button (pencil icon)
- * - Compact 3-button row: `Switch Board`, `Quick Add`, `Find Word`
+ * - Compact 3-button row: `Switch Board`, `Quick Add`, `Find Word` (primary `Edit Board` lives in the Settings top bar)
  * - Compact `Explore Mode` toggle row with 1-line subtitle
  */
 @Composable
@@ -142,7 +138,6 @@ internal fun SettingsQuickActionsCard(
     activeTier: CaregiverExperienceTier,
     isExploreMode: Boolean,
     compactForLeftRail: Boolean = false,
-    onEnterEditMode: () -> Unit,
     onOpenBoardSwitcher: () -> Unit,
     onOpenQuickAddWord: () -> Unit,
     onOpenFindWord: () -> Unit,
@@ -156,6 +151,8 @@ internal fun SettingsQuickActionsCard(
         shape = RoundedCornerShape(16.dp),
         color = settingsGroupedCardSurfaceColor(),
         border = BorderStroke(1.dp, settingsGroupedCardBorderColor()),
+        tonalElevation = 0.dp,
+        shadowElevation = settingsGroupedCardShadowElevation(),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -163,28 +160,10 @@ internal fun SettingsQuickActionsCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = if (compactForLeftRail) 12.dp else 14.dp,
-                    vertical = if (compactForLeftRail) 10.dp else 14.dp
+                    horizontal = if (compactForLeftRail) 10.dp else 14.dp,
+                    vertical = if (compactForLeftRail) 8.dp else 12.dp
                 )
         ) {
-            // Primary full-width filled Edit Board button
-            Button(
-                onClick = onEnterEditMode,
-                contentPadding = if (compactForLeftRail) {
-                    PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-                } else {
-                    PaddingValues(horizontal = 20.dp, vertical = 10.dp)
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.quick_action_edit_board),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-                )
-            }
-
             // Compact action row: Switch Board (Tier 2+) · Quick Add · Find Word
             Row(
                 horizontalArrangement = Arrangement.spacedBy(if (compactForLeftRail) 6.dp else 8.dp),
@@ -270,7 +249,7 @@ private fun QuickActionMiniButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    FilledTonalButton(
+    SettingsSecondaryButton(
         onClick = onClick,
         contentPadding = PaddingValues(horizontal = 6.dp, vertical = if (compact) 5.dp else 8.dp),
         shape = RoundedCornerShape(12.dp),

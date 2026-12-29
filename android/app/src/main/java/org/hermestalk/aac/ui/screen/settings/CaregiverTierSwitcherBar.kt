@@ -12,21 +12,30 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -39,9 +48,9 @@ import org.hermestalk.aac.ui.state.CaregiverExperienceTier
 import org.hermestalk.aac.ui.state.SettingsSearchEntry
 
 /**
- * Obvious Options-list header card for the 3-tier Caregiver Experience switcher (T116 / Q23 / F84 / U17).
- * Placed directly at the top of the Options detail pane (above the first setting card on tablet two-pane
- * and phone detail views) and at the top of the phone category options list — never buried in top chrome.
+ * Compact 3-tier Caregiver Experience switcher (T116 / Q23 / F84 / U17).
+ * Keeps the 3-segment selector immediately accessible while tucking explanatory prose behind
+ * an `(i)` info dialog so all 6 navigation categories stay comfortably visible without crowding.
  * Switching levels controls ONLY visible cards and NEVER resets user settings.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,52 +62,50 @@ internal fun CaregiverTierSwitcherBar(
     onSelectTier: (CaregiverExperienceTier) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showTierInfoDialog by remember { mutableStateOf(false) }
     val options = listOf(
         CaregiverExperienceTier.FIRST_TIME to R.string.tier_first_time_short,
         CaregiverExperienceTier.SOME_EXPERIENCE to R.string.tier_some_experience_short,
         CaregiverExperienceTier.EXPERIENCED to R.string.tier_experienced_short
     )
-    val activeDescRes = when (activeTier) {
-        CaregiverExperienceTier.FIRST_TIME -> R.string.tier_first_time_desc
-        CaregiverExperienceTier.SOME_EXPERIENCE -> R.string.tier_some_experience_desc
-        CaregiverExperienceTier.EXPERIENCED -> R.string.tier_experienced_desc
-    }
 
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = settingsGroupedCardSurfaceColor(),
-        border = BorderStroke(1.25.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, settingsGroupedCardBorderColor()),
+        tonalElevation = 0.dp,
+        shadowElevation = settingsGroupedCardShadowElevation(),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(
                 when {
-                    isShortLandscapePhone -> 5.dp
-                    compactForLeftRail -> 5.dp
+                    isShortLandscapePhone -> 4.dp
+                    compactForLeftRail -> 6.dp
                     else -> 8.dp
                 }
             ),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = if (compactForLeftRail) 12.dp else 14.dp,
+                    horizontal = if (compactForLeftRail) 10.dp else 14.dp,
                     vertical = when {
-                        isShortLandscapePhone -> 8.dp
+                        isShortLandscapePhone -> 6.dp
                         compactForLeftRail -> 8.dp
-                        else -> 12.dp
+                        else -> 10.dp
                     }
                 )
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Tune,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(17.dp)
                 )
                 Text(
                     text = stringResource(R.string.onboarding_tier_section_title),
@@ -108,22 +115,17 @@ internal fun CaregiverTierSwitcherBar(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-            }
-            if (!isShortLandscapePhone) {
-                Text(
-                    text = stringResource(activeDescRes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = stringResource(R.string.tier_zero_side_effects_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                IconButton(
+                    onClick = { showTierInfoDialog = true },
+                    modifier = Modifier.size(30.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = stringResource(R.string.tier_info_button_cd),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 options.forEachIndexed { idx, (tier, labelRes) ->
@@ -149,6 +151,97 @@ internal fun CaregiverTierSwitcherBar(
             }
         }
     }
+
+    if (showTierInfoDialog) {
+        CaregiverTierInfoDialog(
+            activeTier = activeTier,
+            onDismiss = { showTierInfoDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun CaregiverTierInfoDialog(
+    activeTier: CaregiverExperienceTier,
+    onDismiss: () -> Unit
+) {
+    val tierItems = listOf(
+        Triple(CaregiverExperienceTier.FIRST_TIME, R.string.tier_first_time_title, R.string.tier_first_time_desc),
+        Triple(CaregiverExperienceTier.SOME_EXPERIENCE, R.string.tier_some_experience_title, R.string.tier_some_experience_desc),
+        Triple(CaregiverExperienceTier.EXPERIENCED, R.string.tier_experienced_title, R.string.tier_experienced_desc)
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.tier_info_dialog_title),
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    text = stringResource(R.string.tier_zero_side_effects_hint),
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                tierItems.forEach { (tier, titleRes, descRes) ->
+                    val isCurrent = tier == activeTier
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isCurrent) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (isCurrent) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            }
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = stringResource(titleRes),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = if (isCurrent) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            )
+                            Text(
+                                text = stringResource(descRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isCurrent) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_close))
+            }
+        }
+    )
 }
 
 /**
@@ -259,7 +352,7 @@ internal fun TierLockedSearchResultCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            FilledTonalButton(
+            SettingsSecondaryButton(
                 onClick = onUpgradeAndNavigate,
                 shape = RoundedCornerShape(999.dp),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)

@@ -14,11 +14,8 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -45,7 +42,7 @@ internal fun ScreenPinningSettingsCard(
         tabBadgeRes = tabBadgeRes,
         onJumpToTab = onJumpToTab
     ) { buttonModifier ->
-        FilledTonalButton(
+        SettingsSecondaryButton(
             onClick = onToggleScreenPinning,
             modifier = buttonModifier
         ) {
@@ -123,7 +120,7 @@ internal fun DedicatedHomeSettingsCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                OutlinedButton(onClick = onSwitchDefaultHomeApp) {
+                SettingsSecondaryButton(onClick = onSwitchDefaultHomeApp) {
                     Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
@@ -133,9 +130,9 @@ internal fun DedicatedHomeSettingsCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                OutlinedButton(
+                SettingsSecondaryButton(
                     onClick = onDisableHomeMode,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    isDestructive = true
                 ) {
                     Text(
                         stringResource(R.string.lockdown_home_disable_button),

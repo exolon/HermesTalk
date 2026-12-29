@@ -1166,4 +1166,11 @@
     <string name="board_folder_back_tile_keyguard_warning">Fixed Keyguard Geometry is active — toggling this shifts folder tile positions.</string>
     <string name="board_folder_back_show_both_title">Also Show Top-Left Back Button</string>
     <string name="board_folder_back_show_both_desc">Keep the small Back pill in the folder title bar alongside the large Back tile.</string>
+
+    <!-- Settings chrome & toolbar refresh -->
+    <string name="quick_action_edit_board_short">Edit</string>
+    <string name="tier_info_button_cd">About caregiver experience levels</string>
+    <string name="tier_info_dialog_title">Caregiver Experience Levels</string>
+    <string name="whats_new_expand">View</string>
+    <string name="whats_new_collapse">Hide</string>
 </resources>
