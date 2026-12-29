@@ -73,6 +73,7 @@ import org.hermestalk.aac.ui.state.AddTileSlotTarget
 import org.hermestalk.aac.ui.state.EditingTileTarget
 import org.hermestalk.aac.ui.state.TileEditFormState
 import org.hermestalk.aac.ui.theme.FitzgeraldPresets
+import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 
 private enum class NewTileKind { WORD, FOLDER, OPEN_APP }
 
@@ -156,10 +157,17 @@ fun AddTileDialog(
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(16.dp)
         ) {
+            val dialogSurfaceColor = if (LocalOledTrueBlack.current) {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 4.dp,
+                color = dialogSurfaceColor,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                tonalElevation = 0.dp,
+                shadowElevation = 6.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 560.dp)

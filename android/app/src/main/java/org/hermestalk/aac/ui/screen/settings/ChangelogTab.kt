@@ -89,8 +89,10 @@ fun ChangelogTab(
                 }
                 Surface(
                     shape = segmentedCardShape(position),
-                    color = settingsCardContainerColor(),
-                    border = BorderStroke(1.dp, settingsCardBorderColor()),
+                    color = settingsGroupedCardSurfaceColor(),
+                    border = BorderStroke(1.dp, settingsGroupedCardBorderColor()),
+                    tonalElevation = 0.dp,
+                    shadowElevation = settingsGroupedCardShadowElevation(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(

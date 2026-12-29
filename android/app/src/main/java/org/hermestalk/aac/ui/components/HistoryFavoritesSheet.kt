@@ -65,6 +65,7 @@ import org.hermestalk.aac.R
 import org.hermestalk.aac.data.repository.HistoryPhraseEntry
 import org.hermestalk.aac.data.repository.SentenceHistoryData
 import org.hermestalk.aac.data.repository.SpokenToken
+import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 
 private enum class HistorySheetTab { RECENT, FAVORITES }
 
@@ -109,9 +110,17 @@ fun HistoryFavoritesSheet(
     val cleanCurrent = currentStripPhrase.trim()
     val isCurrentFavorited = cleanCurrent.isNotEmpty() && history.isPhraseFavorited(cleanCurrent)
 
+    val sheetContainerColor = if (LocalOledTrueBlack.current) {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        containerColor = sheetContainerColor,
+        tonalElevation = 0.dp
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),

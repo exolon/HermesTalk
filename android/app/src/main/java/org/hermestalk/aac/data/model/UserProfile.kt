@@ -22,6 +22,7 @@ data class UserProfile(
     @SerialName("theme_mode") val themeMode: String? = null,
     @SerialName("dark_theme") val legacyDarkTheme: Boolean? = null,
     @SerialName("oled_true_black") val oledTrueBlack: Boolean = false,
+    @SerialName("fitzgerald_color_mode") val fitzgeraldColorMode: String = "accent_band",
     @SerialName("full_screen_hide_status_bar") val fullScreenHideStatusBar: Boolean = true,
     @SerialName("folder_nav_sound_enabled") val folderNavSoundEnabled: Boolean = true,
     @SerialName("soft_tap_click_enabled") val softTapClickEnabled: Boolean = false,

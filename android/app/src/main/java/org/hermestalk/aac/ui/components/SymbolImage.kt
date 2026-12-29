@@ -3,11 +3,13 @@ package org.hermestalk.aac.ui.components
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.os.Build
 import androidx.annotation.DrawableRes
-import com.caverock.androidsvg.SVG
-import java.io.ByteArrayInputStream
-import java.util.zip.GZIPInputStream
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Folder
@@ -20,21 +22,100 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.caverock.androidsvg.SVG
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.hermestalk.aac.R
 import org.hermestalk.aac.symbols.SymbolBitmapLoader
 import org.hermestalk.aac.symbols.TileSymbolOverride
+import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
+import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
+import org.hermestalk.aac.ui.theme.TileVisualPolicy
+import java.io.ByteArrayInputStream
 import java.io.File
+import java.util.zip.GZIPInputStream
 
 val LocalSymbolBitmapLoader = staticCompositionLocalOf<SymbolBitmapLoader?> { null }
 val LocalSymbolPacksRevision = staticCompositionLocalOf { 0 }
+
+/**
+ * Renders a pictogram directly on the tile surface, adding a tight pale alpha-channel silhouette halo
+ * behind it ONLY in Dark and OLED True Black themes so dark-ink symbols clear WCAG 3:1 contrast
+ * with zero rectangular backing plate and without washing out light symbols.
+ */
+@Composable
+internal fun PictogramWithDarkHalo(
+    modifier: Modifier = Modifier,
+    enabledInDark: Boolean = true,
+    renderImage: @Composable (Modifier, ColorFilter?) -> Unit
+) {
+    val isDark = LocalIsDarkTheme.current
+    val isOledBlack = LocalOledTrueBlack.current
+    val halo = if (enabledInDark) {
+        TileVisualPolicy.resolveDarkSymbolHalo(isDark = isDark, isOledBlack = isOledBlack)
+    } else {
+        null
+    }
+
+    if (halo == null) {
+        renderImage(modifier, null)
+        return
+    }
+
+    val haloFilter = remember(halo.tintColor) {
+        ColorFilter.tint(halo.tintColor, BlendMode.SrcIn)
+    }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.padding(2.dp)
+    ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Soft outer silhouette aura + tight inner silhouette rim using the symbol's own alpha channel
+            renderImage(
+                Modifier
+                    .fillMaxSize()
+                    .alpha(halo.outerAlpha)
+                    .blur(halo.blurRadiusDp.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
+                haloFilter
+            )
+            renderImage(
+                Modifier
+                    .fillMaxSize()
+                    .alpha(halo.innerAlpha)
+                    .blur(halo.innerBlurRadiusDp.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
+                haloFilter
+            )
+        } else {
+            // Crisp 4-direction offset fallback for Android < 12 (API < 31)
+            val d = halo.fallbackOffsetDp.dp
+            val offsets = listOf(-d to 0.dp, d to 0.dp, 0.dp to -d, 0.dp to d)
+            offsets.forEach { (dx, dy) ->
+                renderImage(
+                    Modifier
+                        .fillMaxSize()
+                        .offset(x = dx, y = dy)
+                        .alpha(halo.fallbackAlpha),
+                    haloFilter
+                )
+            }
+        }
+        renderImage(Modifier.fillMaxSize(), null)
+    }
+}
 
 @Composable
 fun SymbolImage(
@@ -44,7 +125,8 @@ fun SymbolImage(
     isFolder: Boolean,
     modifier: Modifier = Modifier,
     fallbackTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    symbolOverride: TileSymbolOverride? = null
+    symbolOverride: TileSymbolOverride? = null,
+    useDarkSilhouetteHalo: Boolean = true
 ) {
     val loader = LocalSymbolBitmapLoader.current
     val packsRevision = LocalSymbolPacksRevision.current
@@ -59,12 +141,18 @@ fun SymbolImage(
         }
         val customBitmap = packBitmap
         if (customBitmap != null) {
-            Image(
-                bitmap = customBitmap,
-                contentDescription = contentDescription,
-                contentScale = ContentScale.Fit,
-                modifier = modifier
-            )
+            PictogramWithDarkHalo(
+                modifier = modifier,
+                enabledInDark = useDarkSilhouetteHalo
+            ) { imgModifier, colorFilter ->
+                Image(
+                    bitmap = customBitmap,
+                    contentDescription = if (colorFilter == null) contentDescription else null,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = colorFilter,
+                    modifier = imgModifier
+                )
+            }
             return
         }
     }
@@ -73,12 +161,19 @@ fun SymbolImage(
         val drawableName = imagePath.removePrefix("drawable/")
         val resId = resolveBundledDrawable(drawableName)
         if (resId != null) {
-            Image(
-                painter = painterResource(id = resId),
-                contentDescription = contentDescription,
-                contentScale = ContentScale.Fit,
-                modifier = modifier
-            )
+            val painter = painterResource(id = resId)
+            PictogramWithDarkHalo(
+                modifier = modifier,
+                enabledInDark = useDarkSilhouetteHalo
+            ) { imgModifier, colorFilter ->
+                Image(
+                    painter = painter,
+                    contentDescription = if (colorFilter == null) contentDescription else null,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = colorFilter,
+                    modifier = imgModifier
+                )
+            }
             return
         }
     }
@@ -108,12 +203,18 @@ fun SymbolImage(
 
     val decoded = fileBitmap
     if (decoded != null) {
-        Image(
-            bitmap = decoded,
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Fit,
-            modifier = modifier
-        )
+        PictogramWithDarkHalo(
+            modifier = modifier,
+            enabledInDark = useDarkSilhouetteHalo
+        ) { imgModifier, colorFilter ->
+            Image(
+                bitmap = decoded,
+                contentDescription = if (colorFilter == null) contentDescription else null,
+                contentScale = ContentScale.Fit,
+                colorFilter = colorFilter,
+                modifier = imgModifier
+            )
+        }
     } else {
         Icon(
             imageVector = if (isFolder) Icons.Rounded.Folder else Icons.Rounded.ChatBubbleOutline,

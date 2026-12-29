@@ -155,6 +155,15 @@ import org.hermestalk.aac.ui.state.StripItem
 import org.hermestalk.aac.ui.state.TileAnchorBounds
 import org.hermestalk.aac.ui.state.TopBarLockUiState
 import org.hermestalk.aac.ui.state.rememberSystemReducedMotion
+import org.hermestalk.aac.ui.theme.EditBannerActivePill
+import org.hermestalk.aac.ui.theme.EditBannerBorder
+import org.hermestalk.aac.ui.theme.EditBannerChipTrack
+import org.hermestalk.aac.ui.theme.EditBannerContainerDark
+import org.hermestalk.aac.ui.theme.EditBannerContainerLight
+import org.hermestalk.aac.ui.theme.EditBannerOnActivePill
+import org.hermestalk.aac.ui.theme.EditBannerOnContainer
+import org.hermestalk.aac.ui.theme.FitzgeraldColorMode
+import org.hermestalk.aac.ui.theme.LocalIsDarkTheme
 import org.hermestalk.aac.ui.theme.ThemeMode
 import kotlin.math.roundToInt
 
@@ -270,6 +279,7 @@ fun CommunicatorScreen(
         onThemeModeChange(mode)
         onOledTrueBlackChange(oled)
     },
+    onFitzgeraldColorModeChange: (FitzgeraldColorMode) -> Unit = {},
     onCaregiverPresetChange: (String) -> Unit = {},
     onCaregiverExperienceTierChange: (CaregiverExperienceTier) -> Unit = { onCaregiverPresetChange(it.persistedValue) },
     onStartBackgroundNeuralVoiceFromOnboarding: (packId: String, voiceId: String) -> Unit = { _, _ -> },
@@ -489,13 +499,6 @@ fun CommunicatorScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .then(
-                if (uiState.isCaregiverSheetOpen) {
-                    Modifier.clearAndSetSemantics {}
-                } else {
-                    Modifier
-                }
-            )
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
             .systemGestureExclusion()
@@ -515,6 +518,17 @@ fun CommunicatorScreen(
                 }
             }
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (uiState.isCaregiverSheetOpen) {
+                        Modifier.clearAndSetSemantics {}
+                    } else {
+                        Modifier
+                    }
+                )
+        ) {
         when {
             uiState.isLoading -> {
                 Box(
@@ -1251,6 +1265,7 @@ fun CommunicatorScreen(
                 }
             }
         }
+        }
 
         if (uiState.isBannerFlipped && canFlipPartnerBanner) {
             FlippedBannerOverlay(
@@ -1386,6 +1401,7 @@ fun CommunicatorScreen(
                 onThemeModeChange = onThemeModeChange,
                 onOledTrueBlackChange = onOledTrueBlackChange,
                 onApplyScreenFeel = onApplyScreenFeel,
+                onFitzgeraldColorModeChange = onFitzgeraldColorModeChange,
                 onCaregiverPresetChange = onCaregiverPresetChange,
                 onFullScreenChange = onFullScreenChange,
                 onKeyboardLayoutChange = onKeyboardLayoutChange,
@@ -1731,10 +1747,14 @@ private fun EditModeBannerBar(
     onJumpToAddTilePage: () -> Unit,
     onDone: () -> Unit
 ) {
+    val isDark = LocalIsDarkTheme.current
+    val bannerBg = if (isDark) EditBannerContainerDark else EditBannerContainerLight
     Surface(
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-        color = Color(0xFFFEF3C7),
-        border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFD97706)),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        color = bannerBg,
+        border = androidx.compose.foundation.BorderStroke(1.dp, EditBannerBorder),
+        tonalElevation = 0.dp,
+        shadowElevation = if (isDark) 0.dp else 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         FlowRow(
@@ -1752,13 +1772,13 @@ private fun EditModeBannerBar(
                 Icon(
                     imageVector = Icons.Rounded.Edit,
                     contentDescription = null,
-                    tint = Color(0xFF92400E),
+                    tint = EditBannerActivePill,
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
                     text = stringResource(R.string.edit_mode_banner),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color(0xFF78350F)
+                    color = EditBannerOnContainer
                 )
             }
 
@@ -1766,8 +1786,8 @@ private fun EditModeBannerBar(
             val pillShape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp)
             Surface(
                 shape = pillShape,
-                color = Color(0xFFFDE68A),
-                border = androidx.compose.foundation.BorderStroke(1.25.dp, Color(0xFFD97706)),
+                color = EditBannerChipTrack,
+                border = androidx.compose.foundation.BorderStroke(1.dp, EditBannerBorder),
                 modifier = Modifier
                     .align(Alignment.CenterVertically)
                     .height(40.dp)
@@ -1785,7 +1805,7 @@ private fun EditModeBannerBar(
                         modifier = Modifier
                             .fillMaxHeight()
                             .clip(pillShape)
-                            .background(if (swapSelected) Color(0xFFD97706) else Color.Transparent)
+                            .background(if (swapSelected) EditBannerActivePill else Color.Transparent)
                             .clickable(role = Role.RadioButton) {
                                 onReorderModeChange(TileDragReorderMode.SWAP)
                             }
@@ -1794,7 +1814,7 @@ private fun EditModeBannerBar(
                         Text(
                             text = stringResource(R.string.edit_reorder_mode_swap),
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (swapSelected) Color.White else Color(0xFF78350F)
+                            color = if (swapSelected) EditBannerOnActivePill else EditBannerOnContainer
                         )
                     }
                     Box(
@@ -1802,7 +1822,7 @@ private fun EditModeBannerBar(
                         modifier = Modifier
                             .fillMaxHeight()
                             .clip(pillShape)
-                            .background(if (!swapSelected) Color(0xFFD97706) else Color.Transparent)
+                            .background(if (!swapSelected) EditBannerActivePill else Color.Transparent)
                             .clickable(role = Role.RadioButton) {
                                 onReorderModeChange(TileDragReorderMode.SHIFT)
                             }
@@ -1811,7 +1831,7 @@ private fun EditModeBannerBar(
                         Text(
                             text = stringResource(R.string.edit_reorder_mode_shift),
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (!swapSelected) Color.White else Color(0xFF78350F)
+                            color = if (!swapSelected) EditBannerOnActivePill else EditBannerOnContainer
                         )
                     }
                 }
@@ -1821,14 +1841,14 @@ private fun EditModeBannerBar(
                 onClick = onUndoReorder,
                 enabled = canUndoReorder,
                 border = androidx.compose.foundation.BorderStroke(
-                    1.25.dp,
-                    if (canUndoReorder) Color(0xFFD97706) else Color(0xFF92400E).copy(alpha = 0.42f)
+                    1.dp,
+                    if (canUndoReorder) EditBannerActivePill.copy(alpha = 0.7f) else EditBannerBorder
                 ),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color(0xFFFDE68A).copy(alpha = 0.45f),
-                    contentColor = Color(0xFF78350F),
-                    disabledContainerColor = Color(0xFF92400E).copy(alpha = 0.08f),
-                    disabledContentColor = Color(0xFF78350F).copy(alpha = 0.48f)
+                    containerColor = EditBannerChipTrack,
+                    contentColor = EditBannerOnContainer,
+                    disabledContainerColor = EditBannerChipTrack.copy(alpha = 0.45f),
+                    disabledContentColor = EditBannerOnContainer.copy(alpha = 0.48f)
                 ),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                 modifier = Modifier
@@ -1843,10 +1863,10 @@ private fun EditModeBannerBar(
             if (showAddTileJump) {
                 OutlinedButton(
                     onClick = onJumpToAddTilePage,
-                    border = androidx.compose.foundation.BorderStroke(1.25.dp, Color(0xFFD97706)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, EditBannerActivePill.copy(alpha = 0.7f)),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color(0xFFFDE68A).copy(alpha = 0.45f),
-                        contentColor = Color(0xFF78350F)
+                        containerColor = EditBannerChipTrack,
+                        contentColor = EditBannerOnContainer
                     ),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                     modifier = Modifier
@@ -1862,8 +1882,8 @@ private fun EditModeBannerBar(
             Button(
                 onClick = onDone,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFD97706),
-                    contentColor = Color.White
+                    containerColor = EditBannerActivePill,
+                    contentColor = EditBannerOnActivePill
                 ),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                 modifier = Modifier

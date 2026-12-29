@@ -83,6 +83,7 @@ import org.hermestalk.aac.board.WordSearchResult
 import org.hermestalk.aac.ui.components.HoverDwellConfig
 import org.hermestalk.aac.ui.components.PageScrollRequest
 import org.hermestalk.aac.ui.components.TouchActivationMode
+import org.hermestalk.aac.ui.theme.FitzgeraldColorMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 import org.hermestalk.aac.update.AppUpdateChecker
 import org.hermestalk.aac.update.AppUpdatePolicy
@@ -398,6 +399,7 @@ class CommunicatorViewModel(
                         autoReturnEnabled = defaults.autoReturn,
                         themeMode = themeMode,
                         oledTrueBlack = loaded.profile.oledTrueBlack,
+                        fitzgeraldColorMode = FitzgeraldColorMode.fromPersisted(loaded.profile.fitzgeraldColorMode),
                         caregiverPreset = CaregiverExperienceTier.fromPersisted(loaded.profile.caregiverPreset).persistedValue,
                         hasUnlockedSettingsOnce = loaded.profile.hasUnlockedSettingsOnce,
                         fullScreenHideStatusBar = loaded.profile.fullScreenHideStatusBar,
@@ -1731,6 +1733,8 @@ class CommunicatorViewModel(
     fun setOledTrueBlack(enabled: Boolean) = settingsHandler.setOledTrueBlack(enabled)
     fun applyScreenFeel(themeMode: ThemeMode, oledTrueBlack: Boolean) =
         settingsHandler.applyScreenFeel(themeMode, oledTrueBlack)
+    fun setFitzgeraldColorMode(mode: FitzgeraldColorMode) =
+        settingsHandler.setFitzgeraldColorMode(mode)
     fun setCaregiverPreset(preset: String) = settingsHandler.setCaregiverPreset(preset)
     fun setCaregiverExperienceTier(tier: CaregiverExperienceTier) =
         settingsHandler.setCaregiverExperienceTier(tier)

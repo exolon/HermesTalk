@@ -44,6 +44,13 @@
     <string name="board_theme_dark">Σκοτεινό</string>
     <string name="board_theme_oled_title">Απόλυτο Μαύρο (OLED)</string>
     <string name="board_theme_oled_desc">Χρήση απόλυτου μαύρου φόντου στο σκοτεινό θέμα με καθαρά περιγράμματα και κείμενο</string>
+    <string name="board_fitzgerald_mode_title">Χρωματική κωδικοποίηση λέξεων (Fitzgerald)</string>
+    <string name="board_fitzgerald_mode_accent_band">Χρωματιστή γραμμή</string>
+    <string name="board_fitzgerald_mode_full_tint">Πλήρες χρώμα</string>
+    <string name="board_fitzgerald_mode_off">Χωρίς χρώμα</string>
+    <string name="board_fitzgerald_mode_accent_band_desc">Ήρεμα πλακίδια με λεπτή χρωματιστή λωρίδα επάνω ανά είδος λέξης (προεπιλογή).</string>
+    <string name="board_fitzgerald_mode_full_tint_desc">Απαλά χρωματισμένο φόντο πλακιδίων ανά είδος λέξης με υψηλή αντίθεση κειμένου.</string>
+    <string name="board_fitzgerald_mode_off_desc">Καθαρά ουδέτερα πλακίδια χωρίς χρωματική κωδικοποίηση. Οι φάκελοι παραμένουν ελαφρώς τονισμένοι.</string>
     <string name="board_fullscreen_title">Πλήρης Οθόνη (Απόκρυψη γραμμής κατάστασης)</string>
     <string name="board_fullscreen_desc">Κρύβει την επάνω γραμμή κατάστασης στον πίνακα επικοινωνίας διατηρώντας ορατή την κάτω γραμμή πλοήγησης</string>
     <string name="board_label_position_title">Θέση κειμένου στα πλακίδια</string>

@@ -85,6 +85,7 @@ import org.hermestalk.aac.ui.state.LabelPosition
 import org.hermestalk.aac.ui.state.PagingMode
 import org.hermestalk.aac.ui.state.ScrollSensitivity
 import org.hermestalk.aac.ui.state.SettingCardId
+import org.hermestalk.aac.ui.theme.FitzgeraldColorMode
 import org.hermestalk.aac.ui.theme.ScreenFeelPreset
 import org.hermestalk.aac.ui.theme.ThemeMode
 
@@ -118,6 +119,7 @@ fun BoardsVocabularyTab(
     onThemeModeChange: (ThemeMode) -> Unit,
     onOledTrueBlackChange: (Boolean) -> Unit,
     onApplyScreenFeel: (ThemeMode, Boolean) -> Unit,
+    onFitzgeraldColorModeChange: (FitzgeraldColorMode) -> Unit = {},
     onKeyboardLayoutChange: (GreekKeyboardLayout) -> Unit,
     onKeyboardModeChange: (GreekKeyboardMode) -> Unit,
     onKeyboardSpeakOnSpaceChange: (Boolean) -> Unit,
@@ -186,6 +188,15 @@ fun BoardsVocabularyTab(
                     onThemeModeChange = onThemeModeChange,
                     onOledTrueBlackChange = onOledTrueBlackChange,
                     onApplyScreenFeel = onApplyScreenFeel
+                )
+            }
+            SettingsRowDivider()
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.settingsFocusTarget(SettingCardId.FITZGERALD_COLOR_MODE)
+            ) {
+                FitzgeraldColorModeSettingsRow(
+                    mode = settings.fitzgeraldColorMode,
+                    onModeChange = onFitzgeraldColorModeChange
                 )
             }
             if (showTier2Layout) {
@@ -389,6 +400,7 @@ internal fun GridPagingModeSettingsRow(
                     selected = pagingMode == mode,
                     onClick = { onPagingModeChange(mode) },
                     shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                    colors = settingsSegmentedButtonColors(),
                     icon = {}
                 ) {
                     Text(
@@ -440,6 +452,7 @@ internal fun ScrollSensitivitySettingsRow(
                     selected = sensitivity == value,
                     onClick = { onSensitivityChange(value) },
                     shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                    colors = settingsSegmentedButtonColors(),
                     icon = {}
                 ) {
                     Text(
@@ -668,6 +681,7 @@ internal fun CaregiverLanguageSettingsCard(
                         CaregiverLocaleHelper.applySelection(lang)
                     },
                     shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                    colors = settingsSegmentedButtonColors(),
                     icon = {}
                 ) {
                     Text(
@@ -729,6 +743,8 @@ internal fun CaregiverAutoRelockSettingsCard(
                                 FilterChip(
                                     selected = autoRelockMinutes == minutes,
                                     onClick = { onAutoRelockMinutesChange(minutes) },
+                                    colors = settingsFilterChipColors(),
+                                    border = settingsFilterChipBorder(selected = autoRelockMinutes == minutes),
                                     label = {
                                         Text(
                                             text = stringResource(labelRes),
@@ -753,6 +769,7 @@ internal fun CaregiverAutoRelockSettingsCard(
                             selected = autoRelockMinutes == minutes,
                             onClick = { onAutoRelockMinutesChange(minutes) },
                             shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                            colors = settingsSegmentedButtonColors(),
                             icon = {}
                         ) {
                             Text(
@@ -822,18 +839,24 @@ internal fun AppearanceThemeSettingsCard(
                 FilterChip(
                     selected = isAutoSelected,
                     onClick = { onApplyScreenFeel(ThemeMode.AUTO, oledTrueBlack) },
+                    colors = settingsFilterChipColors(),
+                    border = settingsFilterChipBorder(selected = isAutoSelected),
                     leadingIcon = if (isAutoSelected) checkLeadingIcon else null,
                     label = { Text(stringResource(R.string.board_theme_auto)) }
                 )
                 FilterChip(
                     selected = isCrispWhiteSelected,
                     onClick = { onApplyScreenFeel(ThemeMode.LIGHT, false) },
+                    colors = settingsFilterChipColors(),
+                    border = settingsFilterChipBorder(selected = isCrispWhiteSelected),
                     leadingIcon = if (isCrispWhiteSelected) checkLeadingIcon else null,
                     label = { Text(stringResource(R.string.board_theme_crisp_white)) }
                 )
                 FilterChip(
                     selected = isSoftOffWhiteSelected,
                     onClick = { onApplyScreenFeel(ThemeMode.SOFT_LIGHT, false) },
+                    colors = settingsFilterChipColors(),
+                    border = settingsFilterChipBorder(selected = isSoftOffWhiteSelected),
                     leadingIcon = if (isSoftOffWhiteSelected) checkLeadingIcon else null,
                     label = { Text(stringResource(R.string.board_theme_soft_off_white)) }
                 )
@@ -846,15 +869,72 @@ internal fun AppearanceThemeSettingsCard(
                 FilterChip(
                     selected = isDarkSelected,
                     onClick = { onApplyScreenFeel(ThemeMode.DARK, false) },
+                    colors = settingsFilterChipColors(),
+                    border = settingsFilterChipBorder(selected = isDarkSelected),
                     leadingIcon = if (isDarkSelected) checkLeadingIcon else null,
                     label = { Text(stringResource(R.string.board_theme_dark)) }
                 )
                 FilterChip(
                     selected = isOledSelected,
                     onClick = { onApplyScreenFeel(ThemeMode.DARK, true) },
+                    colors = settingsFilterChipColors(),
+                    border = settingsFilterChipBorder(selected = isOledSelected),
                     leadingIcon = if (isOledSelected) checkLeadingIcon else null,
                     label = { Text(stringResource(R.string.board_theme_oled_short)) }
                 )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun FitzgeraldColorModeSettingsRow(
+    mode: FitzgeraldColorMode,
+    onModeChange: (FitzgeraldColorMode) -> Unit,
+    @StringRes tabBadgeRes: Int? = null,
+    onJumpToTab: (() -> Unit)? = null
+) {
+    SettingsCard(tabBadgeRes = tabBadgeRes, onJumpToTab = onJumpToTab) {
+        Text(
+            text = stringResource(R.string.board_fitzgerald_mode_title),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(
+                when (mode) {
+                    FitzgeraldColorMode.ACCENT_BAND -> R.string.board_fitzgerald_mode_accent_band_desc
+                    FitzgeraldColorMode.FULL_TINT -> R.string.board_fitzgerald_mode_full_tint_desc
+                    FitzgeraldColorMode.OFF -> R.string.board_fitzgerald_mode_off_desc
+                }
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        val options = listOf(
+            FitzgeraldColorMode.ACCENT_BAND to R.string.board_fitzgerald_mode_accent_band,
+            FitzgeraldColorMode.FULL_TINT to R.string.board_fitzgerald_mode_full_tint,
+            FitzgeraldColorMode.OFF to R.string.board_fitzgerald_mode_off
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            options.forEachIndexed { idx, (option, labelRes) ->
+                SegmentedButton(
+                    selected = mode == option,
+                    onClick = { onModeChange(option) },
+                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                    colors = settingsSegmentedButtonColors(),
+                    icon = {}
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -891,6 +971,7 @@ internal fun MessageStripHeightSettingsRow(
                     selected = preset == option,
                     onClick = { onPresetChange(option) },
                     shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                    colors = settingsSegmentedButtonColors(),
                     icon = {}
                 ) {
                     Text(
@@ -1254,7 +1335,9 @@ internal fun SegmentedSettingsCard(
             SegmentedButton(
                 selected = isLeftSelected,
                 onClick = onLeftSelected,
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                colors = settingsSegmentedButtonColors(),
+                icon = {}
             ) {
                 Text(
                     text = leftLabel,
@@ -1268,7 +1351,9 @@ internal fun SegmentedSettingsCard(
             SegmentedButton(
                 selected = !isLeftSelected,
                 onClick = onRightSelected,
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                colors = settingsSegmentedButtonColors(),
+                icon = {}
             ) {
                 Text(
                     text = rightLabel,

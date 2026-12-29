@@ -65,9 +65,11 @@ import org.hermestalk.aac.symbols.SymbolPackId
 import org.hermestalk.aac.symbols.SymbolPacksSnapshot
 import org.hermestalk.aac.symbols.SymbolSearchHit
 import org.hermestalk.aac.ui.components.LocalSymbolBitmapLoader
+import org.hermestalk.aac.ui.components.PictogramWithDarkHalo
 import org.hermestalk.aac.ui.state.EdgeToEdgeDialogWindowEffect
 import org.hermestalk.aac.ui.state.SymbolPickerPurpose
 import org.hermestalk.aac.ui.state.SymbolPickerState
+import org.hermestalk.aac.ui.theme.LocalOledTrueBlack
 
 @Composable
 fun TileSymbolPickerDialog(
@@ -97,10 +99,17 @@ fun TileSymbolPickerDialog(
                 .imePadding()
                 .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
+            val dialogSurfaceColor = if (LocalOledTrueBlack.current) {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 4.dp,
+                color = dialogSurfaceColor,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                tonalElevation = 0.dp,
+                shadowElevation = 6.dp,
                 modifier = Modifier
                     .fillMaxWidth(0.96f)
                     .fillMaxHeight(0.94f)
@@ -396,12 +405,15 @@ private fun SymbolResultCard(
             ) {
                 val decoded = bitmap
                 if (decoded != null) {
-                    Image(
-                        bitmap = decoded,
-                        contentDescription = hit.displayLabel,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    PictogramWithDarkHalo(modifier = Modifier.fillMaxSize()) { imgModifier, colorFilter ->
+                        Image(
+                            bitmap = decoded,
+                            contentDescription = if (colorFilter == null) hit.displayLabel else null,
+                            contentScale = ContentScale.Fit,
+                            colorFilter = colorFilter,
+                            modifier = imgModifier
+                        )
+                    }
                 } else {
                     CircularProgressIndicator(
                         strokeWidth = 2.dp,

@@ -37,6 +37,7 @@ import org.hermestalk.aac.ui.state.PhotoCaptureDestination
 import org.hermestalk.aac.ui.state.ScrollSensitivity
 import org.hermestalk.aac.ui.state.StripItem
 import org.hermestalk.aac.ui.state.TileAnchorBounds
+import org.hermestalk.aac.ui.theme.FitzgeraldColorMode
 import org.hermestalk.aac.ui.theme.ThemeMode
 
 /**
@@ -155,6 +156,7 @@ internal class MainActivityScreenBindings(
     val onThemeModeChange: (ThemeMode) -> Unit = viewModel::setThemeMode
     val onOledTrueBlackChange: (Boolean) -> Unit = viewModel::setOledTrueBlack
     val onApplyScreenFeel: (ThemeMode, Boolean) -> Unit = viewModel::applyScreenFeel
+    val onFitzgeraldColorModeChange: (FitzgeraldColorMode) -> Unit = viewModel::setFitzgeraldColorMode
     val onCaregiverPresetChange: (String) -> Unit = viewModel::setCaregiverPreset
     val onCaregiverExperienceTierChange: (CaregiverExperienceTier) -> Unit = viewModel::setCaregiverExperienceTier
     val onStartBackgroundNeuralVoiceFromOnboarding: (String, String) -> Unit =
@@ -403,6 +405,7 @@ internal fun MainActivityCommunicatorHost(
         onThemeModeChange = bindings.onThemeModeChange,
         onOledTrueBlackChange = bindings.onOledTrueBlackChange,
         onApplyScreenFeel = bindings.onApplyScreenFeel,
+        onFitzgeraldColorModeChange = bindings.onFitzgeraldColorModeChange,
         onCaregiverPresetChange = bindings.onCaregiverPresetChange,
         onCaregiverExperienceTierChange = bindings.onCaregiverExperienceTierChange,
         onStartBackgroundNeuralVoiceFromOnboarding = bindings.onStartBackgroundNeuralVoiceFromOnboarding,

@@ -10,6 +10,7 @@ object SettingCardId {
     const val CAREGIVER_LANGUAGE = "caregiver_language"
     const val APPEARANCE_THEME = "appearance_theme"
     const val OLED_TRUE_BLACK = "oled_true_black"
+    const val FITZGERALD_COLOR_MODE = "fitzgerald_color_mode"
     const val CAREGIVER_PRESET = "caregiver_preset"
     const val SETUP_WIZARD = "setup_wizard"
     const val HANDBOOK_GUIDE = "handbook_guide"
@@ -216,6 +217,15 @@ object SettingsSearchCatalog {
             descEn = "Use pure #000000 black background in Dark theme for high contrast.",
             descEl = "Χρήση απόλυτου μαύρου φόντου στο Σκοτεινό θέμα για υψηλή αντίθεση.",
             keywords = listOf("oled", "black", "true black", "dark", "contrast", "cvi", "μαυρο", "αντιθεση")
+        ),
+        SettingsSearchEntry(
+            id = SettingCardId.FITZGERALD_COLOR_MODE,
+            tab = CaregiverSettingsTab.BOARDS_DISPLAY,
+            titleEn = "Word Color Coding (Fitzgerald)",
+            titleEl = "Χρωματική κωδικοποίηση λέξεων (Fitzgerald)",
+            descEn = "Choose Accent Band, Full Tint, or Off for Fitzgerald grammatical tile colors without shifting tile positions.",
+            descEl = "Επιλέξτε Χρωματιστή γραμμή, Πλήρες χρώμα ή Χωρίς χρώμα για την κωδικοποίηση Fitzgerald χωρίς αλλαγή θέσεων.",
+            keywords = listOf("fitzgerald", "color", "colors", "colour", "coding", "accent", "band", "tint", "full tint", "minimal", "clean white", "grammar colors", "χρωμα", "χρωματα", "χρωματικη", "κωδικοποιηση", "γραμμη", "λωριδα", "πληρες", "χωρις χρωμα", "ειδος λεξης")
         ),
         SettingsSearchEntry(
             id = SettingCardId.CAREGIVER_PRESET,

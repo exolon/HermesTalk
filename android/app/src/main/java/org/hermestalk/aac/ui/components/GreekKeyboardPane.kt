@@ -793,7 +793,7 @@ private fun KeyboardKeyTile(
     val containerColor = when {
         isTonosActive -> MaterialTheme.colorScheme.primary
         isAccentableHighlighted -> MaterialTheme.colorScheme.primaryContainer
-        isQuestionPunctuation -> MaterialTheme.colorScheme.secondaryContainer
+        isQuestionPunctuation -> MaterialTheme.colorScheme.primaryContainer
         key is KeyboardKey.Backspace || key is KeyboardKey.Tonos || key is KeyboardKey.Punctuation ->
             MaterialTheme.colorScheme.surfaceVariant
         else -> MaterialTheme.colorScheme.surface
@@ -801,12 +801,12 @@ private fun KeyboardKeyTile(
     val contentColor = when {
         isTonosActive -> MaterialTheme.colorScheme.onPrimary
         isAccentableHighlighted -> MaterialTheme.colorScheme.onPrimaryContainer
-        isQuestionPunctuation -> MaterialTheme.colorScheme.onSecondaryContainer
+        isQuestionPunctuation -> MaterialTheme.colorScheme.onPrimaryContainer
         else -> MaterialTheme.colorScheme.onSurface
     }
     val borderColor = when {
         isTonosActive || isAccentableHighlighted -> MaterialTheme.colorScheme.primary
-        isQuestionPunctuation -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.65f)
+        isQuestionPunctuation -> MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
         else -> MaterialTheme.colorScheme.outline
     }
     val punctuationCd = if (key is KeyboardKey.Punctuation) {
