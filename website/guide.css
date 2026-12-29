@@ -1,0 +1,551 @@
+/* ==========================================================================
+   HermesTalk AAC — User Guide Stylesheet (guide.html & guide-en.html)
+   Loaded alongside styles.css. Zero-JS, CSP-strict, Light & Dark mode ready.
+   ========================================================================== */
+
+/* ---------- Guide Hero & Language Switcher ---------- */
+
+.guide-hero {
+  padding: 2.25rem 0 2.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.guide-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.guide-hero-top .breadcrumb {
+  margin-bottom: 0;
+}
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.lang-switch a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.lang-switch a:hover {
+  color: var(--primary);
+}
+
+.lang-switch a[aria-current="page"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.guide-hero-inner {
+  max-width: 72ch;
+}
+
+.guide-hero h1 {
+  margin: 0 0 0.85rem;
+  font-size: clamp(1.85rem, 3.4vw, 2.6rem);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.guide-hero p {
+  margin: 0 0 0.85rem;
+  font-size: clamp(1.02rem, 1.35vw, 1.12rem);
+  color: var(--text-muted);
+}
+
+.guide-hero p:last-of-type {
+  margin-bottom: 0;
+}
+
+/* ---------- Two-Column Guide Layout & Sticky TOC ---------- */
+
+.guide-shell {
+  padding: 2rem 0 4rem;
+}
+
+.guide-layout {
+  display: grid;
+  gap: 2rem;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .guide-layout {
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 2.75rem;
+  }
+}
+
+.guide-toc-desktop {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .guide-toc-desktop {
+    display: block;
+    position: sticky;
+    top: 5.5rem;
+    max-height: calc(100vh - 6.75rem);
+    overflow-y: auto;
+    padding: 1.15rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+.guide-toc-title {
+  margin: 0 0 0.7rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.guide-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.guide-toc-list a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.guide-toc-list a:hover {
+  background: var(--surface-tint);
+  color: var(--primary);
+}
+
+.toc-num {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.guide-toc-footer {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+}
+
+.guide-toc-footer a {
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.guide-toc-footer a:hover {
+  text-decoration: underline;
+}
+
+/* Mobile collapsible TOC */
+.guide-toc-mobile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.guide-toc-mobile summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.95rem 1.15rem;
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--text);
+}
+
+.guide-toc-mobile summary::-webkit-details-marker {
+  display: none;
+}
+
+.guide-toc-mobile summary::before {
+  content: "";
+  width: 0.52rem;
+  height: 0.52rem;
+  border-right: 2px solid var(--primary);
+  border-bottom: 2px solid var(--primary);
+  transform: rotate(-45deg);
+  flex-shrink: 0;
+}
+
+.guide-toc-mobile[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.guide-toc-mobile nav {
+  padding: 0 0.85rem 1rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.65rem;
+}
+
+@media (min-width: 960px) {
+  .guide-toc-mobile {
+    display: none;
+  }
+}
+
+/* ---------- Main Article & Section Cards ---------- */
+
+.guide-content {
+  display: grid;
+  gap: 1.75rem;
+  min-width: 0;
+}
+
+.guide-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: clamp(1.35rem, 3vw, 2.15rem);
+  box-shadow: var(--shadow-sm);
+}
+
+.guide-section-eyebrow {
+  display: inline-block;
+  margin-bottom: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.guide-section h2 {
+  margin: 0 0 0.85rem;
+  font-size: clamp(1.38rem, 2.4vw, 1.75rem);
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.guide-section h3 {
+  margin: 1.55rem 0 0.55rem;
+  font-size: 1.12rem;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.guide-section p {
+  margin: 0 0 0.9rem;
+  color: var(--text);
+  max-width: 70ch;
+}
+
+.guide-section p:last-child {
+  margin-bottom: 0;
+}
+
+.guide-section ul,
+.guide-section ol {
+  margin: 0.35rem 0 1rem;
+  padding-left: 1.35rem;
+  max-width: 70ch;
+}
+
+.guide-section li {
+  margin-bottom: 0.48rem;
+  color: var(--text);
+}
+
+.guide-section li:last-child {
+  margin-bottom: 0;
+}
+
+.guide-section code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  background: var(--surface-alt);
+  color: var(--text);
+  padding: 0.12rem 0.4rem;
+  border-radius: 6px;
+}
+
+/* ---------- Step Lists & Quick Reference Grids ---------- */
+
+.guide-steps {
+  list-style: none;
+  counter-reset: guide-step;
+  margin: 0.75rem 0 1.15rem;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+  max-width: 70ch;
+}
+
+.guide-steps li {
+  counter-increment: guide-step;
+  display: grid;
+  grid-template-columns: 1.85rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  margin-bottom: 0;
+  padding: 0.85rem 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.guide-steps li::before {
+  content: counter(guide-step);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+  font-weight: 800;
+  font-size: 0.88rem;
+  margin-top: 0.05rem;
+}
+
+.guide-mini-grid {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0.85rem 0 1.15rem;
+}
+
+@media (min-width: 640px) {
+  .guide-mini-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.guide-mini-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.95rem 1.05rem;
+}
+
+.guide-mini-card strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--text);
+  font-size: 0.98rem;
+}
+
+.guide-mini-card p {
+  margin: 0;
+  font-size: 0.93rem;
+  color: var(--text-muted);
+}
+
+/* ---------- Callout Boxes ---------- */
+
+.guide-callout {
+  margin: 1.1rem 0;
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  max-width: 70ch;
+}
+
+.guide-callout-title {
+  margin: 0 0 0.35rem;
+  font-weight: 700;
+  font-size: 0.97rem;
+  color: var(--on-primary-soft);
+}
+
+.guide-callout p {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.guide-callout-warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  border-left-color: var(--warn-accent);
+}
+
+.guide-callout-warn .guide-callout-title {
+  color: var(--warn-title);
+}
+
+/* ---------- Embedded Guide Screenshots ---------- */
+
+.guide-figure {
+  margin: 1.25rem 0 1.4rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.6rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.guide-figure picture {
+  display: block;
+  overflow: hidden;
+  border-radius: calc(var(--radius-md) - 5px);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.guide-figure img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.guide-figure figcaption {
+  margin-top: 0.65rem;
+  padding: 0 0.35rem 0.15rem;
+  font-size: 0.89rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.ui-path {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ---------- FAQ Accordions (Pure CSS <details>) ---------- */
+
+.faq-list {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.faq-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.faq-item summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.15rem;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item summary::before {
+  content: "";
+  width: 0.52rem;
+  height: 0.52rem;
+  border-right: 2px solid var(--primary);
+  border-bottom: 2px solid var(--primary);
+  transform: rotate(-45deg);
+  flex-shrink: 0;
+  margin-left: 0.15rem;
+}
+
+.faq-item[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.faq-item summary:hover {
+  background: var(--surface-tint);
+}
+
+.faq-answer {
+  padding: 0 1.15rem 1.1rem 2.45rem;
+  color: var(--text);
+  font-size: 0.96rem;
+}
+
+.faq-answer p {
+  margin: 0 0 0.65rem;
+}
+
+.faq-answer p:last-child {
+  margin-bottom: 0;
+}
+
+.faq-answer ol,
+.faq-answer ul {
+  margin: 0.35rem 0 0.65rem;
+}
+
+.guide-section-top {
+  margin-top: 1.25rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.guide-section-top a {
+  text-decoration: none;
+}
+
+.guide-section-top a:hover {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .guide-toc-mobile summary::before,
+  .faq-item summary::before {
+    transition: transform 0.2s ease;
+  }
+
+  .faq-item::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+    transition: block-size 0.25s ease, content-visibility 0.25s ease;
+    transition-behavior: allow-discrete;
+  }
+
+  .faq-item:not([open])::details-content {
+    block-size: 0;
+  }
+}

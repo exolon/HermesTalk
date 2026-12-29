@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>User Guide — HermesTalk AAC</title>
+  <meta name="description" content="Practical user guide for HermesTalk AAC for parents, speech-language pathologists, and teachers: getting started, editing boards, Greek grammar, offline voices, motor access, and backups.">
+  <link rel="canonical" href="https://hermes-talk.gr/guide-en.html">
+  <link rel="alternate" hreflang="en" href="https://hermes-talk.gr/guide-en.html">
+  <link rel="alternate" hreflang="el" href="https://hermes-talk.gr/guide.html">
+  <link rel="alternate" hreflang="x-default" href="https://hermes-talk.gr/guide.html">
+
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:site_name" content="HermesTalk AAC">
+  <meta property="og:title" content="User Guide — HermesTalk AAC">
+  <meta property="og:description" content="Practical guide to HermesTalk AAC (Android &amp; Web Board Editor): starter levels, editing boards, voices, Greek grammar, keyboard, motor access, Google Drive sync, and troubleshooting.">
+  <meta property="og:url" content="https://hermes-talk.gr/guide-en.html">
+  <meta property="og:image" content="https://hermes-talk.gr/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="HermesTalk AAC — Home">
+        <img class="brand-icon" src="assets/icon-192.png" alt="HermesTalk AAC app icon" width="38" height="38">
+        <span>HermesTalk AAC</span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <a href="index.html">Home (EL)</a>
+        <a href="guide-en.html" aria-current="page">User Guide</a>
+        <a href="https://editor.hermes-talk.gr" rel="noopener noreferrer">Web Editor</a>
+        <a href="privacy.html#en">Privacy</a>
+        <a class="nav-cta" href="index.html#download">Download</a>
+      </nav>
+
+      <details class="mobile-nav">
+        <summary aria-label="Open navigation menu">Menu</summary>
+        <nav class="mobile-nav-panel" aria-label="Mobile navigation">
+          <a href="index.html">Home (EL)</a>
+          <a href="guide-en.html" aria-current="page">User Guide</a>
+          <a href="https://editor.hermes-talk.gr" rel="noopener noreferrer">Web Editor</a>
+          <a href="privacy.html#en">Privacy</a>
+          <a href="index.html#download">Download</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <section id="top" class="guide-hero">
+    <div class="container">
+      <div class="guide-hero-top">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="index.html">Home</a>
+          <span class="breadcrumb-sep" aria-hidden="true">›</span>
+          <span aria-current="page">User Guide</span>
+        </nav>
+
+        <nav class="lang-switch" aria-label="Guide language">
+          <a href="guide.html" lang="el" hreflang="el">Ελληνικά</a>
+          <a href="guide-en.html" lang="en" hreflang="en" aria-current="page">English</a>
+        </nav>
+      </div>
+
+      <div class="guide-hero-inner">
+        <span class="eyebrow-badge">User Guide · HermesTalk AAC v1.11.0</span>
+        <h1>A practical guide for parents, speech therapists, and teachers</h1>
+        <p>
+          This guide walks through how <strong>HermesTalk AAC</strong> works day to day — from setting up a tablet for
+          the first time to editing boards, tuning offline Greek and English voices, setting up motor access, and syncing
+          safely with Google Drive.
+        </p>
+        <p>
+          Button and menu names in quotation marks match the exact labels shown inside the Android app when Caregiver
+          Settings are set to English.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="guide-shell" tabindex="-1">
+    <div class="container guide-layout">
+      <!-- Desktop Sticky TOC -->
+      <aside class="guide-toc-desktop" aria-label="Table of contents">
+        <p class="guide-toc-title">On this page</p>
+        <nav aria-label="Guide sections">
+          <ol class="guide-toc-list">
+            <li><a href="#getting-started"><span class="toc-num">1.</span><span>Getting Started</span></a></li>
+            <li><a href="#customizing-boards"><span class="toc-num">2.</span><span>Customizing Boards</span></a></li>
+            <li><a href="#speech-voices"><span class="toc-num">3.</span><span>Speech, Grammar &amp; Voices</span></a></li>
+            <li><a href="#keyboard"><span class="toc-num">4.</span><span>Greek Keyboard &amp; Learning</span></a></li>
+            <li><a href="#accessibility-safety"><span class="toc-num">5.</span><span>Accessibility &amp; Safety</span></a></li>
+            <li><a href="#backups-drive-editor"><span class="toc-num">6.</span><span>Backups, Drive, PDFs &amp; Editor</span></a></li>
+            <li><a href="#privacy-offline"><span class="toc-num">7.</span><span>Privacy &amp; Offline-First</span></a></li>
+            <li><a href="#faq"><span class="toc-num">8.</span><span>Troubleshooting &amp; FAQ</span></a></li>
+          </ol>
+        </nav>
+        <div class="guide-toc-footer">
+          <a href="https://editor.hermes-talk.gr" rel="noopener noreferrer">Open Web Editor ↗</a>
+          <a href="privacy.html#en">Privacy Policy</a>
+          <a href="guide.html" lang="el" hreflang="el">Διαβάστε στα Ελληνικά →</a>
+        </div>
+      </aside>
+
+      <!-- Mobile Collapsible TOC -->
+      <details class="guide-toc-mobile">
+        <summary>Table of contents (8 sections)</summary>
+        <nav aria-label="Guide sections (mobile)">
+          <ol class="guide-toc-list">
+            <li><a href="#getting-started"><span class="toc-num">1.</span><span>Getting Started</span></a></li>
+            <li><a href="#customizing-boards"><span class="toc-num">2.</span><span>Customizing Boards</span></a></li>
+            <li><a href="#speech-voices"><span class="toc-num">3.</span><span>Speech, Grammar &amp; Voices</span></a></li>
+            <li><a href="#keyboard"><span class="toc-num">4.</span><span>Greek Keyboard &amp; Learning</span></a></li>
+            <li><a href="#accessibility-safety"><span class="toc-num">5.</span><span>Accessibility &amp; Safety</span></a></li>
+            <li><a href="#backups-drive-editor"><span class="toc-num">6.</span><span>Backups, Drive, PDFs &amp; Editor</span></a></li>
+            <li><a href="#privacy-offline"><span class="toc-num">7.</span><span>Privacy &amp; Offline-First</span></a></li>
+            <li><a href="#faq"><span class="toc-num">8.</span><span>Troubleshooting &amp; FAQ</span></a></li>
+          </ol>
+        </nav>
+      </details>
+
+      <article class="guide-content">
+        <!-- SECTION 1 -->
+        <section id="getting-started" class="guide-section">
+          <span class="guide-section-eyebrow">Section 1</span>
+          <h2>Getting Started</h2>
+          <p>
+            The first time you open HermesTalk, a short setup walkthrough helps you pick a menu language, test the offline
+            voice, choose a starting board size, and optionally add three personal favorites (the child’s name, a favorite
+            food, and a favorite toy). Nothing is locked in — you can change every choice later in
+            <strong>“Caregiver Settings”</strong> or run the walkthrough again anytime from
+            <span class="ui-path">“App &amp; Guide” → “Run Setup Wizard”</span>.
+          </p>
+
+          <h3>Picking a starter board</h3>
+          <p>
+            Under <span class="ui-path">“Boards &amp; Display” → “Boards” → “Built-in Library”</span>, you have five
+            ready-to-use templates plus <strong>“+ New Empty Board”</strong> if you want to build a grid from scratch:
+          </p>
+          <div class="guide-mini-grid">
+            <div class="guide-mini-card">
+              <strong>“Early Starter — Level 1” (3×3)</strong>
+              <p>9 large buttons with 6 pinned core words and 4 everyday folders. Good for younger learners or when large touch targets help most.</p>
+            </div>
+            <div class="guide-mini-card">
+              <strong>“Core + Fringe — Level 2” (4×5)</strong>
+              <p>Balanced 20-button default with core verbs, descriptors, and 7 themed folders. Works well for most learners starting out.</p>
+            </div>
+            <div class="guide-mini-card">
+              <strong>“Expanding Greek — Level 3” (5×6)</strong>
+              <p>30-button grid adding pronouns, questions, adjectives, and 9 full folders for richer everyday sentences.</p>
+            </div>
+            <div class="guide-mini-card">
+              <strong>“English — Core + Fringe” &amp; “Car &amp; Travel”</strong>
+              <p>A full 4×5 English board with 6 pinned core words, plus a high-contrast 3×3 board built for car rides and outings.</p>
+            </div>
+          </div>
+
+          <h3>How Pinned Core and Fringe support motor planning</h3>
+          <p>
+            On the left side of a tablet (or along the bottom of a portrait phone), six high-frequency
+            <strong>core words</strong> stay pinned in the exact same places: <em>θέλω</em> (I want), <em>όχι</em> (no),
+            <em>ναι</em> (yes), <em>κι άλλο</em> (more), <em>σταμάτα</em> (stop), and <em>βοήθεια</em> (help). They do not
+            move when you open a folder or when you step up from Level 1 to Level 2 or Level 3.
+          </p>
+          <p>
+            Topic words (<strong>fringe vocabulary</strong>) sit in the main grid and inside folders. When you hide a tile
+            to reduce visual load, HermesTalk leaves an empty space instead of shifting neighboring buttons. That way,
+            the hand learns where each word lives and keeps that muscle memory as vocabulary grows.
+          </p>
+
+          <figure class="guide-figure">
+            <picture>
+              <source srcset="assets/screenshots/board-home-light.webp" type="image/webp">
+              <img src="assets/screenshots/board-home-light.png" alt="HermesTalk home communication board in Soft Off-White showing six pinned core words on the left, warm-white word tiles, and teal-tinted folders with inline chevrons" width="1280" height="800" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>Home board in “Soft Off-White”: six pinned core words stay anchored on the left while folders stand out with a soft teal tint and inline <code>›</code> chevron.</figcaption>
+          </figure>
+
+          <h3>Modeling speech without quizzing (Aided Language Stimulation)</h3>
+          <ol class="guide-steps">
+            <li>
+              <div>
+                <strong>Talk and tap together.</strong> During meals, play, or getting dressed, speak naturally and tap
+                1–2 matching words on the tablet as you talk. Learners pick up AAC by watching people around them use it.
+              </div>
+            </li>
+            <li>
+              <div>
+                <strong>Pause and wait — skip the quiz.</strong> Count silently to 5 or 10 after asking a question. Avoid
+                testing (“Show me apple!”) and avoid moving the child’s hand to press a button.
+              </div>
+            </li>
+            <li>
+              <div>
+                <strong>Turn on “Modeling Halo”.</strong> In
+                <span class="ui-path">“Boards &amp; Display” → “Appearance &amp; Grid”</span>, this adds a gentle glow
+                around each button you tap so the learner can visually follow your hand.
+              </div>
+            </li>
+            <li>
+              <div>
+                <strong>Use “Explore Mode” for hidden words.</strong> Flip <strong>“Explore Mode”</strong> on in Caregiver
+                Settings to show hidden tiles with dashed outlines. You can model upcoming words in their permanent spots,
+                then exit with one tap on the top bar.
+              </div>
+            </li>
+          </ol>
+
+          <p class="guide-section-top"><a href="#top">↑ Back to top</a></p>
+        </section>
+
+        <!-- SECTION 2 -->
+        <section id="customizing-boards" class="guide-section">
+          <span class="guide-section-eyebrow">Section 2</span>
+          <h2>Customizing Boards</h2>
+          <p>
+            Press and hold the padlock in the top-right corner for two seconds to open
+            <strong>“Caregiver Settings”</strong>. Right in the Settings top bar beside <strong>“Close”</strong> sits the
+            main <strong>“Edit Board”</strong> button.
+          </p>
+
+          <h3>“Quick Add” vs. “Edit Board”</h3>
+          <div class="guide-mini-grid">
+            <div class="guide-mini-card">
+              <strong>“Quick Add” (in Quick Actions)</strong>
+              <p>Best when you need a new word right now — a classmate’s name, a snack, or a favorite show. Type the word, pick an auto-matched offline symbol or a photo, choose a folder, and you are done in seconds.</p>
+            </div>
+            <div class="guide-mini-card">
+              <strong>“Edit Board” (in the Settings top bar)</strong>
+              <p>Use this to edit existing tiles, drag buttons to rearrange them (<strong>“Swap”</strong> or <strong>“Shift”</strong>), build folders, record custom voice clips, hide slots, or change colors.</p>
+            </div>
+          </div>
+
+          <h3>Three-state tile visibility: “Visible”, “Hidden”, or “Text only”</h3>
+          <p>
+            In both Add Tile and Edit Tile, each button has three <strong>“Visibility”</strong> options:
+          </p>
+          <ul>
+            <li><strong>“Visible”</strong> — standard tile with picture and label.</li>
+            <li><strong>“Hidden”</strong> — keeps a blank slot in the grid so neighboring tiles stay put.</li>
+            <li><strong>“Text only”</strong> — shows clean text with no picture (handy for abstract words or emerging readers). Switching to “Text only” hides any saved picture without deleting it; switch back to “Visible” to bring it back, or tap “Remove image” to clear it permanently.</li>
+          </ul>
+
+          <figure class="guide-figure">
+            <picture>
+              <source srcset="assets/screenshots/edit-tile-sheet.webp" type="image/webp">
+              <img src="assets/screenshots/edit-tile-sheet.png" alt="Edit Mode with the Edit Tile sheet open showing live symbol matches, three-state visibility controls, camera and gallery options, and custom voice recording" width="1280" height="800" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>Editing a tile inside Edit Mode: instant symbol suggestions, three-state visibility, picture picker (Symbols, Camera, Gallery), and per-tile voice recording.</figcaption>
+          </figure>
+
+          <h3>Real-life photos via Camera, Gallery, or Share</h3>
+          <p>
+            Inside Edit Tile, tap <strong>“Camera”</strong> to snap a photo on the spot or <strong>“Gallery”</strong> to
+            pick one from the tablet. You can also share any picture from your Gallery or Chrome straight into
+            <strong>HermesTalk</strong>: it opens in a 1:1 square cropper and automatically downscales (up to 1024 px) so
+            boards stay fast and lightweight.
+          </p>
+
+          <h3>Five offline symbol libraries &amp; one-tap board restyling</h3>
+          <p>
+            Go to <span class="ui-path">“Boards &amp; Display” → “Symbol Libraries”</span> to preview and download
+            <strong>“ARASAAC Greek”</strong> (13,947 pictograms), <strong>“Mulberry Symbols”</strong> (3,436 drawings),
+            and three AI-illustrated sets: <strong>“PiCom AI Realistic”</strong>, <strong>“PiCom AI Cartoon”</strong>, and
+            <strong>“PiCom AI Cute”</strong>.
+          </p>
+          <p>
+            Once installed, you can search symbols in Greek or English offline, or tap <strong>“Apply to Board”</strong> to
+            restyle the entire board in one go. Your personal photos and “Text only” tiles stay untouched, and HermesTalk
+            saves a local safety copy first so you can roll back immediately.
+          </p>
+
+          <h3>Tinted folders, Fitzgerald color coding, App tiles &amp; Boards Manager</h3>
+          <ul>
+            <li>
+              <strong>Clear folder cues:</strong> Folders use a soft teal-mist tint and an inline <code>›</code> chevron
+              next to their label so they stand out from word tiles at a glance. On any tile inside a folder, you can also
+              turn on <strong>“Stay in folder after tap”</strong> if you want multi-item picking before returning Home.
+            </li>
+            <li>
+              <strong>Three-way “Word Color Coding (Fitzgerald)”:</strong> Under
+              <span class="ui-path">“Boards &amp; Display” → “Appearance &amp; Grid”</span>, choose
+              <strong>“Accent Band”</strong> (calm warm-white tiles with a thin colored strip across the top, default),
+              <strong>“Full Tint”</strong> (softly tinted tile backgrounds by part of speech), or <strong>“Off”</strong>
+              (neutral tiles while keeping folders lightly tinted).
+            </li>
+            <li>
+              <strong>“Open App” tiles, sound effects &amp; visual timers:</strong> Add an <strong>“Open App”</strong> tile
+              to launch a music or learning app right from the board. Inside <strong>“More Options”</strong> on any tile,
+              you can also assign offline sound effects (Laugh, Cheer / Applause, Sigh / Oops, Drumroll), spoken system
+              macros (Current Time, Battery Level), or an in-cell <strong>“Visual Countdown Timer”</strong>.
+            </li>
+            <li>
+              <strong>“Boards” (“My Boards”):</strong> Keep separate editable boards for home, school, therapy, or English.
+              Tap the three-dot menu on any board to <strong>“Rename”</strong>, <strong>“Duplicate”</strong>,
+              <strong>“Export”</strong>, or <strong>“Delete”</strong>, and use <strong>“Switch Board”</strong> in Quick
+              Actions to jump between them.
+            </li>
+          </ul>
+
+          <p class="guide-section-top"><a href="#top">↑ Back to top</a></p>
+        </section>
+
+        <!-- SECTION 3 -->
+        <section id="speech-voices" class="guide-section">
+          <span class="guide-section-eyebrow">Section 3</span>
+          <h2>Speech, Greek Grammar &amp; Voices</h2>
+          <p>
+            HermesTalk speaks offline right out of the box using Android’s built-in voice. When you want warmer, more
+            natural Greek or English voices, open <span class="ui-path">“Voice &amp; Audio” → “Voice Engine &amp; Packs”</span>.
+          </p>
+
+          <h3>17 offline Greek neural voices + English voices</h3>
+          <ul>
+            <li><strong>“System”:</strong> Uses Android’s built-in offline TTS. Zero download size and works on any device.</li>
+            <li><strong>“Supertonic 3” (~139 MB):</strong> 10 offline neural voices covering both Greek and English. Fast even on budget tablets.</li>
+            <li><strong>“Pocket EL” (~207 MB) &amp; “Pocket EN” (~194 MB):</strong> 7 curated natural Greek voices plus an optional English pack. Best on tablets with 6 GB+ RAM — if memory ever runs low, HermesTalk automatically switches to Supertonic 3 or System TTS so speech never cuts out.</li>
+          </ul>
+          <p>
+            Use <strong>“Test Greek Voice”</strong> and <strong>“Test English Voice”</strong> to compare options, and dial
+            in <strong>“Speech Rate”</strong> and <strong>“Pitch”</strong> below. Mixed Greek-and-English sentences switch
+            languages automatically.
+          </p>
+
+          <h3>Per-tile personal voice recordings</h3>
+          <p>
+            Open <strong>“Edit Board”</strong>, tap any tile, and scroll to <strong>“Custom Voice”</strong> to record a
+            parent’s or sibling’s voice. Recorded clips play in order alongside synthesized words inside a sentence and are
+            bundled inside <code>.obz</code> backups. If you only want to tweak how a synthesized voice pronounces a name
+            or word, enter a phonetic spelling under <strong>“How it sounds (Optional)”</strong> in “More Options”.
+          </p>
+
+          <h3>“Smart Greek Grammar” &amp; “Long-Press Word Forms”</h3>
+          <p>
+            With <strong>“Smart Greek Grammar”</strong> turned on (under
+            <span class="ui-path">“Voice &amp; Audio” → “Greek Grammar &amp; Word Forms”</span>), the learner taps simple
+            root tiles and HermesTalk inflects spoken Greek naturally offline:
+          </p>
+          <ul>
+            <li><em>θέλω + παίζω</em> → “θέλω να παίξω”</li>
+            <li><em>η μαμά + παίζω</em> → “η μαμά παίζει”</li>
+            <li><em>δύο + αυτοκίνητο</em> → “δύο αυτοκίνητα”</li>
+            <li><em>δίνω + μπάλα + μαμά</em> → “δίνω την μπάλα στη μαμά”</li>
+            <li>Greek and English wh-questions speak with natural rising question intonation.</li>
+            <li>Caregiver-added Greek article tiles (<em>ένα, το, τα, η, ο</em>) match the next noun’s gender, number, and case automatically.</li>
+          </ul>
+          <p>
+            Tile labels never shift or change on screen. Turn the toggle off anytime if you want word-for-word output. In
+            <strong>“Experienced”</strong> mode, you can also enable <strong>“Long-Press Word Forms”</strong> to open a
+            compact picker for past, future, plural, or article forms when holding a Greek verb or noun tile.
+          </p>
+
+          <div class="guide-callout">
+            <p class="guide-callout-title">Smooth sentence building without double-speaking</p>
+            <p>
+              If you turn <strong>“Speak on Tap”</strong> off (in <span class="ui-path">“Touch &amp; Access”</span>) and
+              turn <strong>“Soft Click on Silent Tap”</strong> on, the learner gets a gentle click for each tile tap and
+              hears the whole inflected Greek sentence once when tapping Speak.
+            </p>
+          </div>
+
+          <h3>Message Strip tools</h3>
+          <ul>
+            <li><strong>Speak &amp; live highlighting:</strong> Each word highlights in sync as the sentence plays.</li>
+            <li><strong>Delete &amp; fixed-width “Undo”:</strong> Tap Delete to remove the last word, or hold it to clear the whole phrase. Clearing reveals <strong>“Undo”</strong> in a locked-width slot so the toolbar never jumps sideways.</li>
+            <li><strong>Attention Chime (Bell):</strong> Plays a warm chime to get a partner’s attention across the room.</li>
+            <li><strong>180° Flip:</strong> Rotates the message upside down in large print for someone sitting across the table while keeping <strong>“Speak”</strong>, <strong>“Stop”</strong>, and <strong>“Rotate Back”</strong> upright for the user.</li>
+            <li><strong>History &amp; “Favorites”:</strong> Starred <strong>“Favorites”</strong> are always ready for 1-tap speech. <strong>“Sentence History (“Say Again”)”</strong> is <strong>off by default</strong> on fresh installs for conversational privacy; turn it on anytime under <span class="ui-path">“Backup, Sync &amp; Privacy” → “Privacy”</span>.</li>
+            <li><strong>“Message Strip Height” &amp; Sharing:</strong> Pick <strong>“Compact”</strong>, <strong>“Standard”</strong>, or <strong>“Tall”</strong> (two-row full-width strip) under <span class="ui-path">“Boards &amp; Display”</span>, and optionally show a Share button to send composed phrases as text or a PNG picture card.</li>
+          </ul>
+
+          <p class="guide-section-top"><a href="#top">↑ Back to top</a></p>
+        </section>
+
+        <!-- SECTION 4 -->
+        <section id="keyboard" class="guide-section">
+          <span class="guide-section-eyebrow">Section 4</span>
+          <h2>Greek Keyboard &amp; Learning Mode</h2>
+          <p>
+            Tap the keyboard icon beside the Message Strip to switch from symbols to the built-in offline keyboard. You can
+            mix symbols and typed words in the same sentence, and the empty symbol strip automatically hides in Keyboard
+            mode to leave more room for big keys.
+          </p>
+
+          <h3>“Typing” mode</h3>
+          <ul>
+            <li><strong>QWERTY or ABC:</strong> Switch layouts right on the keyboard bar or under <span class="ui-path">“Boards &amp; Display” → “Keyboard”</span>.</li>
+            <li><strong>“Uppercase Keycaps (Α / α)”:</strong> Shows large, easy-to-scan uppercase letters on the keys while outputting properly accented lowercase Greek words.</li>
+            <li><strong>20,000-word offline predictions &amp; auto-tonos:</strong> Type without accents (like <code>παρακαλω</code>) and get accented suggestions (“παρακαλώ”) plus automatic tonos restoration on <strong>“Space”</strong>. Turn on <strong>“Speak Word on Space”</strong> to hear each word as soon as it is finished.</li>
+            <li><strong>“ΕΛ / EN” switch, punctuation &amp; “Quick Phrases”:</strong> Toggle between Greek and English in one tap, use dedicated <code>;</code> / <code>?</code>, <code>.</code>, and <code>!</code> keys, flip 180° for a partner, or tap ready-made <strong>“Quick Phrases”</strong> when speed matters.</li>
+          </ul>
+
+          <h3>“Learning” mode</h3>
+          <p>
+            Tap <strong>“Learning”</strong> on the top-right of the keyboard to hide word predictions and open the Giant
+            Letter Spotlight card (for example, <strong>Α α</strong> — “άλφα”). Every key speaks the letter name aloud, and
+            tapping the large card repeats it anytime.
+          </p>
+
+          <figure class="guide-figure">
+            <picture>
+              <source srcset="assets/screenshots/greek-keyboard-learning.webp" type="image/webp">
+              <img src="assets/screenshots/greek-keyboard-learning.png" alt="Built-in Greek keyboard in Learning mode showing the large letter spotlight card for Alpha alongside uppercase ABC keys" width="1280" height="800" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>Keyboard “Learning” mode: a large letter card speaks each Greek letter on tap, with the empty symbol strip hidden for extra key space.</figcaption>
+          </figure>
+
+          <p class="guide-section-top"><a href="#top">↑ Back to top</a></p>
+        </section>
+
+        <!-- SECTION 5 -->
+        <section id="accessibility-safety" class="guide-section">
+          <span class="guide-section-eyebrow">Section 5</span>
+          <h2>Accessibility, Motor Access &amp; Safety</h2>
+          <p>
+            Every communicator interacts with a screen differently. HermesTalk keeps advanced motor and lock controls out
+            of sight for first-time users, yet one tap away when needed.
+          </p>
+
+          <h3>Touch activation modes &amp; reducing accidental taps</h3>
+          <p>
+            In <span class="ui-path">“Touch &amp; Access” → “Touch &amp; Tap”</span> (<strong>“Experienced”</strong>
+            level), choose the <strong>“Touch Activation Mode”</strong> that feels steadiest:
+          </p>
+          <ul>
+            <li><strong>“On Tap”:</strong> Fires immediately on touch (default).</li>
+            <li><strong>“On Release”:</strong> Slide across the grid with live highlighting and trigger whichever tile you lift off from.</li>
+            <li><strong>“First Item Touched”:</strong> Locks onto the first tile touched and ignores finger drift onto neighboring buttons.</li>
+            <li><strong>“Touch &amp; Hold”:</strong> Requires holding steady for your chosen <strong>“Hold time before tap”</strong> while a border fills in; lifting early cancels. Helpful for tremor or accidental repeated touches.</li>
+          </ul>
+          <p>
+            If unsteady touches accidentally flip pages, open <span class="ui-path">“Boards &amp; Display” → “Navigation”</span>
+            to lower <strong>“Swipe &amp; Scroll Sensitivity”</strong> to <strong>“Low / Deliberate”</strong> or set
+            <strong>“Grid Navigation”</strong> to <strong>“Off (Page 1)”</strong>.
+          </p>
+
+          <h3>Eye-tracking, head-mouse dwell, keyguard &amp; private headset preview</h3>
+          <ul>
+            <li>
+              <strong>“Eye-Tracker &amp; Head-Mouse Hover”</strong> (<span class="ui-path">“Touch &amp; Access”</span>):
+              Works out of the box with USB-C IR eye-trackers (such as Skyle 3 or Hiru) and Bluetooth head-mice. Turn on
+              <strong>“Hover Focus Ring”</strong> for a sharp pointer outline, and opt into
+              <strong>“Built-In Hover Dwell Activation”</strong> (400–2000 ms) with a 120 ms eye-jitter grace pause and
+              +400 ms extra dwell confirmation on Delete and Clear.
+            </li>
+            <li>
+              <strong>“Fixed Grid for Keyguard Overlay”</strong> (<span class="ui-path">“Boards &amp; Display”</span>):
+              Locks cell gaps and outer margins across Home, folders, and core tiles so acrylic or 3D-printed keyguards
+              stay lined up. Turn Android Auto-rotate off when using a physical overlay.
+            </li>
+            <li>
+              <strong>“Dual-Channel Audio Preview”</strong> (<span class="ui-path">“Voice &amp; Audio”</span>):
+              When wired or Bluetooth headphones are connected, tile taps play privately in the headset while tapping Speak
+              on the Message Strip plays out loud on the main tablet speaker.
+            </li>
+            <li>
+              <strong>Themes &amp; Dark/OLED symbol halo:</strong> Choose <strong>“Soft Off-White”</strong> (low-glare
+              warm surfaces), <strong>“Crisp White”</strong>, <strong>“Dark”</strong>, or <strong>“True Black OLED”</strong>.
+              In Dark and OLED modes, a subtle pale silhouette halo keeps dark-ink symbols sharp without gray boxes.
+            </li>
+          </ul>
+
+          <figure class="guide-figure">
+            <picture>
+              <source srcset="assets/screenshots/board-oled-dark.webp" type="image/webp">
+              <img src="assets/screenshots/board-oled-dark.png" alt="HermesTalk home board in True Black OLED theme showing crisp pale silhouette halos around dark-ink question pictograms" width="1280" height="800" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>“True Black OLED” theme: pure black background with a subtle silhouette halo keeping dark-ink symbols sharp without gray plates.</figcaption>
+          </figure>
+
+          <h3>Caregiver experience levels, “Find Word” &amp; bilingual Settings search</h3>
+          <ul>
+            <li>
+              <strong>Caregiver Experience Levels:</strong> Switch anytime at the top of Settings between
+              <strong>“First-Time”</strong>, <strong>“Some Exp.”</strong>, and <strong>“Experienced”</strong>. Changing
+              levels only shows or hides menus — it never resets anything you already turned on.
+            </li>
+            <li>
+              <strong>“Find Word”:</strong> Searches across all folders without needing Greek accents (type
+              <code>μηλο</code> to find “μήλο”), dims the rest of the board, and highlights the folder-to-tile path step
+              by step. If a word is missing, tap <strong>“Add with Quick Add”</strong> right from the search screen.
+            </li>
+            <li>
+              <strong>“Search settings…”:</strong> Search in either Greek or English to jump straight to any setting, even
+              if it lives in a higher experience tier.
+            </li>
+          </ul>
+
+          <figure class="guide-figure">
+            <picture>
+              <source srcset="assets/screenshots/caregiver-settings-quick.webp" type="image/webp">
+              <img src="assets/screenshots/caregiver-settings-quick.png" alt="Caregiver Settings screen showing Edit Board in the top bar, compact experience-level switcher, settings search, and theme plus Fitzgerald color controls" width="1280" height="800" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>“Caregiver Settings”: “Edit Board” right in the top bar, experience-level switcher and quick actions on the left, and grouped settings cards on the right.</figcaption>
+          </figure>
+
+          <h3>Caregiver Lock, Screen Pinning &amp; Dedicated Home (Kiosk)</h3>
+          <p>
+            Find all lock controls under <span class="ui-path">“Lock &amp; Kiosk”</span>:
+          </p>
+          <ul>
+            <li>
+              <strong>“Require 2-second Caregiver Lock”:</strong> Keeps children out of Settings. Independent adult AAC
+              users can turn it off for 1-tap Settings access. You can also set
+              <strong>“Auto-Relock After Inactivity”</strong> (2, 5, or 10 minutes).
+            </li>
+            <li>
+              <strong>“Screen Pinning (Single-App Lock)”:</strong> Locks the tablet strictly to HermesTalk so the user
+              cannot accidentally exit. (While pinned, “Open App” tiles cannot launch external apps.)
+            </li>
+            <li>
+              <strong>“Dedicated AAC Home / Launcher Mode”:</strong> Sets HermesTalk as the tablet’s Home screen so
+              pressing Home always returns to the communicator, while still letting “Open App” tiles open helper apps.
+            </li>
+            <li>
+              <strong>“Full Screen (Hide Status Bar)”:</strong> Hides the top Android status bar on the board to reduce
+              visual clutter.
+            </li>
+          </ul>
+
+          <p class="guide-section-top"><a href="#top">↑ Back to top</a></p>
+        </section>
+
+        <!-- SECTION 6 -->
+        <section id="backups-drive-editor" class="guide-section">
+          <span class="guide-section-eyebrow">Section 6</span>
+          <h2>Backups, Google Drive Sync, Printable PDFs &amp; Web Editor</h2>
+          <p>
+            Everything for moving boards, syncing, rolling back mistakes, and printing lives in
+            <span class="ui-path">“Backup, Sync &amp; Privacy”</span>.
+          </p>
+
+          <h3><code>.obz</code> / <code>.obf</code> files &amp; Android “Open With”</h3>
+          <ul>
+            <li>
+              <strong>“Export Backup (.obz)”:</strong> Saves a complete Open Board Format package containing your boards,
+              folders, photos, voice recordings, and “Text only” tiles.
+            </li>
+            <li>
+              <strong>“Import / Restore Backup (.obz / .obf)” or “Open With”:</strong> Import from Caregiver Settings, or
+              tap any <code>.obz</code> / <code>.obf</code> file in Files, email, or messaging apps and open it with
+              HermesTalk. A 2-second Caregiver hold protects imports from accidental taps. Visible tiles without an image
+              automatically pick up matching symbols from your active installed symbol pack, while “Text only” tiles stay
+              text-only.
+            </li>
+          </ul>
+
+          <h3>Automatic local rollback (“Restore Previous Version”)</h3>
+          <p>
+            Before every import, Drive pull, deletion, level switch, batch symbol swap, or daily edit session, HermesTalk
+            automatically saves a local on-device backup — keeping up to <strong>5 recent versions</strong> (up to 50 MB).
+            Tap <strong>“View Versions”</strong> and <strong>“Restore”</strong> to roll back in one tap (your current
+            board is also backed up first so nothing is lost).
+          </p>
+
+          <h3>Optional Google Drive sync &amp; Drive Version History</h3>
+          <p>
+            To edit comfortably on a laptop and push changes to a tablet — or keep home and therapy tablets in sync —
+            connect your own Google Drive:
+          </p>
+          <ol class="guide-steps">
+            <li>
+              <div>
+                Under <strong>“Google Drive Sync”</strong>, tap <strong>“Save Board to Drive”</strong> to upload the active
+                board, or <strong>“Open or Link from Drive”</strong> to pick an existing <code>.obz</code> file.
+              </div>
+            </li>
+            <li>
+              <div>
+                HermesTalk requests only the narrow <code>drive.file</code> scope: it can touch only the specific
+                <code>.obz</code> files you pick or create — nothing else in your Drive.
+              </div>
+            </li>
+            <li>
+              <div>
+                Use <strong>“Push to Drive”</strong> and <strong>“Pull from Drive”</strong> whenever you want to sync. If a
+                linked board changes elsewhere, an amber dot appears on the Caregiver Lock button along with an
+                <strong>“Update available”</strong> badge (silent update checks run on unmetered Wi-Fi only by default via
+                <strong>“Check automatically on Wi-Fi only”</strong>).
+              </div>
+            </li>
+            <li>
+              <div>
+                Need an older copy? Tap <strong>“Versions”</strong> to open <strong>“Drive Version History”</strong>
+                (Google Drive keeps versions for about 30 days), clearly marking which version is
+                <strong>“Latest on Drive”</strong> and which one is <strong>“On this device”</strong>.
+              </div>
+            </li>
+          </ol>
+
+          <figure class="guide-figure">
+            <picture>
+              <source srcset="assets/screenshots/settings-backup-sync.webp" type="image/webp">
+              <img src="assets/screenshots/settings-backup-sync.png" alt="Backup, Sync and Privacy settings screen showing .obz export, local version restore, printable PDF, Google Drive Sync, and Sentence History privacy toggles" width="1280" height="800" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>“Backup, Sync &amp; Privacy”: portable <code>.obz</code> backups, automatic local restore, PDF printing, optional Google Drive sync, and privacy controls in one screen.</figcaption>
+          </figure>
+
+          <h3>Printable A4 PDFs &amp; 24-card cut-out sheets</h3>
+          <p>
+            Tap <strong>“Print / Export PDF”</strong> to build an offline printable copy:
+          </p>
+          <ul>
+            <li><strong>“Full-Board Grid (A4 Landscape)”</strong> — a paper backup for the kitchen table, beach, or classroom.</li>
+            <li><strong>“24-Card Cut-Out Sheet (A4 Portrait, 4×6)”</strong> — ready-to-cut laminated symbol cards.</li>
+          </ul>
+          <p>
+            Check <strong>“Include linked sub-folders”</strong> if you want your folders printed too.
+          </p>
+
+          <h3>Web Board Editor &amp; converting Grid 3, TD Snap, and TouchChat files</h3>
+          <p>
+            Open <a href="https://editor.hermes-talk.gr" rel="noopener noreferrer"><strong>editor.hermes-talk.gr</strong></a>
+            in any desktop browser (also linked via <strong>“Web Board Editor”</strong> inside Caregiver Settings). It runs
+            entirely in your browser with no installation and no account:
+          </p>
+          <ul>
+            <li>Build and edit <code>.obz</code> / <code>.obf</code> boards with mouse and keyboard, search ARASAAC symbols, export A4 PDFs, and browse local browser snapshots.</li>
+            <li>Open and save <code>.obz</code> boards directly on your own Google Drive, then pull them onto Android.</li>
+            <li><strong>Bring boards from other AAC apps:</strong> Drop <strong>Grid 3</strong> (<code>.gridset</code>), <strong>TD Snap</strong> (<code>.spb</code>, <code>.sps</code>), or <strong>TouchChat</strong> (<code>.ce</code>) files into the Web Editor to convert them locally into <code>.obz</code> for HermesTalk. (Opening one of these files on Android automatically prompts you with the Web Editor link.)</li>
+          </ul>
+
+          <p class="guide-section-top"><a href="#top">↑ Back to top</a></p>
+        </section>
+
+        <!-- SECTION 7 -->
+        <section id="privacy-offline" class="guide-section">
+          <span class="guide-section-eyebrow">Section 7</span>
+          <h2>Privacy &amp; Offline-First Design</h2>
+          <p>
+            HermesTalk is built on one rule: a child’s voice is never data to collect.
+          </p>
+          <ul>
+            <li><strong>Zero servers, zero accounts, zero ads:</strong> No analytics, no crash trackers, no location permissions, and no background data uploads.</li>
+            <li><strong>100% offline for daily speech:</strong> Voices, Greek grammar, downloaded symbol packs, photos, and voice clips all run in airplane mode. The network is only used when you explicitly download an open-licensed voice or symbol pack (verified over HTTPS + SHA-256) or connect your own Google Drive.</li>
+            <li><strong>Private by default:</strong> <strong>“Sentence History (“Say Again”)”</strong> starts off on new installs. If you turn it on, phrases stay encrypted on-device (AES-256-GCM) and can be paused per session with <strong>“Private Mode (Pause History)”</strong>.</li>
+            <li><strong>Independent security audit:</strong> <a href="https://quokka.io" rel="noopener noreferrer">Quokka</a> ran an independent static, dynamic, and supply-chain (SBOM) audit of the Android app, verifying zero data leakage.</li>
+          </ul>
+          <p>
+            Read the full bilingual <a href="privacy.html#en">Privacy Policy</a>.
+          </p>
+
+          <p class="guide-section-top"><a href="#top">↑ Back to top</a></p>
+        </section>
+
+        <!-- SECTION 8 -->
+        <section id="faq" class="guide-section">
+          <span class="guide-section-eyebrow">Section 8</span>
+          <h2>Troubleshooting &amp; FAQ</h2>
+          <p>
+            Select any question below for step-by-step help.
+          </p>
+
+          <div class="faq-list">
+            <details class="faq-item">
+              <summary>The Greek voice is silent or too quiet.</summary>
+              <div class="faq-answer">
+                <ol>
+                  <li>Check for the <strong>“Muted · Tap to unmute”</strong> alert in the top bar or turn up Media volume with the tablet’s side buttons.</li>
+                  <li>Open <span class="ui-path">“Voice &amp; Audio” → “Voice Engine &amp; Packs”</span> and tap <strong>“Test Greek Voice”</strong>.</li>
+                  <li>If <strong>“System”</strong> reports that offline Greek voice data is missing, tap <strong>“Install Greek Voice”</strong> — or download <strong>“Supertonic 3”</strong>, which works independently of Android’s TTS settings.</li>
+                  <li>Check whether Bluetooth headphones are connected in another room or if <strong>“Dual-Channel Audio Preview”</strong> is turned on.</li>
+                </ol>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>I accidentally deleted a folder or made edits I want to undo.</summary>
+              <div class="faq-answer">
+                <p>
+                  Your previous board is still safe. Open <strong>“Caregiver Settings”</strong> and go to
+                  <span class="ui-path">“Backup, Sync &amp; Privacy” → “Restore Previous Version” → “View Versions”</span>.
+                  Pick the automatic backup labeled “Before folder deletion” or “Before edit” and tap
+                  <strong>“Restore”</strong>.
+                </p>
+                <p>
+                  If the board is linked to Google Drive, you can also restore older copies from
+                  <strong>“Drive Version History”</strong> (kept for roughly 30 days).
+                </p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>What do the amber dot on the padlock and “Update available” mean?</summary>
+              <div class="faq-answer">
+                <p>
+                  A board linked to Google Drive was updated elsewhere (for example, in the Web Editor on your computer or
+                  on a therapist’s tablet). HermesTalk never overwrites the board automatically while someone is
+                  communicating.
+                </p>
+                <p>
+                  When ready, unlock <strong>“Caregiver Settings”</strong>, open
+                  <span class="ui-path">“Backup, Sync &amp; Privacy” → “Google Drive Sync”</span>, and tap
+                  <strong>“Pull from Drive”</strong>. If both devices were edited, HermesTalk asks whether you want to
+                  “Pull from Drive”, “Save as New Copy”, or “Overwrite Drive File”.
+                </p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>How do I exit Screen Pinning or Dedicated Home Mode?</summary>
+              <div class="faq-answer">
+                <p>
+                  <strong>To unpin the screen:</strong> Hold Android’s <em>Back</em> and <em>Overview / Recents</em>
+                  buttons together (or swipe up and hold if using gesture navigation). You can also unlock
+                  <strong>“Caregiver Settings”</strong> and tap <strong>“Unpin Screen”</strong> under
+                  <span class="ui-path">“Lock &amp; Kiosk”</span>.
+                </p>
+                <p>
+                  <strong>To exit “Dedicated AAC Home / Launcher Mode”:</strong> Open
+                  <span class="ui-path">“Lock &amp; Kiosk”</span> and tap <strong>“Disable Home Mode”</strong> or
+                  <strong>“Switch Default Home App”</strong> to return to your tablet’s normal launcher.
+                </p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>How do I move boards from Grid 3, TD Snap, or TouchChat into HermesTalk?</summary>
+              <div class="faq-answer">
+                <ol>
+                  <li>Open <a href="https://editor.hermes-talk.gr" rel="noopener noreferrer">editor.hermes-talk.gr</a> in a browser on your computer or tablet.</li>
+                  <li>Drop your <code>.gridset</code>, <code>.spb</code>, <code>.sps</code>, or <code>.ce</code> file into the editor. Conversion runs locally in your browser — nothing is uploaded to any server.</li>
+                  <li>Review labels or symbols if needed, then export as <code>.obz</code> (to your device or directly to your Google Drive).</li>
+                  <li>Open the <code>.obz</code> file with HermesTalk on Android, or import it under <span class="ui-path">“Backup, Sync &amp; Privacy”</span>.</li>
+                </ol>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>Why can’t I find a setting mentioned in this guide?</summary>
+              <div class="faq-answer">
+                <p>
+                  To keep menus uncluttered on day one, advanced options (such as the four touch modes, keyguard spacing,
+                  and headset audio preview) stay tucked away in the <strong>“First-Time”</strong> level.
+                </p>
+                <p>
+                  Switch the experience level at the top of Settings to <strong>“Some Exp.”</strong> or
+                  <strong>“Experienced”</strong>, or type what you want into <strong>“Search settings…”</strong> — search
+                  finds every option across all tiers and lets you jump straight to it.
+                </p>
+              </div>
+            </details>
+          </div>
+
+          <div class="guide-callout">
+            <p class="guide-callout-title">Need help or have an idea for HermesTalk?</p>
+            <p>
+              Share feedback on <a href="https://feedback.hermes-talk.gr" rel="noopener noreferrer">feedback.hermes-talk.gr</a>
+              or email us at
+              <span class="email-text">krakout+hermestalk<span class="eg" aria-hidden="true">-nospam</span>&#64;gmail<span class="eg" aria-hidden="true">.invalid</span>&#46;com</span>.
+            </p>
+          </div>
+
+          <p class="guide-section-top"><a href="#top">↑ Back to top</a></p>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <span class="brand">
+          <img class="brand-icon" src="assets/icon-192.png" alt="" width="30" height="30" aria-hidden="true">
+          <span>hermes-talk.gr</span>
+        </span>
+        <nav class="footer-links" aria-label="Footer links">
+          <a href="index.html">Home (EL)</a>
+          <a href="guide-en.html">User Guide</a>
+          <a href="guide.html" lang="el" hreflang="el">Ελληνικός Οδηγός</a>
+          <a href="https://editor.hermes-talk.gr" rel="noopener noreferrer">Web Editor</a>
+          <a href="privacy.html#en">Privacy Policy</a>
+          <a href="https://github.com/exolon/HermesTalk" rel="noopener noreferrer">GitHub</a>
+        </nav>
+        <span class="footer-contact">Contact: <span class="email-text">krakout+hermestalk<span class="eg" aria-hidden="true">-nospam</span>&#64;gmail<span class="eg" aria-hidden="true">.invalid</span>&#46;com</span></span>
+      </div>
+      <div class="footer-note">
+        <span>HermesTalk AAC (GPL-3.0) · Open Board Format, ARASAAC (CC BY-NC-SA 4.0), Mulberry (CC BY-SA 4.0) &amp; Kaikki.org (CC BY-SA 4.0).</span>
+        <span>Zero cookies · Zero trackers</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
