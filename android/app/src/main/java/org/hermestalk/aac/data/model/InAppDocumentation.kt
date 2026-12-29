@@ -105,8 +105,8 @@ object InAppDocumentation {
                 DocTopic(
                     headingEn = "Message Strip Tools: Chime, 180° Flip & Say Again",
                     headingEl = "Εργαλεία Μπάρας: Κουδουνάκι, Περιστροφή 180° & Πες το Ξανά",
-                    bodyEn = "Watch synchronized word highlighting while speaking. Tap the Bell button to sound a warm room-attention chime, tap 180° Flip for face-to-face reading, and open History & Favorites for 1-tap replay or plain-text sharing.",
-                    bodyEl = "Παρακολουθήστε τη συγχρονισμένη επισήμανση λέξεων κατά την ομιλία. Χρησιμοποιήστε το κουδουνάκι προσοχής, την περιστροφή 180° για πρόσωπο με πρόσωπο ανάγνωση και το Ιστορικό & Αγαπημένα για άμεση επανάληψη ή κοινοποίηση κειμένου."
+                    bodyEn = "Watch synchronized word highlighting while speaking. Tap the Bell button to sound a warm room-attention chime, tap 180° Flip for face-to-face reading, and open History & Favorites for 1-tap replay or plain-text sharing (Sentence History is off by default on new installs and can be enabled anytime in Backup, Sync & Privacy; Starred Favorites stay available).",
+                    bodyEl = "Παρακολουθήστε τη συγχρονισμένη επισήμανση λέξεων κατά την ομιλία. Χρησιμοποιήστε το κουδουνάκι προσοχής, την περιστροφή 180° για πρόσωπο με πρόσωπο ανάγνωση και το Ιστορικό & Αγαπημένα για άμεση επανάληψη ή κοινοποίηση κειμένου (το Ιστορικό Φράσεων είναι ανενεργό από προεπιλογή σε νέες εγκαταστάσεις και ενεργοποιείται από τα Αντίγραφα, Συγχρονισμός & Απόρρητο, ενώ τα Αγαπημένα μένουν πάντα διαθέσιμα)."
                 )
             )
         ),
@@ -120,8 +120,8 @@ object InAppDocumentation {
                 DocTopic(
                     headingEn = "Locked Caregiver Edit Mode & Fitzgerald Presets",
                     headingEl = "Λειτουργία Επεξεργασίας & Πρότυπα Fitzgerald Key",
-                    bodyEn = "Enter Edit Mode from Board & Display to rename tiles, set custom spoken text overrides, create folders or App Launcher tiles, hide/reveal slots, and apply 1-tap Fitzgerald Key color presets or custom colors.",
-                    bodyEl = "Μπείτε στη Λειτουργία Επεξεργασίας από Πίνακας & Εμφάνιση για να αλλάξετε ετικέτες, κείμενο εκφώνησης, φακέλους, πλακίδια ανοίγματος εφαρμογών, απόκρυψη θέσεων και χρωματικά πρότυπα Fitzgerald Key ή προσαρμοσμένα χρώματα."
+                    bodyEn = "Tap Edit Board in the Caregiver Settings top bar to rename tiles, set custom spoken text overrides, create softly tinted folders (marked with an inline › chevron) or App Launcher tiles, hide/reveal slots, and customize colors. In Boards & Display, choose your preferred Fitzgerald Word Color Coding style (Accent Band, Full Tint, or Off).",
+                    bodyEl = "Πατήστε «Επεξεργασία Πίνακα» στην επάνω μπάρα των Ρυθμίσεων Φροντιστή για να αλλάξετε ετικέτες, κείμενο εκφώνησης, απαλά χρωματισμένους φακέλους (με το διακριτικό βέλος ›), πλακίδια ανοίγματος εφαρμογών, απόκρυψη θέσεων και χρώματα. Στην ενότητα Πίνακες & Εμφάνιση επιλέξτε στυλ χρωματικής κωδικοποίησης Fitzgerald (Χρωματιστή γραμμή, Πλήρες χρώμα ή Χωρίς χρώμα)."
                 ),
                 DocTopic(
                     headingEn = "5 Offline Symbol Libraries & 1-Tap Bulk Swap",
@@ -168,8 +168,8 @@ object InAppDocumentation {
                 DocTopic(
                     headingEn = "Themes, Full Screen & Child-Safe Lock",
                     headingEl = "Θέματα, Πλήρης Οθόνη & Κλείδωμα Φροντιστή",
-                    bodyEn = "Choose Auto, Light, Dark, or True Black (OLED) themes and Full Screen status-bar hiding. Caregiver Settings stay behind a 2-second hold lock, and Android Screen Pinning or Dedicated Home Mode keep learners safely inside HermesTalk.",
-                    bodyEl = "Επιλέξτε Αυτόματο, Φωτεινό, Σκοτεινό ή Απόλυτο Μαύρο (OLED) θέμα και Πλήρη Οθόνη. Οι ρυθμίσεις προστατεύονται από κράτημα 2 δευτερολέπτων, ενώ το Καρφίτσωμα Οθόνης και η Λειτουργία Αρχικής Οθόνης αποτρέπουν τυχαίες εξόδους."
+                    bodyEn = "Choose Auto, Crisp White, Soft Off-White, Dark, or True Black (OLED) themes (with crisp symbol silhouette halos in Dark/OLED) and Full Screen status-bar hiding. Caregiver Settings stay behind a 2-second hold lock, and Android Screen Pinning or Dedicated Home Mode keep learners safely inside HermesTalk.",
+                    bodyEl = "Επιλέξτε Αυτόματο, Καθαρό Λευκό, Απαλό Υπόλευκο, Σκοτεινό ή Απόλυτο Μαύρο (OLED) θέμα (με καθαρό φωτοστέφανο περιγράμματος συμβόλων σε Σκοτεινό/OLED) και Πλήρη Οθόνη. Οι ρυθμίσεις προστατεύονται από κράτημα 2 δευτερολέπτων, ενώ το Καρφίτσωμα Οθόνης και η Λειτουργία Αρχικής Οθόνης αποτρέπουν τυχαίες εξόδους."
                 ),
                 DocTopic(
                     headingEn = "Offline .obz Backups, Google Drive Sync, Rollback & Printable PDFs",
@@ -180,8 +180,8 @@ object InAppDocumentation {
                 DocTopic(
                     headingEn = "Privacy & Independent Security Audit (Quokka)",
                     headingEl = "Ιδιωτικότητα & Ανεξάρτητος Έλεγχος Ασφάλειας (Quokka)",
-                    bodyEn = "HermesTalk collects zero personal data, analytics, crash telemetry, or location. An independent mobile application security audit by Quokka (quokka.io) verified static, dynamic, and supply-chain (SBOM) safety with zero data leakage.",
-                    bodyEl = "Το HermesTalk δεν συλλέγει προσωπικά δεδομένα, αναλυτικά στοιχεία ή τοποθεσία. Ανεξάρτητος έλεγχος ασφάλειας εφαρμογής από την Quokka (quokka.io) επιβεβαίωσε μέσω στατικής, δυναμικής ανάλυσης και ελέγχου εξαρτήσεων (SBOM) την πλήρη προστασία δεδομένων."
+                    bodyEn = "HermesTalk collects zero personal data, analytics, crash telemetry, or location, and keeps spoken-phrase Sentence History off by default on new installs (stored locally and encrypted on-device if enabled in Backup, Sync & Privacy). An independent mobile application security audit by Quokka (quokka.io) verified static, dynamic, and supply-chain (SBOM) safety with zero data leakage.",
+                    bodyEl = "Το HermesTalk δεν συλλέγει προσωπικά δεδομένα, αναλυτικά στοιχεία ή τοποθεσία, ενώ το Ιστορικό Φράσεων είναι ανενεργό από προεπιλογή σε νέες εγκαταστάσεις (και αποθηκεύεται κρυπτογραφημένα μόνο στη συσκευή αν ενεργοποιηθεί στα Αντίγραφα, Συγχρονισμός & Απόρρητο). Ανεξάρτητος έλεγχος ασφάλειας εφαρμογής από την Quokka (quokka.io) επιβεβαίωσε μέσω στατικής, δυναμικής ανάλυσης και ελέγχου εξαρτήσεων (SBOM) την πλήρη προστασία δεδομένων."
                 )
             )
         ),
