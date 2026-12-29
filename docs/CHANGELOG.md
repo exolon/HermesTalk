@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-29 (Build 48)
+
+### Added
+- **3-Way Fitzgerald Color-Coding Setting (`TileVisualPolicy`, `UserProfile`, `BoardDisplayTab`, `AacTile`):**
+  - Added a persisted Tier 1 Word Color Coding selector in **Boards & Display** supporting **Accent Band** (`ACCENT_BAND`, default calm tiles with a thin top color band), **Full Tint** (`FULL_TINT`, softly tinted tile fills with high-contrast labels), and **Off** (`OFF`, clean neutral tiles while keeping folders lightly tinted).
+- **Persistent OFF-by-Default Sentence History Toggle (`SentenceHistoryPolicy`, `SentenceHistoryStore`, `UserProfile`, `BackupsExportTab`, `CaregiverExperienceTier`):**
+  - Added a Tier 1 `sentenceHistoryEnabled` preference defaulting **OFF** on fresh installs for conversational privacy while preserving **ON** for existing upgraders (`<= Build 47`) without data loss, keeping Starred Favorites always available and hiding session-level Private Mode when history is persistently off.
+
+### Changed
+- **Refreshed Light & Dark Palette, Tinted Folders & Dark/OLED Symbol Halo (`Theme.kt`, `TileVisualPolicy`, `AacTile`, `SymbolImage`, `EditModeBannerBar`, `GreekKeyboardPane`):**
+  - Purged stock Material 3 purple/lavender roles across all four themes (`Soft Off-White`, `Crisp White`, `Dark`, `True Black OLED`), introduced warm-white (`#FCFBF8`) elevated tiles and Settings cards on a deepened `#ECEAE2` Soft Off-White canvas, styled the Edit Mode bar in deep slate, and replaced rectangular Dark/OLED symbol backing plates with an alpha-channel silhouette halo (`#D8E4EC`) so dark-ink pictograms stay crisp without gray boxes.
+  - Replaced corner folder badges with softly tinted teal-mist folder tiles and an inline non-breaking `›` chevron next to the folder label.
+- **Caregiver Settings Hierarchy & Stable Board Chrome (`CaregiverSettingsScreen`, `SettingsNavigationPane`, `SettingsLayoutPolicy`, `CaregiverTierSwitcherBar`, `CaregiverWhatsNewBanner`, `SettingsSecondaryButton`, `MessageStrip`, `FolderNavigationPolicy`, `CommunicatorLayoutPolicy`):**
+  - Relocated the primary **Edit Board** action from the left rail into the Settings top bar beside **Close** with responsive phone breakpoints, compacted `CaregiverTierSwitcherBar` behind an `(i)` info dialog, collapsed What's New into a 1-line expandable banner, and unified Settings actions into strictly two button styles (primary teal + warm-stone secondary).
+  - Locked the Message Strip Undo Clear control to a fixed-width icon-only squircle (`0 px` toolbar shift), kept the redundant folder header `← Back` pill OFF by default when the large `(0,0)` Back tile is active, and hid the empty symbol Message Strip while in On-Screen Keyboard Typing mode.
+- **Clinical & Privacy Copy Alignment (`values/strings.xml`, `website/privacy.html`, `docs/privacy.html`, `InAppDocumentation.kt`):**
+  - Replaced legacy `PECS` copy in English PDF export strings with neutral `"laminated symbol cards"` and synced Section 2 of `website/privacy.html` and `docs/privacy.html` for OFF-by-default Sentence History.
+
+### Fixed
+- **TalkBack Focus & Landscape Tablet Edit Tile Accessibility (`CommunicatorScreen`, `TileEditSheet`):**
+  - Scoped `clearAndSetSemantics` in `CommunicatorScreen` so TalkBack and UI accessibility services can traverse Caregiver Settings controls cleanly while Settings are open, and ensured Edit Tile fields remain fully scrollable and reachable on landscape tablets.
+
 ## [1.10.0] - 2026-12-28 (Build 47)
 
 ### Added

@@ -1,8 +1,9 @@
 # HermesTalk AAC — Security Hardening & Software Bill of Materials (SBOM)
 
-> **Applies to:** HermesTalk Android (`org.hermestalk.aac`) `v1.10.0` (Build 47)  
+> **Applies to:** HermesTalk Android (`org.hermestalk.aac`) `v1.11.0` (Build 48)  
 > **Audit Reference:** Independent Mobile Application Security Audits by Quokka (December 11, 2026 & December 26, 2026)  
-> **Privacy Model:** 100% offline-first AAC communicator, zero analytics/telemetry SDKs, zero backend infrastructure, OS-enforced HTTPS-only transport (`cleartextTrafficPermitted="false"`), and strictly opt-in Caregiver Google Drive sync (`drive.file`).
+> **Verification Baseline (`v1.11.0` / Build 48):** `319/319` JVM unit tests passing across `57` suites (`:app:testDebugUnitTest`), `:app:lintVitalRelease` + R8 release minification clean.  
+> **Privacy Model:** 100% offline-first AAC communicator, zero analytics/telemetry SDKs, zero backend infrastructure, persistent OFF-by-default Sentence History on fresh installs (encrypted at rest via AndroidKeyStore when enabled), OS-enforced HTTPS-only transport (`cleartextTrafficPermitted="false"`), and strictly opt-in Caregiver Google Drive sync (`drive.file`).
 
 ---
 
@@ -86,7 +87,7 @@ Caregiver-initiated optional voice and symbol packs enforce HTTPS-only transport
 
 ### 4.1 Actionable Hardening Implemented in Build 23 (`v0.9.12`)
 
-1. **Data-at-Rest Encryption (`SecureStorageCipher`, `SentenceHistoryStore`):** Saved sentence history and favorite phrases (`files/workspace/history/say_again.json`) are encrypted via hardware/OS-backed `AndroidKeyStore` (`AES/GCM/NoPadding`, 256-bit key, `SecureRandom` 12-byte IVs, atomic `.tmp` write + move). Existing pre-`v0.9.12` plaintext files are transparently migrated on first read; `AEADBadTagException` / `KeyStoreException` failures reset cleanly to empty history with a non-sensitive warning.
+1. **Data-at-Rest Encryption & Opt-In Sentence History (`SecureStorageCipher`, `SentenceHistoryStore`, `SentenceHistoryPolicy`):** Spoken-phrase Sentence History defaults **OFF** on fresh installs starting in `v1.11.0` (Build 48; existing upgraders preserve their prior setting, while Starred Favorites stay available). When enabled, saved sentence history and favorite phrases (`files/workspace/history/say_again.json`) are encrypted via hardware/OS-backed `AndroidKeyStore` (`AES/GCM/NoPadding`, 256-bit key, `SecureRandom` 12-byte IVs, atomic `.tmp` write + move). Existing pre-`v0.9.12` plaintext files are transparently migrated on first read; `AEADBadTagException` / `KeyStoreException` failures reset cleanly to empty history with a non-sensitive warning.
 2. **Download Integrity, Immutable URL & Redirect Allowlisting (`SafeDownloadPolicy`):** Pinned Supertonic 3 to commit `cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4`, enforced per-file SHA-256 checks across all voice and symbol packs, and blocked HTTP scheme downgrades or unapproved redirect hosts.
 3. **Parameterized Symbol Search (`SymbolSearchSql`):** Eliminated dynamic SQL `WHERE` clause concatenation in `SymbolRepository`; both FTS5 `MATCH` and `LIKE ... ESCAPE '\'` fallback queries use fixed constant SQL templates with all input bound through `selectionArgs`.
 4. **Canonical `.obz` ZIP Import Guards (`ZipSecurityGuard`, `ObzArchiveManager`):** Every ZIP entry is verified via canonical path resolution (`targetDir.canonicalPath + File.separator`) and bounded to `2,000` entries and `250 MB` uncompressed bytes.
@@ -94,6 +95,7 @@ Caregiver-initiated optional voice and symbol packs enforce HTTPS-only transport
 6. **API 33+ Sensitive Clipboard (`SensitiveClipboardHelper`):** Attaches `ClipDescription.EXTRA_IS_SENSITIVE = true` when copying sentences or history phrases on Android 13+.
 7. **Temporary PDF Cleanup (`BoardPdfExporter`, `MainActivity`):** Deletes shared temporary PDF files after share-sheet return and prunes stale exports older than 24 hours on startup.
 8. **Release Log Hygiene (`proguard-rules.pro`):** Strips `Log.v`, `Log.d`, and `Log.i` calls in R8 release builds; verified `BoardsetRepository` logs zero user phrases or board labels.
+9. **Accessibility & TalkBack Semantics Boundary (`CommunicatorScreen`, `v1.11.0` / Build 48):** Scoped `clearAndSetSemantics` to the communicator surface behind Caregiver Settings so TalkBack and Android accessibility services traverse all Caregiver Settings controls cleanly without exposing background communicator tiles.
 
 ### 4.2 Documented Risk Acceptances & False-Positive Dispositions
 
