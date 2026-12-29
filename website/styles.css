@@ -211,6 +211,8 @@ summary:focus-visible {
   font-weight: 700;
   font-size: 1.1rem;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .brand:hover {
@@ -228,7 +230,7 @@ summary:focus-visible {
 .desktop-nav {
   display: none;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1.15rem;
 }
 
 .desktop-nav a {
@@ -236,6 +238,8 @@ summary:focus-visible {
   text-decoration: none;
   font-weight: 600;
   font-size: 0.95rem;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .desktop-nav a:hover,
@@ -262,6 +266,7 @@ summary:focus-visible {
 
 .mobile-nav {
   position: relative;
+  flex-shrink: 0;
 }
 
 .mobile-nav summary {
@@ -277,6 +282,7 @@ summary:focus-visible {
   color: var(--text);
   font-weight: 600;
   font-size: 0.92rem;
+  white-space: nowrap;
 }
 
 .mobile-nav summary::-webkit-details-marker {
@@ -312,7 +318,7 @@ summary:focus-visible {
   color: var(--primary);
 }
 
-@media (min-width: 820px) {
+@media (min-width: 1024px) {
   .desktop-nav {
     display: flex;
   }
@@ -442,17 +448,19 @@ summary:focus-visible {
 }
 
 .hero-facts li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
+  position: relative;
+  padding-inline-start: 0.95rem;
 }
 
-.fact-dot {
+.hero-facts li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(0.825em - 3.5px);
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--primary);
-  flex-shrink: 0;
 }
 
 /* ---------- Real Tablet Showcase, Theme Toggle & Lightbox (Zero-JS) ---------- */
