@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-30 (Build 49)
+
+### Fixed
+- **Landscape Square Photo Cropper Layout & Rotation-Safe Crop Bounds (`SquareImageCropperDialog`, `ImageImportMath`):**
+  - Switched `SquareImageCropperDialog` to a bounded side-by-side two-pane layout in landscape (`maxWidth > maxHeight`) with an explicitly sized, `clipToBounds`-clamped square preview on the left and scrollable zoom/action controls on the right so Gallery, Camera, and Share-to-HermesTalk photo imports fit cleanly on tablets and phones without overlapping controls or hiding buttons.
+  - Added pure JVM pan-rescale/clamping math (`ImageImportMath`) and `rememberSaveable` crop state so zoom, pan, and square framing stay accurate across screen rotations.
+
 ## [1.11.0] - 2026-12-29 (Build 48)
 
 ### Added

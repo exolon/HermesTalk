@@ -169,7 +169,7 @@ class Build45V192UiPolishTest {
     }
 
     @Test
-    fun version192Build45ChangelogIsPresentAndBuild48IsAtHead() {
+    fun version192Build45ChangelogIsPresentAndBuild49IsAtHead() {
         val enStrings = loadStringsMap(
             "app/src/main/res/values/strings.xml",
             "src/main/res/values/strings.xml"
@@ -178,6 +178,8 @@ class Build45V192UiPolishTest {
             "app/src/main/res/values-el/strings.xml",
             "src/main/res/values-el/strings.xml"
         )
+        assertFalse(enStrings["changelog_v1111"].isNullOrBlank())
+        assertFalse(elStrings["changelog_v1111"].isNullOrBlank())
         assertFalse(enStrings["changelog_v1110"].isNullOrBlank())
         assertFalse(elStrings["changelog_v1110"].isNullOrBlank())
         assertFalse(enStrings["changelog_v1100"].isNullOrBlank())
@@ -186,10 +188,15 @@ class Build45V192UiPolishTest {
         assertFalse(elStrings["changelog_v193"].isNullOrBlank())
 
         val latest = AppChangelog.entries.first()
-        assertEquals("1.11.0", latest.version)
-        assertEquals(48, latest.buildNumber)
-        assertEquals("2026-12-29", latest.date)
-        assertEquals(R.string.changelog_v1110, latest.summaryRes)
+        assertEquals("1.11.1", latest.version)
+        assertEquals(49, latest.buildNumber)
+        assertEquals("2026-12-30", latest.date)
+        assertEquals(R.string.changelog_v1111, latest.summaryRes)
+
+        val build48 = AppChangelog.entries.first { it.buildNumber == 48 }
+        assertEquals("1.11.0", build48.version)
+        assertEquals("2026-12-29", build48.date)
+        assertEquals(R.string.changelog_v1110, build48.summaryRes)
 
         val build47 = AppChangelog.entries.first { it.buildNumber == 47 }
         assertEquals("1.10.0", build47.version)
