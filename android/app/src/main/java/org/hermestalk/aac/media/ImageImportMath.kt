@@ -9,6 +9,16 @@ data class SquareCropRect(
     val size: Int
 )
 
+data class CropPanBounds(
+    val maxOffsetX: Float,
+    val maxOffsetY: Float
+)
+
+data class CropPanOffset(
+    val offsetX: Float,
+    val offsetY: Float
+)
+
 data class ExifTransform(
     val rotationDegrees: Int = 0,
     val flipHorizontal: Boolean = false
@@ -77,6 +87,107 @@ object ImageImportMath {
         val left = (maxLeft * normX).roundToInt().coerceIn(0, maxLeft)
         val top = (maxTop * normY).roundToInt().coerceIn(0, maxTop)
         return SquareCropRect(left = left, top = top, size = cropSide)
+    }
+
+    /**
+     * Computes maximum symmetric pixel pan bounds (`[-maxOffsetX..maxOffsetX]`,
+     * `[-maxOffsetY..maxOffsetY]`) for an aspect-filled image of `[srcWidth] x [srcHeight]`
+     * inside a `[viewportPx] x [viewportPx]` square viewport at [zoom].
+     */
+    fun calculateMaxPanBounds(
+        srcWidth: Int,
+        srcHeight: Int,
+        zoom: Float,
+        viewportPx: Int
+    ): CropPanBounds {
+        if (viewportPx <= 0 || srcWidth <= 0 || srcHeight <= 0) {
+            return CropPanBounds(maxOffsetX = 0f, maxOffsetY = 0f)
+        }
+        val clampedZoom = zoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
+        val minSide = min(srcWidth, srcHeight).toFloat().coerceAtLeast(1f)
+        val baseScale = viewportPx.toFloat() / minSide
+        val renderedW = srcWidth * baseScale * clampedZoom
+        val renderedH = srcHeight * baseScale * clampedZoom
+        val maxX = ((renderedW - viewportPx) * 0.5f).coerceAtLeast(0f)
+        val maxY = ((renderedH - viewportPx) * 0.5f).coerceAtLeast(0f)
+        return CropPanBounds(maxOffsetX = maxX, maxOffsetY = maxY)
+    }
+
+    /**
+     * Clamps pixel pan offsets into the valid bounds for the given image dimensions, zoom,
+     * and square viewport size.
+     */
+    fun clampPanOffset(
+        offsetX: Float,
+        offsetY: Float,
+        srcWidth: Int,
+        srcHeight: Int,
+        zoom: Float,
+        viewportPx: Int
+    ): CropPanOffset {
+        val bounds = calculateMaxPanBounds(srcWidth, srcHeight, zoom, viewportPx)
+        return CropPanOffset(
+            offsetX = offsetX.coerceIn(-bounds.maxOffsetX, bounds.maxOffsetX),
+            offsetY = offsetY.coerceIn(-bounds.maxOffsetY, bounds.maxOffsetY)
+        )
+    }
+
+    /**
+     * Preserves the user's framed crop region when the square viewport resizes (for example,
+     * rotating between vertical and horizontal orientations) by rescaling pixel offsets
+     * proportionally and re-clamping against the new square bounds.
+     */
+    fun rescaleAndClampPanOffset(
+        offsetX: Float,
+        offsetY: Float,
+        oldViewportPx: Int,
+        newViewportPx: Int,
+        srcWidth: Int,
+        srcHeight: Int,
+        zoom: Float
+    ): CropPanOffset {
+        if (newViewportPx <= 0) {
+            return CropPanOffset(offsetX = 0f, offsetY = 0f)
+        }
+        val scale = if (oldViewportPx > 0) {
+            newViewportPx.toFloat() / oldViewportPx.toFloat()
+        } else {
+            1f
+        }
+        return clampPanOffset(
+            offsetX = offsetX * scale,
+            offsetY = offsetY * scale,
+            srcWidth = srcWidth,
+            srcHeight = srcHeight,
+            zoom = zoom,
+            viewportPx = newViewportPx
+        )
+    }
+
+    /**
+     * Converts visual pixel pan offsets inside a square viewport into normalized
+     * `[-1f, 1f]` crop fractions expected by [calculateSquareCropRect].
+     */
+    fun toPanFractions(
+        offsetX: Float,
+        offsetY: Float,
+        srcWidth: Int,
+        srcHeight: Int,
+        zoom: Float,
+        viewportPx: Int
+    ): Pair<Float, Float> {
+        val bounds = calculateMaxPanBounds(srcWidth, srcHeight, zoom, viewportPx)
+        val panXFrac = if (bounds.maxOffsetX > 0.5f) {
+            (-offsetX / bounds.maxOffsetX).coerceIn(-1f, 1f)
+        } else {
+            0f
+        }
+        val panYFrac = if (bounds.maxOffsetY > 0.5f) {
+            (-offsetY / bounds.maxOffsetY).coerceIn(-1f, 1f)
+        } else {
+            0f
+        }
+        return panXFrac to panYFrac
     }
 
     /**
